@@ -1,0 +1,89 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/* GEN-1 (D441). 6 Wolves (XMM) vs party 4 x level 2; Ana = Fighter 3 with a Greatsword (same build as Mira in dmNpcCr). */
+
+const CHARACTERS = 'familliar:characters'
+const ENCOUNTERS = 'familliar:encounters'
+const ID = 'enc-gen1'
+
+const ana = {
+  schemaVersion: 73,
+  id: 'c-ana',
+  name: 'Ana',
+  classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 3 }],
+  abilityScores: { method: 'standardArray', scores: { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 } },
+  species: { name: 'Elf', source: 'XPHB' },
+  inventory: [{ name: 'Greatsword', source: 'XPHB', quantity: 1, equipped: 'held' }],
+}
+
+const encounter = {
+  id: ID,
+  name: 'Wolves',
+  createdAt: '2026-11-28T10:00:00.000Z',
+  updatedAt: '2026-11-28T10:00:00.000Z',
+  party: { size: 4, level: 2 },
+  players: [],
+  partySheets: [],
+  groups: [
+    {
+      id: 'g-wolf',
+      monster: { name: 'Wolf', source: 'XMM' },
+      oneInitiative: false,
+      members: Array.from({ length: 6 }, (_, i) => ({ id: `w${i + 1}`, name: `Wolf ${i + 1}` })),
+    },
+  ],
+  npcs: [],
+  combat: null,
+}
+
+async function seed(page: Page): Promise<void> {
+  await page.goto('/')
+  await page.evaluate(
+    ([c, cv, e, ev]) => {
+      localStorage.setItem(c, cv)
+      localStorage.setItem(e, ev)
+    },
+    [CHARACTERS, JSON.stringify([ana]), ENCOUNTERS, JSON.stringify({ schemaVersion: 4, encounters: [encounter] })],
+  )
+  await page.goto(`/#/dm/encounter/${ID}`)
+}
+
+const line = (page: Page) => page.locator('.encounter-estimate__line')
+const details = (page: Page) => page.locator('.encounter-estimate__details')
+const ESTIMATE = /^~\d+ rounds? \((Short|Medium|Long)\) · (Party could die|Someone will likely drop|Someone might drop|Nobody should drop)$/
+
+test('GEN-1 a-c: estimate line, a party sheet adds the player and changes it, a deleted sheet shows the note', async ({ page }) => {
+  await seed(page)
+  await expect(line(page)).toHaveText(ESTIMATE)
+  await expect(details(page)).toHaveText(/^Party DPR [\d.]+ · Enemy HP \d+ · Enemy damage \d+$/)
+  const before = await details(page).textContent()
+
+  await page.getByRole('combobox', { name: 'Add party sheet' }).selectOption('c-ana')
+  await expect(page.getByRole('list', { name: 'Players' })).toContainText('Ana')
+  await expect(page.getByRole('list', { name: 'Party sheets' })).toContainText('Ana')
+  await expect(details(page)).not.toHaveText(before!)
+  await expect(line(page)).toHaveText(ESTIMATE)
+  await page.getByRole('button', { name: 'Save' }).click()
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
+  expect(saved.schemaVersion).toBe(4)
+  expect(saved.encounters[0]).toMatchObject({ partySheets: ['c-ana'], players: ['Ana'] })
+
+  await page.evaluate((key) => localStorage.setItem(key, '[]'), CHARACTERS)
+  await page.goto('/')
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await expect(page.locator('.encounter-estimate .encounter-difficulty__note')).toHaveText('1 party sheet deleted, ignored')
+  await expect(page.getByRole('list', { name: 'Party sheets' })).toContainText('Deleted sheet')
+  await expect(details(page)).toHaveText(before!)
+})
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('GEN-1 d: the same estimate is visible at 390x844', async ({ page }) => {
+    await seed(page)
+    await expect(line(page)).toHaveText(ESTIMATE)
+    await expect(line(page)).toBeInViewport()
+    await expect(details(page)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
+})

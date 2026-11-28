@@ -5816,6 +5816,22 @@ details.beast > .beast__body {
   color: var(--text-sub);
 }
 
+.encounter-estimate {
+  margin-top: 8px;
+}
+
+.encounter-estimate__line {
+  margin: 0;
+  font-weight: 600;
+}
+
+.encounter-estimate__details {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-sub);
+  overflow-wrap: anywhere;
+}
+
 .encounter-npc__cr {
   display: flex;
   align-items: center;

@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
 import { addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
 import { EncounterStore, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
-import { loadNpcCr } from '../encounters/npcCr'
-import { classLine } from '../encounters/npcStats'
+import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
+import { loadCrStatistics, loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
+import { classLine, loadNpcStats } from '../encounters/npcStats'
 import { loadMonsterData, type Monster } from '../monsters/monsterData'
 import type { Navigate } from '../navigation/useRoute'
 import type { Character } from '../storage/character'
@@ -16,17 +17,50 @@ interface Draft {
 	size: string
 	level: string
 	players: string[]
+	partySheets: string[]
 	groups: EncounterGroup[]
 	npcs: EncounterNpc[]
 }
 
-/** D438: NPCs are characters with `npc: true`; an unreadable store just offers none. */
-export function storedNpcs(): Character[] {
+function storedCharacters(): Character[] {
 	try {
-		return new CharacterStore().list().filter((character) => character.npc)
+		return new CharacterStore().list()
 	} catch {
 		return []
 	}
+}
+
+/** D438: NPCs are characters with `npc: true`; an unreadable store just offers none. */
+export function storedNpcs(): Character[] {
+	return storedCharacters().filter((character) => character.npc)
+}
+
+/** D441: a sheet's numbers for the fight estimate; null = it cannot give them or a data file failed. */
+async function loadSheetCombatant(character: Character): Promise<Combatant | null> {
+	try {
+		const [stats, offence] = await Promise.all([loadNpcStats(character), loadNpcOffence(character)])
+		return sheetCombatant(stats, offence)
+	} catch {
+		return null
+	}
+}
+
+function FightEstimateLine({ result }: { result: ReturnType<typeof fightEstimate> }): ReactNode {
+	return (
+		<section className="encounter-estimate" aria-label="Fight estimate">
+			{result.estimate && (
+				<>
+					<p className="encounter-estimate__line">{estimateLine(result.estimate)}</p>
+					<p className="encounter-estimate__details">{estimateDetails(result.estimate)}</p>
+				</>
+			)}
+			{result.notes.map((note) => (
+				<p key={note} className="encounter-difficulty__note">
+					{note}
+				</p>
+			))}
+		</section>
+	)
 }
 
 export const uncountedNote = (count: number): string | null => (count === 0 ? null : `${count} NPC${count === 1 ? '' : 's'} without CR not counted`)
@@ -71,10 +105,10 @@ function partyFrom(draft: Pick<Draft, 'size' | 'level'>): EncounterParty | null 
 }
 
 function toInput(draft: Draft): EncounterInput {
-	return { name: draft.name.trim() || 'Untitled encounter', party: partyFrom(draft), players: draft.players, groups: draft.groups, npcs: draft.npcs }
+	return { name: draft.name.trim() || 'Untitled encounter', party: partyFrom(draft), players: draft.players, partySheets: draft.partySheets, groups: draft.groups, npcs: draft.npcs }
 }
 
-const EMPTY_DRAFT: Draft = { name: '', size: '', level: '', players: [], groups: [], npcs: [] }
+const EMPTY_DRAFT: Draft = { name: '', size: '', level: '', players: [], partySheets: [], groups: [], npcs: [] }
 
 function DifficultyBar({ total, thresholds, note }: { total: number; thresholds: Thresholds | null; note: string | null }): ReactNode {
 	if (!thresholds) return note && <p className="encounter-difficulty__note">{note}</p>
@@ -176,6 +210,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						size: stored.party ? String(stored.party.size) : '',
 						level: stored.party ? String(stored.party.level) : '',
 						players: stored.players,
+						partySheets: stored.partySheets ?? [],
 						groups: stored.groups,
 						npcs: stored.npcs,
 					}
@@ -191,9 +226,22 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const rules = useLoaded(loadEncounterRules)
 	const index = useMemo(() => (monsters.status === 'ready' ? monsterIndex(monsters.data.monsters) : null), [monsters])
 	const crs = rules.status === 'ready' ? rules.data.xpByCr : NO_CRS
-	const npcCharacters = useMemo(storedNpcs, [])
+	const allCharacters = useMemo(storedCharacters, [])
+	const npcCharacters = useMemo(() => allCharacters.filter((character) => character.npc), [allCharacters])
+	const homeCharacters = useMemo(() => allCharacters.filter((character) => !character.npc), [allCharacters])
 	const exists = (characterId: string) => npcCharacters.some((character) => character.id === characterId)
 	const [npcPick, setNpcPick] = useState('')
+	const [sheetPick, setSheetPick] = useState('')
+	const crStats = useLoaded(loadCrStatistics)
+	const [combatants, setCombatants] = useState<Record<string, Combatant | null>>({})
+	const sheetIds = [...draft.partySheets, ...draft.npcs.map((npc) => npc.characterId)].join('\n')
+	useEffect(() => {
+		for (const characterId of sheetIds.split('\n')) {
+			const character = allCharacters.find((c) => c.id === characterId)
+			if (!character) continue
+			void loadSheetCombatant(character).then((combatant) => setCombatants((current) => (characterId in current ? current : { ...current, [characterId]: combatant })))
+		}
+	}, [sheetIds, allCharacters])
 
 	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
 
@@ -228,6 +276,27 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 			const cr = estimate && crs.some((row) => row.cr === estimate.cr) ? estimate.cr : null
 			if (cr) setDraft((current) => ({ ...current, npcs: current.npcs.map((n) => (n.id === id && n.cr === null ? { ...n, cr } : n)) }))
 		})
+	}
+
+	const existingSheets = draft.partySheets.filter((sheetId) => homeCharacters.some((c) => c.id === sheetId))
+	const estimate =
+		crStats.status === 'ready' && index
+			? fightEstimate({
+					rows: crStats.data,
+					party: partyFrom(draft),
+					// A sheet still loading is left out until its numbers arrive.
+					sheets: existingSheets.filter((sheetId) => sheetId in combatants).map((sheetId) => combatants[sheetId]!),
+					deletedSheets: draft.partySheets.length - existingSheets.length,
+					monsters: draft.groups.flatMap((group) => group.members.map(() => index.get(monsterRefKey(group.monster)))),
+					npcs: draft.npcs.filter((npc) => exists(npc.characterId) && npc.characterId in combatants).map((npc) => combatants[npc.characterId]!),
+				})
+			: null
+	const sheetOptions = homeCharacters.filter((character) => !draft.partySheets.includes(character.id))
+	const addSheet = (characterId: string) => {
+		setSheetPick('')
+		const character = sheetOptions.find((c) => c.id === characterId)
+		if (!character) return
+		update({ partySheets: [...draft.partySheets, characterId], players: draft.players.includes(character.name) ? draft.players : [...draft.players, character.name] })
 	}
 
 	const addPlayer = () => {
@@ -286,6 +355,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 
 				<DifficultyBar total={total} thresholds={thresholds} note={note} />
 				{!thresholds && (draft.groups.length > 0 || draft.npcs.length > 0) && <p className="encounter-setup__total">{total} XP</p>}
+				{estimate && (draft.groups.length > 0 || draft.npcs.length > 0) && <FightEstimateLine result={estimate} />}
 
 				<h3 className="encounter-setup__heading">Monsters</h3>
 				{draft.groups.length === 0 && <p className="dm__status">Add monsters from the list.</p>}
@@ -355,6 +425,35 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						Add player
 					</button>
 				</div>
+
+				<h3 className="encounter-setup__heading">Party sheets</h3>
+				<ul className="encounter-setup__chips" aria-label="Party sheets">
+					{draft.partySheets.map((sheetId) => {
+						const name = homeCharacters.find((c) => c.id === sheetId)?.name ?? 'Deleted sheet'
+						return (
+							<li key={sheetId} className="encounter-setup__chip">
+								{name}
+								<button type="button" aria-label={`Remove party sheet ${name}`} onClick={() => update({ partySheets: draft.partySheets.filter((s) => s !== sheetId) })}>
+									×
+								</button>
+							</li>
+						)
+					})}
+				</ul>
+				{sheetOptions.length > 0 ? (
+					<label className="encounter-setup__add-npc">
+						<select aria-label="Add party sheet" value={sheetPick} onChange={(event) => addSheet(event.target.value)}>
+							<option value="">Add party sheet…</option>
+							{sheetOptions.map((character) => (
+								<option key={character.id} value={character.id}>
+									{character.name} · {classLine(character)}
+								</option>
+							))}
+						</select>
+					</label>
+				) : (
+					<p className="dm__status">{homeCharacters.length === 0 ? 'No characters yet.' : 'Every character is in this encounter.'}</p>
+				)}
 			</div>
 
 			<div className="encounter-setup__picker">

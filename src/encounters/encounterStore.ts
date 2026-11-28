@@ -2,7 +2,7 @@ import type { KeyValueStorage } from '../storage/characterStore'
 import { isCombat, type Combat } from './combat'
 
 export const ENCOUNTER_STORAGE_KEY = 'familliar:encounters'
-export const ENCOUNTER_SCHEMA_VERSION = 3
+export const ENCOUNTER_SCHEMA_VERSION = 4
 
 /** D438: a full-sheet NPC from the character store; `name` is kept so a deleted NPC can still be named. */
 export interface EncounterNpc {
@@ -37,6 +37,8 @@ export interface Encounter {
 	updatedAt: string
 	party: EncounterParty | null
 	players: string[]
+	/** D441: ids of non-NPC characters whose sheets feed the fight estimate. */
+	partySheets?: string[]
 	groups: EncounterGroup[]
 	npcs: EncounterNpc[]
 	/** D434: the running fight; null when none has started. */
@@ -96,6 +98,7 @@ export function isEncounter(value: unknown): value is Encounter {
 		(party === null || (isRecord(party) && isWhole(party.size, 1, 20) && isWhole(party.level, 1, 20))) &&
 		Array.isArray(value.players) &&
 		value.players.every(isString) &&
+		(value.partySheets === undefined || (Array.isArray(value.partySheets) && value.partySheets.every(isString))) &&
 		Array.isArray(value.groups) &&
 		value.groups.every(isGroup) &&
 		Array.isArray(value.npcs) &&
@@ -113,6 +116,11 @@ function migrateV1(entry: unknown): unknown {
 /** v2 had no NPCs. */
 function migrateV2(entry: unknown): unknown {
 	return isRecord(entry) && !('npcs' in entry) ? { ...entry, npcs: [] } : entry
+}
+
+/** v3 had no party sheets. */
+function migrateV3(entry: unknown): unknown {
+	return isRecord(entry) && !('partySheets' in entry) ? { ...entry, partySheets: [] } : entry
 }
 
 function browserStorage(): KeyValueStorage | null {
@@ -146,8 +154,9 @@ export class EncounterStore {
 			return { error: 'The saved data is not valid JSON.' }
 		}
 		if (!isRecord(parsed) || !Array.isArray(parsed.encounters)) return { error: 'The saved data is not a list of encounters.' }
-		if (parsed.schemaVersion === 1) return { entries: parsed.encounters.map((entry) => migrateV2(migrateV1(entry))) }
-		if (parsed.schemaVersion === 2) return { entries: parsed.encounters.map(migrateV2) }
+		if (parsed.schemaVersion === 1) return { entries: parsed.encounters.map((entry) => migrateV3(migrateV2(migrateV1(entry)))) }
+		if (parsed.schemaVersion === 2) return { entries: parsed.encounters.map((entry) => migrateV3(migrateV2(entry))) }
+		if (parsed.schemaVersion === 3) return { entries: parsed.encounters.map(migrateV3) }
 		if (parsed.schemaVersion !== ENCOUNTER_SCHEMA_VERSION) {
 			return typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > ENCOUNTER_SCHEMA_VERSION
 				? { error: `Saved with schema version ${parsed.schemaVersion}; this app supports up to ${ENCOUNTER_SCHEMA_VERSION}.` }

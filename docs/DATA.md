@@ -2257,6 +2257,8 @@ attackBonus, dprMin, dprMax, saveDc}`. The CR list equals encounter-rules `xpByC
 contiguous integers (0-1, 2-3, 4-5, 6-8 …), so a fractional DPR falls between rows. HP ranges are contiguous except at
 the top, where they share an endpoint: CR 28 ends at 760 and CR 29 starts at 760; CR 29 ends at 805 and CR 30 starts at
 805. The monsters in data/monsters.json cover 30 of the 34 CRs (no 26-29).
+GEN-1 check: all 34 rows carry every field, and rows with crNumber 1-20 all exist (the fight estimate reads the row
+CR = party level for members without a sheet, D441).
 `npm run extract-data` currently rewrites data/monsters.json and legendary-groups.json with a large diff against the
 committed files (NPC-3 noticed it and restored them; cause not investigated).
 

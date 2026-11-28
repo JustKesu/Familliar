@@ -6073,3 +6073,19 @@ set HP on the sheet“; Damage a Heal ho vynechají a nic nezapisuje HP s náhra
 všech 34 řádků `xpByCr` z `encounter-rules.json` (CR 0–30), ne CR z bestiáře; odhad CR 26–29 se předvyplní a započítá.
 (C) Dialog Delete NPC říká, ve kolika střetnutích NPC je; střetnutí se nemění (smazané NPC v nich zůstává jako
 „(NPC deleted)“, D438). Zadání F-MON, 28. 11. 2026.
+
+## D441 — Odhad délky a nebezpečnosti boje v nastavení střetnutí (GEN-1)
+
+Rozhodnutí uživatele: boje neplánuje podle XP, ale podle délky a nebezpečnosti. XP lišta zůstává, pod ní je odhad
+„~3 rounds (Medium) · Someone might drop“ a řádek s party DPR, HP nepřátel a jejich poškozením.
+Pravidla: šance zásahu p = clamp((21 + bonus − AC) / 20, 0,05, 0,95), útok na záchranu p = 0,65. Monstrum: průměr HP
+a AC ze stat bloku, DPR = střed dprMin–dprMax a attackBonus z řádku `cr-statistics.json` pro jeho CR. Nepřátelské NPC
+a člen party s listem: max HP a AC z `loadNpcStats`, DPR a bonus z `loadNpcOffence`; neznámé hodnoty = vynechán
+s poznámkou. Člen bez listu úrovně L: HP 8 × L, AC 13 + PB, DPR = polovina středu řádku CR = L, bonus z téhož řádku.
+Party = listy + (party.size − počet listů) odhadnutých členů, je-li party zadána; bez listů i party odhad není
+(„Add party size and level or party sheets“). Kola = HP nepřátel / očekávané DPR party proti průměrné AC nepřátel,
+zaokrouhleno, min. 1; 1–2 Short, 3–4 Medium, 5+ Long. Poškození nepřátel D = jejich očekávané DPR proti průměrné AC
+party × (kola + 1) / 2. Nebezpečí: D ≥ 0,75 × HP party „Party could die“, jinak D ≥ 1,5 × HP nejslabšího „Someone will
+likely drop“, jinak D ≥ 0,75 × HP nejslabšího „Someone might drop“, jinak „Nobody should drop“. Neznámá monstra se
+vynechají s poznámkou. Střetnutí má nové volitelné pole `partySheets` (id postav mimo NPC), schéma 3 → 4, chybějící =
+[]; smazaný list se ignoruje s poznámkou. Zadání GEN-1, 28. 11. 2026.
