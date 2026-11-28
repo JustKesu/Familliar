@@ -16,7 +16,7 @@ export type CharacterRoute =
 export type DmTab = 'encounters' | 'bestiary' | 'npcs'
 
 /** D433: `encounter` opens the setup screen inside the Encounters tab — 'new' or a saved encounter's id. D437: `newNpc` is the creation wizard for an NPC. */
-export type DmRoute = { view: 'dm'; tab: DmTab; encounter?: 'new' | { id: string; run?: boolean }; newNpc?: true }
+export type DmRoute = { view: 'dm'; tab: DmTab; encounter?: 'new' | { id: string; run?: boolean }; newNpc?: true; generate?: true }
 
 export type Route = CharacterRoute | { view: 'markup-demo' } | DmRoute
 
@@ -33,6 +33,7 @@ export function parseRoute(hash: string): Route {
 	if (path === '/dm/npcs') return { view: 'dm', tab: 'npcs' }
 	if (path === '/dm/npcs/new') return { view: 'dm', tab: 'npcs', newNpc: true }
 	if (path === '/dm/encounter/new') return { view: 'dm', tab: 'encounters', encounter: 'new' }
+	if (path === '/dm/generate') return { view: 'dm', tab: 'encounters', generate: true }
 
 	const encounterMatch = /^\/dm\/encounter\/([^/]+)$/.exec(path)
 	if (encounterMatch) return { view: 'dm', tab: 'encounters', encounter: { id: decodeURIComponent(encounterMatch[1]) } }
@@ -72,6 +73,7 @@ export function formatRoute(route: Route): string {
 		case 'dm':
 			if (route.tab === 'bestiary') return '#/dm/bestiary'
 			if (route.tab === 'npcs') return route.newNpc ? '#/dm/npcs/new' : '#/dm/npcs'
+			if (route.generate) return '#/dm/generate'
 			if (route.encounter === 'new') return '#/dm/encounter/new'
 			if (route.encounter) return `#/dm/encounter/${encodeURIComponent(route.encounter.id)}${route.encounter.run ? '/run' : ''}`
 			return '#/dm'

@@ -1506,6 +1506,12 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   EncounterSetup: "Party sheets" chips + "Add party sheet" select (home characters; adds the name to players; a deleted
   sheet shows as "Deleted sheet" and the note "1 party sheet deleted, ignored"); sheet/NPC numbers via `loadNpcStats` +
   `loadNpcOffence`. E2E `dmFightEstimate` a–d; unit `src/encounters/fightEstimate.test.ts`.
+- GEN-2 (D442): rule-based encounter generator, route `#/dm/generate` (DmRoute `generate: true`), "Generate" button next
+  to "New encounter". `src/encounters/generator.ts` (pure, injected random: `monsterPool`, `sampleCandidate`,
+  `scoreEstimate`, `generateEncounter`, `proposalEncounter`); `fightEstimate.ts` gained `partySide`. Screen
+  `src/dm/EncounterGenerator.tsx`: Players/Level, Party sheets (`PartySheetsField`, extracted from EncounterSetup),
+  Length/Danger/Shape pills, Type/Environment selects, disabled Vibe, proposal panel with Use this / Try another.
+  Form not saved; NPCs not used. E2E `dmGenerator`; unit `src/encounters/generator.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

@@ -1,42 +1,53 @@
-# REPORT — GEN-1: odhad délky a nebezpečnosti boje v nastavení střetnutí (D441)
+# REPORT — GEN-2: rule-based encounter generator (D442)
 
-Start z 5fa702e (fetch + `merge --ff-only`: Already up to date). STOP podmínky (a)/(b) nenastaly: max HP, AC i DPR
-listu jdou přes existující `loadNpcStats` / `loadNpcOffence`, bez kopírování logiky sheetu; ~10 míst v kódu.
+Setup: `git fetch` + `git merge --ff-only origin/main` → already up to date, HEAD 14fb4e1.
 
-## Co se změnilo
-- `src/encounters/fightEstimate.ts` (nový, čistý): `hitChance`, `monsterCombatant`, `sheetCombatant`, `estimatedMember`,
-  `estimateFight`, `fightEstimate` (sestaví party/nepřátele + poznámky), `estimateLine`, `estimateDetails`. Pravidla přesně
-  dle zadání (D441).
-- `encounterStore.ts`: schéma 4, volitelné `partySheets?: string[]`, `migrateV3` (chybí → `[]`), v1/v2 řetězí i v3.
-- `EncounterSetup.tsx`: sekce „Party sheets“ (chips + select „Add party sheet“, jen postavy s `npc` ≠ true; výběr přidá
-  jméno do players), pod XP lištou `FightEstimateLine` (řádek + detaily „Party DPR x · Enemy HP y · Enemy damage z“ +
-  poznámky). Čísla listů (party i NPC) se načtou asynchronně a cachují podle id.
-- `index.css`: `.encounter-estimate*`. Docs: D441, STATUS, DATA.md (kontrola cr-statistics).
-- E2E `dmNpcCombat` čeká uložené schéma 4. Ostatní DM seedy (schéma 3) beze změny — migrace je načte.
+## Changed
+- `src/encounters/generator.ts` (new, pure, injected `Random`): `monsterPool` (type via `monsterTypes`, environment
+  incl. "any", needs a cr-statistics row + `monsterCombatant`), `sampleCandidate` per shape, `candidateKey`,
+  `scoreEstimate` (|Δlength| + 2·|Δdanger|), `generateEncounter` (400 samples, best score, ties by reservoir, skips
+  `shown` keys, error texts for no party / empty pool / nothing new), `proposalEncounter` (EncounterInput, groups via
+  `newGroup` + `setGroupCount` → numbered members, oneInitiative for 2+).
+- `fightEstimate.ts`: `partySide(rows, party, sheets)` extracted from `fightEstimate` (same behaviour), reused by the screen.
+- `src/dm/EncounterGenerator.tsx` (new): Back + "Generate encounter"; Players/Level; Party sheets; "N sheets + M estimated";
+  Length/Danger/Shape pills (aria-pressed); Type/Environment selects built from loaded monsters.json; disabled Vibe
+  textarea; Generate. Proposal panel: "Proposal N", "Closest match found", GEN-1 line + details, "X XP · <label>",
+  rows "Name × n · CR c", Encounter name (default "<Environment >Shape"), Use this / Try another.
+- `EncounterSetup.tsx`: Party sheets block extracted into exported `PartySheetsField`; `storedCharacters`,
+  `loadSheetCombatant`, `FightEstimateLine`, `partyFrom` exported. No behaviour change.
+- Route `#/dm/generate` = `{view:'dm', tab:'encounters', generate:true}`; DmPage renders it; "Generate" button in
+  EncounterList toolbar (toolbar now flex, gap 8). CSS `.encounter-generator__*`; columns flex-basis 360px, 100% < 760px.
+- Docs: D442 (Czech) in DECISIONS.md; DATA.md GEN-2 survey (types, environments, "any" on 79); STATUS.md entry.
 
-## Ověřeno
-- Data (skript): 34 řádků, všechna pole, CR 1–20 existují. Unit testy berou reálné řádky CR 1/4, 1, 2, 5.
-- Unit `fightEstimate.test.ts`: clamp obě meze, save 0,65, monstrum (AC číslo i objekt, chybí průměr HP / řádek CR),
-  člen bez listu (L2, L5), list bez max HP, 6 vlků vs 4×L2 (DPR 19,25, 3 kola, Medium, „Someone will likely drop“),
-  3 délky, 4 nebezpečí, prázdné strany, mix listů + odhadnutých členů, chybějící party, neznámé monstrum, NPC bez max HP.
-  `encounters.test.ts`: migrace v1→4, v2→4, v3→4.
-- E2E `dmFightEstimate` a–c (řádek odhadu, výběr listu přidá hráče a změní detaily, uloží schéma 4, smazaný list =
-  poznámka + „Deleted sheet“ a návrat odhadu), d (390×844: řádek ve viewportu, bez horizontálního scrollu).
-- typecheck OK, test 3730/3730, validate-data 195/195, celý e2e 885/885 (3,1 min).
+## Survey (scripts/gen2-type-env.js, untracked)
+648 monsters, 95 without `environment`. Type shapes: string 446, `{type}` 200, `{type:{choose}}` 2. 14 lowercase types
+(humanoid 111, beast 95 …). Environments lowercase: forest 148 … underwater 30, "any" 79, 18 "planar, …" values.
 
 ## Rozhodnutí v kódu
-- `partySheets` je v typu volitelné (validace: chybí nebo pole stringů) — staré fixtury a testy se nemusely měnit.
-- „Počet listů“ v party.size − listy = existující listy včetně těch bez čísel; smazané se nepočítají.
-- List / NPC se vynechá i při neznámé AC nebo bez útoku (nejen max HP) — poznámka „… without max HP, AC or damage left out“.
-- Monstrum bez průměru HP, bez AC nebo s CR mimo tabulku = „monster without stats left out“; AC = první položka `ac`.
-- Party DPR 0 nebo prázdná strana = žádný odhad. Odhad se ukazuje jen když jsou v boji monstra nebo NPC.
-- Detaily jsou viditelný druhý řádek, ne tooltip (funguje i na dotyku).
-- List, který se ještě načítá, se do odhadu nepočítá, dokud nedorazí čísla.
-- Smazaný list zůstává v `partySheets` jako chip „Deleted sheet“ s ×; dialog Delete postavy ho nepočítá (mimo rozsah).
+- Environment "any" matches every chosen environment; "any" is not offered in the select.
+- Select labels capitalised ("Beast", "Planar, shadowfell"); stored filter values stay lowercase.
+- Generate ignores the shown list (fresh search); only Try another skips shown combinations. Both record what they show.
+- Generate/Try another are disabled until monsters, cr-statistics and every picked sheet's numbers are loaded, so the
+  proposal's estimate equals the setup's after Use this.
+- Mixed group: a random 3-step CR window holding the first monster; other kinds drawn from it (pairwise ≤ 2 steps).
+- Boss + minions with no lower-CR monster in the pool = sample discarded; all discarded → "No combination of this shape
+  can be built from these monsters."
+- XP label = DMG difficulty from Players/Level only (sheets alone give "X XP" without a label), as in the encounter list.
+- Encounter name: default tracks the form until the user edits it; empty → "Untitled encounter".
+- Players in the saved encounter = sheet names only (typed player names are not on this screen).
 
-## Otázky
-- Dialog mazání postavy na home neříká, že je postava v `partySheets` některého střetnutí (u NPC to D440 dělá).
+## Verified
+- typecheck clean; `npm test` 204 files / 3741 passed; validate-data 195/195; full e2e 887 passed in 3.1 min (slightly
+  over 3 min).
+- Unit `src/encounters/generator.test.ts` (seeded mulberry32): pool filter, shape limits, scoring, exact over other,
+  closest when none exact, Try another skip, error messages, Use this encounter. Route test for `#/dm/generate`.
+- E2E `e2e/dmGenerator.spec.ts`: Generate from Encounters (tab stays selected), Beast + Forest proposal with chosen labels
+  or "Closest match found", Try another changes rows, Use this opens setup with group counts, party 4/2, Ana sheet and
+  player, same estimate line, stored schema 4 + oneInitiative; 390x844 no horizontal scroll, buttons inside viewport.
+
+## Notes
+- Untracked `docs/REPORT-*.md` files existed before the task; left unstaged per the task's "stage by path" rule.
 
 ## Manual browser check for the user
-Žádný — vzhled kontroluje plánovací chat ze screenshotů. Změněná obrazovka: nastavení střetnutí (Party sheets, řádek
-odhadu pod XP lištou).
+None — the planning chat checks the looks from screenshots. Changed screens: Encounters list (Generate button), the new
+Generate screen (#/dm/generate).

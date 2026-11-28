@@ -85,15 +85,20 @@ export interface FightInput {
 	npcs: (Combatant | null)[]
 }
 
+/** Sheets that give numbers, plus estimated members for the rest of the party size. */
+export function partySide(rows: CrStatRow[], party: { size: number; level: number } | null, sheets: (Combatant | null)[]): Combatant[] {
+	const estimated = party ? estimatedMember(party.level, rows) : null
+	const extra = party && estimated ? Math.max(0, party.size - sheets.length) : 0
+	return [...sheets.filter((c): c is Combatant => c !== null), ...Array.from({ length: extra }, () => estimated!)]
+}
+
 export function fightEstimate(input: FightInput): { estimate: FightEstimate | null; notes: string[] } {
 	const notes: string[] = []
 	if (input.deletedSheets > 0) notes.push(`${plural(input.deletedSheets, 'party sheet', 'party sheets')} deleted, ignored`)
 	const sheets = input.sheets.filter((c): c is Combatant => c !== null)
 	if (sheets.length < input.sheets.length) notes.push(`${plural(input.sheets.length - sheets.length, 'party sheet', 'party sheets')} without max HP, AC or damage left out`)
 	if (input.sheets.length === 0 && input.party === null) return { estimate: null, notes: [...notes, 'Add party size and level or party sheets'] }
-	const estimated = input.party ? estimatedMember(input.party.level, input.rows) : null
-	const extra = input.party && estimated ? Math.max(0, input.party.size - input.sheets.length) : 0
-	const party = [...sheets, ...Array.from({ length: extra }, () => estimated!)]
+	const party = partySide(input.rows, input.party, input.sheets)
 
 	const monsters = input.monsters.map((m) => (m ? monsterCombatant(m, input.rows) : null))
 	const unknownMonsters = monsters.filter((m) => m === null).length

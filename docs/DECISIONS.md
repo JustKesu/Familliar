@@ -6089,3 +6089,16 @@ party × (kola + 1) / 2. Nebezpečí: D ≥ 0,75 × HP party „Party could die�
 likely drop“, jinak D ≥ 0,75 × HP nejslabšího „Someone might drop“, jinak „Nobody should drop“. Neznámá monstra se
 vynechají s poznámkou. Střetnutí má nové volitelné pole `partySheets` (id postav mimo NPC), schéma 3 → 4, chybějící =
 []; smazaný list se ignoruje s poznámkou. Zadání GEN-1, 28. 11. 2026.
+
+## D442 — Generátor střetnutí podle délky, nebezpečnosti a tvaru (GEN-2)
+
+Rozhodnutí uživatele: všechny čtyři tvary (Boss + minions, Horde, Solo boss, Mixed group); nejdřív návrh, uložení až
+tlačítkem „Use this“; filtr podle typu a prostředí; textová „vibe“ později s AI klíčem (zatím vypnuté pole).
+Pravidla: pool = monstra odpovídající typu a prostředí, která mají řádek v `cr-statistics.json` a combatanta
+z `monsterCombatant`. Solo boss = 1 monstrum; Boss + minions = 1 boss + 2–8 jednoho jiného druhu s nižším CR; Horde =
+4–12 jednoho druhu; Mixed group = 2–3 druhy po 1–4, CR nejvýš 2 kroky od sebe v seznamu CR. Vzorkuje se ~400 náhodných
+kandidátů tvaru, každý se hodnotí `estimateFight` proti party: 0 při shodě délky i nebezpečí, jinak rozdíl kroků délky
++ 2 × rozdíl kroků nebezpečí; vyhrává nejnižší skóre, shoda náhodně. Bez přesné shody se ukáže nejbližší s poznámkou
+„Closest match found“. „Try another“ hledá znovu a přeskakuje kombinace už ukázané na této obrazovce. Bez poolu nebo
+party se místo návrhu ukáže zpráva. „Use this“ uloží běžné střetnutí (schéma 4) a otevře jeho nastavení. Zadání GEN-2,
+28. 11. 2026.

@@ -43,6 +43,9 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 				<button type="button" className="btn--accent" onClick={() => navigate({ view: 'dm', tab: 'encounters', encounter: 'new' })}>
 					New encounter
 				</button>
+				<button type="button" onClick={() => navigate({ view: 'dm', tab: 'encounters', generate: true })}>
+					Generate
+				</button>
 			</div>
 			{result.error && (
 				<div className="dm__error" role="alert">

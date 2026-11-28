@@ -5650,6 +5650,9 @@ details.beast > .beast__body {
 /* ---- Encounters (MON-3, D433) ---- */
 
 .encounters__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -5818,6 +5821,55 @@ details.beast > .beast__body {
 
 .encounter-estimate {
   margin-top: 8px;
+}
+
+/* GEN-2: generator screen, the setup's two cards side by side. */
+.encounter-generator__column {
+  flex: 1 1 360px;
+}
+
+.encounter-generator__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.encounter-generator__pills .pill {
+  white-space: normal;
+}
+
+.encounter-generator__filters {
+  margin-top: 12px;
+}
+
+.encounter-generator__filters label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.encounter-generator__vibe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.encounter-generator__generate {
+  margin-top: 12px;
+}
+
+.encounter-generator__rows {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+}
+
+.encounter-generator__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .encounter-estimate__line {
@@ -6023,6 +6075,10 @@ details.beast > .beast__body {
 
   .encounter-setup__main {
     padding: 12px;
+  }
+
+  .encounter-generator .encounter-generator__column {
+    flex-basis: 100%;
   }
 
   .monster-card__abilities {

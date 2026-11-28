@@ -6,6 +6,7 @@ import type { DmRoute, DmTab } from '../navigation/route'
 import type { Navigate } from '../navigation/useRoute'
 import { Drawer } from '../sheet/Drawer'
 import { Bestiary } from './Bestiary'
+import { EncounterGenerator } from './EncounterGenerator'
 import { EncounterList } from './EncounterList'
 import { EncounterRun } from './EncounterRun'
 import { EncounterSetup } from './EncounterSetup'
@@ -36,6 +37,8 @@ export function DmPage({ route, navigate, npcs, sheet }: { route: DmRoute; navig
 			<Bestiary />
 		) : tab === 'npcs' ? (
 			npcs
+		) : route.generate ? (
+			<EncounterGenerator navigate={navigate} />
 		) : encounter && encounter !== 'new' && encounter.run ? (
 			<EncounterRun key={`run-${encounter.id}`} id={encounter.id} navigate={navigate} renderSheet={sheet} />
 		) : encounter ? (
@@ -76,7 +79,7 @@ export function DmPage({ route, navigate, npcs, sheet }: { route: DmRoute; navig
 						</Drawer>
 					)}
 					{/* Remounting on a tab or encounter change closes the toast, so it never covers the next view's controls. */}
-					<RollToast key={`${tab}:${encounter === undefined ? '' : encounter === 'new' ? 'new' : `${encounter.id}:${encounter.run ? 'run' : 'setup'}`}`} showRef={toastRef} />
+					<RollToast key={`${tab}:${route.generate ? 'generate' : encounter === undefined ? '' : encounter === 'new' ? 'new' : `${encounter.id}:${encounter.run ? 'run' : 'setup'}`}`} showRef={toastRef} />
 				</main>
 			</RollReportContext.Provider>
 		</RollModeContext.Provider>

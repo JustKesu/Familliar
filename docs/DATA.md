@@ -2277,6 +2277,10 @@ Counted over data/monsters.json (648):
 - `initiative`: absent 417, `{proficiency: 1}` 164, `{proficiency: 2}` 66, `{advantageMode: "adv"}` 1 (First-Year Student).
   PB from CR uses the 2 + 1-per-4 step with CR < 1 as 1 (Adult Green Dragon DEX 12, CR 15, proficiency 2 → +11).
 - `environment` values include compound strings such as "planar, abyss"; 95 monsters have none.
+  GEN-2 survey: all values are lowercase strings; "any" on 79 monsters (the generator lets it match every environment).
+  Top: forest 148, underdark 140, urban 107, grassland 96, hill 94, desert 76, swamp 71, mountain 62, coastal 54,
+  arctic 32, underwater 30, then 18 "planar, …" values (shadowfell 18 … ethereal 1). Base types (via `type`/`type.type`,
+  choose counted per option): 14 values, humanoid 111, beast 95 … ooze 7; all lowercase.
 - Spellcasting `hidden` (95 blocks) names the lists already written out in `headerEntries`; all other blocks need their
   `will`/`daily`/`restLong`/`recharge`/`legendary` lists printed. All list and header values are strings.
 - Trait/action/... blocks are `{name, entries}` with string or `list` entries only.

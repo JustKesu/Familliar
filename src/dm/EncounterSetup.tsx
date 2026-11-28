@@ -22,7 +22,51 @@ interface Draft {
 	npcs: EncounterNpc[]
 }
 
-function storedCharacters(): Character[] {
+/** D441: non-NPC sheets feeding the fight estimate; shared by the setup and the generator (GEN-2). */
+export function PartySheetsField({ sheets, characters, onAdd, onRemove }: { sheets: string[]; characters: Character[]; onAdd: (character: Character) => void; onRemove: (sheetId: string) => void }): ReactNode {
+	const options = characters.filter((character) => !sheets.includes(character.id))
+	return (
+		<>
+			<h3 className="encounter-setup__heading">Party sheets</h3>
+			<ul className="encounter-setup__chips" aria-label="Party sheets">
+				{sheets.map((sheetId) => {
+					const name = characters.find((c) => c.id === sheetId)?.name ?? 'Deleted sheet'
+					return (
+						<li key={sheetId} className="encounter-setup__chip">
+							{name}
+							<button type="button" aria-label={`Remove party sheet ${name}`} onClick={() => onRemove(sheetId)}>
+								×
+							</button>
+						</li>
+					)
+				})}
+			</ul>
+			{options.length > 0 ? (
+				<label className="encounter-setup__add-npc">
+					<select
+						aria-label="Add party sheet"
+						value=""
+						onChange={(event) => {
+							const character = options.find((c) => c.id === event.target.value)
+							if (character) onAdd(character)
+						}}
+					>
+						<option value="">Add party sheet…</option>
+						{options.map((character) => (
+							<option key={character.id} value={character.id}>
+								{character.name} · {classLine(character)}
+							</option>
+						))}
+					</select>
+				</label>
+			) : (
+				<p className="dm__status">{characters.length === 0 ? 'No characters yet.' : 'Every character is in this encounter.'}</p>
+			)}
+		</>
+	)
+}
+
+export function storedCharacters(): Character[] {
 	try {
 		return new CharacterStore().list()
 	} catch {
@@ -36,7 +80,7 @@ export function storedNpcs(): Character[] {
 }
 
 /** D441: a sheet's numbers for the fight estimate; null = it cannot give them or a data file failed. */
-async function loadSheetCombatant(character: Character): Promise<Combatant | null> {
+export async function loadSheetCombatant(character: Character): Promise<Combatant | null> {
 	try {
 		const [stats, offence] = await Promise.all([loadNpcStats(character), loadNpcOffence(character)])
 		return sheetCombatant(stats, offence)
@@ -45,7 +89,7 @@ async function loadSheetCombatant(character: Character): Promise<Combatant | nul
 	}
 }
 
-function FightEstimateLine({ result }: { result: ReturnType<typeof fightEstimate> }): ReactNode {
+export function FightEstimateLine({ result }: { result: ReturnType<typeof fightEstimate> }): ReactNode {
 	return (
 		<section className="encounter-estimate" aria-label="Fight estimate">
 			{result.estimate && (
@@ -97,7 +141,7 @@ function NpcCard({ npc, character, crs, onChange, onRemove }: { npc: EncounterNp
 	)
 }
 
-function partyFrom(draft: Pick<Draft, 'size' | 'level'>): EncounterParty | null {
+export function partyFrom(draft: Pick<Draft, 'size' | 'level'>): EncounterParty | null {
 	const size = Number(draft.size)
 	const level = Number(draft.level)
 	const valid = (value: number, text: string) => text.trim() !== '' && Number.isInteger(value) && value >= 1 && value <= 20
@@ -231,7 +275,6 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const homeCharacters = useMemo(() => allCharacters.filter((character) => !character.npc), [allCharacters])
 	const exists = (characterId: string) => npcCharacters.some((character) => character.id === characterId)
 	const [npcPick, setNpcPick] = useState('')
-	const [sheetPick, setSheetPick] = useState('')
 	const crStats = useLoaded(loadCrStatistics)
 	const [combatants, setCombatants] = useState<Record<string, Combatant | null>>({})
 	const sheetIds = [...draft.partySheets, ...draft.npcs.map((npc) => npc.characterId)].join('\n')
@@ -291,12 +334,8 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 					npcs: draft.npcs.filter((npc) => exists(npc.characterId) && npc.characterId in combatants).map((npc) => combatants[npc.characterId]!),
 				})
 			: null
-	const sheetOptions = homeCharacters.filter((character) => !draft.partySheets.includes(character.id))
-	const addSheet = (characterId: string) => {
-		setSheetPick('')
-		const character = sheetOptions.find((c) => c.id === characterId)
-		if (!character) return
-		update({ partySheets: [...draft.partySheets, characterId], players: draft.players.includes(character.name) ? draft.players : [...draft.players, character.name] })
+	const addSheet = (character: Character) => {
+		update({ partySheets: [...draft.partySheets, character.id], players: draft.players.includes(character.name) ? draft.players : [...draft.players, character.name] })
 	}
 
 	const addPlayer = () => {
@@ -426,34 +465,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 					</button>
 				</div>
 
-				<h3 className="encounter-setup__heading">Party sheets</h3>
-				<ul className="encounter-setup__chips" aria-label="Party sheets">
-					{draft.partySheets.map((sheetId) => {
-						const name = homeCharacters.find((c) => c.id === sheetId)?.name ?? 'Deleted sheet'
-						return (
-							<li key={sheetId} className="encounter-setup__chip">
-								{name}
-								<button type="button" aria-label={`Remove party sheet ${name}`} onClick={() => update({ partySheets: draft.partySheets.filter((s) => s !== sheetId) })}>
-									×
-								</button>
-							</li>
-						)
-					})}
-				</ul>
-				{sheetOptions.length > 0 ? (
-					<label className="encounter-setup__add-npc">
-						<select aria-label="Add party sheet" value={sheetPick} onChange={(event) => addSheet(event.target.value)}>
-							<option value="">Add party sheet…</option>
-							{sheetOptions.map((character) => (
-								<option key={character.id} value={character.id}>
-									{character.name} · {classLine(character)}
-								</option>
-							))}
-						</select>
-					</label>
-				) : (
-					<p className="dm__status">{homeCharacters.length === 0 ? 'No characters yet.' : 'Every character is in this encounter.'}</p>
-				)}
+				<PartySheetsField sheets={draft.partySheets} characters={homeCharacters} onAdd={addSheet} onRemove={(sheetId) => update({ partySheets: draft.partySheets.filter((s) => s !== sheetId) })} />
 			</div>
 
 			<div className="encounter-setup__picker">

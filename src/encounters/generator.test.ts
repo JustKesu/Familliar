@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest'
+import type { Monster } from '../monsters/monsterData'
+import type { Combatant } from './fightEstimate'
+import { candidateKey, generateEncounter, monsterPool, proposalEncounter, sampleCandidate, scoreEstimate, type Random } from './generator'
+import type { CrStatRow } from './npcCr'
+
+function seeded(seed: number): Random {
+	let a = seed
+	return () => {
+		a = (a + 0x6d2b79f5) | 0
+		let t = Math.imul(a ^ (a >>> 15), 1 | a)
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+	}
+}
+
+const row = (crNumber: number, dpr: number): CrStatRow => ({ cr: String(crNumber), crNumber, ac: 13, hpMin: 1, hpMax: 2, attackBonus: 0, dprMin: dpr, dprMax: dpr, saveDc: 13 })
+const ROWS: CrStatRow[] = [row(5, 2), row(0.25, 2), row(0.5, 2), row(1, 2), row(2, 2), row(3, 40)]
+
+function monster(name: string, crNumber: number, hp: number | undefined, extra: Partial<Monster> = {}): Monster {
+	return { name, source: 'XMM', size: ['M'], type: 'beast', ac: [10], hp: { average: hp }, speed: {}, str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, cr: String(crNumber), crNumber, environment: ['forest'], ...extra }
+}
+
+// Four members at AC 10 hitting 95 %: party DPR 38; weakest 20 HP.
+const PARTY: Combatant[] = Array.from({ length: 4 }, () => ({ hp: 20, ac: 10, dpr: 10, bonus: 10, kind: 'attack' }))
+const entry = (m: Monster) => monsterPool([m], ROWS, null, null)[0]!
+
+describe('monsterPool', () => {
+	it('filters by type and environment, "any" matching every environment, and needs a CR row and HP', () => {
+		const monsters = [
+			monster('Wolf', 0.25, 11),
+			monster('Goblin', 0.25, 7, { type: { type: 'humanoid', tags: ['goblinoid'] } }),
+			monster('Rat', 0, 1, { environment: ['any'] }),
+			monster('Crab', 0.25, 2, { environment: ['coastal'] }),
+			monster('Shade', 1, undefined),
+			monster('Elder', 30, 400),
+			monster('Owl', 0.25, 1, { environment: ['any'] }),
+		]
+		expect(monsterPool(monsters, ROWS, 'beast', 'forest').map((e) => e.monster.name)).toEqual(['Wolf', 'Owl'])
+		expect(monsterPool(monsters, ROWS, null, null).map((e) => e.monster.name)).toEqual(['Wolf', 'Goblin', 'Crab', 'Owl'])
+		expect(monsterPool(monsters, ROWS, 'humanoid', null).map((e) => e.monster.name)).toEqual(['Goblin'])
+		expect(entry(monster('Bear', 1, 30)).step).toBe(2)
+	})
+})
+
+describe('sampleCandidate', () => {
+	const pool = [0.25, 0.5, 1, 2, 3, 5].map((cr, i) => entry(monster(`M${i}`, cr, 10)))
+	const random = seeded(1)
+	const samples = (shape: Parameters<typeof sampleCandidate>[1]) => Array.from({ length: 300 }, () => sampleCandidate(pool, shape, random)).filter((c) => c !== null)
+
+	it('Solo boss is one monster; Horde is 4-12 of one kind', () => {
+		for (const c of samples('Solo boss')) expect(c).toEqual([expect.objectContaining({ count: 1 })])
+		const counts = samples('Horde').map((c) => (expect(c).toHaveLength(1), c[0]!.count))
+		expect(Math.min(...counts)).toBe(4)
+		expect(Math.max(...counts)).toBe(12)
+	})
+
+	it('Boss + minions: one boss and 2-8 of one lower-CR kind', () => {
+		const all = samples('Boss + minions')
+		for (const [boss, minions] of all) {
+			expect(boss!.count).toBe(1)
+			expect(minions!.entry.monster.crNumber).toBeLessThan(boss!.entry.monster.crNumber)
+			expect(minions!.count).toBeGreaterThanOrEqual(2)
+			expect(minions!.count).toBeLessThanOrEqual(8)
+		}
+		expect(Math.max(...all.map((c) => c[1]!.count))).toBe(8)
+		expect(sampleCandidate([pool[0]!], 'Boss + minions', random)).toBeNull()
+	})
+
+	it('Mixed group: 2-3 distinct kinds, 1-4 each, CRs within 2 steps', () => {
+		const all = samples('Mixed group')
+		for (const c of all) {
+			expect(c.length).toBeGreaterThanOrEqual(2)
+			expect(c.length).toBeLessThanOrEqual(3)
+			expect(new Set(c.map((p) => p.entry.monster.name)).size).toBe(c.length)
+			for (const p of c) expect([1, 2, 3, 4]).toContain(p.count)
+			const steps = c.map((p) => p.entry.step)
+			expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(2)
+		}
+		expect(all.some((c) => c.length === 3)).toBe(true)
+	})
+})
+
+describe('scoreEstimate', () => {
+	it('length steps plus 2 x danger steps', () => {
+		const estimate = { rounds: 1, length: 'Short' as const, danger: 'Party could die' as const, partyDpr: 1, enemyHp: 1, enemyDamage: 1 }
+		expect(scoreEstimate(estimate, 'Short', 'Party could die')).toBe(0)
+		expect(scoreEstimate(estimate, 'Long', 'Someone might drop')).toBe(2 + 2 * 2)
+	})
+})
+
+describe('generateEncounter', () => {
+	// Short/Nobody (38 HP, 1 round); Medium/Nobody (152 HP, 4 rounds); Medium/Someone will likely drop (CR 3 row deals 40).
+	const short = entry(monster('Short', 1, 38, { xp: 200 }))
+	const medium = entry(monster('Medium', 2, 152, { xp: 450 }))
+	const deadly = entry(monster('Deadly', 3, 114, { xp: 700 }))
+	const base = { party: PARTY, shape: 'Solo boss' as const, length: 'Medium' as const, danger: 'Nobody should drop' as const, shown: new Set<string>(), random: seeded(7) }
+
+	it('chooses the exact label match, not the monster nearest any XP budget', () => {
+		const result = generateEncounter({ ...base, pool: [short, deadly, medium] })
+		expect(result).toMatchObject({ exact: true, parts: [{ entry: medium, count: 1 }] })
+	})
+
+	it('returns the closest match when none is exact', () => {
+		const result = generateEncounter({ ...base, pool: [short, deadly] })
+		expect(result).toMatchObject({ exact: false, parts: [{ entry: short }] })
+	})
+
+	it('Try another skips combinations already shown', () => {
+		const shown = new Set([candidateKey([{ entry: medium, count: 1 }])])
+		expect(generateEncounter({ ...base, pool: [short, medium], shown })).toMatchObject({ parts: [{ entry: short }] })
+		shown.add(candidateKey([{ entry: short, count: 1 }]))
+		expect(generateEncounter({ ...base, pool: [short, medium], shown })).toEqual({ error: 'No other combination found for this shape.' })
+	})
+
+	it('explains an empty pool or a missing party', () => {
+		expect(generateEncounter({ ...base, pool: [] })).toEqual({ error: 'No monsters with stats match this type and environment.' })
+		expect(generateEncounter({ ...base, pool: [short], party: [] })).toEqual({ error: 'Add party size and level or party sheets.' })
+	})
+})
+
+describe('proposalEncounter', () => {
+	it('one group per kind, members numbered, one initiative from 2 members, sheet names as players', () => {
+		const wolf = entry(monster('Wolf', 0.25, 11))
+		const bear = entry(monster('Bear', 1, 34))
+		const input = proposalEncounter({ parts: [{ entry: bear, count: 1 }, { entry: wolf, count: 3 }] }, ' Forest Boss + minions ', { size: 4, level: 3 }, [{ id: 's1', name: 'Ada' }])
+		expect(input).toMatchObject({ name: 'Forest Boss + minions', party: { size: 4, level: 3 }, players: ['Ada'], partySheets: ['s1'], npcs: [] })
+		expect(input.groups.map((g) => [g.monster, g.oneInitiative, g.members.map((m) => m.name)])).toEqual([
+			[{ name: 'Bear', source: 'XMM' }, false, ['Bear']],
+			[{ name: 'Wolf', source: 'XMM' }, true, ['Wolf 1', 'Wolf 2', 'Wolf 3']],
+		])
+	})
+})

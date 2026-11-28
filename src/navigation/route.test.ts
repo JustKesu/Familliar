@@ -16,6 +16,7 @@ describe('route parse/format round trip', () => {
 		{ route: { view: 'dm', tab: 'npcs' }, hash: '#/dm/npcs' },
 		{ route: { view: 'dm', tab: 'npcs', newNpc: true }, hash: '#/dm/npcs/new' },
 		{ route: { view: 'dm', tab: 'encounters', encounter: 'new' }, hash: '#/dm/encounter/new' },
+		{ route: { view: 'dm', tab: 'encounters', generate: true }, hash: '#/dm/generate' },
 		{ route: { view: 'dm', tab: 'encounters', encounter: { id: 'enc-1' } }, hash: '#/dm/encounter/enc-1' },
 		{ route: { view: 'dm', tab: 'encounters', encounter: { id: 'a/b c' } }, hash: '#/dm/encounter/a%2Fb%20c' },
 		{ route: { view: 'dm', tab: 'encounters', encounter: { id: 'enc-1', run: true } }, hash: '#/dm/encounter/enc-1/run' },
