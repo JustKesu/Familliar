@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Monster } from '../monsters/monsterData'
-import type { Combatant } from './fightEstimate'
-import { candidateKey, generateEncounter, monsterPool, proposalEncounter, sampleCandidate, scoreEstimate, type Random } from './generator'
+import { estimatedMember, type Combatant } from './fightEstimate'
+import { candidateKey, generateEncounter, monsterPool, proposalEncounter, sampleCandidate, scoreEstimate, secondaryScore, type Proposal, type Random } from './generator'
 import type { CrStatRow } from './npcCr'
 
 function seeded(seed: number): Random {
@@ -83,9 +83,25 @@ describe('sampleCandidate', () => {
 
 describe('scoreEstimate', () => {
 	it('length steps plus 2 x danger steps', () => {
-		const estimate = { rounds: 1, length: 'Short' as const, danger: 'Party could die' as const, partyDpr: 1, enemyHp: 1, enemyDamage: 1 }
+		const estimate = { rounds: 1, length: 'Short' as const, danger: 'Party could die' as const, partyDpr: 1, enemyHp: 1, enemyDamage: 1, partyHp: 4, weakestHp: 1 }
 		expect(scoreEstimate(estimate, 'Short', 'Party could die')).toBe(0)
 		expect(scoreEstimate(estimate, 'Long', 'Someone might drop')).toBe(2 + 2 * 2)
+	})
+})
+
+describe('secondaryScore', () => {
+	const at = (rounds: number, enemyDamage: number) => ({ rounds, length: 'Long' as const, danger: 'Party could die' as const, partyDpr: 1, enemyHp: 1, enemyDamage, partyHp: 100, weakestHp: 20 })
+
+	it('half the rounds off the length center plus the damage ratio off the danger center', () => {
+		expect(secondaryScore(at(6, 90), 'Long', 'Party could die')).toBeCloseTo(0.25)
+		expect(secondaryScore(at(3, 22), 'Medium', 'Someone might drop')).toBeCloseTo(0.25 + 0)
+		expect(secondaryScore(at(1, 8), 'Short', 'Nobody should drop')).toBeCloseTo(0.25)
+		expect(secondaryScore(at(2, 36), 'Short', 'Someone will likely drop')).toBeCloseTo(0.25)
+	})
+
+	it('orders a near fit before an overshoot', () => {
+		const scores = [6, 9, 17].map((rounds) => secondaryScore(at(rounds, 90 + (rounds - 6) * 10), 'Long', 'Party could die'))
+		expect([...scores].sort((a, b) => a - b)).toEqual(scores)
 	})
 })
 
@@ -111,6 +127,23 @@ describe('generateEncounter', () => {
 		expect(generateEncounter({ ...base, pool: [short, medium], shown })).toMatchObject({ parts: [{ entry: short }] })
 		shown.add(candidateKey([{ entry: short, count: 1 }]))
 		expect(generateEncounter({ ...base, pool: [short, medium], shown })).toEqual({ error: 'No other combination found for this shape.' })
+	})
+
+	it('Long + Party could die for a level 2 party of 4 picks a close fit, not a 17-round overshoot', () => {
+		// Party DPR 2.2 against AC 10; the CR 3 row deals 12 a round against AC 15: Long + Party could die from 7 rounds.
+		const party = Array.from({ length: 4 }, () => estimatedMember(2, ROWS)!)
+		const pool = [['A', 15], ['B', 16], ['C', 17], ['D', 18], ['E', 17], ['F', 26], ['G', 37]].map(([name, hp]) => entry(monster(name as string, 3, hp as number)))
+		for (let seed = 1; seed <= 20; seed++) {
+			const result = generateEncounter({ ...base, party, pool, length: 'Long', danger: 'Party could die', random: seeded(seed) })
+			expect(result).toMatchObject({ exact: true })
+			expect((result as Proposal).estimate.rounds).toBeLessThanOrEqual(8)
+		}
+	})
+
+	it('equal fits still vary between seeds', () => {
+		const pool = ['A', 'B', 'C', 'D', 'E'].map((name) => entry(monster(name, 2, 152)))
+		const names = new Set(Array.from({ length: 20 }, (_, seed) => (generateEncounter({ ...base, pool, random: seeded(seed + 1) }) as Proposal).parts[0]!.entry.monster.name))
+		expect(names.size).toBeGreaterThan(1)
 	})
 
 	it('explains an empty pool or a missing party', () => {

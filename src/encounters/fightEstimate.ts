@@ -21,6 +21,8 @@ export interface FightEstimate {
 	partyDpr: number
 	enemyHp: number
 	enemyDamage: number
+	partyHp: number
+	weakestHp: number
 }
 
 export function hitChance(bonus: number, ac: number, kind: 'attack' | 'save'): number {
@@ -68,7 +70,7 @@ export function estimateFight(party: Combatant[], enemies: Combatant[]): FightEs
 	const weakest = Math.min(...party.map((p) => p.hp))
 	const danger: FightDanger =
 		enemyDamage >= 0.75 * partyHp ? 'Party could die' : enemyDamage >= 1.5 * weakest ? 'Someone will likely drop' : enemyDamage >= 0.75 * weakest ? 'Someone might drop' : 'Nobody should drop'
-	return { rounds, length, danger, partyDpr, enemyHp, enemyDamage }
+	return { rounds, length, danger, partyDpr, enemyHp, enemyDamage, partyHp, weakestHp: weakest }
 }
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`

@@ -6,6 +6,7 @@ import { DANGERS, generateEncounter, LENGTHS, monsterPool, proposalEncounter, SH
 import { loadCrStatistics } from '../encounters/npcCr'
 import { loadMonsterData, monsterTypes } from '../monsters/monsterData'
 import type { Navigate } from '../navigation/useRoute'
+import { MOBILE_QUERY } from '../sheet/useMobileLayout'
 import { useLoaded } from './Bestiary'
 import { FightEstimateLine, loadSheetCombatant, PartySheetsField, partyFrom, storedCharacters } from './EncounterSetup'
 
@@ -43,6 +44,12 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const [name, setName] = useState<string | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
 	const shown = useRef(new Set<string>())
+	const proposalRef = useRef<HTMLElement>(null)
+	// One column on a phone: the proposal sits below the form, out of sight after Generate.
+	useEffect(() => {
+		if (!result || !window.matchMedia?.(MOBILE_QUERY).matches) return
+		proposalRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+	}, [result])
 	const [combatants, setCombatants] = useState<Record<string, Combatant | null>>({})
 	useEffect(() => {
 		for (const sheetId of sheets) {
@@ -110,7 +117,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 						<input type="number" inputMode="numeric" min={1} max={20} value={level} onChange={(event) => setLevel(event.target.value)} />
 					</label>
 				</div>
-				<PartySheetsField sheets={sheets} characters={characters} onAdd={(character) => setSheets([...sheets, character.id])} onRemove={(sheetId) => setSheets(sheets.filter((s) => s !== sheetId))} />
+				<PartySheetsField sheets={sheets} characters={characters} onAdd={(character) => setSheets([...sheets, character.id])} onRemove={(sheetId) => setSheets(sheets.filter((s) => s !== sheetId))} allPickedText="Every character is picked." />
 				<p className="encounter-difficulty__note">
 					{sheets.length} sheet{sheets.length === 1 ? '' : 's'} + {estimated} estimated
 				</p>
@@ -152,7 +159,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 				</button>
 			</div>
 
-			<section className="encounter-setup__main encounter-generator__column" aria-label="Proposal">
+			<section ref={proposalRef} className="encounter-setup__main encounter-generator__column" aria-label="Proposal">
 				{!result && <p className="dm__status">{ready ? 'Pick the fight and press Generate.' : 'Loading bestiary…'}</p>}
 				{result && 'error' in result.outcome && (
 					<p className="dm__error" role="alert">

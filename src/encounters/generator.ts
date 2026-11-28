@@ -75,6 +75,15 @@ export function scoreEstimate(estimate: FightEstimate, length: FightLength, dang
 	return Math.abs(LENGTHS.indexOf(estimate.length) - LENGTHS.indexOf(length)) + 2 * Math.abs(DANGERS.indexOf(estimate.danger) - DANGERS.indexOf(danger))
 }
 
+const LENGTH_CENTER: Record<FightLength, number> = { Short: 1.5, Medium: 3.5, Long: 5.5 }
+const DANGER_CENTER: Record<FightDanger, number> = { 'Nobody should drop': 0.4, 'Someone might drop': 1.1, 'Someone will likely drop': 1.8, 'Party could die': 0.9 }
+
+/** D443: distance from the middle of the asked labels; breaks ties of scoreEstimate only. */
+export function secondaryScore(estimate: FightEstimate, length: FightLength, danger: FightDanger): number {
+	const ratio = estimate.enemyDamage / (danger === 'Party could die' ? estimate.partyHp : estimate.weakestHp)
+	return Math.abs(estimate.rounds - LENGTH_CENTER[length]) / 2 + Math.abs(ratio - DANGER_CENTER[danger])
+}
+
 export interface GenerateInput {
 	pool: PoolEntry[]
 	party: Combatant[]
@@ -97,9 +106,7 @@ export interface Proposal {
 export function generateEncounter(input: GenerateInput): Proposal | { error: string } {
 	if (input.party.length === 0) return { error: 'Add party size and level or party sheets.' }
 	if (input.pool.length === 0) return { error: 'No monsters with stats match this type and environment.' }
-	let best: Proposal | null = null
-	let bestScore = Infinity
-	let ties = 0
+	const found = new Map<string, Proposal & { score: number; secondary: number }>()
 	for (let i = 0; i < (input.samples ?? 400); i++) {
 		const parts = sampleCandidate(input.pool, input.shape, input.random)
 		if (!parts) continue
@@ -111,15 +118,13 @@ export function generateEncounter(input: GenerateInput): Proposal | { error: str
 		)
 		if (!estimate) continue
 		const score = scoreEstimate(estimate, input.length, input.danger)
-		if (score < bestScore) {
-			bestScore = score
-			ties = 1
-			best = { parts, estimate, exact: score === 0, key }
-		} else if (score === bestScore && key !== best!.key && input.random() * ++ties < 1) {
-			best = { parts, estimate, exact: score === 0, key }
-		}
+		found.set(key, { parts, estimate, exact: score === 0, key, score, secondary: secondaryScore(estimate, input.length, input.danger) })
 	}
-	return best ?? { error: input.shown.size > 0 ? 'No other combination found for this shape.' : 'No combination of this shape can be built from these monsters.' }
+	const all = [...found.values()]
+	const bestScore = Math.min(...all.map((c) => c.score))
+	const closest = all.filter((c) => c.score === bestScore).sort((a, b) => a.secondary - b.secondary).slice(0, 5)
+	const chosen = pick(input.random, closest)
+	return chosen ? { parts: chosen.parts, estimate: chosen.estimate, exact: chosen.exact, key: chosen.key } : { error: input.shown.size > 0 ? 'No other combination found for this shape.' : 'No combination of this shape can be built from these monsters.' }
 }
 
 /** Use this: a normal encounter with one group per monster kind (setGroupCount numbers members and sets one initiative). */

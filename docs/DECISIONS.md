@@ -6102,3 +6102,12 @@ kandidátů tvaru, každý se hodnotí `estimateFight` proti party: 0 při shod�
 „Closest match found“. „Try another“ hledá znovu a přeskakuje kombinace už ukázané na této obrazovce. Bez poolu nebo
 party se místo návrhu ukáže zpráva. „Use this“ uloží běžné střetnutí (schéma 4) a otevře jeho nastavení. Zadání GEN-2,
 28. 11. 2026.
+
+## D443 — Generátor vybírá nejbližší střed, ne libovolnou shodu (F-GEN)
+
+Mezi kandidáty se stejným skóre z D442 rozhoduje druhé skóre: |kola − střed délky| / 2 + |r − střed nebezpečí|.
+Středy délky: Short 1,5, Medium 3,5, Long 5,5. r = poškození nepřátel / HP nejslabšího člena se středy Nobody should drop
+0,4, Someone might drop 1,1, Someone will likely drop 1,8; pro Party could die r = poškození / HP celé party, střed 0,9.
+Náhodně se vybírá z 5 kandidátů s nejnižším druhým skóre, takže „Try another“ dál nabízí různé návrhy. Důvod: dřív
+vyhrála jakákoli shoda obou štítků, takže „Long · Party could die“ pro party 2. úrovně vybralo boj na 17 kol a 4700 XP;
+štítky jsou intervaly a nejbližší střed dává rozumnou velikost. Zadání F-GEN, 28. 11. 2026.

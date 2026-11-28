@@ -27,6 +27,7 @@ async function openGenerator(page: Page): Promise<void> {
   await page.getByRole('spinbutton', { name: 'Level' }).fill('2')
   await page.getByRole('combobox', { name: 'Add party sheet' }).selectOption('c-ana')
   await expect(page.getByText('1 sheet + 3 estimated')).toBeVisible()
+  await expect(page.getByText('Every character is picked.')).toBeVisible()
   await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Beast' })
   await page.getByRole('combobox', { name: 'Environment' }).selectOption({ label: 'Forest' })
   await expect(page.getByLabel('Vibe (later, needs an AI key)')).toBeDisabled()
@@ -81,7 +82,9 @@ test.describe('phone', () => {
   test('GEN-2: the generator fits 390x844', async ({ page }) => {
     await openGenerator(page)
     await page.getByRole('button', { name: 'Generate', exact: true }).click()
-    await expect(proposal(page).getByRole('heading', { name: 'Proposal 1' })).toBeVisible()
+    await expect(proposal(page).getByRole('heading', { name: 'Proposal 1' })).toBeInViewport()
+    await page.getByRole('button', { name: 'Try another' }).click()
+    await expect(proposal(page).getByRole('heading', { name: 'Proposal 2' })).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     for (const name of ['Generate', 'Try another', 'Use this', 'Party could die', 'Someone will likely drop', 'Mixed group']) {
       const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!

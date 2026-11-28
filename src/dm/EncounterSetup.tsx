@@ -23,7 +23,19 @@ interface Draft {
 }
 
 /** D441: non-NPC sheets feeding the fight estimate; shared by the setup and the generator (GEN-2). */
-export function PartySheetsField({ sheets, characters, onAdd, onRemove }: { sheets: string[]; characters: Character[]; onAdd: (character: Character) => void; onRemove: (sheetId: string) => void }): ReactNode {
+export function PartySheetsField({
+	sheets,
+	characters,
+	onAdd,
+	onRemove,
+	allPickedText = 'Every character is in this encounter.',
+}: {
+	sheets: string[]
+	characters: Character[]
+	onAdd: (character: Character) => void
+	onRemove: (sheetId: string) => void
+	allPickedText?: string
+}): ReactNode {
 	const options = characters.filter((character) => !sheets.includes(character.id))
 	return (
 		<>
@@ -60,7 +72,7 @@ export function PartySheetsField({ sheets, characters, onAdd, onRemove }: { shee
 					</select>
 				</label>
 			) : (
-				<p className="dm__status">{characters.length === 0 ? 'No characters yet.' : 'Every character is in this encounter.'}</p>
+				<p className="dm__status">{characters.length === 0 ? 'No characters yet.' : allPickedText}</p>
 			)}
 		</>
 	)

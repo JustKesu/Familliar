@@ -5856,6 +5856,14 @@ details.beast > .beast__body {
   color: var(--text-sub);
 }
 
+/* Same muted look as button:disabled. */
+.encounter-generator__vibe textarea:disabled {
+  color: var(--text-mute);
+  background: var(--surface-2);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
 .encounter-generator__generate {
   margin-top: 12px;
 }
