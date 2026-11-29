@@ -45,13 +45,25 @@ the rest need their own session.
 
 ## Subagents
 
-A subagent (the Agent/Task tool) is allowed when it keeps this session's
-context small: a wide search across many files, or an independent check of
-the finished work. At most ONE subagent at a time, never several in
-parallel, and only a few per task. Give it a narrow question and ask for a
-short answer. Every rule in this file binds the subagent too (data files,
-one plain command per call, no browser). Say in REPORT.md what it was used
-for.
+Use a subagent (the Agent/Task tool) when it does real work this session should
+not carry itself — not by default and not to look thorough. Good reasons: a
+search across many files where only the conclusion matters; an independent
+check of finished work by an agent that did not write it; a self-contained part
+of the task whose details would otherwise crowd this context. Bad reasons: a
+question one Grep or one Read answers; re-checking what a test already checked;
+splitting a small task. At most ONE subagent at a time, never several in
+parallel. Give it a narrow question and ask for a short answer. Every rule in
+this file binds the subagent too (data files, one plain command per call, no
+browser). In REPORT.md say for each subagent what it did and what it found that
+this session would not have.
+
+### Workflows with many agents
+
+A multi-agent workflow (Claude Code dynamic workflows, "Create a workflow")
+runs ONLY when the prompt or a skill explicitly asks for it — today only the
+bug hunt described in `docs/HUNT-BUGS.md`. Never propose or start one on your own
+and never switch on ultracode. Inside such a run the one-subagent limit above
+does not apply; every other rule in this file does, for every agent.
 
 ## Data files
 
