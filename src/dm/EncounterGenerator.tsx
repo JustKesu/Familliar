@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { difficultyLabel, loadEncounterRules, partyThresholds } from '../encounters/encounterDifficulty'
-import { EncounterStore } from '../encounters/encounterStore'
+import { EncounterStore, type EncounterParty } from '../encounters/encounterStore'
 import { partySide, type Combatant, type FightDanger, type FightLength } from '../encounters/fightEstimate'
 import { DANGERS, generateEncounter, LENGTHS, monsterPool, proposalEncounter, SHAPES, type EncounterShape, type Proposal } from '../encounters/generator'
 import { loadCrStatistics } from '../encounters/npcCr'
@@ -40,7 +40,13 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const [shape, setShape] = useState<EncounterShape>('Boss + minions')
 	const [type, setType] = useState('')
 	const [environment, setEnvironment] = useState('')
-	const [result, setResult] = useState<{ number: number; outcome: Proposal | { error: string } } | null>(null)
+	const [result, setResult] = useState<{
+		number: number
+		outcome: Proposal | { error: string }
+		party: EncounterParty | null
+		named: { id: string; name: string }[]
+		defaultName: string
+	} | null>(null)
 	const [name, setName] = useState<string | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
 	const shown = useRef(new Set<string>())
@@ -79,19 +85,20 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		const sheetCombatants = sheets.map((sheetId) => combatants[sheetId] ?? null)
 		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, shown: skipShown ? shown.current : new Set(), random: Math.random })
 		if ('key' in outcome) shown.current.add(outcome.key)
-		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome }))
+		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
+		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
+		const defaultName = `${environment ? `${capitalize(environment)} ` : ''}${shape}`
+		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName }))
 	}
 
 	const proposal = result && 'key' in result.outcome ? result.outcome : null
-	const defaultName = `${environment ? `${capitalize(environment)} ` : ''}${shape}`
 	const xp = proposal ? proposal.parts.reduce((sum, part) => sum + (part.entry.monster.xp ?? 0) * part.count, 0) : 0
-	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, party) : null
+	const thresholds = result && rules.status === 'ready' ? partyThresholds(rules.data, result.party) : null
 
 	const use = () => {
-		if (!proposal) return
+		if (!proposal || !result) return
 		try {
-			const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
-			const saved = new EncounterStore().save(null, proposalEncounter(proposal, name ?? defaultName, party, named))
+			const saved = new EncounterStore().save(null, proposalEncounter(proposal, name ?? result.defaultName, result.party, result.named))
 			navigate({ view: 'dm', tab: 'encounters', encounter: { id: saved.id } })
 		} catch (error) {
 			setSaveError(error instanceof Error ? error.message : String(error))
@@ -182,7 +189,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 						<div className="encounter-setup__fields">
 							<label className="encounter-setup__name">
 								Encounter name
-								<input type="text" value={name ?? defaultName} onChange={(event) => setName(event.target.value)} />
+								<input type="text" value={name ?? result!.defaultName}onChange={(event) => setName(event.target.value)} />
 							</label>
 						</div>
 						{saveError && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimateFight, estimatedMember, fightEstimate, hitChance, monsterCombatant, sheetCombatant, type Combatant } from './fightEstimate'
+import { dieThreshold, estimateFight, estimatedMember, fightEstimate, hitChance, monsterCombatant, sheetCombatant, type Combatant } from './fightEstimate'
 import type { CrStatRow } from './npcCr'
 
 // Rows as printed from data/cr-statistics.json by an investigation script (GEN-1).
@@ -37,6 +37,7 @@ describe('combatants', () => {
 	it('sheet: max HP, AC and offence; unknown max HP leaves it out', () => {
 		expect(sheetCombatant({ maxHp: 20, ac: 12 }, { dpr: 7, bonus: 13, kind: 'save' })).toEqual({ hp: 20, ac: 12, dpr: 7, bonus: 13, kind: 'save' })
 		expect(sheetCombatant({ maxHp: null, ac: 12 }, { dpr: 7, bonus: 5, kind: 'attack' })).toBeNull()
+		expect(sheetCombatant({ maxHp: 0, ac: 12 }, { dpr: 7, bonus: 5, kind: 'attack' })).toBeNull()
 	})
 })
 
@@ -68,6 +69,19 @@ describe('estimateFight', () => {
 		expect(danger(50)).toBe('Someone will likely drop')
 		expect(danger(30)).toBe('Someone might drop')
 		expect(danger(10)).toBe('Nobody should drop')
+	})
+
+	it('D444: "could die" needs max(0.75 x party HP, 2 x weakest), so parties of 1 and 2 reach all four labels; 4 keep the old labels', () => {
+		// Every party deals 13 expected DPR, so one 13 HP enemy falls in 1 round and enemy damage = 0.65 x its DPR.
+		const labels = (party: Combatant[]) => [100, 50, 30, 10].map((dpr) => estimateFight(party, [save(13, dpr)])!.danger)
+		const all = ['Party could die', 'Someone will likely drop', 'Someone might drop', 'Nobody should drop']
+		expect(labels([save(20, 20)])).toEqual(all)
+		expect(labels([save(20, 10), save(20, 10)])).toEqual(all)
+		expect(labels(Array.from({ length: 4 }, () => save(20, 5)))).toEqual(all)
+		// 4 x 20 HP: 52 damage is under 0.75 x 80 = 60, as before D444.
+		expect(estimateFight(Array.from({ length: 4 }, () => save(20, 5)), [save(13, 80)])!.danger).toBe('Someone will likely drop')
+		expect(dieThreshold(80, 20)).toBe(60)
+		expect(dieThreshold(40, 20)).toBe(40)
 	})
 
 	it('no estimate with an empty side or no party damage', () => {

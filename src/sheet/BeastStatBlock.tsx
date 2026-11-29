@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Beast, BeastEntryBlock, BeastSpeed } from '../beasts/beastData'
 import { abilityModifier } from '../calculation/abilityScores'
 import { proficiencyBonusForLevel } from '../calculation/proficiencyBonus'
+import { skillLabel } from '../calculation/skills'
 import { Entries } from '../markup'
 
 /*
@@ -185,7 +186,7 @@ export function BeastStatBody({ beast }: { beast: Beast }): ReactNode {
 			/>
 			<StatLine
 				label="Skills"
-				values={Object.entries(beast.skill ?? {}).map(([skill, bonus]) => `${titleCase(skill)} ${bonus}`)}
+				values={Object.entries(beast.skill ?? {}).map(([skill, bonus]) => `${skillLabel(skill)} ${bonus}`)}
 			/>
 			<StatLine label="Resistances" values={beast.resist ?? []} />
 			<StatLine label="Immunities" values={beast.immune ?? []} />

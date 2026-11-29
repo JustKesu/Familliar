@@ -6111,3 +6111,16 @@ Středy délky: Short 1,5, Medium 3,5, Long 5,5. r = poškození nepřátel / HP
 Náhodně se vybírá z 5 kandidátů s nejnižším druhým skóre, takže „Try another“ dál nabízí různé návrhy. Důvod: dřív
 vyhrála jakákoli shoda obou štítků, takže „Long · Party could die“ pro party 2. úrovně vybralo boj na 17 kol a 4700 XP;
 štítky jsou intervaly a nejbližší střed dává rozumnou velikost. Zadání F-GEN, 28. 11. 2026.
+
+## D444 — Přidání do iniciativy, malé party a varování u záchran (F-BUGS)
+
+Rozhodnutí uživatele k BUGS-dm:
+- A: tvor přidaný v přípravě během boje (člen, skupina, NPC) se na obrazovce boje ukáže v pruhu „Not in initiative“
+  s tlačítkem Add. Iniciativa je předvyplněná hodem d20 + bonus; člen skupiny s jedním hodem se připojí k záznamu své
+  skupiny. Vloží se podle iniciativy, tah ani kolo se nemění.
+- B: „Party could die“ platí od poškození ≥ max(0,75 × HP party, 2 × HP nejslabšího). Ostatní pásma beze změny, party 3+
+  podobných členů má stejné štítky jako dřív; party 1–2 členů dosáhne všech čtyř. Generátor pro Party could die
+  počítá r = poškození / tato hranice se středem 1,2 (mění D441 a D443).
+- C: po hodu záchran ukáže cíl s Paralyzed, Petrified, Stunned nebo Unconscious u STR/DEX záchrany „auto-fail (stav)“,
+  s Restrained u DEX „disadvantage (Restrained)“. Výsledek se nemění, DM ho přepne sám (doplňuje D434).
+Zadání F-BUGS, 29. 11. 2026.

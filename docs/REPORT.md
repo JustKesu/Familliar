@@ -1,40 +1,44 @@
-# REPORT — F-GEN: closest fit in the generator, mobile scroll, look fixes (D443)
+# REPORT — F-BUGS: fixes from the DM bug hunt (D444)
 
-Setup: `git fetch` + `git merge --ff-only origin/main` → already up to date, HEAD ad3e253.
+Setup: `git fetch` + `git merge --ff-only origin/main` → already up to date, HEAD 93e6b50.
 
-## Changed
-- A. `generator.ts`: new exported `secondaryScore(estimate, length, danger)` = |rounds − center|/2 + |r − center|
-  (centers per the task; r = enemyDamage / weakestHp, or / partyHp for Party could die). `generateEncounter` now
-  collects all unique unshown candidates (Map by key), keeps those with the lowest `scoreEstimate`, sorts them by
-  `secondaryScore`, picks at random among the first 5. `fightEstimate.ts`: `FightEstimate` gained `partyHp`, `weakestHp`
-  (already computed there; no output text changed).
-- B. `EncounterGenerator.tsx`: effect on `result` → when `matchMedia(MOBILE_QUERY)` (the existing D428 760 px query from
-  `useMobileLayout.ts`) matches, `scrollIntoView({block:'start'})` on the Proposal section; `behavior` smooth unless
-  `prefers-reduced-motion: reduce`.
-- C. `index.css`: `.encounter-generator__vibe textarea:disabled` → dashed border, `color: var(--text-mute)`,
-  `background: var(--surface-2)`, `cursor: not-allowed` — same variables as the existing `button:disabled` rule.
-- D. `PartySheetsField` prop `allPickedText` (default "Every character is in this encounter."); the generator passes
-  "Every character is picked.".
-- Docs: D443 (Czech) in DECISIONS.md; STATUS.md F-GEN entry.
+## Changed (REPORT-BUGS-dm.md points)
+
+- A: combat strip "Not in initiative: …" (`missingFromOrder`/`addToOrder`, combat.ts). Per entry: field prefilled d20 + bonus, Add. A one-roll group that grew (1→2 or more) shows "joins its group (N)" and Add turns its member entry into a group entry in place. Insert after equal ties; turn index shifts so the acting creature and round stay. Both layouts, CSS `.not-in-init`.
+- B: `dieThreshold` = max(0.75 × party HP, 2 × weakest) in fightEstimate.ts; `secondaryScore` Party could die uses r = D / threshold, center 1.2.
+- C: `saveWarning` → "auto-fail (X)" for Paralyzed/Petrified/Stunned/Unconscious on STR/DEX, "disadvantage (Restrained)" on DEX; shown next to the save chip (`.combat__save-warning`), result untouched.
+- D: generator `result` stores party, named sheets and default name at Generate; XP line, name field and Use this read them.
+- E: removeNpc passes `partySheets`; `EncounterStore.save` keeps stored `partySheets` when the input omits them.
+- F: EncounterList passes npcs, crs, exists and appends the uncounted-NPC note, like EncounterSetup.
+- G: `commit` returns boolean; End encounter calls `onEnded` only on success.
+- H: addNpc checks the CR against `loadEncounterRules()` loaded in the same `.then`.
+- I: `sheetCombatant` null for max HP ≤ 0.
+- J: `NpcSave.bonus` and `NpcStats.initiative` nullable; "—" in save bonuses; `rollSaves` skips a null bonus; initiative step leaves an unknown NPC blank, sub-label "initiative unknown, type it", Begin disabled until typed. Same for A (blank field, Add disabled).
+- L: daily spell keys sorted by leading number descending (shared and "each" keys together, stable within a number).
+- K: MonsterStatBlock (3 places) and BeastStatBlock skills use `skillLabel` ("Sleight of Hand").
+- Docs: D444 (Czech), STATUS.md entry.
 
 ## Rozhodnutí v kódu
-- "5 lowest (primary, secondary)" read as: only candidates with the best primary score, then the 5 with the lowest
-  secondary. A literal lexicographic top 5 would let a non-matching candidate beat an exact match when fewer than 5
-  exact ones exist; the task says the secondary is used only among equal primaries.
-- Scroll uses `MOBILE_QUERY` (≤ 760 px, inclusive), the same breakpoint as the one-column CSS, not a strict `< 760`.
-- Scroll also fires when the result is an error message (the message is in the Proposal region too).
+
+- J: an NPC with unknown save bonus gets no save result after Roll saves (not a d20+0); DM resolves it by hand.
+- J: an NPC entered by typed initiative stores bonus 0 (only breaks ties).
+- A: a grown one-roll group whose members already have several own entries (one roll switched on mid-fight) is offered member by member, not as a join, to avoid duplicates.
+- A: a new member takes its group's max HP; deleted NPCs are not offered.
+- F: list also shows "N NPC without CR not counted", as the setup does.
+- C: auto-fail wins over Restrained when both apply.
 
 ## Verified
-- typecheck clean; `npm test` 204 files / 3745 passed; validate-data 195/195; full e2e 887 passed in 2.8 min.
-- Unit `generator.test.ts`: `secondaryScore` at each center (0.25 for a 0.5-round offset), ordering near fit < 9 < 17
-  rounds; Long + Party could die for 4 × level-2 estimated members, pool of 7–17-round CR 3 solos → exact and ≤ 8
-  rounds for seeds 1–20; 5 identical fits → more than one pick over 20 seeds. Existing generator tests unchanged in
-  expectation (scoreEstimate literal got the two new fields).
-- E2E `dmGenerator.spec.ts`: "Every character is picked." after adding Ana (the only sheet); Vibe disabled (existing
-  assertion); at 390x844 the "Proposal 1" heading is in the viewport after Generate and "Proposal 2" after Try another.
 
-## Notes
-- Untracked `docs/REPORT-*.md`, scripts and other root files existed before the task; left unstaged.
+- typecheck clean; unit 3752 passed (204 files); validate-data 195/195; full e2e 891 passed in 3.2 min (slightly over 3 min).
+- Unit: B parties of 1, 2 (all four labels) and 4 (unchanged labels, 52 dmg < 60 still "likely drop") + secondaryScore for 2 members (fightEstimate/generator.test.ts); C labels, A missing/insert (combat.test.ts); E (encounters.test.ts); I (fightEstimate.test.ts); J null bonuses from a sheet without ability scores + no roll (npcCombat.test.ts); L order (monsterData.test.ts).
+- E2E: dmCombat "D444 A + C" (Stunned DEX warning; Dire Wolf 2 added in setup mid-fight, typed 18 → first in order, acting Wolf group and round 1 unchanged, 22/22 HP), "D444 A at 390px" (join into group entry, no overflow, turn unchanged); dmGenerator "D444 D" (Level 1, Environment Any, Horde after Generate → XP line and name unchanged, setup Level 2, same estimate); dmEncounters "D444 F" (list "250 XP · <setup label> · 1 NPC without CR not counted" = setup 250 XP). Numbers: Wolf 50 XP, CR 1 200 XP, Dire Wolf 22 HP / init +2 from existing specs that read data/.
+- G, H, K have no new test (G needs a refused write, H a race with the rules load; K is display only).
+
+## Needs the user's decision
+
+- Untracked `docs/REPORT-*.md` (MULTICLASS, REVIEW-*, SPECIES) were already untracked at start; not committed, as the prompt said to stage only files this task touched. CLAUDE.md says such docs go in the commit — say which rule wins.
+- PLAUSIBLE 1 stays unverified against data (no monster with several shared daily keys was checked); the sort is harmless either way.
 
 ## Manual browser check for the user
-None — the planning chat checks the looks from screenshots. Changed screen: Generate screen (#/dm/generate).
+
+None — the planning chat checks the looks from screenshots. Changed screens: combat (Not in initiative strip, save warnings), generator proposal.

@@ -89,6 +89,48 @@ test('MON-3 d: a corrupt key shows a notice and the app keeps working; a bad ent
   await expect(item(page, 'Renamed').locator('.encounters__summary')).toHaveText('Old Wolf x2')
 })
 
+test('D444 F: the list counts NPC XP and the uncounted note exactly like the setup', async ({ page }) => {
+  // Wolf (XMM) 50 XP, CR 1 = 200 XP (the numbers dmNpcCombat uses); Thug has no CR.
+  const npc = (id: string, name: string) => ({
+    schemaVersion: 73,
+    id,
+    name,
+    classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 3 }],
+    abilityScores: { method: 'standardArray', scores: { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 } },
+    species: { name: 'Elf', source: 'XPHB' },
+    npc: true,
+  })
+  const encounter = {
+    id: 'e-npc',
+    name: 'Ambush',
+    createdAt: 'x',
+    updatedAt: 'x',
+    party: { size: 4, level: 2 },
+    players: [],
+    groups: [{ id: 'g1', monster: { name: 'Wolf', source: 'XMM' }, oneInitiative: false, members: [{ id: 'm1', name: 'Wolf' }] }],
+    npcs: [
+      { id: 'n1', characterId: 'n-mira', name: 'Mira', cr: '1' },
+      { id: 'n2', characterId: 'n-thug', name: 'Thug', cr: null },
+    ],
+    combat: null,
+  }
+  await page.goto('/')
+  await page.evaluate(
+    ([c, cv, e, ev]) => {
+      localStorage.setItem(c, cv)
+      localStorage.setItem(e, ev)
+    },
+    ['familliar:characters', JSON.stringify([npc('n-mira', 'Mira'), npc('n-thug', 'Thug')]), KEY, JSON.stringify({ schemaVersion: 4, encounters: [encounter] })],
+  )
+  await page.goto('/#/dm/encounter/e-npc')
+  const difficulty = page.getByRole('region', { name: 'Difficulty' })
+  await expect(difficulty.locator('.encounter-difficulty__total')).toHaveText('250 XP')
+  await expect(page.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
+  const label = await difficulty.locator('.encounter-difficulty__label').textContent()
+  await page.goto('/#/dm')
+  await expect(item(page, 'Ambush').locator('.encounters__xp')).toHaveText(`250 XP · ${label} · 1 NPC without CR not counted`)
+})
+
 test('MON-3 e: Bestiary stat block runs the trait name into its text; singular count', async ({ page }) => {
   await page.goto('/#/dm/bestiary')
   await page.getByRole('searchbox', { name: 'Search monsters' }).fill('adult green')

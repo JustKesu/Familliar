@@ -11,7 +11,7 @@ import {
 	monsterTypes,
 	type Monster,
 } from './monsterData'
-import { challengeText, formatAlignment, formatMonsterSpeed, formatMonsterType, legendaryUsesText } from './monsterFormat'
+import { challengeText, formatAlignment, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
 
 function monster(overrides: Partial<Monster>): Monster {
 	return {
@@ -144,5 +144,10 @@ describe('stat block text', () => {
 		expect(challengeText(dragon)).toBe('15 (XP 13,000, or 15,000 in lair; PB +5)')
 		expect(legendaryUsesText(dragon)).toBe('Legendary Action Uses: 3 (4 in Lair).')
 		expect(legendaryUsesText({ legendaryActions: 2 })).toBe('Legendary Action Uses: 2.')
+	})
+
+	it('lists daily spells from the highest count down, shared and "each" keys alike', () => {
+		const caster = monster({ spellcasting: [{ name: 'Spellcasting', daily: { '1': ['a'], '3': ['c'], '2e': ['b'], '1e': ['d'] } }] })
+		expect(spellcastingFor(caster, 'action')[0].entries).toEqual(['3/day: c', '2/day each: b', '1/day: a', '1/day each: d'])
 	})
 })

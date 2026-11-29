@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
 	addCondition,
+	addToOrder,
 	applyDamage,
+	missingFromOrder,
+	saveWarning,
 	applyHeal,
 	entryKey,
 	flipSave,
@@ -71,6 +74,47 @@ const ORDER: InitiativeEntry[] = [
 	{ kind: 'group', groupId: 'gw', initiative: 15, bonus: 2 },
 	{ kind: 'member', groupId: 'gd', memberId: 'd1', initiative: 10, bonus: 2 },
 ]
+
+describe('add to initiative (D444)', () => {
+	it('lists members, groups and NPCs not in the order; a one-roll group that grew joins its own entry', () => {
+		const grown: EncounterGroup = { ...alpha, oneInitiative: true, members: [...alpha.members, { id: 'd2', name: 'Alpha 2' }] }
+		const pack: EncounterGroup = { ...wolves, id: 'gp', members: [{ id: 'p1', name: 'Wolf 7' }, { id: 'p2', name: 'Wolf 8' }] }
+		const solo: EncounterGroup = { ...alpha, id: 'gs', members: [{ id: 's1', name: 'Solo' }] }
+		const combat = { ...combatOf(ORDER, {}), turn: 1 }
+		const missing = missingFromOrder(combat, [wolves, grown, pack, solo], ['n1'])
+		expect(missing).toEqual([
+			{ kind: 'join', groupId: 'gd', memberIds: ['d2'], into: 'm:d1' },
+			{ kind: 'group', groupId: 'gp' },
+			{ kind: 'member', groupId: 'gs', memberId: 's1' },
+			{ kind: 'npc', npcId: 'n1' },
+		])
+		const joined = addToOrder(combat, missing[0], 0, 0)
+		expect(joined.order[2]).toEqual({ kind: 'group', groupId: 'gd', initiative: 10, bonus: 2 })
+		expect(joined.turn).toBe(1)
+	})
+
+	it('inserts by initiative without changing whose turn it is or the round', () => {
+		const combat = { ...combatOf(ORDER, {}), turn: 1, round: 3 }
+		const early = addToOrder(combat, { kind: 'npc', npcId: 'n1' }, 18, 1)
+		expect(early.order.map(entryKey)).toEqual(['p:Ana', 'n:n1', 'g:gw', 'm:d1'])
+		expect(early.order[early.turn]).toEqual(ORDER[1])
+		expect(early.round).toBe(3)
+		const late = addToOrder(combat, { kind: 'member', groupId: 'gs', memberId: 's1' }, 10, 1)
+		expect(late.order.map(entryKey)).toEqual(['p:Ana', 'g:gw', 'm:d1', 'm:s1'])
+		expect(late.turn).toBe(1)
+	})
+})
+
+describe('save warnings (D444)', () => {
+	it('auto-fail on STR and DEX for Paralyzed, Petrified, Stunned, Unconscious; Restrained gives DEX disadvantage', () => {
+		expect(saveWarning('dex', ['Stunned'])).toBe('auto-fail (Stunned)')
+		expect(saveWarning('str', ['Prone', 'Paralyzed'])).toBe('auto-fail (Paralyzed)')
+		expect(saveWarning('con', ['Stunned'])).toBeNull()
+		expect(saveWarning('dex', ['Restrained'])).toBe('disadvantage (Restrained)')
+		expect(saveWarning('str', ['Restrained'])).toBeNull()
+		expect(saveWarning('dex', ['Restrained', 'Unconscious'])).toBe('auto-fail (Unconscious)')
+	})
+})
 
 describe('next turn', () => {
 	it('advances and wraps into the next round', () => {

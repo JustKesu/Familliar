@@ -97,6 +97,8 @@ describe('secondaryScore', () => {
 		expect(secondaryScore(at(3, 22), 'Medium', 'Someone might drop')).toBeCloseTo(0.25 + 0)
 		expect(secondaryScore(at(1, 8), 'Short', 'Nobody should drop')).toBeCloseTo(0.25)
 		expect(secondaryScore(at(2, 36), 'Short', 'Someone will likely drop')).toBeCloseTo(0.25)
+		// D444: party of 2 x 20 HP, the threshold is 2 x weakest = 40, so 48 sits on the 1.2 center.
+		expect(secondaryScore({ ...at(6, 48), partyHp: 40 }, 'Long', 'Party could die')).toBeCloseTo(0.25)
 	})
 
 	it('orders a near fit before an overshoot', () => {

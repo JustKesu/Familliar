@@ -103,18 +103,82 @@ export function initiativeEntries(
 /** Higher total first; on a tie the higher bonus among monsters, a player before a monster (D434); a blank player goes last. */
 export function sortInitiative(entries: InitiativeEntry[]): InitiativeEntry[] {
 	const indexed = entries.map((entry, index) => ({ entry, index }))
-	indexed.sort((a, b) => {
-		const ia = a.entry.initiative
-		const ib = b.entry.initiative
-		if (ia === null || ib === null) return ia === ib ? a.index - b.index : ia === null ? 1 : -1
-		if (ia !== ib) return ib - ia
-		const pa = a.entry.kind === 'player'
-		const pb = b.entry.kind === 'player'
-		if (pa !== pb) return pa ? -1 : 1
-		if (a.entry.kind !== 'player' && b.entry.kind !== 'player' && a.entry.bonus !== b.entry.bonus) return b.entry.bonus - a.entry.bonus
-		return a.index - b.index
-	})
+	indexed.sort((a, b) => compareEntries(a.entry, b.entry) || a.index - b.index)
 	return indexed.map(({ entry }) => entry)
+}
+
+/** Negative when `a` acts before `b`; 0 = a full tie. */
+function compareEntries(a: InitiativeEntry, b: InitiativeEntry): number {
+	const ia = a.initiative
+	const ib = b.initiative
+	if (ia === null || ib === null) return ia === ib ? 0 : ia === null ? 1 : -1
+	if (ia !== ib) return ib - ia
+	const pa = a.kind === 'player'
+	const pb = b.kind === 'player'
+	if (pa !== pb) return pa ? -1 : 1
+	if (a.kind !== 'player' && b.kind !== 'player') return b.bonus - a.bonus
+	return 0
+}
+
+/** A creature in the setup without a place in the order; `join` = a member of a one-roll group whose group already has an entry (D444). */
+export type MissingEntry =
+	| { kind: 'join'; groupId: string; memberIds: string[]; into: string }
+	| { kind: 'group'; groupId: string }
+	| { kind: 'member'; groupId: string; memberId: string }
+	| { kind: 'npc'; npcId: string }
+
+export const missingKey = (missing: MissingEntry): string =>
+	missing.kind === 'npc' ? `n:${missing.npcId}` : missing.kind === 'member' ? `m:${missing.memberId}` : `g:${missing.groupId}`
+
+/** D444: creatures added in the setup after the fight started. `npcIds` = NPCs that may join (deleted ones excluded by the caller). */
+export function missingFromOrder(combat: Combat, groups: EncounterGroup[], npcIds: string[]): MissingEntry[] {
+	const covered = new Set(combat.order.flatMap((entry) => entryMemberIds(entry, groups)))
+	const missing: MissingEntry[] = []
+	for (const group of groups) {
+		const absent = group.members.filter((member) => !covered.has(member.id))
+		if (absent.length === 0) continue
+		const own = combat.order.filter((entry) => entry.kind !== 'player' && entry.kind !== 'npc' && entry.groupId === group.id)
+		// Several own entries (one roll switched on mid-fight) would double up after a join, so those members get entries of their own.
+		if (group.oneInitiative && group.members.length > 1 && own.length <= 1) {
+			const existing = own[0]
+			missing.push(existing ?{ kind: 'join', groupId: group.id, memberIds: absent.map((m) => m.id), into: entryKey(existing) } : { kind: 'group', groupId: group.id })
+		} else {
+			for (const member of absent) missing.push({ kind: 'member', groupId: group.id, memberId: member.id })
+		}
+	}
+	const inOrder = new Set(combat.order.map(entryKey))
+	for (const npcId of npcIds) if (!inOrder.has(`n:${npcId}`)) missing.push({ kind: 'npc', npcId })
+	return missing
+}
+
+/** Inserts by initiative; the acting creature and the round stay the same. A join turns the group's entry into one group entry in place. */
+export function addToOrder(combat: Combat, missing: MissingEntry, initiative: number, bonus: number): Combat {
+	if (missing.kind === 'join') {
+		const order = combat.order.map((entry): InitiativeEntry =>
+			entryKey(entry) === missing.into && entry.kind === 'member' ? { kind: 'group', groupId: entry.groupId, initiative: entry.initiative, bonus: entry.bonus } : entry,
+		)
+		return { ...combat, order }
+	}
+	const entry: InitiativeEntry =
+		missing.kind === 'npc'
+			? { kind: 'npc', npcId: missing.npcId, initiative, bonus }
+			: missing.kind === 'group'
+				? { kind: 'group', groupId: missing.groupId, initiative, bonus }
+				: { kind: 'member', groupId: missing.groupId, memberId: missing.memberId, initiative, bonus }
+	// A newcomer goes after everyone it ties with.
+	const found = combat.order.findIndex((other) => compareEntries(entry, other) < 0)
+	const at = found === -1 ? combat.order.length : found
+	const order = [...combat.order.slice(0, at), entry, ...combat.order.slice(at)]
+	return { ...combat, order, turn: combat.order.length > 0 && at <= combat.turn ? combat.turn + 1 : combat.turn }
+}
+
+const AUTO_FAIL_CONDITIONS = ['Paralyzed', 'Petrified', 'Stunned', 'Unconscious']
+
+/** D444: a reminder next to a rolled save; the result itself is not changed. */
+export function saveWarning(ability: AbilityKey, conditions: string[]): string | null {
+	const autoFail = ability === 'str' || ability === 'dex' ? AUTO_FAIL_CONDITIONS.find((name) => conditions.includes(name)) : undefined
+	if (autoFail) return `auto-fail (${autoFail})`
+	return ability === 'dex' && conditions.includes('Restrained') ? 'disadvantage (Restrained)' : null
 }
 
 export function startCombat(order: InitiativeEntry[], groups: EncounterGroup[], maxHpOf: (group: EncounterGroup) => number): Combat {
@@ -217,20 +281,21 @@ export function rollRecharge(combat: Combat, memberId: string, key: string, from
 	return { combat: success ? setUsed(combat, memberId, key, 0) : combat, roll: value, success }
 }
 
-/** With advantage two d20, the higher counts. Down members are not rolled for. */
+/** With advantage two d20, the higher counts. Down members and unknown bonuses (null) are not rolled for. */
 export function rollSaves(
 	combat: Combat,
 	memberIds: string[],
 	ability: AbilityKey,
 	dc: number,
-	bonusOf: (memberId: string) => number,
+	bonusOf: (memberId: string) => number | null,
 	roll: () => number = rollD20,
 ): Combat {
 	const saveResults = { ...combat.saveResults }
 	for (const id of memberIds) {
-		if (isDown(combat, id)) continue
+		const bonus = bonusOf(id)
+		if (isDown(combat, id) || bonus === null) continue
 		const d20 = combat.adv[id] ? Math.max(roll(), roll()) : roll()
-		const total = d20 + bonusOf(id)
+		const total = d20 + bonus
 		saveResults[id] = { ability, total, success: total >= dc }
 	}
 	return { ...combat, saveResults }

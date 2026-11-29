@@ -43,7 +43,7 @@ export function monsterCombatant(monster: Pick<Monster, 'hp' | 'ac' | 'crNumber'
 
 /** NPC or party sheet: null when the sheet cannot give max HP, AC or any damage option. */
 export function sheetCombatant(stats: { maxHp: number | null; ac: number | null }, offence: NpcOffence | null): Combatant | null {
-	if (stats.maxHp === null || stats.ac === null || offence === null) return null
+	if (stats.maxHp === null || stats.maxHp <= 0 || stats.ac === null || offence === null) return null
 	return { hp: stats.maxHp, ac: stats.ac, dpr: offence.dpr, bonus: offence.bonus, kind: offence.kind }
 }
 
@@ -57,6 +57,9 @@ export function estimatedMember(level: number, rows: CrStatRow[]): Combatant | n
 const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
 const expectedDpr = (side: Combatant[], ac: number): number => side.reduce((sum, c) => sum + c.dpr * hitChance(c.bonus, ac, c.kind), 0)
 
+/** D444: the 2× weakest floor keeps the "likely drop" band open for parties of 1–2. */
+export const dieThreshold = (partyHp: number, weakestHp: number): number => Math.max(0.75 * partyHp, 2 * weakestHp)
+
 /** null when either side is empty or the party deals no damage. */
 export function estimateFight(party: Combatant[], enemies: Combatant[]): FightEstimate | null {
 	if (party.length === 0 || enemies.length === 0) return null
@@ -69,7 +72,7 @@ export function estimateFight(party: Combatant[], enemies: Combatant[]): FightEs
 	const partyHp = party.reduce((sum, p) => sum + p.hp, 0)
 	const weakest = Math.min(...party.map((p) => p.hp))
 	const danger: FightDanger =
-		enemyDamage >= 0.75 * partyHp ? 'Party could die' : enemyDamage >= 1.5 * weakest ? 'Someone will likely drop' : enemyDamage >= 0.75 * weakest ? 'Someone might drop' : 'Nobody should drop'
+		enemyDamage >= dieThreshold(partyHp, weakest) ? 'Party could die' : enemyDamage >= 1.5 * weakest ? 'Someone will likely drop' : enemyDamage >= 0.75 * weakest ? 'Someone might drop' : 'Nobody should drop'
 	return { rounds, length, danger, partyDpr, enemyHp, enemyDamage, partyHp, weakestHp: weakest }
 }
 

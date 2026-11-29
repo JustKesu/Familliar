@@ -51,6 +51,16 @@ describe('NPC numbers from the sheet calculations (D438)', () => {
 		expect(stats.saves.dex).toEqual({ bonus: 2, proficient: false })
 	}, 30000)
 
+	it('without ability scores the save and initiative bonuses are unknown (null), not +0', async () => {
+		const store = new CharacterStore(new MemoryStorage())
+		const created = store.create({ name: 'Blank', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 3 }] } as Parameters<CharacterStore['create']>[0])
+		const stats = await loadNpcStats(store.list().find((c) => c.id === created.id)!)
+		expect(stats.initiative).toBeNull()
+		expect(stats.saves.dex).toEqual({ bonus: null, proficient: false })
+		const combat: Combat = { round: 1, turn: 0, order: [], hp: {}, conditions: {}, adv: {}, saveResults: {} }
+		expect(rollSaves(combat, ['n1'], 'dex', 14, () => null, () => 10).saveResults.n1).toBeUndefined()
+	}, 30000)
+
 	it('rolls initiative and saves with the sheet bonus', () => {
 		expect(initiativeEntries([], [], () => 0, () => 10, [{ id: 'n1', bonus: 2 }])).toEqual([{ kind: 'npc', npcId: 'n1', initiative: 12, bonus: 2 }])
 		const combat: Combat = { round: 1, turn: 0, order: [], hp: {}, conditions: {}, adv: {}, saveResults: {} }

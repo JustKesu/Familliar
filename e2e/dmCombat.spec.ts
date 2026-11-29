@@ -133,26 +133,92 @@ test('MON-4 a–f: initiative, saves and damage, conditions, down and skipped, r
   expect(await storedCombat(page)).toBeNull()
 })
 
+const orderLabels = (page: Page) => page.getByRole('list', { name: 'Turn order' }).locator(':scope > li').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))
+const actingKey = async (page: Page) => {
+  const combat = await storedCombat(page)
+  const entry = combat.order[combat.turn]
+  return { round: combat.round, key: entry.kind === 'player' ? entry.name : (entry.memberId ?? entry.groupId) }
+}
+
+test('D444 A + C: a Stunned target warns on a DEX save; a member added in the setup mid-fight joins the order', async ({ page }) => {
+  await seed(page)
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await page.getByRole('button', { name: 'Start' }).click()
+  await enterInitiative(page)
+  await page.getByRole('button', { name: 'Next turn' }).click()
+  expect(await actingKey(page)).toEqual({ round: 1, key: 'g-wolf' })
+
+  // C) Stunned Alpha: the DEX save result carries the reminder, the result itself is untouched.
+  await page.getByRole('checkbox', { name: 'Select Alpha' }).check()
+  await page.getByRole('combobox', { name: 'Add condition' }).selectOption('Stunned')
+  await page.getByRole('combobox', { name: 'Save', exact: true }).selectOption('dex')
+  await page.getByRole('spinbutton', { name: 'DC' }).fill('13')
+  await page.getByRole('button', { name: 'Roll saves' }).click()
+  await expect(row(page, 'Alpha').locator('.combat__save-warning')).toHaveText('auto-fail (Stunned)')
+  const rolled = (await storedCombat(page)).saveResults.d1
+  expect(rolled.success).toBe(rolled.total >= 13)
+  await expect(page.getByRole('region', { name: 'Not in initiative' })).toHaveCount(0)
+
+  // A) A second Dire Wolf with its own roll is added in the setup while the fight runs.
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await page.getByRole('button', { name: 'More Dire Wolf' }).click()
+  await page.getByRole('region', { name: 'Dire Wolf group' }).getByRole('checkbox', { name: 'One initiative roll' }).uncheck()
+  await page.getByRole('button', { name: 'Start' }).click()
+  const strip = page.getByRole('region', { name: 'Not in initiative' })
+  await expect(strip).toContainText('Not in initiative: Dire Wolf 2')
+  // Prefilled like at the start: d20 + 2.
+  const prefilled = Number(await strip.getByRole('spinbutton', { name: 'Initiative Dire Wolf 2' }).inputValue())
+  expect(prefilled).toBeGreaterThanOrEqual(3)
+  expect(prefilled).toBeLessThanOrEqual(22)
+  await strip.getByRole('spinbutton', { name: 'Initiative Dire Wolf 2' }).fill('18')
+  await strip.getByRole('button', { name: 'Add Dire Wolf 2 to initiative' }).click()
+  expect(await orderLabels(page)).toEqual(['Dire Wolf 2', 'Ana', 'Wolf group', 'Alpha', 'Bor'])
+  expect(await actingKey(page)).toEqual({ round: 1, key: 'g-wolf' })
+  await expect(strip).toHaveCount(0)
+  await expect(row(page, 'Dire Wolf 2').locator('.combat__hp-text')).toHaveText('22 / 22')
+})
+
+async function noOverflow(page: Page): Promise<void> {
+  const wide = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll('main, main *')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'hidden' && el.clientWidth > 0)
+      .map((el) => `${el.tagName}.${el.className}`)
+      .slice(0, 5),
+  )
+  expect(wide).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+}
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
+  test('D444 A at 390px: a grown one-roll group joins its group entry without moving the turn', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/dm')
+    await page.getByRole('button', { name: 'Run Wolves' }).click()
+    await enterInitiative(page)
+    await page.goto(`/#/dm/encounter/${ID}`)
+    // 1 → 2 switches on one initiative roll (encounterEdit), so the newcomer joins Alpha's entry.
+    await page.getByRole('button', { name: 'More Dire Wolf' }).click()
+    await page.getByRole('button', { name: 'Start' }).click()
+    const strip = page.getByRole('region', { name: 'Not in initiative' })
+    await expect(strip).toContainText('Not in initiative: Dire Wolf 2')
+    await expect(strip).toContainText('joins its group (15)')
+    await noOverflow(page)
+    await strip.getByRole('button', { name: 'Add Dire Wolf 2 to initiative' }).click()
+    expect(await orderLabels(page)).toEqual(['Ana', 'Wolf group', 'Dire Wolf group', 'Bor'])
+    await expect(page.locator('.combat__round-line')).toHaveText('Round 1 · Ana turn')
+    await expect(strip).toHaveCount(0)
+  })
+
   test('MON-4 g: bottom bar works at 390px without inner overflow', async ({ page }) => {
-    const noOverflow = async () => {
-      const wide = await page.evaluate(() =>
-        [document.documentElement, ...document.querySelectorAll('main, main *')]
-          .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'hidden' && el.clientWidth > 0)
-          .map((el) => `${el.tagName}.${el.className}`)
-          .slice(0, 5),
-      )
-      expect(wide).toEqual([])
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    }
+    const noOverflowHere = () => noOverflow(page)
     await seed(page)
     await page.goto('/#/dm')
     await page.getByRole('button', { name: 'Run Wolves' }).click()
     await enterInitiative(page)
     await expect(page.locator('.combat__round-line')).toHaveText('Round 1 · Ana turn')
-    await noOverflow()
+    await noOverflowHere()
 
     const bar = page.getByRole('toolbar', { name: 'Selected creatures' })
     const box = await bar.boundingBox()
@@ -176,14 +242,14 @@ test.describe('phone', () => {
     await expect(row(page, 'Wolf 1').locator('.combat__condition')).toHaveText(['Prone×'])
     await page.getByRole('button', { name: 'Next turn' }).click()
     await expect(page.locator('.combat__round-line')).toHaveText('Round 1 · Wolf x6 turn')
-    await noOverflow()
+    await noOverflowHere()
 
     const stat = await row(page, 'Alpha').getByRole('button', { name: 'Stat block for Alpha' }).boundingBox()
     expect(stat!.height).toBeGreaterThanOrEqual(44)
     await row(page, 'Alpha').getByRole('button', { name: 'Stat block for Alpha' }).click()
     await expect(page.getByRole('article', { name: 'Dire Wolf stat block' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Turn order' })).toHaveCount(0)
-    await noOverflow()
+    await noOverflowHere()
     await page.getByRole('button', { name: '← Back' }).click()
     await expect(page.getByRole('list', { name: 'Turn order' })).toBeVisible()
   })

@@ -2,7 +2,7 @@ import { monsterTypes, type Monster } from '../monsters/monsterData'
 import { monsterRefKey } from './encounterDifficulty'
 import { newGroup, setGroupCount } from './encounterEdit'
 import type { EncounterInput, EncounterParty } from './encounterStore'
-import { estimateFight, monsterCombatant, type Combatant, type FightDanger, type FightEstimate, type FightLength } from './fightEstimate'
+import { dieThreshold, estimateFight, monsterCombatant, type Combatant, type FightDanger, type FightEstimate, type FightLength } from './fightEstimate'
 import type { CrStatRow } from './npcCr'
 
 /** [0, 1), like Math.random; injected so tests can seed it. */
@@ -76,11 +76,12 @@ export function scoreEstimate(estimate: FightEstimate, length: FightLength, dang
 }
 
 const LENGTH_CENTER: Record<FightLength, number> = { Short: 1.5, Medium: 3.5, Long: 5.5 }
-const DANGER_CENTER: Record<FightDanger, number> = { 'Nobody should drop': 0.4, 'Someone might drop': 1.1, 'Someone will likely drop': 1.8, 'Party could die': 0.9 }
+const DANGER_CENTER: Record<FightDanger, number> = { 'Nobody should drop': 0.4, 'Someone might drop': 1.1, 'Someone will likely drop': 1.8, 'Party could die': 1.2 }
 
 /** D443: distance from the middle of the asked labels; breaks ties of scoreEstimate only. */
 export function secondaryScore(estimate: FightEstimate, length: FightLength, danger: FightDanger): number {
-	const ratio = estimate.enemyDamage / (danger === 'Party could die' ? estimate.partyHp : estimate.weakestHp)
+	// D444: "could die" is measured against its own threshold.
+	const ratio = estimate.enemyDamage / (danger === 'Party could die' ? dieThreshold(estimate.partyHp, estimate.weakestHp) : estimate.weakestHp)
 	return Math.abs(estimate.rounds - LENGTH_CENTER[length]) / 2 + Math.abs(ratio - DANGER_CENTER[danger])
 }
 

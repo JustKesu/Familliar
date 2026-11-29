@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
-import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
+import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { EncounterStore, type Encounter } from '../encounters/encounterStore'
 import { loadMonsterData } from '../monsters/monsterData'
 import type { Navigate } from '../navigation/useRoute'
 import { useLoaded } from './Bestiary'
+import { storedCharacters, uncountedNote } from './EncounterSetup'
 
 export function encounterSummary(encounter: Encounter): string {
 	return encounter.groups.map((group) => (group.members.length > 1 ? `${group.monster.name} x${group.members.length}` : group.monster.name)).join(', ')
@@ -30,11 +31,17 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 		setResult(store.read())
 	}
 
+	// F: the same NPC arguments as the setup (D438), so the list and the setup show one number.
+	const npcCharacters = useMemo(() => storedCharacters().filter((character) => character.npc), [])
+	const exists = (characterId: string) => npcCharacters.some((character) => character.id === characterId)
+	const crs = rules.status === 'ready' ? rules.data.xpByCr : []
+
 	const xpText = (encounter: Encounter): string => {
 		if (!index) return ''
-		const total = encounterXp(encounter.groups, index)
+		const total = encounterXp(encounter.groups, index, encounter.npcs, crs, exists)
 		const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, encounter.party) : null
-		return thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`
+		const note = rules.status === 'ready' ? uncountedNote(uncountedNpcs(encounter.npcs, crs, exists)) : null
+		return [thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`, note].filter(Boolean).join(' · ')
 	}
 
 	return (

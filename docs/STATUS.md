@@ -1516,6 +1516,14 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   centers); `FightEstimate` gained `partyHp`, `weakestHp`. Phone (≤ 760 px): Generate/Try another scroll the Proposal
   region into view. Disabled Vibe textarea dashed + `--text-mute`. `PartySheetsField` prop `allPickedText` (generator:
   "Every character is picked.").
+- F-BUGS (D444, fixes from REPORT-BUGS-dm.md): combat screen strip "Not in initiative" (`missingFromOrder`/`addToOrder`
+  in combat.ts; d20 + bonus prefilled, a grown one-roll group joins its entry, inserted by initiative, turn and round kept).
+  `saveWarning`: "auto-fail (Stunned)" etc. next to a rolled STR/DEX save, "disadvantage (Restrained)" on DEX. `dieThreshold`
+  = max(0.75 × party HP, 2 × weakest) for "Party could die"; generator ratio against it, center 1.2. Generator proposal
+  stores party, sheets and default name. `save()` keeps stored `partySheets` when omitted; End encounter leaves only on a
+  successful write; addNpc checks CR against freshly loaded rules; `sheetCombatant` null for max HP ≤ 0; NPC save/initiative
+  bonus null when unknown ("—", not rolled; initiative step requires a typed value); list XP counts NPCs like the setup;
+  monster/beast skills use `skillLabel`; daily spells sorted by count descending. E2E dmCombat, dmGenerator, dmEncounters.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

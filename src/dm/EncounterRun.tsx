@@ -2,9 +2,15 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import {
 	addCondition,
+	addToOrder,
 	applyDamage,
 	applyHeal,
 	COMBAT_CONDITIONS,
+	missingFromOrder,
+	missingKey,
+	rollD20,
+	saveWarning,
+	type MissingEntry,
 	currentHp,
 	damageTaken,
 	entryKey,
@@ -185,12 +191,15 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 		)
 	}
 
-	const commit = (combat: Combat | null): void => {
+	/** false = the write was refused; the error shows on the screen. */
+	const commit = (combat: Combat | null): boolean => {
 		try {
 			setEncounter(store.setCombat(encounter.id, combat))
 			setWriteError(null)
+			return true
 		} catch (error) {
 			setWriteError(error instanceof Error ? error.message : String(error))
+			return false
 		}
 	}
 
@@ -215,9 +224,9 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 	/** G: a deleted NPC leaves the setup and the turn order in one save. */
 	const removeNpc = (npcId: string): Combat | null => {
 		try {
-			const { name, party, players, groups } = encounter
+			const { name, party, players, partySheets, groups } = encounter
 			const combat = encounter.combat && removeEntry(encounter.combat, `n:${npcId}`, groups, (id) => npcs.infos.get(id)?.down ?? true)
-			setEncounter(store.save(encounter.id, { name, party, players, groups, npcs: encounter.npcs.filter((npc) => npc.id !== npcId), combat }))
+			setEncounter(store.save(encounter.id, { name, party, players, partySheets, groups, npcs: encounter.npcs.filter((npc) => npc.id !== npcId), combat }))
 			setWriteError(null)
 			return combat ?? null
 		} catch (failure) {
@@ -311,11 +320,15 @@ function InitiativeStep({
 			[...npcs.values()].filter((info) => info.character).map((info) => ({ id: info.npc.id, bonus: info.stats?.initiative ?? 0 })),
 		),
 	)
+	// J: an NPC whose sheet cannot give initiative starts blank and must be typed; its stored bonus 0 only breaks ties.
+	const unknownInit = (entry: InitiativeEntry): boolean => entry.kind === 'npc' && (npcs.get(entry.npcId)?.stats?.initiative ?? null) === null
 	const [values, setValues] = useState<Record<string, string>>(() =>
-		Object.fromEntries(entries.map((entry) => [entryKey(entry), entry.initiative === null ? '' : String(entry.initiative)])),
+		Object.fromEntries(entries.map((entry) => [entryKey(entry), entry.initiative === null || unknownInit(entry) ? '' : String(entry.initiative)])),
 	)
+	const untyped = entries.filter((entry) => unknownInit(entry) && parseInteger(values[entryKey(entry)] ?? '') === null)
 
 	const begin = () => {
+		if (untyped.length > 0) return
 		const order = entries.map((entry): InitiativeEntry => {
 			const typed = parseInteger(values[entryKey(entry)] ?? '')
 			if (entry.kind === 'player') return { ...entry, initiative: typed }
@@ -331,12 +344,13 @@ function InitiativeStep({
 					Back
 				</button>
 				<h2 className="encounter-setup__title">{encounter.name} · Initiative</h2>
-				<button type="button" className="btn--accent" onClick={begin}>
+				<button type="button" className="btn--accent" disabled={untyped.length > 0} onClick={begin}>
 					Begin
 				</button>
 			</div>
 			{error}
 			<p className="dm__status">Monsters and NPCs are rolled as d20 + initiative; change any number. A player left blank acts last.</p>
+			{untyped.length > 0 && <p className="dm__status">Type an initiative for each NPC whose sheet cannot work it out.</p>}
 			<ul className="combat-init__list">
 				{entries.map((entry) => {
 					const key = entryKey(entry)
@@ -345,7 +359,11 @@ function InitiativeStep({
 						<li key={key} className="combat-init__item">
 							<span className="combat-init__name">
 								{label}
-								{entry.kind === 'player' ? <span className="combat__tag">Player</span> : <span className="combat__sub"> d20 {formatModifier(entry.bonus)}</span>}
+								{entry.kind === 'player' ? (
+									<span className="combat__tag">Player</span>
+								) : (
+									<span className="combat__sub"> {unknownInit(entry) ? 'initiative unknown, type it' : `d20 ${formatModifier(entry.bonus)}`}</span>
+								)}
 							</span>
 							<input
 								type="number"
@@ -362,9 +380,10 @@ function InitiativeStep({
 	)
 }
 
-function SaveChip({ result, name, onFlip }: { result: SaveResult | undefined; name: string; onFlip: () => void }): ReactNode {
+function SaveChip({ result, name, conditions, onFlip }: { result: SaveResult | undefined; name: string; conditions: string[]; onFlip: () => void }): ReactNode {
 	if (!result) return null
-	return (
+	const warning = saveWarning(result.ability, conditions)
+	const chip = (
 		<button
 			type="button"
 			className={result.success ? 'combat__save-chip combat__save-chip--success' : 'combat__save-chip combat__save-chip--fail'}
@@ -373,6 +392,32 @@ function SaveChip({ result, name, onFlip }: { result: SaveResult | undefined; na
 		>
 			{ABILITY_LABEL[result.ability]} {result.total} {result.success ? '✓' : '✗'}
 		</button>
+	)
+	if (!warning) return chip
+	return (
+		<>
+			{chip}
+			<span className="combat__save-warning">{warning}</span>
+		</>
+	)
+}
+
+/** A: initiative prefilled with d20 + bonus like at the start; unknown bonus (J) starts blank; a join takes its group's number. */
+function MissingItem({ item, label, bonus, joins, onAdd }: { item: MissingEntry; label: string; bonus: number | null; joins: number | null; onAdd: (initiative: number) => void }): ReactNode {
+	const [value, setValue] = useState(() => (bonus === null ? '' : String(rollD20() + bonus)))
+	const typed = parseInteger(value)
+	return (
+		<li className="not-in-init__item">
+			<span className="not-in-init__name">{label}</span>
+			{item.kind === 'join' ? (
+				<span className="combat__sub">joins its group{joins !== null ? ` (${joins})` : ''}</span>
+			) : (
+				<input type="number" inputMode="numeric" aria-label={`Initiative ${label}`} className="combat__number" value={value} onChange={(event) => setValue(event.target.value)} />
+			)}
+			<button type="button" aria-label={`Add ${label} to initiative`} disabled={item.kind !== 'join' && typed === null} onClick={() => onAdd(typed ?? 0)}>
+				Add
+			</button>
+		</li>
 	)
 }
 
@@ -395,11 +440,11 @@ function SaveBonuses({ monster, saves, short }: { monster?: Monster; saves?: Rec
 	return (
 		<span className={short ? 'combat__saves combat__saves--short' : 'combat__saves'}>
 			{SAVE_ABILITIES.map((ability) => {
-				const save = saves ? saves[ability] : monster ? monsterSave(monster, ability) : { bonus: 0, proficient: false }
+				const save: NpcSave = saves ? saves[ability] : monster ? monsterSave(monster, ability) : { bonus: 0, proficient: false }
 				return (
 					<span key={ability} className={save.proficient ? 'combat__save combat__save--proficient' : 'combat__save'}>
 						{short ? SHORT_LABEL[ability] : `${ABILITY_LABEL[ability]} `}
-						{formatModifier(save.bonus)}
+						{save.bonus === null ? '—' : formatModifier(save.bonus)}
 					</span>
 				)
 			})}
@@ -530,7 +575,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 		</span>
 	)
 	const checkbox = <input type="checkbox" aria-label={`Select ${member.name}`} checked={selected.has(member.id)} onChange={() => toggle(member.id)} />
-	const saveChip = <SaveChip result={combat.saveResults[member.id]} name={member.name} onFlip={() => update((c) => flipSave(c, member.id))} />
+	const saveChip = <SaveChip result={combat.saveResults[member.id]} name={member.name} conditions={conditions} onFlip={() => update((c) => flipSave(c, member.id))} />
 	const statButton = (
 		<button type="button" className="combat__stat-button" aria-label={`Stat block for ${member.name}`} disabled={!monster} onClick={() => openStats(member.id)}>
 			≡
@@ -635,7 +680,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 		</span>
 	)
 	const checkbox = <input type="checkbox" aria-label={`Select ${label}`} checked={selected.has(npc.id)} onChange={() => toggle(npc.id)} />
-	const saveChip = <SaveChip result={combat.saveResults[npc.id]} name={label} onFlip={() => update((c) => flipSave(c, npc.id))} />
+	const saveChip = <SaveChip result={combat.saveResults[npc.id]} name={label} conditions={conditions} onFlip={() => update((c) => flipSave(c, npc.id))} />
 	const sheetButton = (
 		<button type="button" className="combat__stat-button" aria-label={`Sheet for ${label}`} disabled={!npcControls.openSheet} onClick={() => npcControls.openSheet?.(character.id)}>
 			≡
@@ -722,8 +767,8 @@ function CombatScreen({
 	combat: Combat
 	data: MonsterData
 	npcs: Map<string, NpcInfo>
-	commit: (combat: Combat | null) => void
-	writeNpcs: (write: (characterStore: CharacterStore) => void) => void
+	commit: (combat: Combat | null) => boolean
+	writeNpcs:(write: (characterStore: CharacterStore) => void) => void
 	removeNpc: (npcId: string) => Combat | null
 	openSheet: ((characterId: string) => void) | undefined
 	error: ReactNode
@@ -786,7 +831,8 @@ function CombatScreen({
 		if (ability === '' || dcValue === null) return
 		// An NPC at 0 HP is not rolled for, like a down monster.
 		const rolled = [...monsterIds, ...selectedNpcs.filter((info) => !info.down).map((info) => info.npc.id)]
-		update((c) => rollSaves(c, rolled, ability, dcValue, (id) => npcs.get(id)?.stats?.saves[ability].bonus ?? saveBonus(members.get(id)?.monster, ability)))
+		// J: an NPC whose sheet cannot give the bonus is not rolled for.
+		update((c) => rollSaves(c, rolled, ability, dcValue, (id) => (npcs.has(id) ? (npcs.get(id)?.stats?.saves[ability].bonus ?? null) : saveBonus(members.get(id)?.monster, ability))))
 	}
 	const damage = () => {
 		if (amountValue === null) return
@@ -924,6 +970,37 @@ function CombatScreen({
 		</button>
 	)
 
+	// A: creatures added in the setup after the fight started (D444).
+	const missing = missingFromOrder(
+		combat,
+		groups,
+		[...npcs.values()].filter((info) => info.character).map((info) => info.npc.id),
+	).map((item) => {
+		if (item.kind === 'npc') {
+			const info = npcs.get(item.npcId)
+			return { item, label: info?.label ?? 'NPC', bonus: info?.stats?.initiative ?? null, joins: null }
+		}
+		const group = groups.find((g) => g.id === item.groupId)!
+		const monster = members.get(group.members[0].id)?.monster
+		const bonus = monster ? monsterInitiative(monster) : 0
+		if (item.kind === 'join') {
+			const names = group.members.filter((member) => item.memberIds.includes(member.id)).map((member) => member.name)
+			return { item, label: names.join(', '), bonus, joins: combat.order.find((entry) => entryKey(entry) === item.into)?.initiative ?? null }
+		}
+		const label = item.kind === 'group' ? groupLabel(group) : (group.members.find((member) => member.id === item.memberId)?.name ?? group.monster.name)
+		return { item, label, bonus, joins: null }
+	})
+	const missingStrip = missing.length > 0 && (
+		<section className="not-in-init" aria-label="Not in initiative">
+			<span className="not-in-init__title">Not in initiative: {missing.map((m) => m.label).join(', ')}</span>
+			<ul className="not-in-init__list">
+				{missing.map(({ item, label, bonus, joins }) => (
+					<MissingItem key={missingKey(item)} item={item} label={label} bonus={bonus} joins={joins} onAdd={(initiative) => update((c) => addToOrder(c, item, initiative, bonus ?? 0))} />
+				))}
+			</ul>
+		</section>
+	)
+
 	const list = (
 		<ul className="combat__list" aria-label="Turn order">
 			{combat.order.map((entry, position) => {
@@ -994,8 +1071,7 @@ function CombatScreen({
 			onSafe={() => setConfirmEnd(false)}
 			onDestructive={() => {
 				setConfirmEnd(false)
-				commit(null)
-				onEnded()
+				if (commit(null)) onEnded()
 			}}
 		/>
 	)
@@ -1023,6 +1099,7 @@ function CombatScreen({
 				</div>
 				{error}
 				{reminderStrip}
+				{missingStrip}
 				{list}
 				<button type="button" className="combat__end combat__end--mobile" onClick={() => setConfirmEnd(true)}>
 					End encounter
@@ -1075,6 +1152,7 @@ function CombatScreen({
 			</div>
 			{error}
 			{reminderStrip}
+			{missingStrip}
 			<div className="combat__body">
 				<div className="combat__main">
 					<div className="combat__toolbar" role="toolbar" aria-label="Selected creatures">

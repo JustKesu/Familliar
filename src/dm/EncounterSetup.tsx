@@ -327,8 +327,9 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		const id = crypto.randomUUID()
 		update({ npcs: [...draft.npcs, { id, characterId, name: character.name, cr: null }] })
 		// D439: prefilled once the estimate arrives, unless the DM already picked a CR; a CR the select does not offer is left empty.
-		void loadNpcCr(character).then((estimate) => {
-			const cr = estimate && crs.some((row) => row.cr === estimate.cr) ? estimate.cr : null
+		// H: the rules are read here, not from this render, which may predate their loading.
+		void Promise.all([loadNpcCr(character), loadEncounterRules()]).then(([estimate, loaded]) => {
+			const cr = estimate && loaded.xpByCr.some((row) => row.cr === estimate.cr) ? estimate.cr : null
 			if (cr) setDraft((current) => ({ ...current, npcs: current.npcs.map((n) => (n.id === id && n.cr === null ? { ...n, cr } : n)) }))
 		})
 	}

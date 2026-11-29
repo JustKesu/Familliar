@@ -76,6 +76,25 @@ test('GEN-2: Generate, Try another, Use this opens the setup with the groups, pa
   expect(saved.encounters[0].groups.map((g: { members: unknown[]; oneInitiative: boolean }) => g.oneInitiative)).toEqual(saved.encounters[0].groups.map((g: { members: unknown[] }) => g.members.length > 1))
 })
 
+test('D444 D: the proposal keeps the party and name it was made for after the form changes', async ({ page }) => {
+  await openGenerator(page)
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(proposal(page).getByRole('heading', { name: 'Proposal 1' })).toBeVisible()
+  const xpLine = await proposal(page).locator('.encounter-setup__total').textContent()
+  const estimate = await line(page).textContent()
+  await page.getByRole('spinbutton', { name: 'Level' }).fill('1')
+  await page.getByRole('combobox', { name: 'Environment' }).selectOption({ label: 'Any' })
+  await page.getByRole('button', { name: 'Horde', exact: true }).click()
+  await expect(proposal(page).locator('.encounter-setup__total')).toHaveText(xpLine!)
+  await expect(proposal(page).getByRole('textbox', { name: 'Encounter name' })).toHaveValue('Forest Boss + minions')
+  await page.getByRole('button', { name: 'Use this' }).click()
+  await expect(page.getByRole('heading', { name: 'Edit encounter' })).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: 'Level' })).toHaveValue('2')
+  await expect(page.locator('.encounter-estimate__line')).toHaveText(estimate!)
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
+  expect(saved.encounters[0]).toMatchObject({ name: 'Forest Boss + minions', party: { size: 4, level: 2 }, partySheets: ['c-ana'] })
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

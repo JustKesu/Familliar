@@ -70,7 +70,8 @@ function spellListLines(block: MonsterSpellcastingBlock): string[] {
 	const lines: string[] = []
 	if (block.will && !hidden.has('will')) lines.push(`At will: ${block.will.join(', ')}`)
 	if (block.daily && !hidden.has('daily')) {
-		for (const [key, spells] of Object.entries(block.daily)) {
+		// Object.entries puts integer keys ("1", "3") first and ascending; the stat block reads 3/day before 1/day.
+		for (const [key, spells] of Object.entries(block.daily).sort(([a], [b]) => parseInt(b) - parseInt(a))) {
 			const match = DAILY_LABEL.exec(key)
 			const label = match ? `${match[1]}/day${match[2] ? ' each' : ''}` : key
 			lines.push(`${label}: ${spells.join(', ')}`)

@@ -107,6 +107,13 @@ describe('EncounterStore', () => {
 		expect(store.get(created.id)?.name).toBe('Renamed')
 	})
 
+	it('keeps the stored party sheets when a save leaves them out (removeNpc, D444)', () => {
+		const store = new EncounterStore(memoryStorage())
+		const created = store.save(null, { ...input(), partySheets: ['c1', 'c2'] })
+		expect(store.save(created.id, { ...input(), name: 'Renamed' }).partySheets).toEqual(['c1', 'c2'])
+		expect(store.save(created.id, { ...input(), partySheets: [] }).partySheets).toEqual([])
+	})
+
 	it('skips an entry whose combat is malformed', () => {
 		const storage = memoryStorage()
 		const store = new EncounterStore(storage)

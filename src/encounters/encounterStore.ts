@@ -45,7 +45,7 @@ export interface Encounter {
 	combat: Combat | null
 }
 
-/** Without `combat` a save keeps the stored fight, so editing the setup never ends it. */
+/** Without `combat` a save keeps the stored fight, so editing the setup never ends it; without `partySheets` it keeps the stored sheets. */
 export type EncounterInput = Omit<Encounter, 'id' | 'createdAt' | 'updatedAt' | 'combat'> & { combat?: Combat | null }
 
 /** The whole key cannot be read: not JSON, not the expected wrapper, or saved by a newer app version. Writes are refused so nothing is overwritten. */
@@ -201,6 +201,7 @@ export class EncounterStore {
 			saved = {
 				...input,
 				combat: input.combat !== undefined ? input.combat : (existing?.combat ?? null),
+				partySheets: input.partySheets ?? existing?.partySheets,
 				id: existing?.id ?? crypto.randomUUID(),
 				createdAt: existing?.createdAt ?? stamp,
 				updatedAt: stamp,

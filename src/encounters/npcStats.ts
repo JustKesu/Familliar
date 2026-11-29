@@ -17,14 +17,14 @@ import type { Character } from '../storage/character'
 import { SAVE_ABILITIES } from './combat'
 
 export interface NpcSave {
-	bonus: number
+	bonus: number | null
 	proficient: boolean
 }
 
 /** D438: the sheet's own numbers, from the same calculation calls CharacterSheet makes. null = the sheet cannot compute it either. */
 export interface NpcStats {
 	ac: number | null
-	initiative: number
+	initiative: number | null
 	saves: Record<AbilityKey, NpcSave>
 	maxHp: number | null
 }
@@ -55,12 +55,12 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 	const saves = Object.fromEntries(
 		SAVE_ABILITIES.map((key, index) => {
 			const save = savingThrows[ABILITIES[index]]
-			return [key, save.status === 'known' ? { bonus: save.value.modifier, proficient: save.value.status === 'proficient' } : { bonus: 0, proficient: false }]
+			return [key, save.status === 'known' ? { bonus: save.value.modifier, proficient: save.value.status === 'proficient' } : { bonus: null, proficient: false }]
 		}),
 	) as Record<AbilityKey, NpcSave>
 	return {
 		ac: ac.status === 'known' ? ac.value.value : null,
-		initiative: initiative.status === 'known' ? initiative.value : 0,
+		initiative: initiative.status === 'known' ? initiative.value : null,
 		saves,
 		maxHp: maxHp.status === 'known' ? maxHp.value : null,
 	}

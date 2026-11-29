@@ -5,7 +5,8 @@ import type { RollReport } from '../dice/RollHistory'
 import { RollReportContext } from '../dice/RollUi'
 import { plainName } from '../encounters/trackedUses'
 import { Entries, Markup, MarkupRollContext } from '../markup'
-import { ABILITY_COLUMNS, formatModifier, formatSize, titleCase } from '../sheet/BeastStatBlock'
+import { skillLabel } from '../calculation/skills'
+import { ABILITY_COLUMNS, formatModifier, formatSize } from '../sheet/BeastStatBlock'
 import { monsterInitiative, monsterSave, type LegendaryGroup, type Monster, type MonsterEntryBlock } from './monsterData'
 import { challengeText, defenceText, formatAc, formatAlignment, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
 
@@ -137,11 +138,11 @@ export function MonsterStatBlock({ monster, group, rollName }: { monster: Monste
 							return (
 								<span key={skill}>
 									{index > 0 && ', '}
-									{titleCase(skill)}{' '}
+									{skillLabel(skill)}{' '}
 									{Number.isNaN(modifier) ? (
 										bonus
 									) : (
-										<Value rolls={rolls} modifier={modifier} label={titleCase(skill)}>
+										<Value rolls={rolls} modifier={modifier} label={skillLabel(skill)}>
 											{bonus}
 										</Value>
 									)}
@@ -150,7 +151,7 @@ export function MonsterStatBlock({ monster, group, rollName }: { monster: Monste
 						})}
 					</p>
 				) : (
-					<Line label="Skills" values={skills.map(([skill, bonus]) => `${titleCase(skill)} ${bonus}`)} />
+					<Line label="Skills" values={skills.map(([skill, bonus]) => `${skillLabel(skill)} ${bonus}`)} />
 				)}
 				<Line label="Senses" values={senses} />
 				<Line label="Languages" values={monster.languages ?? []} />
