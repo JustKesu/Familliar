@@ -206,15 +206,15 @@ describe('buildEquippedGear', () => {
 		it('is named as unfinished rather than counted when it declares no Armour Class', () => {
 			const gear = buildEquippedGear([customRow({ name: 'Bark Plate', kind: 'armour' })], ITEMS)
 			expect(gear.armour).toBeNull()
-			expect(gear.incompleteArmour).toEqual([{ name: 'Bark Plate', reason: 'its Armour Class is not set and its armour category is not set' }])
+			expect(gear.incompleteArmour).toEqual([{ name: 'Bark Plate', reason: 'its Armour Class is not set and its armour category is not set', kind: 'armour' }])
 		})
 
 		it('names the one field that is missing when the other is set', () => {
 			expect(buildEquippedGear([customRow({ name: 'Bark Plate', kind: 'armour', armourCategory: 'light' })], ITEMS).incompleteArmour).toEqual([
-				{ name: 'Bark Plate', reason: 'its Armour Class is not set' },
+				{ name: 'Bark Plate', reason: 'its Armour Class is not set', kind: 'armour' },
 			])
 			expect(buildEquippedGear([customRow({ name: 'Bark Plate', kind: 'armour', armourClass: 12 })], ITEMS).incompleteArmour).toEqual([
-				{ name: 'Bark Plate', reason: 'its armour category is not set' },
+				{ name: 'Bark Plate', reason: 'its armour category is not set', kind: 'armour' },
 			])
 		})
 

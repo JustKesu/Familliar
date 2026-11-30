@@ -2204,6 +2204,15 @@ scripts/investigate-wm1.js, 2026-11-12:
   does not match `EXPENDED_USES`, so it is not a resource today. Spell Mastery's rest tag is only the Long Rest
   swap sentence.
 
+## Capstone score increases, Dread Ambusher, Stormborn are prose only (F-SC, D449)
+
+Survey of class-features.json / subclass-features.json, 2026-11-30 (one entry each, all XPHB, no structured field):
+- Primal Champion (Barbarian 20): "Your Strength and Constitution scores increase by 4, to a maximum of 25."
+- Body and Mind (Monk 20): "Your Dexterity and Wisdom scores increase by 4, to a maximum of 25." Hand table `CAPSTONES`.
+- Dread Ambusher (Gloom Stalker 3): "When you roll Initiative, you can add your Wisdom modifier to the roll."
+- Stormborn (Circle of the Sea) carries level 10 in the data, not 14; its resistance sentence sits under "Your Wrath of
+  the Sea confers two more benefits while active".
+
 ## Monsters (MON-1)
 
 `extractMonsters()` loads all 107 `bestiary-*.json` (4528 entries, `_copy` 1141, `_versions` 186 → 416), runs

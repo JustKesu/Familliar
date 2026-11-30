@@ -45,6 +45,23 @@ describe('fixedAverage', () => {
 	})
 })
 
+describe('D449 minimum 1 hit point per level', () => {
+	const con = (constitution: number) => ({ method: 'standardArray' as const, scores: { strength: 10, dexterity: 10, constitution, intelligence: 10, wisdom: 10, charisma: 10 } })
+	it('CON 3 (-4) Sorcerer 3 fixed: every level is max(1, die + CON)', () => {
+		const result = computeMaxHitPoints(character({ classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: null, level: 3 }], abilityScores: con(3) }), classData)
+		// level 1: max(1, 6-4)=2; levels 2-3: max(1, 4-4)=1 each.
+		expect(total(result)).toBe(2 + 1 + 1)
+		expect(sources(result)).toContain('minimum 1 hit point per level')
+	})
+	it('CON 8 with a rolled 1 still gives that level 1', () => {
+		const result = computeMaxHitPoints(character({ abilityScores: con(8), hitPointLevels: [{ level: 2, dieResult: 1, kind: 'roll' }], classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 2 }] }), classData)
+		expect(total(result)).toBe(Math.max(1, 10 - 1) + Math.max(1, 1 - 1))
+	})
+	it('adds no row when no level falls short', () => {
+		expect(sources(computeMaxHitPoints(character(), classData))).not.toContain('minimum 1 hit point per level')
+	})
+})
+
 describe('computeMaxHitPoints — no stored contributions', () => {
 	it('falls back to level 1 maximum and the fixed average thereafter', () => {
 		// Fighter 5, CON 14: 10 + 4×6 average + 5×2 = 44.

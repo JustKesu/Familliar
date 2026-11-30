@@ -194,9 +194,20 @@ export function featProficiencyChoiceShape(feat: FeatEffectEntry): FeatProficien
  * this ability contributes nothing, so the list stays exactly as long as
  * what actually applies).
  */
-export function featAbilityScoreContributions(ability: Ability, character: Character, feats: FeatEffectEntry[]): Contribution[] {
+export function featAbilityScoreContributions(ability: Ability, character: Character, feats: FeatEffectEntry[], before?: number): Contribution[] {
 	const abbreviation = ABILITY_ABBREVIATIONS[ability]
 	const contributions: Contribution[] = []
+	let score = before
+	// D449: with `before` (base + background) known, a feat's bonus stops at its cap (20, Epic Boon `max` 30), as items do (D221).
+	const pushFeat = (name: string, amount: number, cap: number) => {
+		if (score === undefined) {
+			contributions.push({ source: `feat (${name})`, amount })
+			return
+		}
+		const applied = Math.max(0, Math.min(amount, cap - score))
+		contributions.push({ source: `feat (${name})`, amount: applied, ...(applied < amount ? { note: applied === 0 ? `no effect: the score is already ${score}` : `capped at ${cap}` } : {}) })
+		score += applied
+	}
 
 	const all = characterFeats(character, feats)
 	const instances = new Map(all.map((instance) => [instance.key, instance]))
@@ -210,19 +221,23 @@ export function featAbilityScoreContributions(ability: Ability, character: Chara
 		if (!choice) continue
 		if ('kind' in choice) {
 			const amount = choice.increases[ability]
-			if (amount) contributions.push({ source: `ASI (level ${choice.level})`, amount })
+			if (amount) {
+				contributions.push({ source: `ASI (level ${choice.level})`, amount })
+				if (score !== undefined) score += amount
+			}
 			continue
 		}
 
 		const feat = findFeat(feats, choice.name, choice.source)
 		const entry = feat?.ability?.[0]
 		if (!feat || !entry) continue
+		const cap = (entry as { max?: number }).max ?? 20
 
 		if (isChoiceAbilityEntry(entry)) {
-			if (choice.chosenAbility === ability) contributions.push({ source: `feat (${feat.name})`, amount: 1 })
+			if (choice.chosenAbility === ability) pushFeat(feat.name, 1, cap)
 		} else {
 			const amount = entry[abbreviation]
-			if (amount) contributions.push({ source: `feat (${feat.name})`, amount })
+			if (amount) pushFeat(feat.name, amount, cap)
 		}
 	}
 

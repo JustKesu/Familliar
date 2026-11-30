@@ -143,19 +143,23 @@ export function computeMaxHitPoints(
 		})
 	}
 
+	const dieAmounts: number[] = []
 	for (const levelDie of perLevel.value) {
 		const { level, faces } = levelDie
 		// Level 1 is the die maximum by rule — never rolled, never averaged — so a stored entry for it cannot change the amount.
 		if (level === 1) {
 			breakdown.push({ source: `level 1 (${die(levelDie)} maximum)`, amount: faces })
+			dieAmounts.push(faces)
 			continue
 		}
 		const entry = stored.find((candidate) => candidate.level === level)
 		if (!entry) {
 			breakdown.push({ source: `level ${level} (${die(levelDie)} average${usingDefaults ? '' : ', no choice recorded'})`, amount: fixedAverage(faces) })
+			dieAmounts.push(fixedAverage(faces))
 			continue
 		}
 		breakdown.push({ source: `level ${level} (${multiclass ? `${levelDie.className} ` : ''}${entry.kind})`, amount: entry.dieResult })
+		dieAmounts.push(entry.dieResult)
 		// D43: a result a d8 cannot produce is shown rather than silently trusted or silently dropped.
 		if (entry.dieResult > faces) {
 			breakdown.push({ source: `level ${level}`, amount: 0, note: `recorded as ${entry.dieResult}, which a d${faces} cannot roll — counted as stored` })
@@ -174,6 +178,9 @@ export function computeMaxHitPoints(
 		source: `constitution modifier (${constitutionModifier >= 0 ? '+' : ''}${constitutionModifier}) × ${totalLevel} level${totalLevel === 1 ? '' : 's'}`,
 		amount: constitutionModifier * totalLevel,
 	})
+	// D449, XPHB: each level adds its die plus the Con modifier, "(minimum of 1)".
+	const shortfall = dieAmounts.reduce((sum, amount) => sum + Math.max(0, 1 - (amount + constitutionModifier)), 0)
+	if (shortfall > 0) breakdown.push({ source: 'minimum 1 hit point per level', amount: shortfall })
 
 	for (const [name, rule] of Object.entries(HIT_POINT_BONUS_RULES)) {
 		if (!bonusFeatureNames.includes(name)) continue

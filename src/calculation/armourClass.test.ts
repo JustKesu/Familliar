@@ -99,7 +99,7 @@ describe('computeArmourClass — worn armour', () => {
 	 * bug. The item is named and the missing field stated instead.
 	 */
 	it('names a worn item that declares no Armour Class instead of reporting no armour', () => {
-		const result = computeArmourClass(fighter5, gear({ incompleteArmour: [{ name: 'Bark Plate', reason: 'its Armour Class is not set' }] }))
+		const result = computeArmourClass(fighter5, gear({ incompleteArmour: [{ name: 'Bark Plate', reason: 'its Armour Class is not set', kind: 'armour' }] }))
 		expect(result).toMatchObject({ status: 'known', value: { value: 12, armourNotSet: ['Bark Plate is equipped, but its Armour Class is not set'] } })
 		expect(noteFor(result, 'armour')).toBe('Bark Plate is equipped, but its Armour Class is not set')
 	})

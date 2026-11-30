@@ -70,7 +70,7 @@ export interface EquippedGear {
 	 * plainly on the character, which is literally true and reads as a bug: the
 	 * item is named and the missing field stated instead (same principle as D43).
 	 */
-	incompleteArmour: { name: string; reason: string }[]
+	incompleteArmour: { name: string; reason: string; kind: 'armour' | 'shield' }[]
 }
 
 export type AcFormulaKey = 'barbarian-unarmored-defense' | 'monk-unarmored-defense' | 'draconic-resilience' | 'dance-unarmored-defense' | 'mage-armor'
@@ -254,10 +254,13 @@ export function computeArmourClass(
 	]
 	// Every alternative formula in the data requires that no armour be worn; a Shield is ruled out by some of them only.
 	// An ineligible formula is still listed, so a Barbarian in chain mail can see why Unarmored Defense did not apply.
+	// D449: a worn custom suit or shield with no numbers yet is still worn armour or a wielded shield.
+	const wornArmourName = gear.armour?.name ?? gear.incompleteArmour.find((entry) => entry.kind === 'armour')?.name
+	const shieldName = gear.shield?.name ?? gear.incompleteArmour.find((entry) => entry.kind === 'shield')?.name
 	for (const key of formulaKeys) {
 		const candidate = formulaCandidate(key, modifiers)
-		if (gear.armour) candidate.notAppliedReason = `not available while wearing ${gear.armour.name}`
-		else if (gear.shield && !AC_FORMULAS[key].shieldAllowed) candidate.notAppliedReason = `not available while wielding ${gear.shield.name}`
+		if (wornArmourName) candidate.notAppliedReason = `not available while wearing ${wornArmourName}`
+		else if (shieldName && !AC_FORMULAS[key].shieldAllowed) candidate.notAppliedReason = `not available while wielding ${shieldName}`
 		candidates.push(candidate)
 	}
 
@@ -289,7 +292,7 @@ export function computeArmourClass(
 		breakdown.push({ source: `${gear.armour.name} worn`, amount: 0, note: `warning: by the rules a ${character.species?.name} cannot wear armor` })
 	}
 	// D359: it follows the suit being worn, not the winning candidate - natural armour can win over a suit that is still worn.
-	if (gear.armour && hasFightingStyle(character, feats, 'Defense')) breakdown.push({ source: 'Defense (Fighting Style)', amount: 1 })
+	if (wornArmourName && hasFightingStyle(character, feats, 'Defense')) breakdown.push({ source: 'Defense (Fighting Style)', amount: 1 })
 	breakdown.push(...wornItemBonuses)
 
 	const value = breakdown.reduce((sum, row) => sum + row.amount, 0)

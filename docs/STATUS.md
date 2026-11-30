@@ -1684,6 +1684,14 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   first copy and drops the rest on read (repeatable ones keep all copies). Unit tests in characterStore.test.ts: D385
   read, and export → import round-trip of a custom background plus Chain Master familiar choices. levelRemoval.test.tsx:
   a swapped Agonizing Blast copy stays swapped after Remove level (D345.5 + D382).
+- F-SC (D449): sheet-calc and storage bug-hunt fixes. `computeCharacterResources` uses the sole granter's table
+  (Paladin 2 / Cleric 3 → 2 CD); `featAbilityScoreContributions(..., before)` caps feat bonuses at the feat cap (20 / Epic
+  Boon 30) with a note, Manage Feats disables an Ability option already at the cap; `computeAbilityScore` adds Primal
+  Champion / Body and Mind (+4, max 25) at XPHB Barbarian / Monk 20; `computeInitiative` row "Dread Ambusher" (XPHB Gloom
+  Stalker 3+, `hasSubclass` now exported from featureGrants); Stormborn conditional on Wrath of the Sea; max HP row
+  "minimum 1 hit point per level"; `EquippedGear.incompleteArmour[].kind` — an unfinished worn suit/shield rules out
+  Unarmored Defense formulas and keeps Defense +1; `getBrowserStorage` accepts a quota-failing probe. E2E `fixesFSC` a–e
+  (c on desktop and 390×844).
 
 ## Dočasné scaffolding
 

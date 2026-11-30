@@ -93,7 +93,9 @@ function getBrowserStorage(): KeyValueStorage {
 		globalThis.localStorage.setItem(probeKey, '1')
 		globalThis.localStorage.removeItem(probeKey)
 		return globalThis.localStorage
-	} catch {
+	} catch (error) {
+		// D449: a full storage can still be read; the error belongs to the save that fails (StorageFullError).
+		if (isQuotaExceeded(error)) return globalThis.localStorage
 		throw new StorageUnavailableError()
 	}
 }

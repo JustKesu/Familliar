@@ -188,6 +188,23 @@ describe('CharacterStore.create', () => {
 		expect(store.list()).toEqual([])
 	})
 
+	it('D449: a full browser storage still lists, opens and exports; only the save fails', () => {
+		const backing = new MemoryStorage()
+		const { id } = new CharacterStore(backing).create({ name: 'Aria' })
+		backing.setItem = () => {
+			throw new DOMException('quota exceeded', 'QuotaExceededError')
+		}
+		vi.stubGlobal('localStorage', backing)
+		try {
+			const store = new CharacterStore()
+			expect(store.list().map((character) => character.name)).toEqual(['Aria'])
+			expect(store.exportCharacter(id)).toContain('Aria')
+			expect(() => store.create({ name: 'Brin' })).toThrow(StorageFullError)
+		} finally {
+			vi.unstubAllGlobals()
+		}
+	})
+
 	it('throws StorageFullError when the backing storage is full', () => {
 		const store = new CharacterStore(new FullStorage())
 		expect(() => store.create({ name: 'Aria' })).toThrow(StorageFullError)

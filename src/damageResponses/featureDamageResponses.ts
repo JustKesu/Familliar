@@ -137,6 +137,7 @@ export const FEATURE_DAMAGE_RESPONSES: readonly FeatureDamageResponse[] = [
 		kind: 'resistance',
 		damageTypes: ['cold', 'lightning', 'thunder'],
 		quote: 'Resistance. You have Resistance to Cold, Lightning, and Thunder damage.',
+		condition: 'while your Wrath of the Sea is active',
 	},
 	{
 		feature: 'Guarded Mind',

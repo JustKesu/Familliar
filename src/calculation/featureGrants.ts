@@ -59,7 +59,7 @@ function subclassGrant(className: string, subclass: string, subclassSource: stri
 	}
 }
 
-function hasSubclass(character: Character, className: string, subclass: string, level: number): boolean {
+export function hasSubclass(character: Character, className: string, subclass: string, level: number): boolean {
 	return character.classes.some((cls) => cls.className === className && cls.classSource === 'XPHB' && cls.subclass === subclass && cls.level >= level)
 }
 

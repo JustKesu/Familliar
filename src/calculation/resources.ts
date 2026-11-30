@@ -716,7 +716,8 @@ export function computeCharacterResources(
 				{
 					name,
 					dataNames,
-					max: computeResourceMax(name, character, parsedClasses, impliedSingleUse, text, abilityScores),
+					// D449: a sole granter's own table, not an earlier class whose column counts zero.
+					max: computeResourceMax(name, granters.length === 1 ? { ...character, classes: granters } : character, parsedClasses, impliedSingleUse, text, abilityScores),
 					shortRest:
 						shortRestRecovery([name, ...dataNames], features) ??
 						(rechargesAsWhole && singleUseRechargesOnShortRest(text) ? 'all' : null) ??

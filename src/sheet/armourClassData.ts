@@ -211,7 +211,7 @@ export function buildEquippedGear(inventory: CharacterInventoryItem[], itemRefs:
 		 */
 		const missing = missingArmourFields(ref)
 		if (missing !== null) {
-			if (item.equipped) gear.incompleteArmour.push({ name: magicBonus.label, reason: missing })
+			if (item.equipped) gear.incompleteArmour.push({ name: magicBonus.label, reason: missing, kind: ref.customKind === 'shield' ? 'shield' : 'armour' })
 			else if (ref.customKind === 'armour') gear.carriedArmourNotWorn.push(magicBonus.label)
 			continue
 		}

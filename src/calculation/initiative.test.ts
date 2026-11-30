@@ -22,6 +22,24 @@ describe('computeInitiative', () => {
 		})
 	})
 
+	it('D449: Gloom Stalker 3 adds the WIS modifier as "Dread Ambusher"; level 2 Ranger does not', () => {
+		const ranger = (level: number, subclass: string | null): Character => ({
+			...fighter5,
+			classes: [{ className: 'Ranger', classSource: 'XPHB', subclass, level }],
+			abilityScores: { ...fighter5.abilityScores!, scores: { ...fighter5.abilityScores!.scores, wisdom: 16 } },
+		})
+		expect(computeInitiative(ranger(3, 'Gloom Stalker'))).toEqual({
+			status: 'known',
+			value: 2 + 3,
+			breakdown: [
+				{ source: 'dexterity modifier', amount: 2 },
+				{ source: 'Dread Ambusher', amount: 3 },
+			],
+		})
+		expect(computeInitiative(ranger(2, null))).toMatchObject({ value: 2 })
+		expect(computeInitiative(ranger(5, 'Hunter'))).toMatchObject({ value: 2 })
+	})
+
 	it('returns unknown when ability scores are missing', () => {
 		const noScores: Character = { id: '2', name: 'Blank', classes: [] }
 		expect(computeInitiative(noScores).status).toBe('unknown')

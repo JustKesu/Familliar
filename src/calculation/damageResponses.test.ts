@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeDamageResponses, damageResponseBreakdown, damageTypeLabel, type DamageResponseGrant } from './damageResponses'
+import { FEATURE_DAMAGE_RESPONSES } from '../damageResponses/featureDamageResponses'
 
 function resistance(sourceName: string, ...damageTypes: string[]): DamageResponseGrant {
 	return { kind: 'resistance', sourceName, damageTypes }
@@ -25,6 +26,10 @@ describe('computeDamageResponses', () => {
 		const result = computeDamageResponses([resistance('Dwarf', 'poison'), resistance('Dwarf', 'poison')])
 
 		expect(result.unconditional[0].sources).toEqual(['Dwarf'])
+	})
+
+	it('D449: Stormborn resists only while Wrath of the Sea is active', () => {
+		expect(FEATURE_DAMAGE_RESPONSES.find((entry) => entry.feature === 'Stormborn')?.condition).toBe('while your Wrath of the Sea is active')
 	})
 
 	it('keeps a conditional response out of the unconditional set and states its condition', () => {

@@ -6185,3 +6185,18 @@ deníky družiny mají přednost před čísly od AI. Prázdná pole, která gen
 ukáže nad formulářem jako „AI asks: …“. Preferovaná monstra nahradí filtry typu a prostředí; neznámá jména se zahodí,
 když nezbude žádné, platí filtry a obrazovka to řekne. Jméno hlavní skupiny jde při Use this do `group.name` bosse
 nebo první skupiny. Zadání AI-1, 30. 11. 2026.
+
+## D449 — Opravy z lovu chyb sheet-calc a storage (F-SC)
+
+Uživatel rozhodl otevřené otázky z REPORT-BUGS-sheet-calc a REPORT-BUGS-storage podle doporučení.
+(a) Pool, který v multiclassu uděluje jediná třída, bere maximum jen z tabulky té třídy (Paladin 2 / Cleric 3 → 2
+Channel Divinity). (b) Bonus featu k vlastnosti se ve výpočtu ořízne na strop featu (20, Epic Boon `max` 30) jako u
+itemů (D221), řádek rozpisu nese poznámku; Manage Feats nenabízí vlastnost, která už strop má. (c) XPHB Primal
+Champion (Barbarian 20: STR a CON) a Body and Mind (Monk 20: DEX a WIS) přičítají +4 až do 25 automaticky, po featech
+a před itemy, jako vlastní řádek rozpisu. (d) Gloom Stalker (XPHB) 3+: Dread Ambusher přidává WIS modifikátor
+k iniciativě jako řádek „Dread Ambusher“ (jako Alert, D289). (e) Stormborn má podmínku „while your Wrath of the Sea is
+active“. (f) Každá úroveň dává aspoň 1 HP, max(1, kostka + CON mod), pevné i házené; rozdíl je řádek „minimum 1 hit
+point per level“. (g) Nasazené vlastní brnění nebo štít bez AC či kategorie se počítá jako nasazené pro Unarmored
+Defense a Defense; hláška armourNotSet zůstává. (h) Když zápis sondy úložiště při startu selže na kvótě, úložiště se
+použije dál (čtení, export, mazání fungují), chyba přijde až s neúspěšným uložením (StorageFullError). Zadání F-SC,
+30. 11. 2026.

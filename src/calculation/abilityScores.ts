@@ -16,6 +16,12 @@ export interface AbilityScoreValue {
 	modifier: number
 }
 
+/** D449: XPHB level-20 features — "increase by 4, to a maximum of 25". */
+const CAPSTONES: { className: string; feature: string; abilities: Ability[] }[] = [
+	{ className: 'Barbarian', feature: 'Primal Champion', abilities: ['strength', 'constitution'] },
+	{ className: 'Monk', feature: 'Body and Mind', abilities: ['dexterity', 'wisdom'] },
+]
+
 export function abilityModifier(score: number): number {
 	return Math.floor((score - 10) / 2)
 }
@@ -49,9 +55,14 @@ export function computeAbilityScore(
 		breakdown.push({ source: 'background', amount: backgroundBonus })
 	}
 
-	breakdown.push(...featAbilityScoreContributions(ability, character, feats))
+	breakdown.push(...featAbilityScoreContributions(ability, character, feats, base + (backgroundBonus ?? 0)))
 
 	const sum = () => breakdown.reduce((total, contribution) => total + contribution.amount, 0)
+	const capstone = CAPSTONES.find((entry) => entry.abilities.includes(ability) && character.classes.some((c) => c.className === entry.className && c.classSource === 'XPHB' && c.level >= 20))
+	if (capstone) {
+		const amount = Math.max(0, Math.min(4, 25 - sum()))
+		breakdown.push({ source: `${capstone.feature} (${capstone.className} 20)`, amount, ...(amount < 4 ? { note: amount === 0 ? 'no effect: the score is already 25 or more' : 'capped at 25' } : {}) })
+	}
 	breakdown.push(...itemAbilityScoreContributions(ability, sum(), itemGrants))
 
 	const score = sum()

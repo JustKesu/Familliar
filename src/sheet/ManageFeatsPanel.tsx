@@ -12,6 +12,7 @@ import { loadDataFile } from '../dataLoader/dataLoader'
 import { AsiSubPicker, FilterChoiceSpellSubPicker, NamedBlockSubPicker } from '../featAsi/FeatAsiPicker'
 import {
 	FEAT_CATEGORY_LABELS,
+	featAbilityCap,
 	featAbilityChoiceOptions,
 	featCategoryLabel as categoryLabel,
 	featOffers,
@@ -378,11 +379,16 @@ export function ManageFeatsPanel({
 									<option value="" disabled>
 										Choose an ability
 									</option>
-									{abilityOptions.map((ability) => (
-										<option key={ability} value={ability}>
-											{titleCase(ability)}
-										</option>
-									))}
+									{abilityOptions.map((ability) => {
+										// D449: a score already at the feat's cap gains nothing, so it is not offered.
+										const atCap = ability !== instance.chosenAbility && (abilityScores[ability] ?? 0) >= featAbilityCap(entry!)
+										return (
+											<option key={ability} value={ability} disabled={atCap}>
+												{titleCase(ability)}
+												{atCap ? ` (already ${abilityScores[ability]})` : ''}
+											</option>
+										)
+									})}
 								</select>
 							</label>
 						)}

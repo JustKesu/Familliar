@@ -79,6 +79,11 @@ describe('D336 per-class pools', () => {
 		expect(poolGrantingClassNames('Channel Divinity', character(cls('Cleric', 3), cls('Paladin', 2)), CLASSES)).toEqual(['Cleric'])
 	})
 
+	it('D449: Paladin 2 / Cleric 3 takes the sole granter Cleric\'s count, not Paladin\'s zero', () => {
+		const resources = computeCharacterResources(character(cls('Paladin', 2), cls('Cleric', 3)), CLASSES, FEATURES)
+		expect(resources.map((r) => [r.name, r.max.status === 'known' ? r.max.value : null])).toEqual([['Channel Divinity', CLASSES[0].classTableGroups[0].rows[2][0]]])
+	})
+
 	it('files a spender under its own class pool only while the pool is split', () => {
 		const split = computeCharacterResources(character(cls('Cleric', 3), cls('Paladin', 3)), CLASSES, FEATURES)
 		expect(resourceKeyFor('Channel Divinity', 'Paladin', split)).toBe('Channel Divinity (Paladin)')

@@ -106,6 +106,43 @@ describe('computeAbilityScore', () => {
 	})
 })
 
+describe('D449 caps and level-20 capstones', () => {
+	const athlete: FeatEffectEntry = { name: 'Athlete', source: 'XPHB', ability: [{ choose: { from: ['str', 'dex'] } }] }
+	const boon = { name: 'Boon of Combat Prowess', source: 'XPHB', ability: [{ choose: { from: ['str'] }, max: 30 }] } as unknown as FeatEffectEntry
+	const str20: Character = { ...fighter5, abilityScores: { ...fighter5.abilityScores!, scores: { ...fighter5.abilityScores!.scores, strength: 18 } } }
+	const manual = (name: string): Character['grantedFeats'] => [{ origin: 'manual', name, source: 'XPHB', chosenAbility: 'strength' }]
+
+	it('a manual half-feat on STR 20 adds nothing and says so', () => {
+		const result = computeAbilityScore('strength', { ...str20, grantedFeats: manual('Athlete') }, [athlete])
+		expect(result.status === 'known' && result.value.score).toBe(20)
+		expect(result.status === 'known' && result.breakdown.at(-1)).toEqual({ source: 'feat (Athlete)', amount: 0, note: 'no effect: the score is already 20' })
+	})
+
+	it('an Epic Boon may go past 20 up to its own max of 30', () => {
+		const result = computeAbilityScore('strength', { ...str20, grantedFeats: manual('Boon of Combat Prowess') }, [boon])
+		expect(result.status === 'known' && result.value.score).toBe(21)
+	})
+
+	const barbarian20: Character = { ...fighter5, classes: [{ className: 'Barbarian', classSource: 'XPHB', subclass: null, level: 20 }] }
+	it('Barbarian 20 adds Primal Champion +4 to STR and CON, up to 25', () => {
+		const strength = computeAbilityScore('strength', barbarian20)
+		expect(strength.status === 'known' && strength.value.score).toBe(15 + 2 + 4)
+		expect(strength.status === 'known' && strength.breakdown.at(-1)).toEqual({ source: 'Primal Champion (Barbarian 20)', amount: 4 })
+		const constitution = computeAbilityScore('constitution', barbarian20)
+		expect(constitution.status === 'known' && constitution.value.score).toBe(13 + 1 + 4)
+		expect(computeAbilityScore('dexterity', barbarian20).status === 'known' && computeAbilityScore('dexterity', barbarian20)).toMatchObject({ value: { score: 14 } })
+		const high: Character = { ...barbarian20, abilityScores: { ...barbarian20.abilityScores!, scores: { ...barbarian20.abilityScores!.scores, strength: 21 } } }
+		expect(computeAbilityScore('strength', high)).toMatchObject({ value: { score: 25 } })
+	})
+
+	it('Monk 20 adds Body and Mind +4 to DEX and WIS; Monk 19 does not', () => {
+		const monk = (level: number): Character => ({ ...fighter5, classes: [{ className: 'Monk', classSource: 'XPHB', subclass: null, level }] })
+		expect(computeAbilityScore('wisdom', monk(20))).toMatchObject({ value: { score: 14 } })
+		expect(computeAbilityScore('dexterity', monk(20))).toMatchObject({ value: { score: 18 } })
+		expect(computeAbilityScore('wisdom', monk(19))).toMatchObject({ value: { score: 10 } })
+	})
+})
+
 describe('computeAbilityScores', () => {
 	it('computes all six abilities', () => {
 		const result = computeAbilityScores(fighter5)

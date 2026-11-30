@@ -1,67 +1,45 @@
-# REPORT — AI-1: fill the encounter generator from a sentence with Gemini (D448)
+# REPORT — F-SC: fixes from the sheet-calc and storage bug hunts (D449)
 
-Setup: fetch + ff-merge (already up to date, HEAD 1a34345), `npm ci`, `e2e:install` — all OK.
+Setup: fetch + `merge --ff-only origin/main` (already up to date), HEAD 0b0ca84. No `npm ci` needed.
 
 ## What changed
-- `src/ai/provider.ts` (`AiProvider.generateJson(prompt, schema)`, `AiError {kind, message, detail}`), `src/ai/gemini.ts`
-  (`geminiRequest`, `parseGeminiResponse`, `geminiProvider(settings, fetch)`), `src/ai/aiSettings.ts` (`familliar:ai`).
-- `src/encounters/aiFill.ts`: `aiFillPrompt`, `aiFillSchema`, `validateAiFill`. `generator.ts`: `limitPool(pool, names)`
-  (filter after `monsterPool(..., null, null, library)`, no logic copied); `proposalEncounter(..., mainGroupName)`.
-- `src/dm/EncounterGenerator.tsx`: AI settings panel, Describe the fight + Fill from description, AI asks, Needs you,
-  Preferred monsters chips, Main group name, pool note. CSS appended after `.encounter-generator__vibe` in index.css.
-- Changed places: 7 source files + 1 CSS block (well under the ~25 stop limit).
-- Docs: D448 added to DECISIONS.md; STATUS.md AI-1 entry; DATA.md: monster names unique across sources (648/0 shared).
+- A `resources.ts`: a pool with exactly one granting class takes its max from that class only (Paladin 2 / Cleric 3 → 2).
+- B `featEffects.ts`: `featAbilityScoreContributions(..., before?)` caps each feat bonus at the feat cap (20, Epic Boon
+  `max` 30) with a note; `abilityScores.ts` passes base + background. `ManageFeatsPanel.tsx`: an Ability option already at
+  the cap is disabled and labelled "(already N)" (the instance's current choice stays selectable).
+- C `abilityScores.ts`: hand table `CAPSTONES`; XPHB Barbarian 20 (STR, CON) and Monk 20 (DEX, WIS) +4 up to 25, after
+  feats, before items, row "Primal Champion (Barbarian 20)" / "Body and Mind (Monk 20)".
+- D `initiative.ts`: row "Dread Ambusher" = WIS mod for XPHB Ranger with subclass Gloom Stalker at level 3+
+  (`hasSubclass` exported from featureGrants.ts).
+- E `featureDamageResponses.ts`: Stormborn `condition: 'while your Wrath of the Sea is active'`.
+- F `maxHitPoints.ts`: row "minimum 1 hit point per level" = Σ max(0, 1 − (die amount + CON mod)), fixed, average and
+  rolled alike; the per-level rows stay unchanged.
+- G `armourClass.ts` / `armourClassData.ts`: `incompleteArmour[]` gains `kind`; an unfinished worn suit rules out the
+  formulas and keeps Defense +1, an unfinished shield rules out the no-shield formulas; armourNotSet unchanged.
+- H `characterStore.ts`: a probe write failing with a quota error returns localStorage; saves then throw StorageFullError.
+- Docs: D449 in DECISIONS.md, STATUS.md, DATA.md (capstone, Dread Ambusher and Stormborn wording are prose only).
 
 ## Verified
-- typecheck OK; unit 3784 + new (gemini.test.ts 7, aiFill.test.ts 6, generator.test.ts +2) pass (first run had 1 bad
-  assertion in my own test, fixed, file re-run green); validate-data 195/195.
-- e2e `dmAiFill.spec.ts` a–f + phone b: 7/7 (Gemini mocked with `page.route`, no real call); `dmGenerator.spec.ts` updated
-  (Vibe assertion → Fill from description disabled). Full e2e: 916 passed (10.3 min, over the ~3 min guideline).
+- typecheck OK; `npm test` 208 files / 3797 tests passed; validate-data 195/195; e2e 922 passed (3.4 min, over the
+  ~3 min mark).
+- Unit tests: classPools (A), abilityScores (B cap, Epic Boon 30, C capstones incl. cap 25 and Monk 19), initiative (D),
+  damageResponses (E), maxHitPoints (F: CON 3 Sorcerer 3 = 4, CON 8 rolled 1), sheetReviewFixes (G), characterStore (H).
+- E2E `e2e/fixesFSC.spec.ts`: a Paladin 2 / Cleric 3 → 2 CD boxes; b STR 20 → Athlete's Strength option disabled;
+  c Barbarian 20 STR 19 / CON 17 / DEX 14 + breakdown "Primal Champion" (desktop and 390×844); d Gloom Stalker 3 initiative
+  +5 + row "Dread Ambusher"; e CON 3 Wizard 3 max HP 4 + row.
+- Wording checked with `scripts/fsc-capstones.js` (untracked, not committed).
 
 ## Rozhodnutí v kódu
-- 400 is mapped to "invalid key" as the prompt says, though Gemini also uses 400 for a bad request; the API text is shown
-  under it. 401 too. Other non-200 → "server" ("Google AI returned an error. Try again later.").
-- Remove deletes the whole `familliar:ai` entry; the model goes back to the default.
-- Needs you: Players/Level only when no sheet is picked and the field is still empty; Length/Danger/Shape when the AI
-  returned null (the pill keeps its current value). Badge is `aria-hidden` and referenced by `aria-describedby`.
-- With sheets picked, the AI's party numbers are ignored entirely. Type/Environment are overwritten (null → Any).
-- Preferred monsters replace the type/environment filters (not intersected); matched case-insensitively, canonical name
-  kept, max 6. Unknown names listed: "Not in the bestiary: X. Picked by type and environment instead." If preferred
-  names exist but none has stats at Generate: note in the Proposal region, filters used.
-- A limited pool that cannot form the shape (e.g. Boss + minions with one monster) gives the existing "No combination"
-  error; the prompt asks for a weaker monster for Boss + minions and two for Mixed group.
-- AI encounter name = default proposal name (editable there); no separate form field. Main group name: form field,
-  frozen into the proposal at Generate; first proposal row shows "Pyromancer Zara (Mage)". Members renamed too.
-- Library entries are sent as "My monsters (name | CR | based on)". Schema uses Gemini upper-case types, `nullable`, all
-  fields required; monster names are not an enum (648+ values), validated in the app.
-- Exact prompt (lists then description are appended line by line):
-```
-You fill in the form of a D&D 5e (2024 rules) encounter generator from the Dungeon Master's description. The description can be in any language, Czech included.
-Rules:
-- Use only values from the lists below. Set a field to null when the description does not say it or clearly imply it. Never guess the party size or level.
-- partySize = number of player characters (1-20), partyLevel = their level (1-20).
-- danger: easy = "Nobody should drop", medium = "Someone might drop", hard = "Someone will likely drop", deadly = "Party could die".
-- length: quick fight = "Short", normal = "Medium", long or attrition fight = "Long".
-- shape: one strong enemy = "Solo boss", a leader with followers = "Boss + minions", many of one kind = "Horde", several different kinds = "Mixed group".
-- preferredMonsters: up to 6 exact names copied from the Monsters or My monsters list that fit the description; an empty array when none fits. For "Boss + minions" include a weaker monster for the minions, for "Mixed group" at least two monsters.
-- mainGroupName: a short name for the boss or the main enemy when the description gives or suggests one (e.g. "Pyromancer Zara"), else null.
-- encounterName: a short title for the encounter.
-- question: one short question to the Dungeon Master only when something the generator needs is missing (e.g. the party level), else null.
-- Write mainGroupName, encounterName and question in the language of the description.
-
-Lengths: … / Dangers: … / Shapes: … / Types: … / Environments: …
-Monsters (name | CR | type):   ← all 648, ~15.9 k chars
-My monsters (name | CR | based on):   ← only when the library has entries
-
-Description:
-<text>
-```
+- Capstones apply only with classSource XPHB (the data has only the XPHB features).
+- F as a correction row rather than rewriting per-level rows (same total, existing breakdown tests untouched).
+- B cap applies to every feat when `before` is given; wizard-capped picks are unaffected. Callers in featAsi (per-level
+  checks) still call without `before`, as before.
+- Stormborn is level 10 in the data, not 14 as the bug-hunt report said; no code depends on the level.
 
 ## Needs the user's decision
-- Not verified against the real Gemini API (no key here): model name `gemini-3.5-flash-lite` and acceptance of the schema
-  (nullable enums) are unconfirmed; a 400 on the first real call would show as "invalid key" with Google's text.
-- Uncommitted user doc changes: none found.
+- None.
 
-Manual browser check for the user: none - the planning chat checks the looks from screenshots.
-Changed screens: DM → Encounters → Generate (form column: AI settings panel, Describe the fight, Fill from description,
-AI asks, Needs you badges, Preferred monsters, Main group name; Proposal row with the main group name).
+## Manual browser check for the user
+None - the planning chat checks the looks from screenshots. Changed screens: Manage Feats (Ability select of a half-feat),
+ability-score breakdown (capstone row, feat "capped" note), Initiative breakdown, Hit Points breakdown, Armour Class
+breakdown, Damage responses (Stormborn now conditional), character list on a full storage.

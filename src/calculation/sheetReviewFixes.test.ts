@@ -62,6 +62,26 @@ describe('A2 Fighting Style', () => {
 	})
 })
 
+describe('D449 a worn custom suit or shield with no numbers', () => {
+	const barkPlate = { name: 'Bark Plate', reason: 'its Armour Class is not set', kind: 'armour' as const }
+	const barkShield = { name: 'Bark Shield', reason: 'its Armour Class bonus is not set', kind: 'shield' as const }
+
+	it('rules out Unarmored Defense and keeps Defense +1 and the armourNotSet notice', () => {
+		const barbarian = character('Barbarian', 1, { constitution: 16 }, { fightingStyles: [{ name: 'Defense' }] })
+		const result = computeArmourClass(barbarian, gear({ incompleteArmour: [barkPlate] }), ['barbarian-unarmored-defense'])
+		// 10 + DEX 3, Unarmored Defense not applied, Defense +1.
+		expect(result.status === 'known' && result.value.value).toBe(10 + 3 + 1)
+		expect(result.status === 'known' && result.value.armourNotSet).toEqual(['Bark Plate is equipped, but its Armour Class is not set'])
+		expect(result.status === 'known' && result.breakdown.find((row) => row.source === 'Unarmored Defense (Barbarian)')?.note).toMatch(/not available while wearing Bark Plate/)
+	})
+
+	it('an unfinished shield rules out the Monk formula', () => {
+		const result = computeArmourClass(character('Monk', 1, { wisdom: 16 }), gear({ incompleteArmour: [barkShield] }), ['monk-unarmored-defense'])
+		expect(result.status === 'known' && result.value.value).toBe(10 + 3)
+		expect(result.status === 'known' && result.breakdown.find((row) => row.source === 'Unarmored Defense (Monk)')?.note).toMatch(/not available while wielding Bark Shield/)
+	})
+})
+
 describe('A3 Martial Arts die on Monk weapons', () => {
 	it('uses the larger of the weapon die and the Martial Arts die, with its own row', () => {
 		const damage = named(computeWeaponAttacks(character('Monk', 5), [held(dagger), held(longsword)], grants, [], '1d8'), 'Dagger').damage
