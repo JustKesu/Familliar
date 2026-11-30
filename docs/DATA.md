@@ -2222,6 +2222,9 @@ Name sorts in extract-data (monsters, legendary groups, beasts within a CR, item
 `localeCompare(…, "en")` (F-MON): without a locale the order followed the machine's (a cs-CZ Windows sorts "Ch" after
 "H"). Re-extraction on Windows after the fix reproduced the committed monsters.json, legendary-groups.json and
 encounter-rules.json exactly, so the committed files were already in "en" order.
+Names are unique across the kept sources (648 names, 0 shared by two sources; AI-1 survey), so the AI fill (D448)
+matches a monster by name alone. The "name | CR | type" list of all 648 is 15.9 k characters (Mage = XMM, CR 6,
+humanoid, environment ["any"]).
 
 Limited uses — no structured field; the markers are:
 - `{@recharge N}` in a trait/action/bonus/reaction/legendary name: 171 monsters. Forms: `{@recharge 5}` 120,

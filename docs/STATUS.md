@@ -1550,6 +1550,16 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   `candidateKey` keys library entries by id and scaled parts by CR. Proposal rows: "Mine" badge, "(scaled from X)".
   Phone Bestiary My monsters rows: 3 columns, Rename/Delete on their own line, name cell wraps. E2E `dmGeneratorScale` a–d;
   unit `generator.test.ts`.
+- AI-1 (D448): generator filled from a sentence by Google Gemini. `src/ai/provider.ts` (`AiProvider.generateJson(prompt,
+  schema)`, typed `AiError` kinds no-key/invalid-key/model/limit/network/server/invalid-answer with the API text as
+  `detail`), `src/ai/gemini.ts` (fetch, `geminiRequest`, `parseGeminiResponse`), `src/ai/aiSettings.ts` (key `familliar:ai`
+  `{apiKey, model}`, default `gemini-3.5-flash-lite`). `src/encounters/aiFill.ts`: `aiFillPrompt`, `aiFillSchema`,
+  `validateAiFill`; `generator.ts`: `limitPool`, `proposalEncounter(..., mainGroupName)` names the first group and its
+  members. Generator screen: Vibe replaced by "Describe the fight" + "Fill from description" (disabled with a hint without a
+  key), collapsible "AI settings" (password key, model, Save/Remove, how to get a key), "AI asks: …", "Needs you" badges
+  (Players/Level when empty without sheets, Length/Danger/Shape when the AI left them null), Preferred monsters chips with
+  remove, "Main group name"; AI encounter name becomes the default proposal name; first proposal row "Zara (Mage)".
+  E2E `dmAiFill` a–f (+ phone b), Gemini mocked by `page.route`; unit `src/ai/gemini.test.ts`, `aiFill.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

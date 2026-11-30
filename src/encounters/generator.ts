@@ -62,6 +62,12 @@ export function monsterPool(monsters: Monster[], rows: CrStatRow[], type: string
 	return [...own, ...mine]
 }
 
+/** D448: the pool entries whose name (a library entry's own name) is in `names`. */
+export const limitPool = (pool: PoolEntry[], names: string[]): PoolEntry[] => {
+	const wanted = new Set(names.map((name) => name.toLowerCase()))
+	return pool.filter((entry) => wanted.has(entry.monster.name.toLowerCase()))
+}
+
 const between = (random: Random, min: number, max: number): number => min + Math.floor(random() * (max - min + 1))
 const pick = <T>(random: Random, list: T[]): T | undefined => list[Math.floor(random() * list.length)]
 
@@ -204,17 +210,21 @@ export function generateEncounter(input: GenerateInput): Proposal | { error: str
 }
 
 /** Use this: a normal encounter with one group per monster kind (setGroupCount numbers members and sets one initiative). */
-export function proposalEncounter(proposal: Pick<Proposal, 'parts'>, name: string, party: EncounterParty | null, partySheets: { id: string; name: string }[]): EncounterInput {
+export function proposalEncounter(proposal: Pick<Proposal, 'parts'>, name: string, party: EncounterParty | null, partySheets: { id: string; name: string }[], mainGroupName?: string | null): EncounterInput {
 	return {
 		name: name.trim() || 'Untitled encounter',
 		party,
 		players: [...new Set(partySheets.map((sheet) => sheet.name))],
 		partySheets: partySheets.map((sheet) => sheet.id),
-		groups: proposal.parts.map((part) => {
+		groups: proposal.parts.map((part, index) => {
 			const { base, library, monster } = part.entry
 			// D446: a library part becomes the same group as adding it from My monsters.
-			const group = library ? addLibraryMonster([], library)[0]! : newGroup(base)
-			return setGroupCount(part.scaledFrom === undefined ? group : { ...group, cr: monster.cr }, part.count)
+			let group = library ? addLibraryMonster([], library)[0]! : newGroup(base)
+			if (part.scaledFrom !== undefined) group = { ...group, cr: monster.cr }
+			// D448: the AI's name goes on the boss, which is always the first part.
+			const main = index === 0 ? mainGroupName?.trim() : undefined
+			if (main) group = { ...group, name: main, members: group.members.map((member) => ({ ...member, name: main })) }
+			return setGroupCount(group, part.count)
 		}),
 		npcs: [],
 	}

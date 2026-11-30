@@ -6170,3 +6170,18 @@ použije jen při nižším primárním skóre než neškálovaný nejlepší. N
 Use this ukládá `group.cr`. Do poolu patří i záznamy knihovny (D446), jejichž základní monstrum projde filtry typu
 a prostředí; počítají se v CR receptu, zobrazují se pod svým jménem se štítkem „Mine“, škálovat se dají dál a Use this
 ukládá `group.name`, `group.libraryId` a `group.cr` jako přidání z knihovny. Zadání SCL-3, 30. 11. 2026.
+
+## D448 — Generátor vyplněný z věty přes Google Gemini (AI-1)
+
+AI nikdy nevymýšlí čísla: jen vyplní formulář generátoru, návrh dál staví generátor (D441–D443) a škálování
+(D445–D447). Poskytovatel je malé rozhraní (prompt + JSON schéma → JSON nebo typovaná chyba), implementace Gemini
+přes fetch bez SDK (`generateContent`, hlavička `x-goog-api-key`, `responseMimeType` JSON + schéma). Odpověď se vždy
+validuje v aplikaci, neznámá a neplatná pole se zahodí. Chyby: bez klíče, neplatný klíč (400/403), model nedostupný
+(404), vyčerpaný free limit (429, reset o půlnoci pacifického času), síť, nečitelná odpověď; pod hláškou vlastní text
+API. Klíč a model v `familliar:ai` (výchozí model `gemini-3.5-flash-lite`), nikdy v `familliar:settings` ani v exportu.
+AI vyplní velikost a úroveň družiny, délku, nebezpečnost, tvar, typ, prostředí (výčty generátoru), preferovaná monstra
+(jen ze zaslaného seznamu bestiáře a knihovny), jméno hlavní skupiny, jméno střetnutí a případnou otázku. Vybrané
+deníky družiny mají přednost před čísly od AI. Prázdná pole, která generátor potřebuje, nesou „Needs you“, otázka se
+ukáže nad formulářem jako „AI asks: …“. Preferovaná monstra nahradí filtry typu a prostředí; neznámá jména se zahodí,
+když nezbude žádné, platí filtry a obrazovka to řekne. Jméno hlavní skupiny jde při Use this do `group.name` bosse
+nebo první skupiny. Zadání AI-1, 30. 11. 2026.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Monster } from '../monsters/monsterData'
 import { monsterIndex } from './encounterDifficulty'
 import { estimatedMember, type Combatant } from './fightEstimate'
-import { candidateKey, generateEncounter, monsterPool, proposalEncounter, sampleCandidate, scoreEstimate, secondaryScore, type Proposal, type Random } from './generator'
+import { candidateKey, generateEncounter, limitPool, monsterPool, proposalEncounter, sampleCandidate, scoreEstimate, secondaryScore, type Proposal, type Random } from './generator'
 import type { CrStatRow } from './npcCr'
 
 function seeded(seed: number): Random {
@@ -211,5 +211,23 @@ describe('proposalEncounter', () => {
 			[{ name: 'Bear', source: 'XMM' }, false, ['Bear']],
 			[{ name: 'Wolf', source: 'XMM' }, true, ['Wolf 1', 'Wolf 2', 'Wolf 3']],
 		])
+	})
+
+	it('D448: the main group name goes on the first group and its members only', () => {
+		const wolf = entry(monster('Wolf', 0.25, 11))
+		const bear = entry(monster('Bear', 1, 34))
+		const input = proposalEncounter({ parts: [{ entry: bear, count: 2 }, { entry: wolf, count: 1 }] }, 'x', null, [], ' Old Ursa ')
+		expect(input.groups.map((g) => [g.name, g.members.map((m) => m.name)])).toEqual([
+			['Old Ursa', ['Old Ursa 1', 'Old Ursa 2']],
+			[undefined, ['Wolf']],
+		])
+	})
+})
+
+describe('limitPool', () => {
+	it('D448: keeps only the named monsters, case-insensitive; unknown names give an empty pool', () => {
+		const pool = monsterPool([monster('Wolf', 0.25, 11), monster('Bear', 1, 34)], ROWS, null, null)
+		expect(limitPool(pool, ['bear']).map((e) => e.monster.name)).toEqual(['Bear'])
+		expect(limitPool(pool, ['Dragon'])).toEqual([])
 	})
 })

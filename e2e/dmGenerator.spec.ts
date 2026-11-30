@@ -30,7 +30,7 @@ async function openGenerator(page: Page): Promise<void> {
   await expect(page.getByText('Every character is picked.')).toBeVisible()
   await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Beast' })
   await page.getByRole('combobox', { name: 'Environment' }).selectOption({ label: 'Forest' })
-  await expect(page.getByLabel('Vibe (later, needs an AI key)')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Fill from description' })).toBeDisabled()
 }
 
 const proposal = (page: Page) => page.getByRole('region', { name: 'Proposal' })
