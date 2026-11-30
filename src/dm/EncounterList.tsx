@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { EncounterStore, type Encounter } from '../encounters/encounterStore'
-import { loadMonsterData } from '../monsters/monsterData'
+import { groupMonster, loadScaledMonsterData } from '../encounters/scaleMonster'
 import type { Navigate } from '../navigation/useRoute'
 import { useLoaded } from './Bestiary'
 import { storedCharacters, uncountedNote } from './EncounterSetup'
@@ -17,7 +17,7 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 	const [pendingDelete, setPendingDelete] = useState<Encounter | null>(null)
 	const [confirmClear, setConfirmClear] = useState(false)
 	const [writeError, setWriteError] = useState<string | null>(null)
-	const monsters = useLoaded(loadMonsterData)
+	const monsters = useLoaded(loadScaledMonsterData)
 	const rules = useLoaded(loadEncounterRules)
 	const index = useMemo(() => (monsters.status === 'ready' ? monsterIndex(monsters.data.monsters) : null), [monsters])
 
@@ -37,8 +37,9 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 	const crs = rules.status === 'ready' ? rules.data.xpByCr : []
 
 	const xpText = (encounter: Encounter): string => {
-		if (!index) return ''
-		const total = encounterXp(encounter.groups, index, encounter.npcs, crs, exists)
+		if (!index || monsters.status !== 'ready') return ''
+		const scaling = monsters.data.scaling
+		const total = encounterXp(encounter.groups, (group) => groupMonster(group, index, scaling), encounter.npcs, crs, exists)
 		const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, encounter.party) : null
 		const note = rules.status === 'ready' ? uncountedNote(uncountedNpcs(encounter.npcs, crs, exists)) : null
 		return [thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`, note].filter(Boolean).join(' · ')

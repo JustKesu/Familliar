@@ -37,7 +37,8 @@ import {
 	type OnSuccess,
 	type SaveResult,
 } from '../encounters/combat'
-import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
+import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
+import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { EncounterStore, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from '../encounters/npcCharacter'
 import { classLine, loadNpcStats, type NpcSave, type NpcStats } from '../encounters/npcStats'
@@ -46,7 +47,8 @@ import { CharacterStore } from '../storage/characterStore'
 import { uncountedNote } from './EncounterSetup'
 import { hasLairUses, trackedUses, type TrackedUse } from '../encounters/trackedUses'
 import { MonsterStatBlock } from '../monsters/MonsterStatBlock'
-import { findLegendaryGroup, loadMonsterData, monsterInitiative, monsterSave, type AbilityKey, type Monster, type MonsterData } from '../monsters/monsterData'
+import { findLegendaryGroup, monsterInitiative, monsterSave, type AbilityKey, type Monster } from '../monsters/monsterData'
+import { crLabel } from '../monsters/monsterFormat'
 import type { Navigate } from '../navigation/useRoute'
 import { formatModifier } from '../sheet/BeastStatBlock'
 import { useMobileLayout } from '../sheet/useMobileLayout'
@@ -166,7 +168,7 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 	const [encounter, setEncounter] = useState<Encounter | undefined>(() => store.get(id))
 	const [writeError, setWriteError] = useState<string | null>(null)
 	const [sheetFor, setSheetFor] = useState<string | null>(null)
-	const monsters = useLoaded(loadMonsterData)
+	const monsters = useLoaded(loadScaledMonsterData)
 	const npcs = useNpcs(encounter?.npcs ?? NO_NPCS)
 	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
 
@@ -278,17 +280,17 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 
 const NO_NPCS: EncounterNpc[] = []
 
-function useMonsterLookup(data: MonsterData, groups: EncounterGroup[]) {
+function useMonsterLookup(data: ScaledMonsterData, groups: EncounterGroup[]) {
 	const index = useMemo(() => monsterIndex(data.monsters), [data])
 	return useMemo(() => {
-		const monsterOf = (group: EncounterGroup) => index.get(monsterRefKey(group.monster))
+		const monsterOf = (group: EncounterGroup) => groupMonster(group, index, data.scaling)
 		const members = new Map<string, MemberInfo>()
 		for (const group of groups) {
 			const monster = monsterOf(group)
 			for (const member of group.members) members.set(member.id, { member, group, monster, max: maxHpOf(monster) })
 		}
-		return { index, monsterOf, members }
-	}, [index, groups])
+		return { monsterOf, members }
+	}, [index, groups, data])
 }
 
 function InitiativeStep({
@@ -300,7 +302,7 @@ function InitiativeStep({
 	onBack,
 }: {
 	encounter: Encounter
-	data: MonsterData
+	data: ScaledMonsterData
 	npcs: Map<string, NpcInfo>
 	commit: (combat: Combat) => void
 	error: ReactNode
@@ -587,7 +589,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 			{down && <span className="combat__down">down</span>}
 		</span>
 	)
-	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${group.monster.name} · CR ${monster.cr}` : group.monster.name}</span>
+	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${group.monster.name} · CR ${crLabel(monster)}` : group.monster.name}</span>
 	const useCounts = <UseCounts info={info} combat={combat} />
 
 	if (mobile) {
@@ -765,7 +767,7 @@ function CombatScreen({
 }: {
 	encounter: Encounter
 	combat: Combat
-	data: MonsterData
+	data: ScaledMonsterData
 	npcs: Map<string, NpcInfo>
 	commit: (combat: Combat | null) => boolean
 	writeNpcs:(write: (characterStore: CharacterStore) => void) => void
@@ -776,7 +778,7 @@ function CombatScreen({
 	onEnded: () => void
 }): ReactNode {
 	const groups = encounter.groups
-	const { index, members } = useMonsterLookup(data, groups)
+	const { monsterOf, members } = useMonsterLookup(data, groups)
 	const rules = useLoaded(loadEncounterRules)
 	const mobile = useMobileLayout()
 	const [selected, setSelected] = useState<Set<string>>(() => new Set())
@@ -820,7 +822,7 @@ function CombatScreen({
 
 	const crs = rules.status === 'ready' ? rules.data.xpByCr : []
 	const exists = (characterId: string) => [...npcs.values()].some((info) => info.npc.characterId === characterId && info.character !== undefined)
-	const total = encounterXp(groups, index, encounter.npcs, crs, exists)
+	const total = encounterXp(groups, monsterOf, encounter.npcs, crs, exists)
 	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, encounter.party) : null
 	const uncounted = rules.status === 'ready' ? uncountedNote(uncountedNpcs(encounter.npcs, crs, exists)) : null
 	const difficulty = [thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`, uncounted].filter(Boolean).join(' · ')
@@ -1045,7 +1047,7 @@ function CombatScreen({
 							</span>
 							<span className="combat-group__title">
 								<strong>{groupLabel(group)}</strong> · one initiative roll
-								{infos[0]?.monster && <span className="combat__sub">{mobile ? <SaveBonuses monster={infos[0].monster} short /> : ` · CR ${infos[0].monster.cr}`}</span>}
+								{infos[0]?.monster && <span className="combat__sub">{mobile ? <SaveBonuses monster={infos[0].monster} short /> : ` · CR ${crLabel(infos[0].monster)}`}</span>}
 							</span>
 							<button type="button" className="combat-group__select" onClick={() => selectAlive(group)}>
 								Select all alive

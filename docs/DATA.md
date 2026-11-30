@@ -2293,3 +2293,11 @@ Counted over data/monsters.json (648):
 - MON-6 survey of roll tags in monsters.json (args never piped): `{@hit N}` 862 (all non-negative integers); `{@damage}`
   "NdN + N" 857, "NdN" 691, "NdN - N" 4; `{@dice}` "NdN" 97, "dN" 5, "NdN + N" 3, "NdN × N" 1. Spaces around +/−/×.
   `skill` values "+N" 999 and "+N (+N while in snake form)" 3. Wolf XMM Bite: `{@hit 4}`, `{@damage 1d6 + 2}`.
+- SCL-1 survey (D445, `scripts/investigate-scl1.mjs`, not kept): every monster CR has a cr-statistics row; all 648
+  `hp.formula` are "NdS", "NdS + K" or "NdS - K". In action/bonus/reaction/legendary blocks every one of the 1505
+  `{@damage}` tags is preceded by its printed average "N (" (average = floor of the exact one); 559 `{@dc}` there; minus
+  form is ASCII ("1d4 - 1"). 42 monsters have `{@damage}` in traits (not scaled, D445 step 5). 420 monsters have a
+  Multiattack; in 272 its first sentence matches "makes <number word> <one attack> attack(s)" with no second counted attack
+  (268 of those name an action of exactly that name); the other 148 are "makes two attacks, using X or Y", mixed counts
+  ("two Claw attacks and one Bite attack") etc. Haunting Revenant XMM (CR 10, HP 203 = 14d20 + 56, AC 20, CON/WIS +8):
+  "makes two Object Slam attacks and uses Invitation", Object Slam `{@hit 9}` 27 ({@damage 5d8 + 5}).

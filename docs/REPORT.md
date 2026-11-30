@@ -1,44 +1,55 @@
-# REPORT — F-BUGS: fixes from the DM bug hunt (D444)
+# REPORT — SCL-1: scale a monster group to a chosen CR (D445)
 
-Setup: `git fetch` + `git merge --ff-only origin/main` → already up to date, HEAD 93e6b50.
+Setup: fetch + ff-merge to b9667ab, `npm ci`, `e2e:install` — all OK.
 
-## Changed (REPORT-BUGS-dm.md points)
+## What changed
+- `src/encounters/scaleMonster.ts` (new): pure `scaleMonster(monster, targetCr, crStats, xpByCr)` implementing D445
+  steps 1–5; `readMultiattack`, `scaleDamage`, `targetAttackCount`; `groupMonster(group, index, tables)` resolves a group's
+  monster (scaled when `group.cr` is set, cached per tables/monster/CR so identity is stable); `loadScalingTables`,
+  `loadScaledMonsterData`.
+- Schema 5 (`encounterStore.ts`): optional `EncounterGroup.cr: string`, validated as string; `migrateV4` is identity
+  (absent = own CR); v1–v3 chains end in it.
+- Consumers: EncounterRun `useMonsterLookup` → `groupMonster` (stat card, MON-6 rolls, saves, initiative, max HP,
+  tracked uses, XP line); EncounterList and EncounterSetup XP + fight estimate; `encounterXp` takes a Map or a lookup
+  function. 5 files touched for consumers, well under the 25-place limit; no consumer needed its own logic.
+- EncounterSetup group card: "CR" select (all 34 rows, label "CR x · XP", "(own)" on the monster's CR; picking the own CR
+  removes `cr`), meta "CR 3 (scaled from 1/4) · 700 XP each", collapsed `<details>` "Stat block" with the resolved monster.
+  `Monster.scaledFrom` + `crLabel`: stat block CR line and combat subtitles show "(scaled from …)". CSS
+  `.encounter-group__cr`, `.encounter-group__stats`.
+- Docs: D445 in DECISIONS.md, STATUS.md, DATA.md (SCL-1 survey).
 
-- A: combat strip "Not in initiative: …" (`missingFromOrder`/`addToOrder`, combat.ts). Per entry: field prefilled d20 + bonus, Add. A one-roll group that grew (1→2 or more) shows "joins its group (N)" and Add turns its member entry into a group entry in place. Insert after equal ties; turn index shifts so the acting creature and round stay. Both layouts, CSS `.not-in-init`.
-- B: `dieThreshold` = max(0.75 × party HP, 2 × weakest) in fightEstimate.ts; `secondaryScore` Party could die uses r = D / threshold, center 1.2.
-- C: `saveWarning` → "auto-fail (X)" for Paralyzed/Petrified/Stunned/Unconscious on STR/DEX, "disadvantage (Restrained)" on DEX; shown next to the save chip (`.combat__save-warning`), result untouched.
-- D: generator `result` stores party, named sheets and default name at Generate; XP line, name field and Use this read them.
-- E: removeNpc passes `partySheets`; `EncounterStore.save` keeps stored `partySheets` when the input omits them.
-- F: EncounterList passes npcs, crs, exists and appends the uncounted-NPC note, like EncounterSetup.
-- G: `commit` returns boolean; End encounter calls `onEnded` only on success.
-- H: addNpc checks the CR against `loadEncounterRules()` loaded in the same `.then`.
-- I: `sheetCombatant` null for max HP ≤ 0.
-- J: `NpcSave.bonus` and `NpcStats.initiative` nullable; "—" in save bonuses; `rollSaves` skips a null bonus; initiative step leaves an unknown NPC blank, sub-label "initiative unknown, type it", Begin disabled until typed. Same for A (blank field, Add disabled).
-- L: daily spell keys sorted by leading number descending (shared and "each" keys together, stable within a number).
-- K: MonsterStatBlock (3 places) and BeastStatBlock skills use `skillLabel` ("Sleight of Hand").
-- Docs: D444 (Czech), STATUS.md entry.
-
-## Rozhodnutí v kódu
-
-- J: an NPC with unknown save bonus gets no save result after Roll saves (not a d20+0); DM resolves it by hand.
-- J: an NPC entered by typed initiative stores bonus 0 (only breaks ties).
-- A: a grown one-roll group whose members already have several own entries (one roll switched on mid-fight) is offered member by member, not as a join, to avoid duplicates.
-- A: a new member takes its group's max HP; deleted NPCs are not offered.
-- F: list also shows "N NPC without CR not counted", as the setup does.
-- C: auto-fail wins over Restrained when both apply.
+## Data finding (requested count)
+Multiattack in 420 monsters; 272 match the one-attack-type pattern ("makes <number word> <attack> attack(s)", no second
+counted attack in the sentence), 268 of them name an action of exactly that name. Script `scripts/investigate-scl1.mjs`
+(counts only, untracked, not committed).
 
 ## Verified
+- typecheck OK; test 205 files / 3759 tests OK (new `scaleMonster.test.ts`: Wolf 1/4→3 = HP 27 (5d8 + 5), AC 12, +5,
+  "The Wolf makes two Bite attacks.", 16 (4d6 + 2), 700 XP; Haunting Revenant 10→1 = HP 72 (5d20 + 20), AC 16, saves +6,
+  "makes one Object Slam attack and uses Invitation", +5, 9 (1d8 + 5); own CR returns the same object; `scaleDamage`
+  Z lowering; Multiattack wording); `encounters.test.ts` v4→v5 test. validate-data 195/195.
+- e2e `e2e/dmScaleCr.spec.ts`: a (prep Wolf → CR 3: HP, AC, +5, Multiattack, XP 150 → 2100, reload keeps 3, stored
+  schema 5), b desktop + 390×844 (roll from scaled card is +5), c+d (Haunting Revenant 10→1→10), e (schema 4 loads).
+  Full suite: 860/896 ran before the 10-min background limit killed it; only failures were 3 old asserts
+  `schemaVersion toBe(4)` (dmFightEstimate, dmGenerator, dmNpcCombat), updated to 5. Those 3 files plus the unfinished
+  wizardW4–W9 then rerun: 47/47 passed. Suite length is now well over 3 minutes (> 10 min here).
 
-- typecheck clean; unit 3752 passed (204 files); validate-data 195/195; full e2e 891 passed in 3.2 min (slightly over 3 min).
-- Unit: B parties of 1, 2 (all four labels) and 4 (unchanged labels, 52 dmg < 60 still "likely drop") + secondaryScore for 2 members (fightEstimate/generator.test.ts); C labels, A missing/insert (combat.test.ts); E (encounters.test.ts); I (fightEstimate.test.ts); J null bonuses from a sheet without ability scores + no roll (npcCombat.test.ts); L order (monsterData.test.ts).
-- E2E: dmCombat "D444 A + C" (Stunned DEX warning; Dire Wolf 2 added in setup mid-fight, typed 18 → first in order, acting Wolf group and round 1 unchanged, 22/22 HP), "D444 A at 390px" (join into group entry, no overflow, turn unchanged); dmGenerator "D444 D" (Level 1, Environment Any, Horde after Generate → XP line and name unchanged, setup Level 2, same estimate); dmEncounters "D444 F" (list "250 XP · <setup label> · 1 NPC without CR not counted" = setup 250 XP). Numbers: Wolf 50 XP, CR 1 200 XP, Dire Wolf 22 HP / init +2 from existing specs that read data/.
-- G, H, K have no new test (G needs a refused write, H a race with the rules load; K is display only).
+## Rozhodnutí v kódu
+- XP comes from `encounter-rules.json` `xpByCr`, so `scaleMonster` takes a 4th parameter `xpByCr` (cr-statistics has no XP).
+- `xpLair` is dropped on a scaled monster; passive Perception is not changed (not in D445's list).
+- Steps 2 and 4 ({@hit}, {@dc}, {@damage}) apply to action, bonus, reaction and legendary blocks only; traits and
+  spellcasting stay as printed (step 5).
+- Lowering to 1 attack rewrites "makes one <attack> attack"; the Multiattack action is kept so its other clauses survive.
+- New Multiattack text uses number words ("two") and the attack's plain name, so it fits the pattern on a later rescale.
+- A monster with no `{@hit}` action that would need a raise keeps count 1 and only scales damage.
+- Skill/save strings shift every signed number in them ("+N (+N while in snake form)" both).
+- Prep shows the scaled stat block in a collapsed "Stat block" disclosure (prep had no stat block before).
+- A running combat whose group is rescaled keeps stored current HP; max HP follows the new CR.
 
 ## Needs the user's decision
-
-- Untracked `docs/REPORT-*.md` (MULTICLASS, REVIEW-*, SPECIES) were already untracked at start; not committed, as the prompt said to stage only files this task touched. CLAUDE.md says such docs go in the commit — say which rule wins.
-- PLAUSIBLE 1 stays unverified against data (no monster with several shared daily keys was checked); the sort is harmless either way.
+- None blocking. Scaling during a running fight is allowed (prep stays editable, D444 A); say if it should be locked.
 
 ## Manual browser check for the user
-
-None — the planning chat checks the looks from screenshots. Changed screens: combat (Not in initiative strip, save warnings), generator proposal.
+none - the planning chat checks the looks from screenshots.
+Changed screens: encounter prep group card (new CR select + Stat block disclosure, desktop and phone), encounter run
+stat card CR line and row/group subtitles ("(scaled from …)"), encounter list XP line (value only).

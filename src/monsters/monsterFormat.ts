@@ -102,9 +102,11 @@ export function legendaryUsesText(monster: Pick<Monster, 'legendaryActions' | 'l
 	return monster.legendaryActionsLair === undefined ? `Legendary Action Uses: ${uses}.` : `Legendary Action Uses: ${uses} (${monster.legendaryActionsLair} in Lair).`
 }
 
+export const crLabel = (monster: Pick<Monster, 'cr' | 'scaledFrom'>): string => (monster.scaledFrom === undefined ? monster.cr : `${monster.cr} (scaled from ${monster.scaledFrom})`)
+
 export function challengeText(monster: Monster): string {
 	const xp = monster.xp === undefined ? '' : `XP ${monster.xp.toLocaleString('en-US')}`
 	const lair = monster.xpLair === undefined ? '' : `, or ${monster.xpLair.toLocaleString('en-US')} in lair`
 	const pb = `PB ${formatModifier(monsterProficiencyBonus(monster))}`
-	return `${monster.cr} (${xp ? `${xp}${lair}; ` : ''}${pb})`
+	return `${crLabel(monster)} (${xp ? `${xp}${lair}; ` : ''}${pb})`
 }

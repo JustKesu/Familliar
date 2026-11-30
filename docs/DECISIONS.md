@@ -6124,3 +6124,23 @@ Rozhodnutí uživatele k BUGS-dm:
 - C: po hodu záchran ukáže cíl s Paralyzed, Petrified, Stunned nebo Unconscious u STR/DEX záchrany „auto-fail (stav)“,
   s Restrained u DEX „disadvantage (Restrained)“. Výsledek se nemění, DM ho přepne sám (doplňuje D434).
 Zadání F-BUGS, 29. 11. 2026.
+
+## D445 — Škálování skupiny monster na zvolené CR (SCL-1)
+
+Každá skupina v přípravě má výběr CR ze všech řádků `data/cr-statistics.json`, výchozí je vlastní CR monstra. Uloženo
+jako `group.cr` (chybí = neškálováno), schéma střetnutí 5. Jedna čistá funkce `scaleMonster(monster, cílové CR, řádky)`
+vrací běžné Monster a použije se tam, kde se monstrum skupiny dohledává; všechno ostatní čte škálovaná čísla.
+d = řádek cílového CR minus řádek vlastního CR.
+1. HP: cíl = round(hp.average × střed(hpMin, hpMax) cíle / střed vlastního), min 1. Vzorec „NdS + K“: zachovat S a CON
+   na kostku c = K/N, nové N = max(1, round(cíl / (S/2 + 0,5 + c))), průměr a vzorec přepočítat. Bez vzorce jen průměr.
+2. AC + d.ac. Každé {@hit N} + d.attackBonus, každé {@dc N} + d.saveDc. Vypsané záchrany a dovednosti + změna PB.
+   Iniciativa jde za novým CR přes stávající PB. cr, XP a PB z cíle.
+3. Počet útoků: cíl 1 pro CR pod 2, 2 pro CR 2–7, 3 od CR 8. Zvyšuje se jen při škálování nahoru a nižším počtu, snižuje
+   jen dolů a vyšším. Současný počet = číslo v Multiattack, bez něj 1. Bez Multiattack a s potřebou zvýšit se na začátek
+   akcí přidá „The <name> makes N <attack> attacks.“, kde attack je první akce s {@hit}. Existující Multiattack: počet se
+   mění jen když text jmenuje jeden typ útoku číslovkou, jinak zůstane a škáluje se jen poškození.
+4. Poškození: f = střed(dprMin, dprMax) cíle / střed vlastního; útokům z Multiattack se f násobí starým / novým počtem.
+   Každé {@damage XdY + Z}: a = X(Y+1)/2 + Z, nové a = a × f, nové X = max(1, round((nové a − Z) / ((Y+1)/2))). Je-li
+   nové X 1 a průměr stále nad novým a, sníží se Z, průměr aspoň 1. Upraví se i průměr psaný před tagem.
+5. Vlastnosti (traits), recharge, použití za den, kouzla a atributy beze změny. Zpět na vlastní CR = původní monstrum.
+Zadání SCL-1, 30. 11. 2026.

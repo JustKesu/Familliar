@@ -77,15 +77,16 @@ function npcXp(npc: EncounterNpc, crXp: CrXpRow[], exists: (characterId: string)
 	return exists(npc.characterId) ? crXp.find((row) => row.cr === npc.cr)?.xp : undefined
 }
 
-/** Every member counts its monster's `xp`; `xpLair` is ignored and an unknown monster counts 0. */
+/** Every member counts its monster's `xp`; `xpLair` is ignored and an unknown monster counts 0. A function resolves scaled groups (D445). */
 export function encounterXp(
 	groups: EncounterGroup[],
-	monsters: Map<string, Monster>,
+	monsters: Map<string, Monster> | ((group: EncounterGroup) => Monster | undefined),
 	npcs: EncounterNpc[] = [],
 	crXp: CrXpRow[] = [],
 	exists: (characterId: string) => boolean = () => true,
 ): number {
-	const monsterXp = groups.reduce((total, group) => total + (monsters.get(monsterRefKey(group.monster))?.xp ?? 0) * group.members.length, 0)
+	const monsterOf = typeof monsters === 'function' ? monsters : (group: EncounterGroup) => monsters.get(monsterRefKey(group.monster))
+	const monsterXp = groups.reduce((total, group) => total + (monsterOf(group)?.xp ?? 0) * group.members.length, 0)
 	return npcs.reduce((total, npc) => total + (npcXp(npc, crXp, exists) ?? 0), monsterXp)
 }
 

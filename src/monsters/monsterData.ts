@@ -71,6 +71,8 @@ export interface Monster {
 	legendaryGroup?: { name: string; source: string }
 	spellcasting?: MonsterSpellcastingBlock[]
 	environment?: string[]
+	/** D445: the bestiary CR this entry was scaled from in an encounter; never in the data. */
+	scaledFrom?: string
 }
 
 export interface LegendaryGroup {

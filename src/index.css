@@ -5988,6 +5988,29 @@ details.beast > .beast__body {
   font-size: 13px;
 }
 
+.encounter-group__cr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+
+.encounter-group__cr select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.encounter-group__stats {
+  margin-top: 8px;
+}
+
+.encounter-group__stats > summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+
 .encounter-group__members {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

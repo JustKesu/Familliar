@@ -4,9 +4,12 @@ import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monster
 import { addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
 import { EncounterStore, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
-import { loadCrStatistics, loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
+import { loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
 import { classLine, loadNpcStats } from '../encounters/npcStats'
-import { loadMonsterData, type Monster } from '../monsters/monsterData'
+import { groupMonster, loadScalingTables, type ScalingTables } from '../encounters/scaleMonster'
+import { findLegendaryGroup, loadMonsterData, type LegendaryGroup, type Monster } from '../monsters/monsterData'
+import { crLabel } from '../monsters/monsterFormat'
+import { MonsterStatBlock } from '../monsters/MonsterStatBlock'
 import type { Navigate } from '../navigation/useRoute'
 import type { Character } from '../storage/character'
 import { CharacterStore } from '../storage/characterStore'
@@ -193,15 +196,47 @@ function DifficultyBar({ total, thresholds, note }: { total: number; thresholds:
 	)
 }
 
+function GroupCr({ group, ownCr, tables, onChange }: { group: EncounterGroup; ownCr: string; tables: ScalingTables; onChange: (group: EncounterGroup) => void }): ReactNode {
+	const pick = (cr: string) => {
+		const next = { ...group }
+		if (cr === ownCr) delete next.cr
+		else next.cr = cr
+		onChange(next)
+	}
+	return (
+		<label className="encounter-group__cr">
+			CR
+			<select aria-label={`${group.monster.name} CR`} value={group.cr ?? ownCr} onChange={(event) => pick(event.target.value)}>
+				{tables.crStats.map((row) => {
+					const xp = tables.xpByCr.find((entry) => entry.cr === row.cr)?.xp
+					return (
+						<option key={row.cr} value={row.cr}>
+							CR {row.cr}
+							{xp === undefined ? '' : ` · ${xp} XP`}
+							{row.cr === ownCr ? ' (own)' : ''}
+						</option>
+					)
+				})}
+			</select>
+		</label>
+	)
+}
+
 function GroupCard({
 	group,
 	monster,
+	ownCr,
+	tables,
+	legendaryGroups,
 	unknown,
 	onChange,
 	onRemove,
 }: {
 	group: EncounterGroup
 	monster: Monster | undefined
+	ownCr: string | undefined
+	tables: ScalingTables | null
+	legendaryGroups: LegendaryGroup[]
 	unknown: boolean
 	onChange: (group: EncounterGroup) => void
 	onRemove: () => void
@@ -214,7 +249,7 @@ function GroupCard({
 				<div className="encounter-group__title">
 					<strong>{unknown ? 'Unknown monster' : name}</strong>
 					<span className="encounter-group__meta">
-						{unknown ? `“${name}” is not in the bestiary` : monster ? `CR ${monster.cr} · ${monster.xp ?? 0} XP each` : ''}
+						{unknown ? `“${name}” is not in the bestiary` : monster ? `CR ${crLabel(monster)} · ${monster.xp ?? 0} XP each` : ''}
 					</span>
 				</div>
 				<button type="button" className="encounter-group__remove" aria-label={`Remove ${name}`} onClick={onRemove}>
@@ -238,6 +273,7 @@ function GroupCard({
 						<input type="checkbox" checked={group.oneInitiative} onChange={(event) => onChange({ ...group, oneInitiative: event.target.checked })} /> One initiative roll
 					</label>
 				)}
+				{tables && ownCr !== undefined && tables.crStats.some((row) => row.cr === ownCr) && <GroupCr group={group} ownCr={ownCr} tables={tables} onChange={onChange} />}
 			</div>
 			<ul className="encounter-group__members">
 				{group.members.map((member, index) => (
@@ -251,6 +287,12 @@ function GroupCard({
 					</li>
 				))}
 			</ul>
+			{monster && (
+				<details className="encounter-group__stats">
+					<summary>Stat block</summary>
+					<MonsterStatBlock monster={monster} group={findLegendaryGroup(monster, legendaryGroups)} />
+				</details>
+			)}
 		</section>
 	)
 }
@@ -287,7 +329,10 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const homeCharacters = useMemo(() => allCharacters.filter((character) => !character.npc), [allCharacters])
 	const exists = (characterId: string) => npcCharacters.some((character) => character.id === characterId)
 	const [npcPick, setNpcPick] = useState('')
-	const crStats = useLoaded(loadCrStatistics)
+	const scaling = useLoaded(loadScalingTables)
+	const tables = scaling.status === 'ready' ? scaling.data : null
+	// D445: groups resolve only once the bestiary and the CR tables are both in, so a scaled group never shows unscaled.
+	const monsterOf = index && tables ? (group: EncounterGroup) => groupMonster(group, index, tables) : null
 	const [combatants, setCombatants] = useState<Record<string, Combatant | null>>({})
 	const sheetIds = [...draft.partySheets, ...draft.npcs.map((npc) => npc.characterId)].join('\n')
 	useEffect(() => {
@@ -316,7 +361,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const dirty = JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(savedDraft))
 	const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
 	const setGroups = (change: (groups: EncounterGroup[]) => EncounterGroup[]) => setDraft((current) => ({ ...current, groups: change(current.groups) }))
-	const total = index ? encounterXp(draft.groups, index, draft.npcs, crs, exists) : 0
+	const total = monsterOf ? encounterXp(draft.groups, monsterOf, draft.npcs, crs, exists) : 0
 	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, partyFrom(draft)) : null
 	const note = rules.status === 'ready' ? uncountedNote(uncountedNpcs(draft.npcs, crs, exists)) : null
 	const addable = npcCharacters.filter((character) => !draft.npcs.some((npc) => npc.characterId === character.id))
@@ -336,14 +381,14 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 
 	const existingSheets = draft.partySheets.filter((sheetId) => homeCharacters.some((c) => c.id === sheetId))
 	const estimate =
-		crStats.status === 'ready' && index
+		tables && monsterOf
 			? fightEstimate({
-					rows: crStats.data,
+					rows: tables.crStats,
 					party: partyFrom(draft),
 					// A sheet still loading is left out until its numbers arrive.
 					sheets: existingSheets.filter((sheetId) => sheetId in combatants).map((sheetId) => combatants[sheetId]!),
 					deletedSheets: draft.partySheets.length - existingSheets.length,
-					monsters: draft.groups.flatMap((group) => group.members.map(() => index.get(monsterRefKey(group.monster)))),
+					monsters: draft.groups.flatMap((group) => group.members.map(() => monsterOf(group))),
 					npcs: draft.npcs.filter((npc) => exists(npc.characterId) && npc.characterId in combatants).map((npc) => combatants[npc.characterId]!),
 				})
 			: null
@@ -412,13 +457,16 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 				<h3 className="encounter-setup__heading">Monsters</h3>
 				{draft.groups.length === 0 && <p className="dm__status">Add monsters from the list.</p>}
 				{draft.groups.map((group) => {
-					const monster = index?.get(monsterRefKey(group.monster))
+					const monster = monsterOf?.(group)
 					return (
 						<GroupCard
 							key={group.id}
 							group={group}
 							monster={monster}
-							unknown={index !== null && !monster}
+							ownCr={index?.get(monsterRefKey(group.monster))?.cr}
+							tables={tables}
+							legendaryGroups={monsters.status === 'ready' ? monsters.data.legendaryGroups : []}
+							unknown={monsterOf !== null && !monster}
 							onChange={(next) => setGroups((groups) => groups.map((g) => (g.id === group.id ? next : g)))}
 							onRemove={() => setGroups((groups) => groups.filter((g) => g.id !== group.id))}
 						/>

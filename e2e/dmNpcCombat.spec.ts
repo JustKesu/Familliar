@@ -76,7 +76,7 @@ test('NPC-2 a, b: Add NPC with and without CR changes the difficulty; an NPC is 
   expect(options).toEqual(['Add NPC…', 'Thug · Fighter 3'])
   await page.getByRole('button', { name: 'Save' }).click()
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
-  expect(saved.schemaVersion).toBe(4)
+  expect(saved.schemaVersion).toBe(5)
   expect(saved.encounters[0].npcs).toMatchObject([{ characterId: 'n-mira', name: 'Mira', cr: '1' }])
 
   await page.goto(`/#/dm/encounter/${ID}`)

@@ -1524,6 +1524,13 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   successful write; addNpc checks CR against freshly loaded rules; `sheetCombatant` null for max HP ≤ 0; NPC save/initiative
   bonus null when unknown ("—", not rolled; initiative step requires a typed value); list XP counts NPCs like the setup;
   monster/beast skills use `skillLabel`; daily spells sorted by count descending. E2E dmCombat, dmGenerator, dmEncounters.
+- SCL-1 (D445): monster groups scale to a chosen CR. `src/encounters/scaleMonster.ts`: pure `scaleMonster(monster,
+  targetCr, crStats, xpByCr)`, `groupMonster(group, index, tables)` (cached per tables/monster/CR), `loadScalingTables`,
+  `loadScaledMonsterData`. Encounter schema 5: optional `group.cr` (v4 passes unchanged). EncounterSetup group card: "CR"
+  select (34 rows, "(own)" marks the monster's CR), meta "CR 3 (scaled from 1/4) · 700 XP each", collapsed "Stat block"
+  disclosure with the resolved monster. EncounterRun, EncounterList and the setup's XP/fight estimate resolve groups via
+  `groupMonster`; `encounterXp` accepts a lookup function. `Monster.scaledFrom`, `crLabel`; the stat block CR line and the
+  combat subtitles show "(scaled from …)". E2E `dmScaleCr` a–e; unit `src/encounters/scaleMonster.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`
