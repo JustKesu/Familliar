@@ -1,4 +1,4 @@
-import type { AiSettings } from './aiSettings'
+import { DEFAULT_AI_MODEL, FALLBACK_AI_MODEL, type AiSettings } from './aiSettings'
 import { aiError, type AiProvider, type AiResult, type ResponseSchema } from './provider'
 
 export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -56,23 +56,23 @@ export function parseGeminiResponse(status: number, text: string): AiResult {
 }
 
 export function geminiProvider(settings: AiSettings, fetchImpl: typeof fetch = (...args) => fetch(...args)): AiProvider {
+	const call = async (model: string, prompt: string, schema: ResponseSchema): Promise<AiResult> => {
+		const { url, init } = geminiRequest({ ...settings, model }, prompt, schema)
+		try {
+			const response = await fetchImpl(url, init)
+			return parseGeminiResponse(response.status, await response.text())
+		} catch (error) {
+			return { ok: false, error: aiError('network', error instanceof Error ? error.message : String(error)) }
+		}
+	}
 	return {
 		async generateJson(prompt, schema) {
 			if (settings.apiKey.trim() === '') return { ok: false, error: aiError('no-key') }
-			const { url, init } = geminiRequest(settings, prompt, schema)
-			let response: Response
-			try {
-				response = await fetchImpl(url, init)
-			} catch (error) {
-				return { ok: false, error: aiError('network', error instanceof Error ? error.message : String(error)) }
-			}
-			let text = ''
-			try {
-				text = await response.text()
-			} catch (error) {
-				return { ok: false, error: aiError('network', error instanceof Error ? error.message : String(error)) }
-			}
-			return parseGeminiResponse(response.status, text)
+			const first = await call(settings.model, prompt, schema)
+			// D450: only the default model falls back; a model the user typed is kept.
+			if (first.ok || first.error.kind !== 'limit' || settings.model.trim().replace(/^models\//, '') !== DEFAULT_AI_MODEL) return first
+			const retry = await call(FALLBACK_AI_MODEL, prompt, schema)
+			return retry.ok ? { ...retry, fallbackModel: FALLBACK_AI_MODEL } : retry
 		},
 	}
 }

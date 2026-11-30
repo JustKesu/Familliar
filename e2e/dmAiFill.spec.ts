@@ -28,12 +28,13 @@ const answer = (fields: Record<string, unknown>) => ({
   shape: null,
   type: null,
   environment: null,
-  preferredMonsters: [],
+  creatures: [],
   mainGroupName: null,
   encounterName: null,
   question: null,
   ...fields,
 })
+const creature = (description: string, bestiaryName: string | null = null, role = 'any') => ({ description, role, bestiaryName })
 
 const ZARA = answer({
   partySize: 4,
@@ -42,7 +43,7 @@ const ZARA = answer({
   danger: 'Someone will likely drop',
   shape: 'Solo boss',
   type: 'humanoid',
-  preferredMonsters: ['Mage'],
+  creatures: [creature('fire mage', 'Mage', 'boss')],
   mainGroupName: 'Pyromancer Zara',
   encounterName: 'Fire in the tower',
 })
@@ -76,7 +77,7 @@ const proposal = (page: Page) => page.getByRole('region', { name: 'Proposal' })
 
 async function saveKey(page: Page): Promise<void> {
   await page.getByText('AI settings', { exact: true }).click()
-  await expect(page.getByLabel('Model')).toHaveValue('gemini-3.5-flash-lite')
+  await expect(page.getByLabel('Model')).toHaveValue('gemini-3.5-flash')
   await page.getByLabel('Gemini API key').fill(KEY)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Key saved.')).toBeVisible()
@@ -112,7 +113,7 @@ async function zaraScenario(page: Page): Promise<void> {
   await expect(page.getByRole('spinbutton', { name: 'Players' })).toHaveValue('4')
   await expect(page.getByRole('spinbutton', { name: 'Level' })).toHaveValue('8')
   expect(seen.keys).toEqual([KEY])
-  expect(seen.prompts[0]).toContain('Mage | 6 | humanoid')
+  expect(seen.prompts[0]).toContain('\nMage | 6\n')
   expect(seen.prompts[0]).toMatch(/Description:\nfire mage enemy for 4 level 8 players, hard$/)
   await expect(page.getByRole('button', { name: 'Someone will likely drop' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Solo boss' })).toHaveAttribute('aria-pressed', 'true')
@@ -183,7 +184,7 @@ test('AI-1 d: the free limit shows the plain message and the API text', async ({
 })
 
 test('AI-1 e: only an unknown monster name falls back to type and environment with a note', async ({ page }) => {
-  await mockGemini(page, 200, geminiOk(answer({ partySize: 4, partyLevel: 2, length: 'Medium', danger: 'Someone might drop', shape: 'Horde', type: 'beast', environment: 'forest', preferredMonsters: ['Pyro Dragon Queen'] })))
+  await mockGemini(page, 200, geminiOk(answer({ partySize: 4, partyLevel: 2, length: 'Medium', danger: 'Someone might drop', shape: 'Horde', type: 'beast', environment: 'forest', creatures: [creature('Pyro Dragon Queen', 'Pyro Dragon Queen')] })))
   await open(page, { [AI]: { apiKey: KEY, model: 'gemini-3.5-flash-lite' } })
   await describeAndFill(page, 'a dragon queen and her wolves')
   await expect(page.getByText('Not in the bestiary: Pyro Dragon Queen. Picked by type and environment instead.')).toBeVisible()
@@ -191,6 +192,125 @@ test('AI-1 e: only an unknown monster name falls back to type and environment wi
   await expect(page.getByRole('combobox', { name: 'Environment' })).toHaveValue('forest')
   await page.getByRole('button', { name: 'Generate', exact: true }).click()
   await expect(proposal(page).getByRole('heading', { name: 'Proposal 1' })).toBeVisible()
+})
+
+/* AI-2a (D450). */
+
+const LITE = { apiKey: KEY, model: 'gemini-3.5-flash-lite' }
+const DEFAULT = { apiKey: KEY, model: 'gemini-3.5-flash' }
+const CRABS = answer({ shape: 'Horde', creatures: [creature('giant crab'), creature('swarm of mosquitoes', 'Stirge')] })
+const chips = (page: Page) => page.getByRole('list', { name: 'Preferred monsters' }).locator('li')
+
+async function creaturesScenario(page: Page): Promise<void> {
+  await mockGemini(page, 200, geminiOk(CRABS))
+  await open(page, { [AI]: DEFAULT })
+  await describeAndFill(page, 'a few giant crabs and mosquitoes')
+  await expect(chips(page)).toHaveText([/^Giant Crab/, /^Stirge/])
+}
+
+async function layoutScenario(page: Page): Promise<void> {
+  await open(page)
+  const top = async (box: Promise<{ y: number } | null>) => (await box)!.y
+  const players = await top(page.getByRole('spinbutton', { name: 'Players' }).boundingBox())
+  expect(await top(describeField(page).boundingBox())).toBeLessThan(players)
+  expect(await top(fillButton(page).boundingBox())).toBeLessThan(players)
+  expect(await top(page.getByText('Fill sets the form from your description. Check it, then press Generate.').boundingBox())).toBeLessThan(players)
+  expect(await top(page.getByText('AI settings', { exact: true }).boundingBox())).toBeGreaterThan(players)
+}
+
+test('AI-2a a: creature descriptions and bestiary names resolve to preferred monsters', async ({ page }) => {
+  await creaturesScenario(page)
+})
+
+test('AI-2a f: Describe the fight is above Players', async ({ page }) => {
+  await layoutScenario(page)
+})
+
+test.describe('AI-2a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('AI-2a a: creatures resolve and fit 390x844', async ({ page }) => {
+    await creaturesScenario(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
+
+  test('AI-2a f: Describe the fight is above Players', async ({ page }) => {
+    await layoutScenario(page)
+  })
+})
+
+test('AI-2a b: the request carries the form and a null party keeps it, with no Needs you', async ({ page }) => {
+  const seen = await mockGemini(page, 200, geminiOk(answer({})))
+  await open(page, { [AI]: DEFAULT })
+  await page.getByRole('spinbutton', { name: 'Players' }).fill('4')
+  await page.getByRole('spinbutton', { name: 'Level' }).fill('5')
+  await page.getByRole('combobox', { name: 'Environment' }).selectOption('forest')
+  await describeAndFill(page, 'wolves')
+  await expect(page.getByRole('heading', { name: 'Preferred monsters' })).toBeVisible()
+  expect(seen.prompts[0]).toContain('Current form:\nPlayers: 4\nLevel: 5\nParty sheets picked: 0\nLength: Medium\nDanger: Someone might drop\nShape: Boss + minions\nType: Any\nEnvironment: forest\nMain group name: not set')
+  await expect(page.getByRole('spinbutton', { name: 'Players' })).toHaveValue('4')
+  await expect(page.getByRole('spinbutton', { name: 'Level' })).toHaveValue('5')
+  await expect(page.getByRole('combobox', { name: 'Environment' })).toHaveValue('forest')
+  await expect(page.getByText('Needs you')).toHaveCount(0)
+})
+
+test('AI-2a c: a limit on the default model retries once with the lite model', async ({ page }) => {
+  const models: string[] = []
+  await page.route(GEMINI, async (route) => {
+    const model = /models\/([^:]+):/.exec(route.request().url())![1]!
+    models.push(model)
+    const limited = model === 'gemini-3.5-flash'
+    await route.fulfill({ status: limited ? 429 : 200, contentType: 'application/json', body: JSON.stringify(limited ? { error: { message: 'quota' } } : geminiOk(CRABS)) })
+  })
+  await open(page, { [AI]: DEFAULT })
+  await describeAndFill(page, 'crabs')
+  await expect(page.getByText('Used gemini-3.5-flash-lite (daily limit of gemini-3.5-flash reached)')).toBeVisible()
+  await expect(chips(page)).toHaveText([/^Giant Crab/, /^Stirge/])
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(models).toEqual(['gemini-3.5-flash', 'gemini-3.5-flash-lite'])
+})
+
+test('AI-2a d: Show AI answer shows the raw JSON of the last answer', async ({ page }) => {
+  await mockGemini(page, 200, geminiOk(CRABS))
+  await open(page, { [AI]: LITE })
+  await expect(page.getByText('Show AI answer')).toHaveCount(0)
+  await describeAndFill(page, 'crabs')
+  const raw = page.getByLabel('AI answer', { exact: true })
+  await expect(raw).toBeHidden()
+  await page.getByText('Show AI answer').click()
+  await expect(raw).toBeVisible()
+  expect(JSON.parse((await raw.textContent())!)).toEqual(CRABS)
+})
+
+test('AI-2a e: Change it sends the change and the last answer, applies it and generates again', async ({ page }) => {
+  const harder = answer({ danger: 'Someone will likely drop', creatures: [creature('giant crab'), creature('frog servant', 'Giant Frog', 'minion')] })
+  const prompts: string[] = []
+  await page.route(GEMINI, async (route) => {
+    prompts.push(route.request().postDataJSON().contents[0].parts[0].text)
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(geminiOk(prompts.length === 1 ? CRABS : harder)) })
+  })
+  await open(page, { [AI]: DEFAULT })
+  await page.getByRole('spinbutton', { name: 'Players' }).fill('4')
+  await page.getByRole('spinbutton', { name: 'Level' }).fill('3')
+  await describeAndFill(page, 'crabs on the beach')
+  await expect(chips(page)).toHaveText([/^Giant Crab/, /^Stirge/])
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(proposal(page).getByRole('heading', { name: 'Proposal 1' })).toBeVisible()
+
+  await page.getByRole('textbox', { name: 'What to change' }).fill('harder, add a frog servant')
+  await page.getByRole('button', { name: 'Change it' }).click()
+  await expect(proposal(page).getByRole('heading', { name: 'Proposal 2' })).toBeVisible()
+  expect(prompts).toHaveLength(2)
+  expect(prompts[1]).toContain('crabs on the beach')
+  expect(prompts[1]).toContain(`Previous answer:\n${JSON.stringify(CRABS)}`)
+  expect(prompts[1]).toContain('Shape: Horde')
+  expect(prompts[1]).toMatch(/harder, add a frog servant$/)
+  await expect(chips(page)).toHaveText([/^Giant Crab/, /^Giant Frog/])
+  await expect(page.getByRole('button', { name: 'Someone will likely drop' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(proposal(page).getByRole('list', { name: 'Proposed monsters' }).locator('li')).toHaveText([/^Giant (Crab|Frog) × /])
+  await expect(page.getByRole('textbox', { name: 'What to change' })).toHaveValue('')
+  // One generate per change.
+  await expect(proposal(page).getByRole('heading', { name: 'Proposal 3' })).toHaveCount(0)
 })
 
 test('AI-1 f: a saved key is in neither the exported character nor the exported monster library', async ({ page }) => {

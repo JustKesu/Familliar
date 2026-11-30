@@ -18,9 +18,7 @@ import { FightEstimateLine, loadSheetCombatant, PartySheetsField, partyFrom, sto
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
-type NeedsField = 'size' | 'level' | 'length' | 'danger' | 'shape'
-
-function NeedsYou({ field }: { field: NeedsField }): ReactNode {
+function NeedsYou({ field }: { field: 'size' | 'level' }): ReactNode {
 	// aria-hidden keeps the badge out of the field's name; the field points at it as its description.
 	return (
 		<span id={`generator-needs-${field}`} className="encounter-generator__needs" aria-hidden="true">
@@ -29,14 +27,11 @@ function NeedsYou({ field }: { field: NeedsField }): ReactNode {
 	)
 }
 
-function Pills<T extends string>({ label, options, value, onChange, needs }: { label: string; options: T[]; value: T; onChange: (value: T) => void; needs?: NeedsField }): ReactNode {
+function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: T[]; value: T; onChange: (value: T) => void }): ReactNode {
 	return (
 		<>
-			<h3 className="encounter-setup__heading">
-				{label}
-				{needs && <> <NeedsYou field={needs} /></>}
-			</h3>
-			<div className="encounter-generator__pills" role="group" aria-label={label} aria-describedby={needs ? `generator-needs-${needs}` : undefined}>
+			<h3 className="encounter-setup__heading">{label}</h3>
+			<div className="encounter-generator__pills" role="group" aria-label={label}>
 				{options.map((option) => (
 					<button key={option} type="button" className={option === value ? 'pill pill--active' : 'pill'} aria-pressed={option === value} onClick={() => onChange(option)}>
 						{option}
@@ -124,11 +119,17 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const [aiSettings, setAiSettings] = useState(() => loadAiSettings())
 	const [description, setDescription] = useState('')
 	const [filling, setFilling] = useState(false)
+	/** Which button asked last; the AI notes show under it. */
+	const [asked, setAsked] = useState<'fill' | 'change'>('fill')
 	const [fillError, setFillError] = useState<AiError | null>(null)
+	const [fallbackModel, setFallbackModel] = useState<string | null>(null)
 	const [question, setQuestion] = useState<string | null>(null)
-	const [needs, setNeeds] = useState<Set<NeedsField>>(new Set())
+	const [lastAnswer, setLastAnswer] = useState<unknown>()
+	const [changeText, setChangeText] = useState('')
+	const [regenerate, setRegenerate] = useState(false)
 	const [filled, setFilled] = useState(false)
 	const [preferred, setPreferred] = useState<string[]>([])
+	const [boss, setBoss] = useState<string | null>(null)
 	const [dropped, setDropped] = useState<string[]>([])
 	const [mainName, setMainName] = useState('')
 	const [aiEncounterName, setAiEncounterName] = useState<string | null>(null)
@@ -172,52 +173,57 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		return {
 			...filters,
 			monsters: [
-				...monsters.data.monsters.map((monster) => ({ name: monster.name, cr: monster.cr, type: monsterTypes(monster).join('/') })),
-				...library.entries.map((entry) => ({ name: entry.name, cr: entry.cr, type: '', base: entry.base.name })),
+				...monsters.data.monsters.map((monster) => ({ name: monster.name, cr: monster.cr })),
+				...library.entries.map((entry) => ({ name: entry.name, cr: entry.cr, mine: true })),
 			],
 		}
 	}, [monsters, filters, library.entries])
 
-	const clearNeeds = (field: NeedsField) => setNeeds((current) => (current.has(field) ? new Set([...current].filter((f) => f !== field)) : current))
-
-	const fill = async () => {
-		if (!aiLists || description.trim() === '') return
+	/** Fill from description; with a request, "Change it" (D450). */
+	const ask = async (request?: string) => {
+		if (!aiLists) return
 		setFilling(true)
+		setAsked(request === undefined ? 'fill' : 'change')
 		setFillError(null)
-		const answer = await geminiProvider(aiSettings).generateJson(aiFillPrompt(description, aiLists), aiFillSchema(aiLists))
+		setFallbackModel(null)
+		setQuestion(null)
+		const form = { players: size.trim(), level: level.trim(), sheets: sheets.length, length, danger, shape, type, environment, mainGroupName: mainName.trim() }
+		const prompt = aiFillPrompt(description, aiLists, form, request === undefined ? undefined : { previous: lastAnswer, request })
+		const answer = await geminiProvider(aiSettings).generateJson(prompt, aiFillSchema(aiLists))
 		setFilling(false)
 		if (!answer.ok) {
 			setFillError(answer.error)
 			return
 		}
+		setFallbackModel(answer.fallbackModel ?? null)
+		setLastAnswer(answer.value)
 		const values = validateAiFill(answer.value, aiLists)
 		if (!values) {
 			setFillError(aiError('invalid-answer', JSON.stringify(answer.value).slice(0, 300)))
 			return
 		}
-		const missing = new Set<NeedsField>()
 		// D448: party sheets already picked win over the AI's party numbers.
 		if (sheets.length === 0) {
 			if (values.partySize !== null) setSize(String(values.partySize))
-			else if (size.trim() === '') missing.add('size')
 			if (values.partyLevel !== null) setLevel(String(values.partyLevel))
-			else if (level.trim() === '') missing.add('level')
 		}
+		// D450: null keeps what the form has.
 		if (values.length) setLength(values.length)
-		else missing.add('length')
 		if (values.danger) setDanger(values.danger)
-		else missing.add('danger')
 		if (values.shape) setShape(values.shape)
-		else missing.add('shape')
-		setType(values.type ?? '')
-		setEnvironment(values.environment ?? '')
+		if (values.type !== null) setType(values.type)
+		if (values.environment !== null) setEnvironment(values.environment)
 		setPreferred(values.preferredMonsters)
+		setBoss(values.boss)
 		setDropped(values.droppedMonsters)
-		setMainName(values.mainGroupName ?? '')
-		setAiEncounterName(values.encounterName)
+		if (values.mainGroupName) setMainName(values.mainGroupName)
+		setAiEncounterName((current) => values.encounterName ?? (request === undefined ? null : current))
 		setQuestion(values.question)
-		setNeeds(missing)
 		setFilled(true)
+		if (request !== undefined) {
+			setChangeText('')
+			setRegenerate(true)
+		}
 	}
 
 	const party = partyFrom({ size, level })
@@ -239,13 +245,20 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 			else poolNote = 'None of the preferred monsters can be used; picked by type and environment instead.'
 		}
 		const sheetCombatants = sheets.map((sheetId) => combatants[sheetId] ?? null)
-		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, shown: skipShown ? shown.current : new Set(), random: Math.random, scaling: source })
+		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, boss: boss && preferred.includes(boss) ? boss : null, shown: skipShown ? shown.current : new Set(), random: Math.random, scaling: source })
 		if ('key' in outcome) shown.current.add(outcome.key)
 		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
 		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
 		const defaultName = aiEncounterName ?? `${environment ? `${capitalize(environment)} ` : ''}${shape}`
 		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote }))
 	}
+
+	// "Change it" generates once, in the render that already holds the changed form.
+	useEffect(() => {
+		if (!regenerate || !ready) return
+		setRegenerate(false)
+		generate(false)
+	}, [regenerate, ready])
 
 	const proposal = result && 'key' in result.outcome ? result.outcome : null
 	const xp = proposal ? proposal.parts.reduce((sum, part) => sum + (part.entry.monster.xp ?? 0) * part.count, 0) : 0
@@ -262,6 +275,26 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	}
 
 	const hasKey = aiSettings.apiKey !== ''
+	// D450: only what the generator needs, and only while it is empty.
+	const needsParty = filled && sheets.length === 0
+	const needsSize = needsParty && size.trim() === ''
+	const needsLevel = needsParty && level.trim() === ''
+	const aiNotes = (
+		<>
+			{fallbackModel && (
+				<p className="encounter-difficulty__note" role="status">
+					Used {fallbackModel} (daily limit of {DEFAULT_AI_MODEL} reached)
+				</p>
+			)}
+			{fillError && (
+				<div className="dm__error" role="alert">
+					{fillError.message}
+					{fillError.detail && <p className="encounter-generator__ai-detail">{fillError.detail}</p>}
+				</div>
+			)}
+			{question && <p className="encounter-generator__question">AI asks: {question}</p>}
+		</>
+	)
 
 	return (
 		<div className="encounter-setup encounter-generator">
@@ -272,11 +305,34 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 					</button>
 					<h2 className="encounter-setup__title">Generate encounter</h2>
 				</div>
-				{question && <p className="encounter-generator__question">AI asks: {question}</p>}
+				<label className="encounter-generator__vibe">
+					Describe the fight
+					<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+				</label>
+				<div className="encounter-generator__actions">
+					<button type="button" disabled={!hasKey || !aiLists || filling || description.trim() === ''} aria-describedby={hasKey ? undefined : 'generator-ai-hint'} onClick={() => void ask()}>
+						{filling && asked === 'fill' ? 'Filling…' : 'Fill from description'}
+					</button>
+				</div>
+				<p className="encounter-difficulty__note">Fill sets the form from your description. Check it, then press Generate.</p>
+				{!hasKey && (
+					<p id="generator-ai-hint" className="encounter-difficulty__note">
+						Save a Gemini key in AI settings to fill the form from a description.
+					</p>
+				)}
+				{asked === 'fill' && aiNotes}
+				{lastAnswer !== undefined && (
+					<details className="encounter-generator__answer">
+						<summary>Show AI answer</summary>
+						<pre tabIndex={0} aria-label="AI answer">
+							{JSON.stringify(lastAnswer, null, 2)}
+						</pre>
+					</details>
+				)}
 				<div className="encounter-setup__fields">
 					<label>
 						<span>
-							Players{needs.has('size') && <> <NeedsYou field="size" /></>}
+							Players{needsSize && <> <NeedsYou field="size" /></>}
 						</span>
 						<input
 							type="number"
@@ -284,16 +340,13 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 							min={1}
 							max={20}
 							value={size}
-							aria-describedby={needs.has('size') ? 'generator-needs-size' : undefined}
-							onChange={(event) => {
-								setSize(event.target.value)
-								clearNeeds('size')
-							}}
+							aria-describedby={needsSize ? 'generator-needs-size' : undefined}
+							onChange={(event) => setSize(event.target.value)}
 						/>
 					</label>
 					<label>
 						<span>
-							Level{needs.has('level') && <> <NeedsYou field="level" /></>}
+							Level{needsLevel && <> <NeedsYou field="level" /></>}
 						</span>
 						<input
 							type="number"
@@ -301,11 +354,8 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 							min={1}
 							max={20}
 							value={level}
-							aria-describedby={needs.has('level') ? 'generator-needs-level' : undefined}
-							onChange={(event) => {
-								setLevel(event.target.value)
-								clearNeeds('level')
-							}}
+							aria-describedby={needsLevel ? 'generator-needs-level' : undefined}
+							onChange={(event) => setLevel(event.target.value)}
 						/>
 					</label>
 				</div>
@@ -314,36 +364,9 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 					{sheets.length} sheet{sheets.length === 1 ? '' : 's'} + {estimated} estimated
 				</p>
 
-				<Pills
-					label="Length"
-					options={LENGTHS}
-					value={length}
-					onChange={(value) => {
-						setLength(value)
-						clearNeeds('length')
-					}}
-					needs={needs.has('length') ? 'length' : undefined}
-				/>
-				<Pills
-					label="Danger"
-					options={DANGERS}
-					value={danger}
-					onChange={(value) => {
-						setDanger(value)
-						clearNeeds('danger')
-					}}
-					needs={needs.has('danger') ? 'danger' : undefined}
-				/>
-				<Pills
-					label="Shape"
-					options={SHAPES}
-					value={shape}
-					onChange={(value) => {
-						setShape(value)
-						clearNeeds('shape')
-					}}
-					needs={needs.has('shape') ? 'shape' : undefined}
-				/>
+				<Pills label="Length" options={LENGTHS} value={length} onChange={setLength} />
+				<Pills label="Danger" options={DANGERS} value={danger} onChange={setDanger} />
+				<Pills label="Shape" options={SHAPES} value={shape} onChange={setShape} />
 
 				<div className="encounter-setup__fields encounter-generator__filters">
 					<label>
@@ -397,26 +420,6 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 								<input type="text" value={mainName} onChange={(event) => setMainName(event.target.value)} />
 							</label>
 						</div>
-					</div>
-				)}
-				<label className="encounter-generator__vibe">
-					Describe the fight
-					<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
-				</label>
-				<div className="encounter-generator__actions">
-					<button type="button" disabled={!hasKey || !aiLists || filling || description.trim() === ''} aria-describedby={hasKey ? undefined : 'generator-ai-hint'} onClick={() => void fill()}>
-						{filling ? 'Filling…' : 'Fill from description'}
-					</button>
-				</div>
-				{!hasKey && (
-					<p id="generator-ai-hint" className="encounter-difficulty__note">
-						Save a Gemini key in AI settings to fill the form from a description.
-					</p>
-				)}
-				{fillError && (
-					<div className="dm__error" role="alert">
-						{fillError.message}
-						{fillError.detail && <p className="encounter-generator__ai-detail">{fillError.detail}</p>}
 					</div>
 				)}
 				<AiSettingsPanel settings={aiSettings} onChange={setAiSettings} />
@@ -478,6 +481,27 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 							Try another
 						</button>
 					</div>
+				)}
+				{result && hasKey && (
+					<form
+						onSubmit={(event) => {
+							event.preventDefault()
+							void ask(changeText)
+						}}
+					>
+						<div className="encounter-setup__fields">
+							<label className="encounter-setup__name">
+								What to change
+								<input type="text" value={changeText} onChange={(event) => setChangeText(event.target.value)} />
+							</label>
+						</div>
+						<div className="encounter-generator__actions">
+							<button type="submit" disabled={!ready || !aiLists || filling || changeText.trim() === ''}>
+								{filling && asked === 'change' ? 'Changing…' : 'Change it'}
+							</button>
+						</div>
+						{asked === 'change' && aiNotes}
+					</form>
 				)}
 			</section>
 		</div>

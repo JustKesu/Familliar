@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AI_SETTINGS_KEY, DEFAULT_AI_MODEL, loadAiSettings, removeAiSettings, saveAiSettings } from './aiSettings'
+import { AI_SETTINGS_KEY, DEFAULT_AI_MODEL, FALLBACK_AI_MODEL, loadAiSettings, removeAiSettings, saveAiSettings } from './aiSettings'
 import { geminiProvider, geminiRequest, parseGeminiResponse } from './gemini'
 import type { ResponseSchema } from './provider'
 
@@ -61,6 +61,29 @@ describe('geminiProvider', () => {
 	})
 })
 
+describe('geminiProvider fallback', () => {
+	const urls: string[] = []
+	const limitedOn = (limited: string) =>
+		(async (url: string) => {
+			urls.push(url)
+			return url.includes(`/${limited}:`) ? new Response(apiError(429, 'quota'), { status: 429 }) : new Response(ok('{}'))
+		}) as unknown as typeof fetch
+
+	it('retries a limited default model once with the lite model', async () => {
+		urls.length = 0
+		const result = await geminiProvider({ apiKey: 'k', model: DEFAULT_AI_MODEL }, limitedOn(DEFAULT_AI_MODEL)).generateJson('p', SCHEMA)
+		expect(result).toEqual({ ok: true, value: {}, fallbackModel: FALLBACK_AI_MODEL })
+		expect(urls).toHaveLength(2)
+	})
+
+	it('keeps a model the user typed', async () => {
+		urls.length = 0
+		const result = await geminiProvider({ apiKey: 'k', model: 'gemini-x' }, limitedOn('gemini-x')).generateJson('p', SCHEMA)
+		expect(result).toMatchObject({ ok: false, error: { kind: 'limit' } })
+		expect(urls).toHaveLength(1)
+	})
+})
+
 class MemoryStorage {
 	data = new Map<string, string>()
 	getItem = (key: string) => this.data.get(key) ?? null
@@ -72,7 +95,7 @@ describe('aiSettings', () => {
 	it('defaults, round-trips under familliar:ai, survives corrupt data and removes', () => {
 		const storage = new MemoryStorage()
 		expect(loadAiSettings(storage)).toEqual({ apiKey: '', model: DEFAULT_AI_MODEL })
-		expect(DEFAULT_AI_MODEL).toBe('gemini-3.5-flash-lite')
+		expect(DEFAULT_AI_MODEL).toBe('gemini-3.5-flash')
 		expect(saveAiSettings({ apiKey: ' k ', model: '' }, storage)).toBe(true)
 		expect(JSON.parse(storage.data.get(AI_SETTINGS_KEY)!)).toEqual({ apiKey: 'k', model: DEFAULT_AI_MODEL })
 		storage.data.set(AI_SETTINGS_KEY, '{oops')

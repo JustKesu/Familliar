@@ -7,7 +7,8 @@ export interface AiError {
 	detail?: string
 }
 
-export type AiResult = { ok: true; value: unknown } | { ok: false; error: AiError }
+/** `fallbackModel`: set when the answer came from another model than the saved one (D450). */
+export type AiResult = { ok: true; value: unknown; fallbackModel?: string } | { ok: false; error: AiError }
 
 /** Gemini's OpenAPI subset: upper-case type names, `nullable` instead of a null type. */
 export interface ResponseSchema {

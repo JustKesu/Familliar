@@ -2,7 +2,9 @@ import type { KeyValueStorage } from '../storage/characterStore'
 
 /** D448: its own key, never part of familliar:settings or of any export. */
 export const AI_SETTINGS_KEY = 'familliar:ai'
-export const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite'
+export const DEFAULT_AI_MODEL = 'gemini-3.5-flash'
+/** D450: used once when the default model hits its limit. */
+export const FALLBACK_AI_MODEL = 'gemini-3.5-flash-lite'
 
 export interface AiSettings {
 	apiKey: string

@@ -72,8 +72,10 @@ const between = (random: Random, min: number, max: number): number => min + Math
 const pick = <T>(random: Random, list: T[]): T | undefined => list[Math.floor(random() * list.length)]
 
 /** One random candidate of the shape; null when the pool cannot form it this time. */
-export function sampleCandidate(pool: PoolEntry[], shape: EncounterShape, random: Random): CandidatePart[] | null {
-	const first = pick(random, pool)
+export function sampleCandidate(pool: PoolEntry[], shape: EncounterShape, random: Random, boss?: string | null): CandidatePart[] | null {
+	// D450: the named boss leads "Boss + minions" when the pool holds a weaker monster for it.
+	const bosses = shape === 'Boss + minions' && boss ? pool.filter((entry) => entry.monster.name === boss && pool.some((other) => other.monster.crNumber < entry.monster.crNumber)) : []
+	const first = pick(random, bosses.length > 0 ? bosses : pool)
 	if (!first) return null
 	if (shape === 'Solo boss') return [{ entry: first, count: 1 }]
 	if (shape === 'Horde') return [{ entry: first, count: between(random, 4, 12) }]
@@ -121,6 +123,7 @@ export interface GenerateInput {
 	shape: EncounterShape
 	length: FightLength
 	danger: FightDanger
+	boss?: string | null
 	/** Keys of combinations already shown on this screen. */
 	shown: Set<string>
 	random: Random
@@ -191,7 +194,7 @@ export function generateEncounter(input: GenerateInput): Proposal | { error: str
 	if (input.pool.length === 0) return { error: 'No monsters with stats match this type and environment.' }
 	const found = new Map<string, Scored>()
 	for (let i = 0; i < (input.samples ?? 400); i++) {
-		const parts = sampleCandidate(input.pool, input.shape, input.random)
+		const parts = sampleCandidate(input.pool, input.shape, input.random, input.boss)
 		if (!parts) continue
 		const key = candidateKey(parts)
 		if (input.shown.has(key)) continue

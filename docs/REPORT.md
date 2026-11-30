@@ -1,45 +1,64 @@
-# REPORT — F-SC: fixes from the sheet-calc and storage bug hunts (D449)
+# REPORT — AI-2a: reliable AI form fill, model fallback, Change it (D450)
 
-Setup: fetch + `merge --ff-only origin/main` (already up to date), HEAD 0b0ca84. No `npm ci` needed.
+Setup: fetch + `merge --ff-only origin/main` (already up to date), HEAD 169fa35. No `npm ci`. No subagents.
 
 ## What changed
-- A `resources.ts`: a pool with exactly one granting class takes its max from that class only (Paladin 2 / Cleric 3 → 2).
-- B `featEffects.ts`: `featAbilityScoreContributions(..., before?)` caps each feat bonus at the feat cap (20, Epic Boon
-  `max` 30) with a note; `abilityScores.ts` passes base + background. `ManageFeatsPanel.tsx`: an Ability option already at
-  the cap is disabled and labelled "(already N)" (the instance's current choice stays selectable).
-- C `abilityScores.ts`: hand table `CAPSTONES`; XPHB Barbarian 20 (STR, CON) and Monk 20 (DEX, WIS) +4 up to 25, after
-  feats, before items, row "Primal Champion (Barbarian 20)" / "Body and Mind (Monk 20)".
-- D `initiative.ts`: row "Dread Ambusher" = WIS mod for XPHB Ranger with subclass Gloom Stalker at level 3+
-  (`hasSubclass` exported from featureGrants.ts).
-- E `featureDamageResponses.ts`: Stormborn `condition: 'while your Wrath of the Sea is active'`.
-- F `maxHitPoints.ts`: row "minimum 1 hit point per level" = Σ max(0, 1 − (die amount + CON mod)), fixed, average and
-  rolled alike; the per-level rows stay unchanged.
-- G `armourClass.ts` / `armourClassData.ts`: `incompleteArmour[]` gains `kind`; an unfinished worn suit rules out the
-  formulas and keeps Defense +1, an unfinished shield rules out the no-shield formulas; armourNotSet unchanged.
-- H `characterStore.ts`: a probe write failing with a quota error returns localStorage; saves then throw StorageFullError.
-- Docs: D449 in DECISIONS.md, STATUS.md, DATA.md (capstone, Dread Ambusher and Stormborn wording are prose only).
+- A `aiSettings.ts` default `gemini-3.5-flash`, `FALLBACK_AI_MODEL` lite; `gemini.ts` retries a 429 on the default once
+  (`AiResult.fallbackModel`, note on screen).
+- B/D `aiFill.ts`: prompt takes the form (`AiFormValues`) and an optional change; lists are "name | CR"; schema
+  `creatures[]` replaces `preferredMonsters`; `resolveCreature`; `AiFill.boss`.
+- C/E/F/G `EncounterGenerator.tsx`: "Needs you" only on empty Players/Level without sheets (derived, not stored); fill
+  block and AI notes on top; `<details>` "Show AI answer"; "What to change" + "Change it" under the proposal.
+- `generator.ts`: `generateEncounter({ boss })` leads "Boss + minions". `index.css`: `.encounter-generator__answer`.
+- DECISIONS D450, STATUS.
 
 ## Verified
-- typecheck OK; `npm test` 208 files / 3797 tests passed; validate-data 195/195; e2e 922 passed (3.4 min, over the
-  ~3 min mark).
-- Unit tests: classPools (A), abilityScores (B cap, Epic Boon 30, C capstones incl. cap 25 and Monk 19), initiative (D),
-  damageResponses (E), maxHitPoints (F: CON 3 Sorcerer 3 = 4, CON 8 rolled 1), sheetReviewFixes (G), characterStore (H).
-- E2E `e2e/fixesFSC.spec.ts`: a Paladin 2 / Cleric 3 → 2 CD boxes; b STR 20 → Athlete's Strength option disabled;
-  c Barbarian 20 STR 19 / CON 17 / DEX 14 + breakdown "Primal Champion" (desktop and 390×844); d Gloom Stalker 3 initiative
-  +5 + row "Dread Ambusher"; e CON 3 Wizard 3 max HP 4 + row.
-- Wording checked with `scripts/fsc-capstones.js` (untracked, not committed).
+- typecheck OK; `npm test` 208 files / 3805 passed; validate-data 195/195; e2e 930 passed (3.0 min, at the mark).
+- E2E `dmAiFill` AI-2a a, f (desktop + 390×844), b–e; AI-1 tests moved to the new model and answer shape. Gemini
+  always mocked; no real call, so the new prompt is untested against the real models.
+- Names Giant Crab, Stirge, Giant Frog checked with `scripts/ai2a-names.js` (untracked, left in place).
 
 ## Rozhodnutí v kódu
-- Capstones apply only with classSource XPHB (the data has only the XPHB features).
-- F as a correction row rather than rewriting per-level rows (same total, existing breakdown tests untouched).
-- B cap applies to every feat when `before` is given; wizard-capped picks are unaffected. Callers in featAsi (per-level
-  checks) still call without `before`, as before.
-- Stormborn is level 10 in the data, not 14 as the bug-hunt report said; no code depends on the level.
+- A settings record that holds `gemini-3.5-flash-lite` (saved by AI-1 with its old default) counts as typed: it stays
+  and has no fallback. The fallback needs the saved model to equal the new default. A failed retry shows its own error.
+- null from the AI keeps the form value (length, danger, shape, type, environment, main name, party). Type and
+  environment got an "Any" enum value so the AI can clear them. Preferred monsters are replaced by every answer.
+- Preferred monsters are not part of the "current form" in the prompt (not in the asked list): a chip removed by hand can
+  come back after Change it.
+- Matching ignores a/an/the; "name inside the description" needs whole consecutive words; shortest wins in both steps, so
+  "a few giant crabs" (no exact name) would give "Crab", not "Giant Crab". The prompt asks for no counts.
+- The boss leads only when the pool holds a lower-CR monster; otherwise the pick is random as before.
+- "Show AI answer" is pretty-printed JSON, shown after the first readable answer. AI notes (fallback, error, question)
+  show under the button that asked; "Not in the bestiary" stays by the chips. Change it shows only with a key and after
+  a first Generate; Enter submits it.
+- Existing limit, unchanged: "Boss + minions" with one preferred monster (or all of one CR) gives "No combination".
+- Untracked `docs/REPORT-*.md` from earlier sessions are not in the commit (only files this task changed).
+
+New prompt (then the lists, `Current form:` with Players, Level, Party sheets picked, Length, Danger, Shape, Type,
+Environment, Main group name, then `Description:`):
+```
+You fill in the form of a D&D 5e (2024 rules) encounter generator from the Dungeon Master's description. The description can be in any language, Czech included.
+Rules:
+- The current form is given below. Keep its values unless the description or the requested change says otherwise: answer null for every field you keep.
+- Use only values from the lists below. Never guess the party size or level.
+- partySize = ..., danger: ..., length: ..., shape: ...   (unchanged from D448)
+- type and environment: "Any" removes the current filter.
+- creatures: every kind of enemy in the fight, at most 6; an empty array only when the description names no creature.
+  - description: the creature in English as the DM described it, singular and without counts (e.g. "giant crab", "swarm of mosquitoes").
+  - role: "boss" for the leader, "minion" for followers, else "any".
+  - bestiaryName: the name from the Monsters or My monsters list that fits best, copied exactly; null when none fits.
+  - For "Boss + minions" include a weaker creature for the minions, for "Mixed group" at least two creatures.
+- mainGroupName, encounterName: unchanged
+- question: one short question to the Dungeon Master only when the generator still lacks something after the current form and the description. It needs only the party size and level, and neither when party sheets are picked. Else null.
+- Write mainGroupName, encounterName and question in the language of the description.
+```
+Change it appends: `Previous answer:` + JSON, then `Requested change (return the full answer again with this change
+applied; repeat the creatures it does not touch; the current form wins over the previous answer):` + the text.
 
 ## Needs the user's decision
 - None.
 
 ## Manual browser check for the user
-None - the planning chat checks the looks from screenshots. Changed screens: Manage Feats (Ability select of a half-feat),
-ability-score breakdown (capstone row, feat "capped" note), Initiative breakdown, Hit Points breakdown, Armour Class
-breakdown, Damage responses (Stormborn now conditional), character list on a full storage.
+Manual browser check for the user: none - the planning chat checks the looks from screenshots.
+Changed screens: DM › Generate encounter (fill block on top with help line, AI notes, Show AI answer, "Needs you",
+Change it under the proposal), AI settings (default model).

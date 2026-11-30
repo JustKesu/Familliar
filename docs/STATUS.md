@@ -1560,6 +1560,13 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   (Players/Level when empty without sheets, Length/Danger/Shape when the AI left them null), Preferred monsters chips with
   remove, "Main group name"; AI encounter name becomes the default proposal name; first proposal row "Zara (Mage)".
   E2E `dmAiFill` a–f (+ phone b), Gemini mocked by `page.route`; unit `src/ai/gemini.test.ts`, `aiFill.test.ts`.
+- AI-2a (D450, changes the AI-1 entry above): default model `gemini-3.5-flash`; `geminiProvider` retries a 429 on it once
+  with `gemini-3.5-flash-lite` (`AiResult.fallbackModel`, note on screen). `aiFillPrompt(description, lists, form,
+  change?)` sends "name | CR" lists and the current form; null = keep (type/environment "Any" clears). Answer carries
+  `creatures[]`; `resolveCreature` maps them to bestiary / My monsters names; the boss goes to
+  `generateEncounter({ boss })`. "Needs you" only on empty Players/Level without sheets. "Describe the fight" block on top
+  of the form with a help line and "Show AI answer"; "Change it" under the proposal refills and generates once. E2E
+  `dmAiFill` AI-2a a–f (a, f also 390×844).
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

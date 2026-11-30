@@ -6200,3 +6200,17 @@ point per level“. (g) Nasazené vlastní brnění nebo štít bez AC či kateg
 Defense a Defense; hláška armourNotSet zůstává. (h) Když zápis sondy úložiště při startu selže na kvótě, úložiště se
 použije dál (čtení, export, mazání fungují), chyba přijde až s neúspěšným uložením (StorageFullError). Zadání F-SC,
 30. 11. 2026.
+
+## D450 — Spolehlivé AI vyplnění generátoru a „Change it“ (AI-2a)
+
+Upravuje D448. (a) Výchozí model je `gemini-3.5-flash`. Když na něm přijde 429, požadavek se jednou zopakuje na
+`gemini-3.5-flash-lite` a obrazovka to řekne; jiný napsaný model se nemění. (b) Prompt nese aktuální hodnoty formuláře
+(hráči, úroveň, počet vybraných deníků, délka, nebezpečnost, tvar, typ, prostředí, jméno hlavní skupiny); AI je drží,
+dokud popis neřekne jinak, a ptá se jen na to, co opravdu chybí. (c) „Needs you“ nesou jen pole, která generátor
+potřebuje a po vyplnění jsou prázdná (hráči a úroveň bez vybraného deníku). (d) AI nevrací seznam jmen, ale bytosti
+`{description, role, bestiaryName}`; jméno dohledá aplikace: přesné `bestiaryName`, jinak všechna slova popisu v názvu,
+jinak název obsažený v popisu, nejkratší vyhrává, jednotné a množné číslo stejně; nejvýš 6, nedohledané se vypíšou.
+Boss jde první a vede „Boss + minions“. Seznam monster v promptu je jen „název | CR“. (e) „Show AI answer“ ukáže
+surový JSON poslední odpovědi. (f) „Describe the fight“ a poznámky AI jsou nahoře formuláře. (g) „Change it“ pod
+návrhem pošle popis, poslední odpověď, formulář a požadovanou změnu, odpověď vyplní formulář jako Fill a jednou
+vygeneruje. Zadání AI-2a, 30. 11. 2026.
