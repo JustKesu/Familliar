@@ -74,9 +74,9 @@ test('NPC-2 a, b: Add NPC with and without CR changes the difficulty; an NPC is 
   // b) Mira is no longer offered; Thug still is.
   const options = await page.getByRole('combobox', { name: 'Add NPC' }).locator('option').allTextContents()
   expect(options).toEqual(['Add NPC…', 'Thug · Fighter 3'])
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
-  expect(saved.schemaVersion).toBe(5)
+  expect(saved.schemaVersion).toBe(6)
   expect(saved.encounters[0].npcs).toMatchObject([{ characterId: 'n-mira', name: 'Mira', cr: '1' }])
 
   await page.goto(`/#/dm/encounter/${ID}`)

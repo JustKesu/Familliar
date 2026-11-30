@@ -63,9 +63,9 @@ test('GEN-1 a-c: estimate line, a party sheet adds the player and changes it, a 
   await expect(page.getByRole('list', { name: 'Party sheets' })).toContainText('Ana')
   await expect(details(page)).not.toHaveText(before!)
   await expect(line(page)).toHaveText(ESTIMATE)
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
-  expect(saved.schemaVersion).toBe(5)
+  expect(saved.schemaVersion).toBe(6)
   expect(saved.encounters[0]).toMatchObject({ partySheets: ['c-ana'], players: ['Ana'] })
 
   await page.evaluate((key) => localStorage.setItem(key, '[]'), CHARACTERS)

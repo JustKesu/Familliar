@@ -2301,3 +2301,8 @@ Counted over data/monsters.json (648):
   (268 of those name an action of exactly that name); the other 148 are "makes two attacks, using X or Y", mixed counts
   ("two Claw attacks and one Bite attack") etc. Haunting Revenant XMM (CR 10, HP 203 = 14d20 + 56, AC 20, CON/WIS +8):
   "makes two Object Slam attacks and uses Invitation", Object Slam `{@hit 9}` 27 ({@damage 5d8 + 5}).
+- SCL-2 survey (D446, `scripts/scl2Survey.mjs`, not kept): 120 XMM monsters carry `{@dc N}` in a spellcasting
+  `headerEntries` (the spell lists in `will`/`daily` hold only `{@spell}` tags); 54 XMM monsters have `{@dc}`, `{@hit}` or
+  `{@damage}` in traits (scaled since D446), e.g. Dust Mephit XMM (CR 1/2) Death Burst "{@dc 10} … 5 ({@damage 2d4})". Mage Apprentice XMM (CR 2) header: "spell save {@dc 13},
+  {@hit 5} to hit with spell attacks"; Cultist Fanatic (CR 2) "{@dc 12}, {@hit 4}"; Druid (CR 2) DC only. cr-statistics
+  saveDc: 1/2 = 13, 2 = 13, 3 = 13, 5 = 15; attackBonus 2 = 3, 5 = 6.

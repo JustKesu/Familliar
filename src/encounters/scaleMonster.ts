@@ -1,3 +1,4 @@
+import type { MonsterLibraryEntry } from '../monsters/monsterLibrary'
 import { loadMonsterData, monsterProficiencyBonus, type Monster, type MonsterData, type MonsterEntryBlock } from '../monsters/monsterData'
 import { loadEncounterRules, monsterRefKey, type CrXpRow } from './encounterDifficulty'
 import type { EncounterGroup } from './encounterStore'
@@ -161,6 +162,9 @@ export function scaleMonster(monster: Monster, targetCr: string, crStats: CrStat
 		hp: scaleHp(monster.hp, own, target),
 		save: shiftBonuses(monster.save, proficiency),
 		skill: shiftBonuses(monster.skill, proficiency),
+		trait: scaleBlocks(monster.trait),
+		// D446: the header carries the save DC and spell attack; the spell lists stay.
+		spellcasting: monster.spellcasting?.map((block) => (block.headerEntries ? { ...block, headerEntries: mapStrings(block.headerEntries, (text) => scaleText(text, hit, dc, damage)) as unknown[] } : block)),
 		action: scaleBlocks(actions.length > 0 ? actions : monster.action),
 		bonus: scaleBlocks(monster.bonus),
 		reaction: scaleBlocks(monster.reaction),
@@ -174,15 +178,25 @@ export function scaleMonster(monster: Monster, targetCr: string, crStats: CrStat
 
 const cache = new WeakMap<ScalingTables, WeakMap<Monster, Map<string, Monster>>>()
 
-/** The monster a group fights with: the bestiary entry, scaled when the group has a CR (D445); undefined = not in the bestiary. */
-export function groupMonster(group: Pick<EncounterGroup, 'monster' | 'cr'>, index: Map<string, Monster>, tables: ScalingTables): Monster | undefined {
+/** The monster a group fights with: the bestiary entry, scaled when the group has a CR (D445) and titled with a library name (D446); undefined = not in the bestiary. */
+export function groupMonster(group: Pick<EncounterGroup, 'monster' | 'cr' | 'name'>, index: Map<string, Monster>, tables: ScalingTables): Monster | undefined {
 	const monster = index.get(monsterRefKey(group.monster))
-	if (!monster || group.cr === undefined) return monster
+	if (!monster || (group.cr === undefined && group.name === undefined)) return monster
 	let byMonster = cache.get(tables)
 	if (!byMonster) cache.set(tables, (byMonster = new WeakMap()))
 	let byCr = byMonster.get(monster)
 	if (!byCr) byMonster.set(monster, (byCr = new Map()))
-	let scaled = byCr.get(group.cr)
-	if (!scaled) byCr.set(group.cr, (scaled = scaleMonster(monster, group.cr, tables.crStats, tables.xpByCr)))
+	const key = `${group.cr ?? ''}\n${group.name ?? ''}`
+	let scaled = byCr.get(key)
+	if (!scaled) {
+		scaled = group.cr === undefined ? monster : scaleMonster(monster, group.cr, tables.crStats, tables.xpByCr)
+		if (group.name !== undefined) scaled = { ...scaled, name: group.name }
+		byCr.set(key, scaled)
+	}
 	return scaled
+}
+
+/** A library recipe (D446) as the stat block it stands for; undefined = its base monster is not in the bestiary. */
+export function libraryMonster(entry: Pick<MonsterLibraryEntry, 'name' | 'base' | 'cr'>, index: Map<string, Monster>, tables: ScalingTables): Monster | undefined {
+	return groupMonster({ monster: entry.base, cr: entry.cr, name: entry.name }, index, tables)
 }

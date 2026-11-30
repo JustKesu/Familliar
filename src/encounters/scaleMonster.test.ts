@@ -5,7 +5,7 @@ import { extractMonsters, monsterInitiative, type Monster } from '../monsters/mo
 import { encounterXp, extractEncounterRules, monsterIndex } from './encounterDifficulty'
 import { newGroup } from './encounterEdit'
 import { extractCrStatistics } from './npcCr'
-import { groupMonster, readMultiattack, scaleDamage, scaleMonster, targetAttackCount } from './scaleMonster'
+import { groupMonster, libraryMonster, readMultiattack, scaleDamage, scaleMonster, targetAttackCount } from './scaleMonster'
 
 const read = (file: string): unknown => JSON.parse(readFileSync(join(process.cwd(), 'data', file), 'utf8'))
 const crStats = extractCrStatistics(read('cr-statistics.json'))
@@ -55,6 +55,33 @@ describe('scaleMonster (D445)', () => {
 		const first = groupMonster(group, index, tables)
 		expect(groupMonster(group, index, tables)).toBe(first)
 		expect(encounterXp([group, newGroup(REVENANT)], (g) => groupMonster(g, index, tables))).toBe(700 + 5900)
+	})
+
+	/* Checked in the data (SCL-2 survey): Mage Apprentice XMM CR 2, header "spell save {@dc 13}, {@hit 5} to hit with spell attacks";
+	   Dust Mephit XMM CR 1/2, trait Death Burst {@dc 10} 5 ({@damage 2d4}). Rows: 1/2 dc 13; 2 atk 3 dc 13; 5 atk 6 dc 15. */
+	it('scales the spellcasting header and traits too, leaving the spell lists (D446)', () => {
+		const mage = index.get('Mage Apprentice|XMM')!
+		const scaled = scaleMonster(mage, '5', crStats, xpByCr)
+		const header = JSON.stringify(scaled.spellcasting![0]!.headerEntries)
+		expect(header).toContain('spell save {@dc 15}, {@hit 8} to hit with spell attacks')
+		expect(scaled.spellcasting!.map(({ headerEntries: _, ...lists }) => lists)).toEqual(mage.spellcasting!.map(({ headerEntries: _, ...lists }) => lists))
+		expect(JSON.stringify(mage.spellcasting![0]!.headerEntries)).toContain('{@dc 13}, {@hit 5}')
+
+		const mephit = index.get('Dust Mephit|XMM')!
+		const burst = JSON.stringify(scaleMonster(mephit, '5', crStats, xpByCr).trait!.find((block) => block.name === 'Death Burst')!.entries)
+		expect(burst).toContain('{@actSave dex} {@dc 12}')
+		expect(burst).not.toContain('5 ({@damage 2d4})')
+	})
+
+	it('titles a library group with its given name and keeps the scaled numbers (D446)', () => {
+		const tables = { crStats, xpByCr }
+		const shadow = libraryMonster({ name: 'Shadow Wolf', base: WOLF, cr: '3' }, index, tables)!
+		expect(shadow).toMatchObject({ name: 'Shadow Wolf', cr: '3', scaledFrom: '1/4', hp: { average: 27 } })
+		expect(libraryMonster({ name: 'Shadow Wolf', base: WOLF, cr: '3' }, index, tables)).toBe(shadow)
+		const grey = libraryMonster({ name: 'Grey', base: WOLF, cr: '1/4' }, index, tables)!
+		expect(grey).toMatchObject({ name: 'Grey', cr: '1/4' })
+		expect(grey.scaledFrom).toBeUndefined()
+		expect(index.get('Wolf|XMM')!.name).toBe('Wolf')
 	})
 
 	it('lowers the flat bonus of a single die to stay under the target average, keeping average 1', () => {

@@ -38,7 +38,7 @@ async function buildWolves(page: Page): Promise<void> {
 
 test('MON-3 a–c: create, reload and edit, delete', async ({ page }) => {
   await buildWolves(page)
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(/#\/dm$/)
   await expect(item(page, 'Wolves').locator('.encounters__summary')).toHaveText('Wolf x6, Dire Wolf')
   await expect(item(page, 'Wolves').locator('.encounters__xp')).toHaveText('500 XP · Moderate')
@@ -52,7 +52,7 @@ test('MON-3 a–c: create, reload and edit, delete', async ({ page }) => {
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page.getByRole('alertdialog', { name: 'Discard changes?' })).toBeVisible()
   await page.getByRole('button', { name: 'Keep editing' }).click()
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(item(page, 'Wolves').locator('.encounters__summary')).toHaveText('Wolf x5, Dire Wolf')
   await expect(item(page, 'Wolves').locator('.encounters__xp')).toHaveText('450 XP · Moderate')
 
@@ -85,7 +85,7 @@ test('MON-3 d: a corrupt key shows a notice and the app keeps working; a bad ent
   await page.getByRole('button', { name: 'Edit Renamed' }).click()
   await expect(page.getByRole('region', { name: 'Old Wolf group' })).toContainText('Unknown monster')
   await page.getByRole('button', { name: 'More Old Wolf', exact: true }).click()
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(item(page, 'Renamed').locator('.encounters__summary')).toHaveText('Old Wolf x2')
 })
 
@@ -165,7 +165,7 @@ test.describe('phone', () => {
     expect(search!.width).toBeGreaterThan(300)
     const step = await page.getByRole('button', { name: 'More Wolf', exact: true }).boundingBox()
     expect(step!.height).toBeGreaterThanOrEqual(44)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(item(page, 'Wolves')).toBeVisible()
     await noOverflow()
   })

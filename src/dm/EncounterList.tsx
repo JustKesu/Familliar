@@ -1,14 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
-import { EncounterStore, type Encounter } from '../encounters/encounterStore'
+import { EncounterStore, groupName, type Encounter } from '../encounters/encounterStore'
 import { groupMonster, loadScaledMonsterData } from '../encounters/scaleMonster'
 import type { Navigate } from '../navigation/useRoute'
 import { useLoaded } from './Bestiary'
 import { storedCharacters, uncountedNote } from './EncounterSetup'
 
 export function encounterSummary(encounter: Encounter): string {
-	return encounter.groups.map((group) => (group.members.length > 1 ? `${group.monster.name} x${group.members.length}` : group.monster.name)).join(', ')
+	return encounter.groups.map((group) => (group.members.length > 1 ? `${groupName(group)} x${group.members.length}` : groupName(group))).join(', ')
 }
 
 export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {

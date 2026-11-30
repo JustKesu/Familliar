@@ -5647,6 +5647,62 @@ details.beast > .beast__body {
   white-space: nowrap;
 }
 
+/* ---- My monsters (SCL-2, D446) ---- */
+
+.bestiary__row--mine {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) 64px 120px auto;
+  align-items: center;
+}
+
+.bestiary__select {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bestiary__badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.bestiary__row-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.bestiary__row-actions button {
+  padding: 4px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bestiary__library-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.monster-card__origin {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
 /* ---- Encounters (MON-3, D433) ---- */
 
 .encounters__toolbar {
@@ -6074,7 +6130,8 @@ details.beast > .beast__body {
     padding: 8px;
   }
 
-  .bestiary__row--pick {
+  .bestiary__row--pick,
+  .bestiary__row--mine {
     grid-template-columns: minmax(0, 1fr) 40px minmax(0, 80px) auto;
   }
 

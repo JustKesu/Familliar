@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CharacterList } from './characters/CharacterList'
 import { CharacterStore, type CharacterTextField, type HitPointFields, type RestFields, type UnreadableCharacter } from './storage/characterStore'
 import { StorageError } from './storage/errors'
+import { download } from './app/download'
 import type {
 	AbilityIncreaseMap,
 	Character,
@@ -41,16 +42,6 @@ import type { Navigate } from './navigation/useRoute'
 function describeError(error: unknown): string {
 	if (error instanceof StorageError) return error.message
 	return error instanceof Error ? error.message : String(error)
-}
-
-function download(filename: string, contents: string): void {
-	const blob = new Blob([contents], { type: 'application/json' })
-	const url = URL.createObjectURL(blob)
-	const link = document.createElement('a')
-	link.href = url
-	link.download = filename
-	link.click()
-	URL.revokeObjectURL(url)
 }
 
 /** D437: the DM's NPCs tab and its creation wizard are the same characters, so they share this store and its handlers. */

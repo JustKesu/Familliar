@@ -9,23 +9,39 @@ export interface BestiaryFilter {
 	type: string
 	environment: string
 	source: string
+	/** D446: the personal library instead of the bestiary. */
+	mine: boolean
 }
 
-export const EMPTY_FILTER: BestiaryFilter = { query: '', crMin: null, crMax: null, type: '', environment: '', source: '' }
+export const EMPTY_FILTER: BestiaryFilter = { query: '', crMin: null, crMax: null, type: '', environment: '', source: '', mine: false }
+
+export function matchesFilter(monster: Monster, filter: BestiaryFilter): boolean {
+	const query = filter.query.trim().toLowerCase()
+	if (query !== '' && !monster.name.toLowerCase().includes(query)) return false
+	if (filter.crMin !== null && monster.crNumber < filter.crMin) return false
+	if (filter.crMax !== null && monster.crNumber > filter.crMax) return false
+	if (filter.type !== '' && !monsterTypes(monster).includes(filter.type)) return false
+	if (filter.environment !== '' && !(monster.environment ?? []).includes(filter.environment)) return false
+	if (filter.source !== '' && monster.source !== filter.source) return false
+	return true
+}
 
 export function filterMonsters(monsters: Monster[], filter: BestiaryFilter): Monster[] {
+	return monsters.filter((monster) => matchesFilter(monster, filter)).sort((a, b) => compareText(a.name, b.name) || compareText(a.source, b.source))
+}
+
+export interface LibraryRow<E> {
+	entry: E
+	/** undefined = the base monster is no longer in the bestiary. */
+	monster: Monster | undefined
+}
+
+/** Library rows sorted by their given name; a row without a stat block only answers the name search. */
+export function filterLibrary<E extends { name: string }>(rows: LibraryRow<E>[], filter: BestiaryFilter): LibraryRow<E>[] {
 	const query = filter.query.trim().toLowerCase()
-	return monsters
-		.filter((monster) => {
-			if (query !== '' && !monster.name.toLowerCase().includes(query)) return false
-			if (filter.crMin !== null && monster.crNumber < filter.crMin) return false
-			if (filter.crMax !== null && monster.crNumber > filter.crMax) return false
-			if (filter.type !== '' && !monsterTypes(monster).includes(filter.type)) return false
-			if (filter.environment !== '' && !(monster.environment ?? []).includes(filter.environment)) return false
-			if (filter.source !== '' && monster.source !== filter.source) return false
-			return true
-		})
-		.sort((a, b) => compareText(a.name, b.name) || compareText(a.source, b.source))
+	return rows
+		.filter((row) => (row.monster ? matchesFilter(row.monster, filter) : row.entry.name.toLowerCase().includes(query)))
+		.sort((a, b) => compareText(a.entry.name, b.entry.name))
 }
 
 export interface FilterOptions {

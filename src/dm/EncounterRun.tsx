@@ -39,7 +39,7 @@ import {
 } from '../encounters/combat'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
-import { EncounterStore, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
+import { EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from '../encounters/npcCharacter'
 import { classLine, loadNpcStats, type NpcSave, type NpcStats } from '../encounters/npcStats'
 import type { Character } from '../storage/character'
@@ -75,7 +75,7 @@ const maxHpOf = (monster: Monster | undefined): number => Math.max(1, monster?.h
 const saveBonus = (monster: Monster | undefined, ability: AbilityKey): number => (monster ? monsterSave(monster, ability).bonus : 0)
 
 function groupLabel(group: EncounterGroup): string {
-	return group.members.length > 1 ? `${group.monster.name} x${group.members.length}` : group.monster.name
+	return group.members.length > 1 ? `${groupName(group)} x${group.members.length}` : groupName(group)
 }
 
 /** D438: everything a row needs about one NPC; `character` undefined = deleted from the NPCs tab. */
@@ -589,7 +589,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 			{down && <span className="combat__down">down</span>}
 		</span>
 	)
-	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${group.monster.name} · CR ${crLabel(monster)}` : group.monster.name}</span>
+	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${groupName(group)} · CR ${crLabel(monster)}` : groupName(group)}</span>
 	const useCounts = <UseCounts info={info} combat={combat} />
 
 	if (mobile) {
@@ -989,7 +989,7 @@ function CombatScreen({
 			const names = group.members.filter((member) => item.memberIds.includes(member.id)).map((member) => member.name)
 			return { item, label: names.join(', '), bonus, joins: combat.order.find((entry) => entryKey(entry) === item.into)?.initiative ?? null }
 		}
-		const label = item.kind === 'group' ? groupLabel(group) : (group.members.find((member) => member.id === item.memberId)?.name ?? group.monster.name)
+		const label = item.kind === 'group' ? groupLabel(group) : (group.members.find((member) => member.id === item.memberId)?.name ?? groupName(group))
 		return { item, label, bonus, joins: null }
 	})
 	const missingStrip = missing.length > 0 && (
@@ -1038,7 +1038,7 @@ function CombatScreen({
 				const group = infos[0]?.group
 				if (!group) return null
 				return (
-					<li key={key} className="combat-group" aria-label={`${group.monster.name} group`}>
+					<li key={key} className="combat-group" aria-label={`${groupName(group)} group`}>
 						<div className={isCurrent ? 'combat-group__head combat-row--current' : 'combat-group__head'} aria-current={isCurrent ? 'true' : undefined}>
 							{!mobile && <span />}
 							<span className="combat__init">

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
-import { addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
-import { EncounterStore, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
+import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
+import { EncounterStore, groupName, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
 import { loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
 import { classLine, loadNpcStats } from '../encounters/npcStats'
 import { groupMonster, loadScalingTables, type ScalingTables } from '../encounters/scaleMonster'
 import { findLegendaryGroup, loadMonsterData, type LegendaryGroup, type Monster } from '../monsters/monsterData'
 import { crLabel } from '../monsters/monsterFormat'
+import { MonsterLibraryStore, type MonsterLibraryInput } from '../monsters/monsterLibrary'
 import { MonsterStatBlock } from '../monsters/MonsterStatBlock'
 import type { Navigate } from '../navigation/useRoute'
 import type { Character } from '../storage/character'
@@ -206,7 +207,7 @@ function GroupCr({ group, ownCr, tables, onChange }: { group: EncounterGroup; ow
 	return (
 		<label className="encounter-group__cr">
 			CR
-			<select aria-label={`${group.monster.name} CR`} value={group.cr ?? ownCr} onChange={(event) => pick(event.target.value)}>
+			<select aria-label={`${groupName(group)} CR`} value={group.cr ?? ownCr} onChange={(event) => pick(event.target.value)}>
 				{tables.crStats.map((row) => {
 					const xp = tables.xpByCr.find((entry) => entry.cr === row.cr)?.xp
 					return (
@@ -231,6 +232,7 @@ function GroupCard({
 	unknown,
 	onChange,
 	onRemove,
+	onSaveToLibrary,
 }: {
 	group: EncounterGroup
 	monster: Monster | undefined
@@ -240,8 +242,10 @@ function GroupCard({
 	unknown: boolean
 	onChange: (group: EncounterGroup) => void
 	onRemove: () => void
+	/** Absent while the group's own CR is not known. */
+	onSaveToLibrary?: () => void
 }): ReactNode {
-	const name = group.monster.name
+	const name = groupName(group)
 	const count = group.members.length
 	return (
 		<section className="encounter-group" aria-label={`${name} group`}>
@@ -249,7 +253,7 @@ function GroupCard({
 				<div className="encounter-group__title">
 					<strong>{unknown ? 'Unknown monster' : name}</strong>
 					<span className="encounter-group__meta">
-						{unknown ? `“${name}” is not in the bestiary` : monster ? `CR ${crLabel(monster)} · ${monster.xp ?? 0} XP each` : ''}
+						{unknown ? `“${group.monster.name}” is not in the bestiary` : monster ? `CR ${crLabel(monster)} · ${monster.xp ?? 0} XP each` : ''}
 					</span>
 				</div>
 				<button type="button" className="encounter-group__remove" aria-label={`Remove ${name}`} onClick={onRemove}>
@@ -274,6 +278,11 @@ function GroupCard({
 					</label>
 				)}
 				{tables && ownCr !== undefined && tables.crStats.some((row) => row.cr === ownCr) && <GroupCr group={group} ownCr={ownCr} tables={tables} onChange={onChange} />}
+				{onSaveToLibrary && (
+					<button type="button" className="encounter-group__save-mine" onClick={onSaveToLibrary}>
+						Save to my monsters
+					</button>
+				)}
 			</div>
 			<ul className="encounter-group__members">
 				{group.members.map((member, index) => (
@@ -320,6 +329,8 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const [playerInput, setPlayerInput] = useState('')
 	const [confirmBack, setConfirmBack] = useState(false)
 	const [saveError, setSaveError] = useState<string | null>(null)
+	const [saving, setSaving] = useState<MonsterLibraryInput | null>(null)
+	const [libraryNote, setLibraryNote] = useState<{ text: string; error: boolean } | null>(null)
 	const monsters = useLoaded(loadMonsterData)
 	const rules = useLoaded(loadEncounterRules)
 	const index = useMemo(() => (monsters.status === 'ready' ? monsterIndex(monsters.data.monsters) : null), [monsters])
@@ -456,14 +467,21 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 
 				<h3 className="encounter-setup__heading">Monsters</h3>
 				{draft.groups.length === 0 && <p className="dm__status">Add monsters from the list.</p>}
+				{libraryNote && (
+					<p className={libraryNote.error ? 'dm__error' : 'dm__status'} role={libraryNote.error ? 'alert' : 'status'}>
+						{libraryNote.text}
+					</p>
+				)}
 				{draft.groups.map((group) => {
 					const monster = monsterOf?.(group)
+					const ownCr = index?.get(monsterRefKey(group.monster))?.cr
 					return (
 						<GroupCard
 							key={group.id}
 							group={group}
 							monster={monster}
-							ownCr={index?.get(monsterRefKey(group.monster))?.cr}
+							onSaveToLibrary={monster && ownCr !== undefined ? () => setSaving({ base: group.monster, cr: group.cr ?? ownCr, name: groupName(group) }) : undefined}
+							ownCr={ownCr}
 							tables={tables}
 							legendaryGroups={monsters.status === 'ready' ? monsters.data.legendaryGroups : []}
 							unknown={monsterOf !== null && !monster}
@@ -536,9 +554,42 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						<strong>The bestiary could not be loaded.</strong> {monsters.message}
 					</div>
 				)}
-				{monsters.status === 'ready' && <BestiaryBrowser data={monsters.data} onPick={(monster) => setGroups((groups) => addMonster(groups, monster))} />}
+				{monsters.status === 'ready' && (
+					<BestiaryBrowser
+						data={monsters.data}
+						tables={tables}
+						onPick={(monster) => setGroups((groups) => addMonster(groups, monster))}
+						onPickLibrary={(entry) => setGroups((groups) => addLibraryMonster(groups, entry))}
+					/>
+				)}
 			</div>
 
+			{saving && (
+				<ConfirmDialog
+					title="Save to my monsters"
+					body={`${saving.base.name} at CR ${saving.cr}. The library keeps the recipe, not a copy.`}
+					safeLabel="Cancel"
+					destructiveLabel="Save"
+					destructiveDisabled={!saving.name.trim()}
+					actionIsPrimary
+					onSafe={() => setSaving(null)}
+					onDestructive={() => {
+						if (!saving.name.trim()) return
+						setSaving(null)
+						try {
+							const entry = new MonsterLibraryStore().add(saving)
+							setLibraryNote({ text: `Saved ${entry.name} to my monsters.`, error: false })
+						} catch (error) {
+							setLibraryNote({ text: error instanceof Error ? error.message : String(error), error: true })
+						}
+					}}
+				>
+					<label className="npcs__name">
+						Name
+						<input value={saving.name} onChange={(event) => setSaving({ ...saving, name: event.target.value })} />
+					</label>
+				</ConfirmDialog>
+			)}
 			{confirmBack && (
 				<ConfirmDialog
 					title="Discard changes?"

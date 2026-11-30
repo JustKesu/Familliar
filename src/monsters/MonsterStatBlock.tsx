@@ -73,7 +73,7 @@ function Blocks({ title, blocks, intro, rolls }: { title: string; blocks: Monste
 	)
 }
 
-export function MonsterStatBlock({ monster, group, rollName }: { monster: Monster; group?: LegendaryGroup; rollName?: string }): ReactNode {
+export function MonsterStatBlock({ monster, group, rollName, origin }: { monster: Monster; group?: LegendaryGroup; rollName?: string; origin?: string }): ReactNode {
 	const onRoll = useContext(RollReportContext)
 	const rolls: Rolls = onRoll ? { creature: rollName ?? monster.name, onRoll } : null
 	const skills = Object.entries(monster.skill ?? {})
@@ -86,6 +86,7 @@ export function MonsterStatBlock({ monster, group, rollName }: { monster: Monste
 	return (
 		<article className="monster-card" aria-label={`${monster.name} stat block`}>
 			<h2 className="monster-card__name">{monster.name}</h2>
+			{origin && <p className="monster-card__origin">{origin}</p>}
 			<div className="beast__body">
 				<p className="beast__kind">{kind}</p>
 				<p className="beast__vitals">

@@ -6144,3 +6144,17 @@ d = řádek cílového CR minus řádek vlastního CR.
    nové X 1 a průměr stále nad novým a, sníží se Z, průměr aspoň 1. Upraví se i průměr psaný před tagem.
 5. Vlastnosti (traits), recharge, použití za den, kouzla a atributy beze změny. Zpět na vlastní CR = původní monstrum.
 Zadání SCL-1, 30. 11. 2026.
+Pozn.: traits and spellcasting scaled too (D446).
+
+## D446 — Osobní knihovna monster a škálování vlastností a sesílání (SCL-2)
+
+Knihovna v `familliar:monsters`, schéma 1, validace při čtení i zápisu jako u střetnutí. Záznam je recept, ne kopie:
+`{ id, name, base: { name, source }, cr, createdAt }`; stat block je vždy `scaleMonster(base, cr)` pod daným jménem.
+Ukládá se z karty skupiny v přípravě („Save to my monsters“, jméno předvyplněné, vlastní CR povoleno). V Bestiáři filtr
+„My monsters“: řádky se jménem, CR a štítkem „Mine“, řazené podle jména, karta s daným jménem a podtitulkem
+„<base>, scaled to CR <cr>“ (bez „scaled to“ u vlastního CR), Rename, Delete, Export a Import. Skupina přidaná
+z knihovny nese vlastní kopii receptu (`group.name`, `group.libraryId`, CR v `group.cr`), schéma střetnutí 6 (migrace
+z 5 beze změny); střetnutí tak funguje i po smazání či přejmenování záznamu. Mazání použitého záznamu je povolené,
+dialog jmenuje střetnutí. Import přidá záznamy souboru; přeskočí neplatné, se známým id a se shodným receptem.
+Oprava D445 kroku 5: {@hit}, {@dc} a {@damage} se škálují i ve vlastnostech (traits) a v hlavičce sesílání (DC
+a útok kouzlem); seznamy kouzel zůstávají. Zadání SCL-2, 30. 11. 2026.

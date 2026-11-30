@@ -71,7 +71,7 @@ test('GEN-2: Generate, Try another, Use this opens the setup with the groups, pa
   await expect(page.locator('.encounter-estimate__line')).toHaveText(estimate!)
 
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
-  expect(saved.schemaVersion).toBe(5)
+  expect(saved.schemaVersion).toBe(6)
   expect(saved.encounters[0]).toMatchObject({ name: 'Forest Boss + minions', party: { size: 4, level: 2 }, partySheets: ['c-ana'], players: ['Ana'], npcs: [], combat: null })
   expect(saved.encounters[0].groups.map((g: { members: unknown[]; oneInitiative: boolean }) => g.oneInitiative)).toEqual(saved.encounters[0].groups.map((g: { members: unknown[] }) => g.members.length > 1))
 })

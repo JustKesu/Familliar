@@ -1531,6 +1531,17 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   disclosure with the resolved monster. EncounterRun, EncounterList and the setup's XP/fight estimate resolve groups via
   `groupMonster`; `encounterXp` accepts a lookup function. `Monster.scaledFrom`, `crLabel`; the stat block CR line and the
   combat subtitles show "(scaled from …)". E2E `dmScaleCr` a–e; unit `src/encounters/scaleMonster.test.ts`.
+- SCL-2 (D446): personal monster library. `src/monsters/monsterLibrary.ts`: `MonsterLibraryStore` (key `familliar:monsters`,
+  schema 1, recipes `{id, name, base, cr, createdAt}`; add/rename/delete/exportJson/importJson; invalid entries kept on
+  write; import keeps ids, skips invalid, known id, identical recipe), `useMonsterLibrary` (re-reads on a window event).
+  `libraryMonster(entry, index, tables)` = `groupMonster` with a name; `groupMonster` now also titles groups with
+  `group.name`. Encounter schema 6: optional `group.name`, `group.libraryId` (v5 passes unchanged), `groupName(group)` used
+  by setup, list, combat subtitles and group labels; `addLibraryMonster` (own group per library id, members numbered by the
+  given name). Setup group card: "Save to my monsters" (name dialog). Bestiary/picker: "My monsters" checkbox (library only),
+  rows with "Mine" badge sorted by name, card title + `.monster-card__origin` ("Wolf, scaled to CR 3"), Rename/Delete
+  (delete names encounters using it), Export (`my-monsters.json`) / Import; picker "+ Add". `src/app/download.ts` shared with
+  CharacterManager. Scaling also covers traits and spellcasting headers. E2E `dmMonsterLibrary` a–g; unit
+  `monsterLibrary.test.ts`, `scaleMonster.test.ts`, `encounters.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

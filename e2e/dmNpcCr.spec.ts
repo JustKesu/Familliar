@@ -66,7 +66,7 @@ test('NPC-3 b, c: Add NPC prefills the estimate; clearing it leaves the NPC unco
   await cr.selectOption('')
   await expect(total).toHaveText('50 XP')
   await expect(page.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).encounters[0].npcs, ENCOUNTERS)
   expect(saved).toMatchObject([{ characterId: 'n-mira', cr: null }])
 })
