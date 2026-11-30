@@ -1567,6 +1567,14 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   `generateEncounter({ boss })`. "Needs you" only on empty Players/Level without sheets. "Describe the fight" block on top
   of the form with a help line and "Show AI answer"; "Change it" under the proposal refills and generates once. E2E
   `dmAiFill` AI-2a a–f (a, f also 390×844).
+- AI-2b (D451): encounter schema 7 — `notes` (string) and optional `group.aiTraits` (`[{name, text}]`, max 2); v6 gains
+  `notes: ''`, an entry that stays invalid is written back unmigrated. `EncounterStore.setAiNotes`, `withAiTraits`.
+  `src/encounters/aiNotes.ts`: second Gemini call (`aiNotesPrompt`, `AI_NOTES_SCHEMA`, `validateAiNotes`, `allowedTrait`)
+  as a module-level job (`writeAiNotes`, `useAiNotesJob`) that saves its answer even after the screen is left; a page
+  reload drops it. Started by Use this (with a key) and by "Write with AI" in prep (saves first, confirms before replacing
+  notes). Prep: "DM notes" textarea (read-only while writing), error with API text, dropped-trait note, trait rows with "AI"
+  badge and remove. `MonsterStatBlock({ aiTraits })` lists them at the end of Traits. Combat: collapsed "DM notes",
+  hidden when empty. E2E `dmAiNotes` AI-2b a–f (b, d also 390×844); unit `aiNotes.test.ts`, `encounters.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

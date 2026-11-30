@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { DEFAULT_AI_MODEL, loadAiSettings } from '../ai/aiSettings'
 import { ConfirmDialog } from '../app/ConfirmDialog'
+import { useAiNotesJob, writeAiNotes } from '../encounters/aiNotes'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
 import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
-import { EncounterStore, groupName, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
+import { EncounterStore, groupName, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
 import { loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
 import { classLine, loadNpcStats } from '../encounters/npcStats'
@@ -24,6 +26,7 @@ interface Draft {
 	partySheets: string[]
 	groups: EncounterGroup[]
 	npcs: EncounterNpc[]
+	notes: string
 }
 
 /** D441: non-NPC sheets feeding the fight estimate; shared by the setup and the generator (GEN-2). */
@@ -165,10 +168,10 @@ export function partyFrom(draft: Pick<Draft, 'size' | 'level'>): EncounterParty 
 }
 
 function toInput(draft: Draft): EncounterInput {
-	return { name: draft.name.trim() || 'Untitled encounter', party: partyFrom(draft), players: draft.players, partySheets: draft.partySheets, groups: draft.groups, npcs: draft.npcs }
+	return { name: draft.name.trim() || 'Untitled encounter', party: partyFrom(draft), players: draft.players, partySheets: draft.partySheets, groups: draft.groups, npcs: draft.npcs, notes: draft.notes }
 }
 
-const EMPTY_DRAFT: Draft = { name: '', size: '', level: '', players: [], partySheets: [], groups: [], npcs: [] }
+const EMPTY_DRAFT: Draft = { name: '', size: '', level: '', players: [], partySheets: [], groups: [], npcs: [], notes: '' }
 
 function DifficultyBar({ total, thresholds, note }: { total: number; thresholds: Thresholds | null; note: string | null }): ReactNode {
 	if (!thresholds) return note && <p className="encounter-difficulty__note">{note}</p>
@@ -296,10 +299,30 @@ function GroupCard({
 					</li>
 				))}
 			</ul>
+			{group.aiTraits && (
+				<ul className="encounter-group__traits" aria-label={`${name} AI traits`}>
+					{group.aiTraits.map((trait, index) => (
+						<li key={index}>
+							<span>
+								<strong>{trait.name}.</strong> {trait.text}
+							</span>
+							<span className="bestiary__badge">AI</span>
+							<button
+								type="button"
+								className="encounter-generator__remove"
+								aria-label={`Remove AI trait ${trait.name}`}
+								onClick={() => onChange(withAiTraits(group, group.aiTraits!.filter((_, i) => i !== index)))}
+							>
+								×
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
 			{monster && (
 				<details className="encounter-group__stats">
 					<summary>Stat block</summary>
-					<MonsterStatBlock monster={monster} group={findLegendaryGroup(monster, legendaryGroups)} />
+					<MonsterStatBlock monster={monster} group={findLegendaryGroup(monster, legendaryGroups)} aiTraits={group.aiTraits} />
 				</details>
 			)}
 		</section>
@@ -320,6 +343,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						partySheets: stored.partySheets ?? [],
 						groups: stored.groups,
 						npcs: stored.npcs,
+						notes: stored.notes,
 					}
 				: EMPTY_DRAFT,
 		[stored],
@@ -353,6 +377,21 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 			void loadSheetCombatant(character).then((combatant) => setCombatants((current) => (characterId in current ? current : { ...current, [characterId]: combatant })))
 		}
 	}, [sheetIds, allCharacters])
+
+	const [hasAiKey] = useState(() => loadAiSettings().apiKey !== '')
+	const [confirmRewrite, setConfirmRewrite] = useState(false)
+	const job = useAiNotesJob(id)
+	const writing = job?.status === 'writing'
+	// D451: only a job that finishes while this screen is open is merged; an older one is already in the stored encounter.
+	const seenJob = useRef(job)
+	useEffect(() => {
+		if (job === seenJob.current) return
+		seenJob.current = job
+		if (job?.status !== 'done') return
+		const merge = (current: Draft): Draft => ({ ...current, notes: job.notes, groups: current.groups.map((group) => withAiTraits(group, job.traits[group.id])) })
+		setDraft(merge)
+		setSavedDraft(merge)
+	}, [job])
 
 	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
 
@@ -414,16 +453,34 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		setPlayerInput('')
 	}
 
-	/** Start saves first, so the fight runs on what is on screen. */
-	const save = (run: boolean) => {
+	/** null = the write was refused; the error shows on the screen. */
+	const persist = (): string | null => {
 		try {
 			const saved = store.save(id, toInput(draft))
 			setSavedDraft(draft)
-			if (run) navigate({ view: 'dm', tab: 'encounters', encounter: { id: saved.id, run: true } })
-			else toList()
+			setSaveError(null)
+			return saved.id
 		} catch (error) {
 			setSaveError(error instanceof Error ? error.message : String(error))
+			return null
 		}
+	}
+
+	/** Start saves first, so the fight runs on what is on screen. */
+	const save = (run: boolean) => {
+		const savedId = persist()
+		if (savedId === null) return
+		if (run) navigate({ view: 'dm', tab: 'encounters', encounter: { id: savedId, run: true } })
+		else toList()
+	}
+
+	/** D451: saves first, so the AI reads what is on screen. */
+	const writeWithAi = () => {
+		setConfirmRewrite(false)
+		const savedId = persist()
+		if (savedId === null) return
+		void writeAiNotes(savedId, { description: '', environment: '' })
+		if (id === null) navigate({ view: 'dm', tab: 'encounters', encounter: { id: savedId } })
 	}
 
 	return (
@@ -464,6 +521,37 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 				<DifficultyBar total={total} thresholds={thresholds} note={note} />
 				{!thresholds && (draft.groups.length > 0 || draft.npcs.length > 0) && <p className="encounter-setup__total">{total} XP</p>}
 				{estimate && (draft.groups.length > 0 || draft.npcs.length > 0) && <FightEstimateLine result={estimate} />}
+
+				<h3 className="encounter-setup__heading">DM notes</h3>
+				<textarea className="encounter-setup__notes" aria-label="DM notes" rows={6} value={draft.notes} readOnly={writing} onChange={(event) => update({ notes: event.target.value })} />
+				{writing && (
+					<p className="encounter-difficulty__note" role="status">
+						AI is writing notes...
+					</p>
+				)}
+				{job?.status === 'failed' && (
+					<div className="dm__error" role="alert">
+						{job.message}
+						{job.detail && <p className="encounter-generator__ai-detail">{job.detail}</p>}
+					</div>
+				)}
+				{job?.status === 'done' && job.fallbackModel && (
+					<p className="encounter-difficulty__note" role="status">
+						Used {job.fallbackModel} (daily limit of {DEFAULT_AI_MODEL} reached)
+					</p>
+				)}
+				{job?.status === 'done' && job.dropped > 0 && (
+					<p className="encounter-difficulty__note" role="status">
+						{job.dropped} AI trait{job.dropped === 1 ? '' : 's'} dropped for breaking the trait rules.
+					</p>
+				)}
+				{hasAiKey && (
+					<div className="encounter-generator__actions">
+						<button type="button" disabled={writing} onClick={() => (draft.notes.trim() ? setConfirmRewrite(true) : writeWithAi())}>
+							Write with AI
+						</button>
+					</div>
+				)}
 
 				<h3 className="encounter-setup__heading">Monsters</h3>
 				{draft.groups.length === 0 && <p className="dm__status">Add monsters from the list.</p>}
@@ -589,6 +677,16 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						<input value={saving.name} onChange={(event) => setSaving({ ...saving, name: event.target.value })} />
 					</label>
 				</ConfirmDialog>
+			)}
+			{confirmRewrite && (
+				<ConfirmDialog
+					title="Replace DM notes?"
+					body="The AI writes new notes and AI traits over the current ones."
+					safeLabel="Keep notes"
+					destructiveLabel="Replace"
+					onSafe={() => setConfirmRewrite(false)}
+					onDestructive={writeWithAi}
+				/>
 			)}
 			{confirmBack && (
 				<ConfirmDialog

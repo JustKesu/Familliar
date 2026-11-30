@@ -2,7 +2,15 @@ import type { KeyValueStorage } from '../storage/characterStore'
 import { isCombat, type Combat } from './combat'
 
 export const ENCOUNTER_STORAGE_KEY = 'familliar:encounters'
-export const ENCOUNTER_SCHEMA_VERSION = 6
+export const ENCOUNTER_SCHEMA_VERSION = 7
+/** D451. */
+export const MAX_AI_TRAITS = 2
+
+/** D451: a terrain trait written by the AI; never carries numbers for the fight. */
+export interface AiTrait {
+	name: string
+	text: string
+}
 
 /** D438: a full-sheet NPC from the character store; `name` is kept so a deleted NPC can still be named. */
 export interface EncounterNpc {
@@ -29,9 +37,19 @@ export interface EncounterGroup {
 	name?: string
 	/** D446: the library entry the group came from. */
 	libraryId?: string
+	/** D451: at most MAX_AI_TRAITS; absent = none. */
+	aiTraits?: AiTrait[]
 }
 
 export const groupName = (group: Pick<EncounterGroup, 'monster' | 'name'>): string => group.name ?? group.monster.name
+
+/** undefined keeps the group's traits, an empty list removes them. */
+export function withAiTraits(group: EncounterGroup, traits: AiTrait[] | undefined): EncounterGroup {
+	if (traits === undefined) return group
+	const next: EncounterGroup = { ...group, aiTraits: traits }
+	if (traits.length === 0) delete next.aiTraits
+	return next
+}
 
 export interface EncounterParty {
 	size: number
@@ -51,10 +69,12 @@ export interface Encounter {
 	npcs: EncounterNpc[]
 	/** D434: the running fight; null when none has started. */
 	combat: Combat | null
+	/** D451: how to run the fight; may be empty. */
+	notes: string
 }
 
-/** Without `combat` a save keeps the stored fight, so editing the setup never ends it; without `partySheets` it keeps the stored sheets. */
-export type EncounterInput = Omit<Encounter, 'id' | 'createdAt' | 'updatedAt' | 'combat'> & { combat?: Combat | null }
+/** Without `combat` a save keeps the stored fight, so editing the setup never ends it; `partySheets` and `notes` are kept the same way. */
+export type EncounterInput = Omit<Encounter, 'id' | 'createdAt' | 'updatedAt' | 'combat' | 'notes'> & { combat?: Combat | null; notes?: string }
 
 /** The whole key cannot be read: not JSON, not the expected wrapper, or saved by a newer app version. Writes are refused so nothing is overwritten. */
 export class EncounterStorageError extends Error {}
@@ -89,8 +109,13 @@ function isGroup(value: unknown): value is EncounterGroup {
 		value.members.every(isMember) &&
 		(value.cr === undefined || isString(value.cr)) &&
 		(value.name === undefined || (isString(value.name) && value.name !== '')) &&
-		(value.libraryId === undefined || isString(value.libraryId))
+		(value.libraryId === undefined || isString(value.libraryId)) &&
+		(value.aiTraits === undefined || (Array.isArray(value.aiTraits) && value.aiTraits.length <= MAX_AI_TRAITS && value.aiTraits.every(isAiTrait)))
 	)
+}
+
+function isAiTrait(value: unknown): value is AiTrait {
+	return isRecord(value) && isString(value.name) && value.name !== '' && isString(value.text) && value.text !== ''
 }
 
 function isNpc(value: unknown): value is EncounterNpc {
@@ -115,7 +140,8 @@ export function isEncounter(value: unknown): value is Encounter {
 		Array.isArray(value.npcs) &&
 		value.npcs.every(isNpc) &&
 		new Set(value.npcs.map((npc) => (npc as EncounterNpc).characterId)).size === value.npcs.length &&
-		(value.combat === null || isCombat(value.combat))
+		(value.combat === null || isCombat(value.combat)) &&
+		isString(value.notes)
 	)
 }
 
@@ -143,6 +169,14 @@ function migrateV4(entry: unknown): unknown {
 function migrateV5(entry: unknown): unknown {
 	return entry
 }
+
+/** v6 had no notes; groups without `aiTraits` already mean none. */
+function migrateV6(entry: unknown): unknown {
+	return isRecord(entry) && !('notes' in entry) ? { ...entry, notes: '' } : entry
+}
+
+/** Index n migrates version n + 1. */
+const MIGRATIONS = [migrateV1, migrateV2, migrateV3, migrateV4, migrateV5, migrateV6]
 
 function browserStorage(): KeyValueStorage | null {
 	try {
@@ -175,17 +209,17 @@ export class EncounterStore {
 			return { error: 'The saved data is not valid JSON.' }
 		}
 		if (!isRecord(parsed) || !Array.isArray(parsed.encounters)) return { error: 'The saved data is not a list of encounters.' }
-		if (parsed.schemaVersion === 1) return { entries: parsed.encounters.map((entry) => migrateV5(migrateV4(migrateV3(migrateV2(migrateV1(entry)))))) }
-		if (parsed.schemaVersion === 2) return { entries: parsed.encounters.map((entry) => migrateV5(migrateV4(migrateV3(migrateV2(entry))))) }
-		if (parsed.schemaVersion === 3) return { entries: parsed.encounters.map((entry) => migrateV5(migrateV4(migrateV3(entry)))) }
-		if (parsed.schemaVersion === 4) return { entries: parsed.encounters.map((entry) => migrateV5(migrateV4(entry))) }
-		if (parsed.schemaVersion === 5) return { entries: parsed.encounters.map(migrateV5) }
-		if (parsed.schemaVersion !== ENCOUNTER_SCHEMA_VERSION) {
-			return typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > ENCOUNTER_SCHEMA_VERSION
-				? { error: `Saved with schema version ${parsed.schemaVersion}; this app supports up to ${ENCOUNTER_SCHEMA_VERSION}.` }
-				: { error: 'The saved data has an unknown schema version.' }
+		const version = parsed.schemaVersion
+		if (typeof version === 'number' && version > ENCOUNTER_SCHEMA_VERSION) return { error: `Saved with schema version ${version}; this app supports up to ${ENCOUNTER_SCHEMA_VERSION}.` }
+		if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return { error: 'The saved data has an unknown schema version.' }
+		const pending = MIGRATIONS.slice(version - 1)
+		return {
+			entries: parsed.encounters.map((entry) => {
+				const migrated = pending.reduce((current, migrate) => migrate(current), entry)
+				// D43: an entry that stays invalid is written back exactly as it was.
+				return isEncounter(migrated) ? migrated : entry
+			}),
 		}
-		return { entries: parsed.encounters }
 	}
 
 	read(): EncounterReadResult {
@@ -225,6 +259,7 @@ export class EncounterStore {
 				...input,
 				combat: input.combat !== undefined ? input.combat : (existing?.combat ?? null),
 				partySheets: input.partySheets ?? existing?.partySheets,
+				notes: input.notes ?? existing?.notes ?? '',
 				id: existing?.id ?? crypto.randomUUID(),
 				createdAt: existing?.createdAt ?? stamp,
 				updatedAt: stamp,
@@ -235,17 +270,26 @@ export class EncounterStore {
 		return saved!
 	}
 
-	/** Saves only the fight; updatedAt stays, it records edits to the setup. */
-	setCombat(id: string, combat: Combat | null): Encounter {
+	private patch(id: string, change: (existing: Encounter) => Encounter): Encounter {
 		let saved: Encounter | undefined
 		this.rewrite((encounters) => {
 			const existing = encounters.find((encounter) => encounter.id === id)
 			if (!existing) throw new EncounterStorageError('The encounter could not be saved: it no longer exists.')
-			saved = { ...existing, combat }
+			saved = change(existing)
 			if (!isEncounter(saved)) throw new EncounterStorageError('The encounter could not be saved: it is not valid.')
 			return encounters.map((encounter) => (encounter.id === id ? saved! : encounter))
 		})
 		return saved!
+	}
+
+	/** Saves only the fight; updatedAt stays, it records edits to the setup. */
+	setCombat(id: string, combat: Combat | null): Encounter {
+		return this.patch(id, (existing) => ({ ...existing, combat }))
+	}
+
+	/** D451: the AI answer replaces only the notes and the traits of the groups it was asked about. */
+	setAiNotes(id: string, notes: string, traits: Record<string, AiTrait[]>, now: Date = new Date()): Encounter {
+		return this.patch(id, (existing) => ({ ...existing, notes, groups: existing.groups.map((group) => withAiTraits(group, traits[group.id])), updatedAt: now.toISOString() }))
 	}
 
 	delete(id: string): void {

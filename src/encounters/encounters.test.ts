@@ -33,8 +33,9 @@ describe('EncounterStore', () => {
 		const storage = memoryStorage()
 		const store = new EncounterStore(storage)
 		const created = store.save(null, input(), new Date('2026-11-27T10:00:00Z'))
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(6)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
 		expect(created.combat).toBeNull()
+		expect(created.notes).toBe('')
 		expect(new EncounterStore(storage).list()).toEqual([created])
 
 		const updated = store.save(created.id, { ...input(), name: 'Pack', groups: created.groups }, new Date('2026-11-27T11:00:00Z'))
@@ -59,18 +60,35 @@ describe('EncounterStore', () => {
 	})
 
 	it('treats a newer schema version as unreadable', () => {
-		const store = new EncounterStore(memoryStorage(JSON.stringify({ schemaVersion: 7, encounters: [] })))
-		expect(store.read().error).toMatch(/schema version 7/)
+		const store = new EncounterStore(memoryStorage(JSON.stringify({ schemaVersion: 8, encounters: [] })))
+		expect(store.read().error).toMatch(/schema version 8/)
+	})
+
+	it('loads a v6 entry with empty notes, saves AI notes and traits and validates both (D451)', () => {
+		const v6 = { id: 'e7', name: 'Six', createdAt: 'x', updatedAt: 'x', party: null, players: [], partySheets: [], groups: [newGroup(WOLF), newGroup(DIRE_WOLF)], npcs: [], combat: null }
+		const storage = memoryStorage(JSON.stringify({ schemaVersion: 6, encounters: [v6] }))
+		const store = new EncounterStore(storage)
+		expect(store.list()).toEqual([{ ...v6, notes: '' }])
+		const [wolf, dire] = v6.groups
+		const trait = { name: 'Tall grass', text: 'Advantage on Stealth checks in the grass.' }
+		const saved = store.setAiNotes('e7', 'Flank.', { [wolf!.id]: [trait] })
+		expect(saved.groups).toEqual([{ ...wolf, aiTraits: [trait] }, dire])
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
+		// A save without notes keeps the stored ones.
+		expect(store.save('e7', { ...v6, groups: saved.groups }).notes).toBe('Flank.')
+		expect(store.setAiNotes('e7', 'Run.', { [wolf!.id]: [] }).groups[0]).toEqual(wolf)
+		expect(() => store.setAiNotes('e7', 'x', { [wolf!.id]: [trait, trait, trait] })).toThrow(EncounterStorageError)
+		expect(() => store.save('e7', { ...v6, notes: 5 as unknown as string })).toThrow(EncounterStorageError)
 	})
 
 	it('loads a v5 entry unchanged and keeps a library group copy (D446)', () => {
 		const v5 = { id: 'e6', name: 'Five', createdAt: 'x', updatedAt: 'x', party: null, players: [], partySheets: [], groups: [{ ...newGroup(WOLF), cr: '3' }], npcs: [], combat: null }
 		const storage = memoryStorage(JSON.stringify({ schemaVersion: 5, encounters: [v5] }))
 		const store = new EncounterStore(storage)
-		expect(store.list()).toEqual([v5])
+		expect(store.list()).toEqual([{ ...v5, notes: '' }])
 		const library = addLibraryMonster([], { id: 'lib-1', name: 'Shadow Wolf', base: WOLF, cr: '3', createdAt: 'x' })
 		store.save('e6', { ...v5, groups: library })
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(6)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
 		expect(new EncounterStore(storage).get('e6')?.groups[0]).toMatchObject({ monster: WOLF, name: 'Shadow Wolf', libraryId: 'lib-1', cr: '3', members: [{ name: 'Shadow Wolf' }] })
 		expect(() => store.save('e6', { ...v5, groups: [{ ...library[0]!, name: '' }] })).toThrow(EncounterStorageError)
 	})
@@ -88,23 +106,23 @@ describe('EncounterStore', () => {
 		const v4 = { id: 'e5', name: 'Four', createdAt: 'x', updatedAt: 'x', party: null, players: [], partySheets: [], groups: [newGroup(WOLF)], npcs: [], combat: null }
 		const storage = memoryStorage(JSON.stringify({ schemaVersion: 4, encounters: [v4] }))
 		const store = new EncounterStore(storage)
-		expect(store.list()).toEqual([v4])
+		expect(store.list()).toEqual([{ ...v4, notes: '' }])
 		const scaled = store.save('e5', { ...v4, groups: [{ ...v4.groups[0]!, cr: '3' }] })
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(6)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
 		expect(new EncounterStore(storage).get('e5')?.groups[0]?.cr).toBe('3')
 		expect(() => store.save('e5', { ...v4, groups: [{ ...v4.groups[0]!, cr: 3 as unknown as string }] })).toThrow(EncounterStorageError)
 		expect(scaled.groups[0]?.cr).toBe('3')
 	})
 
-	it('migrates a v1 entry to combat: null, no NPCs and no party sheets, and writes v6', () => {
+	it('migrates a v1 entry to combat: null, no NPCs, no party sheets and empty notes, and writes v7', () => {
 		const v1 = { id: 'e1', name: 'Old', createdAt: 'x', updatedAt: 'x', party: null, players: [], groups: [] }
 		const storage = memoryStorage(JSON.stringify({ schemaVersion: 1, encounters: [v1] }))
 		const store = new EncounterStore(storage)
-		expect(store.list()).toEqual([{ ...v1, combat: null, npcs: [], partySheets: [] }])
+		expect(store.list()).toEqual([{ ...v1, combat: null, npcs: [], partySheets: [], notes: '' }])
 		store.save(null, { ...input(), name: 'New' })
 		const written = JSON.parse(storage.value()!)
-		expect(written.schemaVersion).toBe(6)
-		expect(written.encounters[0]).toEqual({ ...v1, combat: null, npcs: [], partySheets: [] })
+		expect(written.schemaVersion).toBe(7)
+		expect(written.encounters[0]).toEqual({ ...v1, combat: null, npcs: [], partySheets: [], notes: '' })
 	})
 
 	it('migrates a v3 entry to no party sheets and keeps saved party sheets', () => {
@@ -118,9 +136,9 @@ describe('EncounterStore', () => {
 		const v2 = { id: 'e2', name: 'Two', createdAt: 'x', updatedAt: 'x', party: { size: 4, level: 2 }, players: ['Ana'], groups: [], combat }
 		const storage = memoryStorage(JSON.stringify({ schemaVersion: 2, encounters: [v2] }))
 		const store = new EncounterStore(storage)
-		expect(store.list()).toEqual([{ ...v2, npcs: [], partySheets: [] }])
+		expect(store.list()).toEqual([{ ...v2, npcs: [], partySheets: [], notes: '' }])
 		store.setCombat('e2', combat)
-		expect(JSON.parse(storage.value()!)).toEqual({ schemaVersion: 6, encounters: [{ ...v2, npcs: [], partySheets: [] }] })
+		expect(JSON.parse(storage.value()!)).toEqual({ schemaVersion: 7, encounters: [{ ...v2, npcs: [], partySheets: [], notes: '' }] })
 	})
 
 	it('refuses the same NPC twice in one encounter', () => {

@@ -63,7 +63,7 @@ test('SCL-1 a: Wolf group set to CR 3 shows scaled HP, AC, to hit, Multiattack a
   await expect(groupCard(page, 'Wolf').getByRole('combobox', { name: 'Wolf CR' })).toHaveValue('3')
   await expect(page.locator('.encounter-difficulty__total')).toHaveText('2100 XP')
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY)
-  expect(stored.schemaVersion).toBe(6)
+  expect(stored.schemaVersion).toBe(7)
   expect(stored.encounters[0].groups[0].cr).toBe('3')
 })
 

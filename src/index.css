@@ -5920,7 +5920,64 @@ details.beast > .beast__body {
 
 /* D448: AI fill. */
 .encounter-generator__answer {
-  margin-top: 8px;
+  margin: 8px 0 12px;
+}
+
+.encounter-generator__change {
+  margin-top: 12px;
+}
+
+/* D451: DM notes and AI traits. */
+.encounter-setup__notes {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+
+.encounter-group__traits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.encounter-group__traits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.encounter-group__traits span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.encounter-group__traits .bestiary__badge {
+  flex: 0 0 auto;
+}
+
+.combat__notes {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.combat__notes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.combat__notes p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .encounter-generator__answer summary {

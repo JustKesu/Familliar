@@ -32,7 +32,7 @@ const MESSAGES: Record<AiErrorKind, string> = {
 	limit: 'The free AI limit is reached. It resets at midnight Pacific time.',
 	network: 'Could not reach Google AI. Check the internet connection.',
 	server: 'Google AI returned an error. Try again later.',
-	'invalid-answer': 'The AI answer could not be read. Try again or fill the form yourself.',
+	'invalid-answer': 'The AI answer could not be read. Try again or fill it in yourself.',
 }
 
 export const aiError = (kind: AiErrorKind, detail?: string): AiError => ({ kind, message: MESSAGES[kind], ...(detail ? { detail } : {}) })

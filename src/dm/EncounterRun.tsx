@@ -37,6 +37,7 @@ import {
 	type OnSuccess,
 	type SaveResult,
 } from '../encounters/combat'
+import { useAiNotesJob } from '../encounters/aiNotes'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
@@ -171,6 +172,11 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 	const monsters = useLoaded(loadScaledMonsterData)
 	const npcs = useNpcs(encounter?.npcs ?? NO_NPCS)
 	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
+	// D451: AI notes can arrive while the fight is open.
+	const aiJob = useAiNotesJob(id)
+	useEffect(() => {
+		if (aiJob?.status === 'done') setEncounter(store.get(id))
+	}, [aiJob, store, id])
 
 	if (!encounter) {
 		return (
@@ -869,7 +875,7 @@ function CombatScreen({
 					{mobile ? '← Back' : 'Close'}
 				</button>
 				<TrackedUses info={info} combat={combat} update={update} />
-				<MonsterStatBlock monster={info.monster} group={findLegendaryGroup(info.monster, data.legendaryGroups)} rollName={info.member.name} />
+				<MonsterStatBlock monster={info.monster} group={findLegendaryGroup(info.monster, data.legendaryGroups)} rollName={info.member.name} aiTraits={info.group.aiTraits} />
 			</section>
 		)
 	}
@@ -1082,6 +1088,12 @@ function CombatScreen({
 			Next turn
 		</button>
 	)
+	const dmNotes = encounter.notes.trim() !== '' && (
+		<details className="combat__notes">
+			<summary>DM notes</summary>
+			<p>{encounter.notes}</p>
+		</details>
+	)
 
 	if (mobile) {
 		const saveSummary = ability === '' ? 'Save: none' : `Save: ${ABILITY_LABEL[ability]}${dcValue !== null ? ` DC ${dcValue}` : ''}`
@@ -1100,6 +1112,7 @@ function CombatScreen({
 					{next}
 				</div>
 				{error}
+				{dmNotes}
 				{reminderStrip}
 				{missingStrip}
 				{list}
@@ -1153,6 +1166,7 @@ function CombatScreen({
 				</button>
 			</div>
 			{error}
+			{dmNotes}
 			{reminderStrip}
 			{missingStrip}
 			<div className="combat__body">

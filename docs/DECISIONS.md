@@ -6214,3 +6214,17 @@ Boss jde první a vede „Boss + minions“. Seznam monster v promptu je jen „
 surový JSON poslední odpovědi. (f) „Describe the fight“ a poznámky AI jsou nahoře formuláře. (g) „Change it“ pod
 návrhem pošle popis, poslední odpověď, formulář a požadovanou změnu, odpověď vyplní formulář jako Fill a jednou
 vygeneruje. Zadání AI-2a, 30. 11. 2026.
+
+## D451 — Poznámky pro DM a terénní vlastnosti od Gemini (AI-2b)
+
+Navazuje na D448 a D450. AI nikdy nemění čísla. (a) Encounter má schéma 7: `notes` (text, smí být prázdný) a u skupiny
+`aiTraits` (`{name, text}`, nejvýš 2); schéma 6 dostane prázdné poznámky. (b) Po „Use this“ s uloženým klíčem se
+encounter vytvoří a otevře jako dřív a jde druhé volání (stejný poskytovatel i záložní model): anglicky, jak boj vést
+(taktika s terénem, osobnost a cíl nepřátel, seznam schopností a omezených použití), a ke každé skupině 0–2 terénní
+vlastnosti. Posílá se jen popis, prostředí, družina a u skupiny jméno, základní monstrum, CR, AC, HP, rychlosti a názvy
+vlastností a akcí. Odpověď se uloží, i když DM obrazovku opustí; chyba ukáže text API a encounter funguje dál.
+(c) Vlastnost smí dát jen výhodu/nevýhodu, pohyb, skrývání, kryt nebo terénní efekt; aplikace zahodí vlastnost
+s kostkami, „DC“, bonusem k útoku, životy, jiným číslem než vzdáleností ve `ft`/`feet`, se jménem nad 40 nebo textem nad
+300 znaků a počet zahozených ukáže. (d) V přípravě jsou „DM notes“ k ruční editaci i bez klíče, „Write with AI“ (jen
+s klíčem) pro libovolný encounter a vlastnosti se štítkem „AI“ k odebrání; stat blok je řadí na konec Traits; boj má
+sbalené „DM notes“, prázdné se neukazují. Zadání AI-2b, 30. 11. 2026.

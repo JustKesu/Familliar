@@ -3,6 +3,7 @@ import { DEFAULT_AI_MODEL, loadAiSettings, removeAiSettings, saveAiSettings, typ
 import { geminiProvider } from '../ai/gemini'
 import { aiError, type AiError } from '../ai/provider'
 import { aiFillPrompt, aiFillSchema, validateAiFill, type AiFillLists } from '../encounters/aiFill'
+import { writeAiNotes, type AiNotesContext } from '../encounters/aiNotes'
 import { difficultyLabel, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
 import { EncounterStore, type EncounterParty } from '../encounters/encounterStore'
 import { partySide, type Combatant, type FightDanger, type FightLength } from '../encounters/fightEstimate'
@@ -141,6 +142,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		defaultName: string
 		mainName: string | null
 		poolNote: string | null
+		context: AiNotesContext
 	} | null>(null)
 	const [name, setName] = useState<string | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
@@ -250,7 +252,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
 		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
 		const defaultName = aiEncounterName ?? `${environment ? `${capitalize(environment)} ` : ''}${shape}`
-		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote }))
+		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote, context: { description, environment } }))
 	}
 
 	// "Change it" generates once, in the render that already holds the changed form.
@@ -268,6 +270,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		if (!proposal || !result) return
 		try {
 			const saved = new EncounterStore().save(null, proposalEncounter(proposal, name ?? result.defaultName, result.party, result.named, result.mainName))
+			if (aiSettings.apiKey !== '') void writeAiNotes(saved.id, result.context, aiSettings)
 			navigate({ view: 'dm', tab: 'encounters', encounter: { id: saved.id } })
 		} catch (error) {
 			setSaveError(error instanceof Error ? error.message : String(error))
@@ -484,6 +487,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 				)}
 				{result && hasKey && (
 					<form
+						className="encounter-generator__change"
 						onSubmit={(event) => {
 							event.preventDefault()
 							void ask(changeText)

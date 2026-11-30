@@ -3,6 +3,7 @@ import { abilityModifier } from '../calculation/abilityScores'
 import { RollButton } from '../dice/RollButton'
 import type { RollReport } from '../dice/RollHistory'
 import { RollReportContext } from '../dice/RollUi'
+import type { AiTrait } from '../encounters/encounterStore'
 import { plainName } from '../encounters/trackedUses'
 import { Entries, Markup, MarkupRollContext } from '../markup'
 import { skillLabel } from '../calculation/skills'
@@ -36,8 +37,8 @@ function RollScope({ rolls, name, children }: { rolls: Rolls; name: string; chil
 	return <MarkupRollContext.Provider value={{ prefix: `${rolls.creature} · ${name}`, onRoll: rolls.onRoll }}>{children}</MarkupRollContext.Provider>
 }
 
-function Blocks({ title, blocks, intro, rolls }: { title: string; blocks: MonsterEntryBlock[]; intro?: string; rolls: Rolls }): ReactNode {
-	if (blocks.length === 0) return null
+function Blocks({ title, blocks, intro, rolls, aiTraits = [] }: { title: string; blocks: MonsterEntryBlock[]; intro?: string; rolls: Rolls; aiTraits?: AiTrait[] }): ReactNode {
+	if (blocks.length === 0 && aiTraits.length === 0) return null
 	return (
 		<section className="beast__blocks" aria-label={title}>
 			<h4>{title}</h4>
@@ -68,12 +69,20 @@ function Blocks({ title, blocks, intro, rolls }: { title: string; blocks: Monste
 						</li>
 					)
 				})}
+				{/* D451: AI text is shown as plain text, never as markup. */}
+				{aiTraits.map((trait, index) => (
+					<li key={`ai-${index}`} className="monster-card__block">
+						<p className="mk-p">
+							<strong className="beast__block-name">{trait.name}.</strong> <span className="bestiary__badge">AI</span> {trait.text}
+						</p>
+					</li>
+				))}
 			</ul>
 		</section>
 	)
 }
 
-export function MonsterStatBlock({ monster, group, rollName, origin }: { monster: Monster; group?: LegendaryGroup; rollName?: string; origin?: string }): ReactNode {
+export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits }: { monster: Monster; group?: LegendaryGroup; rollName?: string; origin?: string; aiTraits?: AiTrait[] }): ReactNode {
 	const onRoll = useContext(RollReportContext)
 	const rolls: Rolls = onRoll ? { creature: rollName ?? monster.name, onRoll } : null
 	const skills = Object.entries(monster.skill ?? {})
@@ -164,7 +173,7 @@ export function MonsterStatBlock({ monster, group, rollName, origin }: { monster
 					<strong>CR</strong> {challengeText(monster)}
 				</p>
 
-				<Blocks title="Traits" blocks={monster.trait ?? []} rolls={rolls} />
+				<Blocks title="Traits" blocks={monster.trait ?? []} rolls={rolls} aiTraits={aiTraits} />
 				<Blocks title="Actions" blocks={[...(monster.action ?? []), ...spellcastingFor(monster, 'action')]} rolls={rolls} />
 				<Blocks title="Bonus Actions" blocks={[...(monster.bonus ?? []), ...spellcastingFor(monster, 'bonus')]} rolls={rolls} />
 				<Blocks title="Reactions" blocks={[...(monster.reaction ?? []), ...spellcastingFor(monster, 'reaction')]} rolls={rolls} />
