@@ -1542,6 +1542,14 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   (delete names encounters using it), Export (`my-monsters.json`) / Import; picker "+ Add". `src/app/download.ts` shared with
   CharacterManager. Scaling also covers traits and spellcasting headers. E2E `dmMonsterLibrary` a–g; unit
   `monsterLibrary.test.ts`, `scaleMonster.test.ts`, `encounters.test.ts`.
+- SCL-3 (D447): generator scales and uses the library. `generator.ts`: `PoolEntry` has `base` and optional `library`;
+  `monsterPool(..., { entries, source })` adds library entries whose base passes the filters, at the recipe CR;
+  `CandidatePart.scaledFrom`; `generateEncounter({ scaling })` runs the D447 second pass (20 best × s ±1..4, Boss + minions
+  keeps minions below the boss, picked by primary, secondary, |s|, used only when the primary score drops).
+  `proposalEncounter` stores `group.cr` for scaled parts and the library group (`addLibraryMonster`) for library parts;
+  `candidateKey` keys library entries by id and scaled parts by CR. Proposal rows: "Mine" badge, "(scaled from X)".
+  Phone Bestiary My monsters rows: 3 columns, Rename/Delete on their own line, name cell wraps. E2E `dmGeneratorScale` a–d;
+  unit `generator.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

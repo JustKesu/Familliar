@@ -1,9 +1,11 @@
 import { monsterTypes, type Monster } from '../monsters/monsterData'
+import type { MonsterLibraryEntry } from '../monsters/monsterLibrary'
 import { monsterRefKey } from './encounterDifficulty'
-import { newGroup, setGroupCount } from './encounterEdit'
+import { addLibraryMonster, newGroup, setGroupCount } from './encounterEdit'
 import type { EncounterInput, EncounterParty } from './encounterStore'
 import { dieThreshold, estimateFight, monsterCombatant, type Combatant, type FightDanger, type FightEstimate, type FightLength } from './fightEstimate'
 import type { CrStatRow } from './npcCr'
+import { groupMonster, libraryMonster, type ScalingTables } from './scaleMonster'
 
 /** [0, 1), like Math.random; injected so tests can seed it. */
 export type Random = () => number
@@ -15,7 +17,11 @@ export const DANGERS: FightDanger[] = ['Nobody should drop', 'Someone might drop
 export const SHAPES: EncounterShape[] = ['Boss + minions', 'Horde', 'Solo boss', 'Mixed group']
 
 export interface PoolEntry {
+	/** The stat block it fights with: scaled and renamed for a library entry or a scaled part. */
 	monster: Monster
+	/** The bestiary entry the encounter group refers to. */
+	base: Monster
+	library?: MonsterLibraryEntry
 	combatant: Combatant
 	/** Index of the monster's CR in the CR statistics list. */
 	step: number
@@ -24,18 +30,36 @@ export interface PoolEntry {
 export interface CandidatePart {
 	entry: PoolEntry
 	count: number
+	/** D447: the CR before the generator scaled this part. */
+	scaledFrom?: string
 }
 
-/** null filter = Any. A monster whose environment list says "any" matches every environment. */
-export function monsterPool(monsters: Monster[], rows: CrStatRow[], type: string | null, environment: string | null): PoolEntry[] {
-	const steps = [...rows].sort((a, b) => a.crNumber - b.crNumber).map((row) => row.crNumber)
-	return monsters.flatMap((monster): PoolEntry[] => {
-		if (type !== null && !monsterTypes(monster).includes(type)) return []
-		if (environment !== null && !monster.environment?.some((env) => env === environment || env === 'any')) return []
+/** Bestiary lookup and CR tables for library entries and scaling (D446, D447). */
+export interface ScalingSource {
+	index: Map<string, Monster>
+	tables: ScalingTables
+}
+
+const sortedRows = (rows: CrStatRow[]): CrStatRow[] => [...rows].sort((a, b) => a.crNumber - b.crNumber)
+
+const passesFilters = (monster: Monster, type: string | null, environment: string | null): boolean =>
+	(type === null || monsterTypes(monster).includes(type)) && (environment === null || (monster.environment?.some((env) => env === environment || env === 'any') ?? false))
+
+/** null filter = Any. A monster whose environment list says "any" matches every environment. Library entries are filtered by their base monster. */
+export function monsterPool(monsters: Monster[], rows: CrStatRow[], type: string | null, environment: string | null, library?: { entries: MonsterLibraryEntry[]; source: ScalingSource }): PoolEntry[] {
+	const steps = sortedRows(rows).map((row) => row.crNumber)
+	const entry = (monster: Monster, base: Monster, libraryEntry?: MonsterLibraryEntry): PoolEntry[] => {
 		const combatant = monsterCombatant(monster, rows)
 		const step = steps.indexOf(monster.crNumber)
-		return combatant && step !== -1 ? [{ monster, combatant, step }] : []
+		return combatant && step !== -1 ? [{ monster, base, ...(libraryEntry ? { library: libraryEntry } : {}), combatant, step }] : []
+	}
+	const own = monsters.flatMap((monster) => (passesFilters(monster, type, environment) ? entry(monster, monster) : []))
+	const mine = (library?.entries ?? []).flatMap((libraryEntry) => {
+		const base = library!.source.index.get(monsterRefKey(libraryEntry.base))
+		const monster = base && passesFilters(base, type, environment) ? libraryMonster(libraryEntry, library!.source.index, library!.source.tables) : undefined
+		return base && monster ? entry(monster, base, libraryEntry) : []
 	})
+	return [...own, ...mine]
 }
 
 const between = (random: Random, min: number, max: number): number => min + Math.floor(random() * (max - min + 1))
@@ -66,7 +90,7 @@ export function sampleCandidate(pool: PoolEntry[], shape: EncounterShape, random
 
 export const candidateKey = (parts: CandidatePart[]): string =>
 	parts
-		.map((part) => `${monsterRefKey(part.entry.monster)}×${part.count}`)
+		.map((part) => `${part.entry.library ? `mine:${part.entry.library.id}` : monsterRefKey(part.entry.base)}${part.scaledFrom === undefined ? '' : `@${part.entry.monster.cr}`}×${part.count}`)
 		.sort()
 		.join(',')
 
@@ -95,6 +119,8 @@ export interface GenerateInput {
 	shown: Set<string>
 	random: Random
 	samples?: number
+	/** Without it the generator never scales (D447). */
+	scaling?: ScalingSource
 }
 
 export interface Proposal {
@@ -104,28 +130,77 @@ export interface Proposal {
 	key: string
 }
 
+type Scored = Proposal & { score: number; secondary: number }
+
+const SCALE_CANDIDATES = 20
+const SCALE_SHIFTS = [-4, -3, -2, -1, 1, 2, 3, 4]
+
+function scoreParts(input: GenerateInput, parts: CandidatePart[]): Scored | null {
+	const estimate = estimateFight(
+		input.party,
+		parts.flatMap((part) => Array.from({ length: part.count }, () => part.entry.combatant)),
+	)
+	if (!estimate) return null
+	const score = scoreEstimate(estimate, input.length, input.danger)
+	return { parts, estimate, exact: score === 0, key: candidateKey(parts), score, secondary: secondaryScore(estimate, input.length, input.danger) }
+}
+
+/** The part moved `shift` CR rows, clamped to the table; the stat block is what the group will fight with (groupMonster). */
+function shiftPart(part: CandidatePart, shift: number, rows: CrStatRow[], scaling: ScalingSource): CandidatePart | null {
+	const step = Math.max(0, Math.min(rows.length - 1, part.entry.step + shift))
+	if (step === part.entry.step) return part
+	const { base, library } = part.entry
+	const monster = groupMonster({ monster: { name: base.name, source: base.source }, cr: rows[step]!.cr, name: library?.name }, scaling.index, scaling.tables)
+	const combatant = monster && monsterCombatant(monster, scaling.tables.crStats)
+	if (!monster || !combatant) return null
+	return { entry: { ...part.entry, monster, combatant, step }, count: part.count, scaledFrom: part.entry.monster.cr }
+}
+
+/** D447: every group of the 20 best candidates shifted by the same s in ±1..4; the best by primary, secondary, then smaller |s|. */
+function bestScaled(input: GenerateInput, ranked: Scored[], scaling: ScalingSource): Scored | null {
+	const rows = sortedRows(scaling.tables.crStats)
+	let best: { candidate: Scored; shift: number } | null = null
+	for (const candidate of ranked.slice(0, SCALE_CANDIDATES)) {
+		for (const shift of SCALE_SHIFTS) {
+			const parts = candidate.parts.map((part) => shiftPart(part, shift, rows, scaling))
+			if (parts.some((part) => part === null)) continue
+			const shifted = parts as CandidatePart[]
+			if (input.shape === 'Boss + minions' && shifted[1]!.entry.monster.crNumber >= shifted[0]!.entry.monster.crNumber) continue
+			const scored = scoreParts(input, shifted)
+			if (!scored || input.shown.has(scored.key)) continue
+			const better =
+				!best ||
+				scored.score < best.candidate.score ||
+				(scored.score === best.candidate.score && (scored.secondary < best.candidate.secondary || (scored.secondary === best.candidate.secondary && Math.abs(shift) < Math.abs(best.shift))))
+			if (better) best = { candidate: scored, shift }
+		}
+	}
+	return best?.candidate ?? null
+}
+
+const proposalOf = (scored: Scored): Proposal => ({ parts: scored.parts, estimate: scored.estimate, exact: scored.exact, key: scored.key })
+
 export function generateEncounter(input: GenerateInput): Proposal | { error: string } {
 	if (input.party.length === 0) return { error: 'Add party size and level or party sheets.' }
 	if (input.pool.length === 0) return { error: 'No monsters with stats match this type and environment.' }
-	const found = new Map<string, Proposal & { score: number; secondary: number }>()
+	const found = new Map<string, Scored>()
 	for (let i = 0; i < (input.samples ?? 400); i++) {
 		const parts = sampleCandidate(input.pool, input.shape, input.random)
 		if (!parts) continue
 		const key = candidateKey(parts)
 		if (input.shown.has(key)) continue
-		const estimate = estimateFight(
-			input.party,
-			parts.flatMap((part) => Array.from({ length: part.count }, () => part.entry.combatant)),
-		)
-		if (!estimate) continue
-		const score = scoreEstimate(estimate, input.length, input.danger)
-		found.set(key, { parts, estimate, exact: score === 0, key, score, secondary: secondaryScore(estimate, input.length, input.danger) })
+		const scored = scoreParts(input, parts)
+		if (scored) found.set(key, scored)
 	}
-	const all = [...found.values()]
-	const bestScore = Math.min(...all.map((c) => c.score))
-	const closest = all.filter((c) => c.score === bestScore).sort((a, b) => a.secondary - b.secondary).slice(0, 5)
+	const ranked = [...found.values()].sort((a, b) => a.score - b.score || a.secondary - b.secondary)
+	const bestScore = ranked[0]?.score
+	if (bestScore !== undefined && bestScore > 0 && input.scaling) {
+		const scaled = bestScaled(input, ranked, input.scaling)
+		if (scaled && scaled.score < bestScore) return proposalOf(scaled)
+	}
+	const closest = ranked.filter((c) => c.score === bestScore).slice(0, 5)
 	const chosen = pick(input.random, closest)
-	return chosen ? { parts: chosen.parts, estimate: chosen.estimate, exact: chosen.exact, key: chosen.key } : { error: input.shown.size > 0 ? 'No other combination found for this shape.' : 'No combination of this shape can be built from these monsters.' }
+	return chosen ? proposalOf(chosen) : { error: input.shown.size > 0 ? 'No other combination found for this shape.' : 'No combination of this shape can be built from these monsters.' }
 }
 
 /** Use this: a normal encounter with one group per monster kind (setGroupCount numbers members and sets one initiative). */
@@ -135,7 +210,12 @@ export function proposalEncounter(proposal: Pick<Proposal, 'parts'>, name: strin
 		party,
 		players: [...new Set(partySheets.map((sheet) => sheet.name))],
 		partySheets: partySheets.map((sheet) => sheet.id),
-		groups: proposal.parts.map((part) => setGroupCount(newGroup(part.entry.monster), part.count)),
+		groups: proposal.parts.map((part) => {
+			const { base, library, monster } = part.entry
+			// D446: a library part becomes the same group as adding it from My monsters.
+			const group = library ? addLibraryMonster([], library)[0]! : newGroup(base)
+			return setGroupCount(part.scaledFrom === undefined ? group : { ...group, cr: monster.cr }, part.count)
+		}),
 		npcs: [],
 	}
 }

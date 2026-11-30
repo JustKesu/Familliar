@@ -1,62 +1,49 @@
-# REPORT — SCL-2: personal monster library and scaled traits and spellcasting (D446)
+# REPORT — SCL-3: generator scales monsters and uses my monsters (D447)
 
-Setup: fetch + ff-merge (already up to date, HEAD e0c7007), `npm ci`, `e2e:install` — all OK.
+Setup: fetch + ff-merge (already up to date, HEAD 850fa8e), `npm ci`, `e2e:install` — all OK.
 
 ## What changed
-- `src/monsters/monsterLibrary.ts` (new): `MonsterLibraryStore`, key `familliar:monsters`, schema 1, wrapper
-  `{schemaVersion, monsters}`; entries `{id, name, base:{name,source}, cr, createdAt}` validated on read and write, invalid
-  ones kept untouched, unreadable/newer key refuses writes. add/rename/delete/exportJson/importJson; `useMonsterLibrary`
-  re-reads on a window event so the prep picker sees a save at once.
-- `scaleMonster.ts`: `groupMonster` also titles a group with `group.name` (cache key CR + name); `libraryMonster(entry,
-  index, tables)` = `groupMonster` on the recipe, so no scaling logic is copied. D446 fix: `trait` blocks and
-  `spellcasting[].headerEntries` go through the same `scaleText` ({@hit}, {@dc}, {@damage}); spell lists untouched.
-- Encounter schema 6: optional `group.name`, `group.libraryId`; `migrateV5` identity; `groupName(group)` used in setup
-  (card title, CR select label, member numbering via `setGroupCount`), EncounterList summary, EncounterRun group label,
-  row subtitle, group aria-label. `addLibraryMonster` (one group per library id; `addMonster` no longer merges into a
-  library group).
-- EncounterSetup: "Save to my monsters" per group (ConfirmDialog with Name, default = group name; CR = group.cr or own),
-  status line "Saved X to my monsters."; picker gets `tables` + `onPickLibrary`.
-- Bestiary/BestiaryBrowser: "My monsters" checkbox (`BestiaryFilter.mine`, library only); rows name + "Mine" badge, CR, type,
-  sorted by given name (`filterLibrary`, shares `matchesFilter`); card title = given name, `.monster-card__origin`
-  "Wolf, scaled to CR 3" (base name only at own CR); Rename / Delete (ConfirmDialog; delete body "Used in: <names>. The
-  encounters keep their copy."); Export (`my-monsters.json`) / Import with "Imported N monsters, skipped M.". Picker rows
-  "+ Add". Bestiary loads the CR tables separately (`loadScalingTables`) so a tables failure never hides the bestiary.
-- `src/app/download.ts` extracted from CharacterManager (same code). CSS for badge, row actions, origin, library bar.
-- Docs: D446 + note on D445, STATUS.md, DATA.md (SCL-2 survey). ~22 files touched, under the 25 limit.
+- `src/encounters/generator.ts`: `PoolEntry` gains `base` (bestiary entry the group refers to) and optional `library`;
+  `monsterPool(..., { entries, source })` adds library entries whose base passes type/environment, at the recipe CR
+  (`libraryMonster`). `CandidatePart.scaledFrom`. `generateEncounter({ scaling })`: D447 second pass only when best primary
+  > 0 — 20 best (primary, secondary), s ∈ ±1..4, steps clamped to sorted `crStats`, all parts via `groupMonster` +
+  `monsterCombatant` (no copied scaling/estimate logic), Boss + minions skips s with minion CR ≥ boss CR, shown keys
+  skipped, choice by primary → secondary → |s|, used only if primary < unscaled best. `candidateKey`: `mine:<id>` for
+  library, `@<cr>` for scaled parts. `proposalEncounter`: library part = `addLibraryMonster([], entry)` (name, libraryId,
+  cr); scaled part sets `group.cr`.
+- `src/dm/EncounterGenerator.tsx`: loads `loadScalingTables`, `useMonsterLibrary`, `monsterIndex`; ready waits for
+  tables. Rows: `<name> [Mine badge] × n · CR 3 (scaled from 6)`.
+- `src/index.css` (phone block): `.bestiary__row--mine` 3 columns `minmax(0,1fr) 40px minmax(0,80px)`, row actions
+  `grid-column: 1 / -1; justify-content: flex-end`; `.bestiary__select` there gets `white-space: normal;
+  overflow-wrap: anywhere` — without it the button's nowrap pushed the badge onto the CR cell even with the wider column
+  (e2e d caught it). Desktop untouched.
+- Docs: D447 added, STATUS SCL-3 entry, DATA.md SCL-3 survey line.
 
 ## Verified
-- typecheck OK; test 206 files / 3766 OK (new `monsterLibrary.test.ts`; `scaleMonster.test.ts`: Mage Apprentice 2→5 header
-  `{@dc 15}, {@hit 8}` and lists equal, Dust Mephit 1/2→5 Death Burst `{@dc 12}`, library title/caching; `encounters.test.ts`
-  v5→v6, library group copy, grouping/numbering). validate-data 195/195.
-- e2e `e2e/dmMonsterLibrary.spec.ts` 9/9: a (save CR 3 Wolf as Shadow Wolf, badge, card title/origin, HP 27), b desktop
-  + 390×844 (add from library, meta "CR 3 (scaled from 1/4) · 700 XP each", HP 27 (5d8 + 5), reload, stored schema 6), c
-  desktop + 390×844 (delete used entry, dialog names Den, encounter still shows Shadow Wolf), d rename, e export → empty →
-  import, f Mage Apprentice CR 5 "spell save DC 15, +8", g schema 5 loads unchanged (Wolf x2, 1400 XP).
-- Full e2e: 900/905 passed in 10.5 min (background run); the 5 failures were the old non-exact `Save` button selectors in
-  dmEncounters (2), dmFightEstimate, dmNpcCombat, dmNpcCr. After `exact: true` those 4 files rerun: 15/15 passed. Suite is
-  far over 3 minutes here.
+- Survey (`scripts/investigate-scl3.mjs`, untracked, counts only): 264 single-monster-pool settings where no unscaled
+  fit exists and a scaled one is exact; same 264 where a library entry at that CR is the exact unscaled pick. Used:
+  Elemental + Hill (only Galeb Duhr, CR 6), 4 × level 3, Solo boss, Medium / Someone might drop → CR 3, HP 85.
+- Generator randomness was not an issue: a one-monster pool with Solo boss makes the proposal deterministic, so c is
+  an e2e, not a unit test.
+- e2e `e2e/dmGeneratorScale.spec.ts`: a+b desktop and 390×844 (proposal "Galeb Duhr × 1 · CR 3 (scaled from 6)", exact;
+  Use this → CR select 3, meta "CR 3 (scaled from 6)", stat block HP 85, stored `cr: '3'`); c (library "Hill Boulder"
+  proposed with Mine badge; stored name, libraryId, cr); d phone (badge box intersects no direct cell, all row elements
+  within 390, no page h-scroll, long name wraps).
+- Unit `generator.test.ts` +4 (scales when no exact fit, keeps exact unscaled, Boss + minions order, library pool/filters/
+  group/key).
+- typecheck OK; test 206 files / 3770 passed; validate-data 195/195; e2e 909 passed in 9.8 min (over the 3-minute mark).
 
 ## Rozhodnutí v kódu
-- "My monsters" checked shows only the library; unchecked shows the bestiary as before (counts unchanged).
-- Group from the library always stores `cr` (even the own CR); the setup CR select stays editable for it.
-- Adding the same library entry again raises that group's count; a bestiary monster never merges into a library group.
-- Import duplicates: skip invalid entries, an id already present, or an identical recipe (name + base + CR); imported ids
-  are kept so encounters still point at them. Export holds only valid entries.
-- Rename/Delete/Export/Import only in the Bestiary tab; the prep picker offers only "+ Add".
-- A library entry whose base monster left the bestiary shows "—" type, disabled "+ Add", card says it is not in the bestiary.
-- Rename does not touch encounters (they keep the name they were added with); the rename dialog says so.
-- Old e2e `getByRole('button', { name: 'Save' })` (dmEncounters, dmFightEstimate, dmNpcCombat, dmNpcCr) made `exact: true`:
-  the new "Save to my monsters" button matched the substring.
+- Proposal row keeps the count: "Wolf × 2 · CR 3 (scaled from 1/4)" (prompt example omitted "× n"; existing format kept).
+- `scaledFrom` = CR of the part before the D447 shift (for a library entry: its recipe CR, not the base CR).
+- Scaled pick is deterministic (best of the scored list), no random choice among ties.
+- A part whose clamped step equals its own step stays unscaled within a shifted candidate.
+- Library-only part without a shift stores `cr` = recipe CR via `addLibraryMonster`, same as adding from the library.
+- Library entries whose base is missing from the bestiary are left out of the pool silently.
 
 ## Needs the user's decision
 - None.
 
-## Subagents
-- None used.
-
 ## Manual browser check for the user
-Manual browser check for the user: none - the planning chat checks the looks from screenshots.
-Changed screens: Bestiary (My monsters checkbox, library rows with Mine badge + Rename/Delete, Export/Import bar, card
-origin line, rename/delete dialogs; desktop and phone), encounter prep (group card "Save to my monsters" button + dialog,
-status line, picker library rows), encounter list summary and combat subtitles (given names), monster cards with
-scaled traits and spellcasting headers.
+None - the planning chat checks the looks from screenshots. Changed screens: Generate encounter proposal (scaled rows,
+Mine badge in rows); Bestiary → My monsters on phone (Rename/Delete on their own line, name wraps).

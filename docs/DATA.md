@@ -2281,6 +2281,9 @@ Counted over data/monsters.json (648):
   Top: forest 148, underdark 140, urban 107, grassland 96, hill 94, desert 76, swamp 71, mountain 62, coastal 54,
   arctic 32, underwater 30, then 18 "planar, …" values (shadowfell 18 … ethereal 1). Base types (via `type`/`type.type`,
   choose counted per option): 14 values, humanoid 111, beast 95 … ooze 7; all lowercase.
+  SCL-3 survey: type + environment pairs that leave exactly one monster give 264 settings (party 4 × level 1/3/5, 12
+  length/danger pairs, Solo boss) where no unscaled fit exists but a D447-scaled one is exact; e.g. elemental + hill =
+  Galeb Duhr (CR 6) only, level 3 Medium / Someone might drop → CR 3, HP 85 (used by e2e `dmGeneratorScale`).
 - Spellcasting `hidden` (95 blocks) names the lists already written out in `headerEntries`; all other blocks need their
   `will`/`daily`/`restLong`/`recharge`/`legendary` lists printed. All list and header values are strings.
 - Trait/action/... blocks are `{name, entries}` with string or `list` entries only.

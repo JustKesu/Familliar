@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Monster } from '../monsters/monsterData'
+import { monsterIndex } from './encounterDifficulty'
 import { estimatedMember, type Combatant } from './fightEstimate'
 import { candidateKey, generateEncounter, monsterPool, proposalEncounter, sampleCandidate, scoreEstimate, secondaryScore, type Proposal, type Random } from './generator'
 import type { CrStatRow } from './npcCr'
@@ -151,6 +152,52 @@ describe('generateEncounter', () => {
 	it('explains an empty pool or a missing party', () => {
 		expect(generateEncounter({ ...base, pool: [] })).toEqual({ error: 'No monsters with stats match this type and environment.' })
 		expect(generateEncounter({ ...base, pool: [short], party: [] })).toEqual({ error: 'Add party size and level or party sheets.' })
+	})
+})
+
+describe('D447 scaling and library monsters', () => {
+	// Solo Medium/Nobody wants ~152 HP (4 rounds at party DPR 38): "Small" (CR 1, 38 HP) only fits once scaled up.
+	// HP row midpoints double per step: CR 1 = 40, CR 3 = 160.
+	const scaleRows: CrStatRow[] = [0.25, 0.5, 1, 2, 3, 4, 5].map((cr, i) => ({ cr: String(cr), crNumber: cr, ac: 10, hpMin: 7.5 * 2 ** i, hpMax: 12.5 * 2 ** i, attackBonus: 0, dprMin: 2, dprMax: 2, saveDc: 13 }))
+	const small = monster('Small', 1, 38, { hp: { average: 38, formula: '7d10' } })
+	const source = { index: monsterIndex([small]), tables: { crStats: scaleRows, xpByCr: [] } }
+	const base = { party: PARTY, shape: 'Solo boss' as const, length: 'Medium' as const, danger: 'Nobody should drop' as const, shown: new Set<string>(), random: seeded(3) }
+	const pool = monsterPool([small], scaleRows, null, null)
+
+	it('without an exact fit, shifts the CR and scores the scaled stat block', () => {
+		expect(generateEncounter({ ...base, pool })).toMatchObject({ exact: false })
+		const result = generateEncounter({ ...base, pool, scaling: source }) as Proposal
+		expect(result.exact).toBe(true)
+		expect(result.parts[0]).toMatchObject({ scaledFrom: '1', count: 1 })
+		expect(result.parts[0]!.entry.monster.crNumber).toBeGreaterThan(1)
+		expect(result.estimate.length).toBe('Medium')
+		const group = proposalEncounter(result, 'x', null, []).groups[0]!
+		expect(group).toMatchObject({ monster: { name: 'Small', source: 'XMM' }, cr: result.parts[0]!.entry.monster.cr })
+	})
+
+	it('keeps an exact unscaled fit unscaled', () => {
+		const result = generateEncounter({ ...base, length: 'Short', pool, scaling: source }) as Proposal
+		expect(result).toMatchObject({ exact: true, parts: [{ count: 1 }] })
+		expect(result.parts[0]!.scaledFrom).toBeUndefined()
+	})
+
+	it('Boss + minions never scales the minions to the boss CR or above', () => {
+		const boss = monster('Boss', 2, 60)
+		const minion = monster('Minion', 1, 10)
+		const both = { index: monsterIndex([boss, minion]), tables: { crStats: scaleRows, xpByCr: [] } }
+		const result = generateEncounter({ ...base, shape: 'Boss + minions', length: 'Long', pool: monsterPool([boss, minion], scaleRows, null, null), scaling: both }) as Proposal
+		expect(result.parts[1]!.entry.monster.crNumber).toBeLessThan(result.parts[0]!.entry.monster.crNumber)
+	})
+
+	it('library entries join the pool by their base filters, at their recipe CR, and Use this stores name, libraryId and cr', () => {
+		const entry = { id: 'lib-1', name: 'Big Small', base: { name: 'Small', source: 'XMM' }, cr: '4', createdAt: '' }
+		const withLibrary = monsterPool([small], scaleRows, 'beast', 'forest', { entries: [entry], source })
+		expect(withLibrary.map((e) => [e.monster.name, e.monster.cr, e.library?.id])).toEqual([['Small', '1', undefined], ['Big Small', '4', 'lib-1']])
+		expect(monsterPool([small], scaleRows, 'beast', 'desert', { entries: [entry], source })).toEqual([])
+		const group = proposalEncounter({ parts: [{ entry: withLibrary[1]!, count: 2 }] }, 'x', null, []).groups[0]!
+		expect(group).toMatchObject({ monster: { name: 'Small', source: 'XMM' }, name: 'Big Small', libraryId: 'lib-1', cr: '4' })
+		expect(group.members.map((m) => m.name)).toEqual(['Big Small 1', 'Big Small 2'])
+		expect(candidateKey([{ entry: withLibrary[1]!, count: 1 }])).not.toBe(candidateKey([{ entry: withLibrary[0]!, count: 1 }]))
 	})
 })
 

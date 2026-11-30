@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { difficultyLabel, loadEncounterRules, partyThresholds } from '../encounters/encounterDifficulty'
+import { difficultyLabel, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
 import { EncounterStore, type EncounterParty } from '../encounters/encounterStore'
 import { partySide, type Combatant, type FightDanger, type FightLength } from '../encounters/fightEstimate'
 import { DANGERS, generateEncounter, LENGTHS, monsterPool, proposalEncounter, SHAPES, type EncounterShape, type Proposal } from '../encounters/generator'
 import { loadCrStatistics } from '../encounters/npcCr'
+import { loadScalingTables } from '../encounters/scaleMonster'
 import { loadMonsterData, monsterTypes } from '../monsters/monsterData'
+import { useMonsterLibrary } from '../monsters/monsterLibrary'
 import type { Navigate } from '../navigation/useRoute'
 import { MOBILE_QUERY } from '../sheet/useMobileLayout'
 import { useLoaded } from './Bestiary'
@@ -31,6 +33,9 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const monsters = useLoaded(loadMonsterData)
 	const crStats = useLoaded(loadCrStatistics)
 	const rules = useLoaded(loadEncounterRules)
+	const scaling = useLoaded(loadScalingTables)
+	const library = useMonsterLibrary()
+	const index = useMemo(() => (monsters.status === 'ready' ? monsterIndex(monsters.data.monsters) : null), [monsters])
 	const characters = useMemo(() => storedCharacters().filter((character) => !character.npc), [])
 	const [size, setSize] = useState('')
 	const [level, setLevel] = useState('')
@@ -77,13 +82,14 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const estimated = party ? Math.max(0, party.size - sheets.length) : 0
 	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
 	// Waiting for every sheet keeps the proposal's estimate equal to the one the setup shows after Use this.
-	const ready = monsters.status === 'ready' && crStats.status === 'ready' && sheets.every((sheetId) => sheetId in combatants)
+	const ready = monsters.status === 'ready' && crStats.status === 'ready' && scaling.status === 'ready' && sheets.every((sheetId) => sheetId in combatants)
 
 	const generate = (skipShown: boolean) => {
-		if (!ready || monsters.status !== 'ready' || crStats.status !== 'ready') return
-		const pool = monsterPool(monsters.data.monsters, crStats.data, type || null, environment || null)
+		if (!ready || monsters.status !== 'ready' || crStats.status !== 'ready' || scaling.status !== 'ready' || !index) return
+		const source = { index, tables: scaling.data }
+		const pool = monsterPool(monsters.data.monsters, crStats.data, type || null, environment || null, { entries: library.entries, source })
 		const sheetCombatants = sheets.map((sheetId) => combatants[sheetId] ?? null)
-		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, shown: skipShown ? shown.current : new Set(), random: Math.random })
+		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, shown: skipShown ? shown.current : new Set(), random: Math.random, scaling: source })
 		if ('key' in outcome) shown.current.add(outcome.key)
 		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
 		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
@@ -181,8 +187,16 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 						<p className="encounter-setup__total">{thresholds ? `${xp} XP · ${difficultyLabel(xp, thresholds)}` : `${xp} XP`}</p>
 						<ul className="encounter-generator__rows" aria-label="Proposed monsters">
 							{proposal.parts.map((part) => (
-								<li key={part.entry.monster.name + part.entry.monster.source}>
-									{part.entry.monster.name} × {part.count} · CR {part.entry.monster.cr}
+								<li key={part.entry.library ? `mine:${part.entry.library.id}` : part.entry.base.name + part.entry.base.source}>
+									{part.entry.monster.name}
+									{part.entry.library && (
+										<>
+											{' '}
+											<span className="bestiary__badge">Mine</span>
+										</>
+									)}{' '}
+									× {part.count} · CR {part.entry.monster.cr}
+									{part.scaledFrom !== undefined && ` (scaled from ${part.scaledFrom})`}
 								</li>
 							))}
 						</ul>

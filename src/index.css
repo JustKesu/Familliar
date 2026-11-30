@@ -6130,9 +6130,23 @@ details.beast > .beast__body {
     padding: 8px;
   }
 
-  .bestiary__row--pick,
-  .bestiary__row--mine {
+  .bestiary__row--pick {
     grid-template-columns: minmax(0, 1fr) 40px minmax(0, 80px) auto;
+  }
+
+  /* SCL-3: Rename/Delete on their own line so the name cell is wide enough for the badge. */
+  .bestiary__row--mine {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 80px);
+  }
+
+  .bestiary__row--mine .bestiary__row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .bestiary__row--mine .bestiary__select {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .bestiary__filters {

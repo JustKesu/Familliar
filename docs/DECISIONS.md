@@ -6158,3 +6158,15 @@ z 5 beze změny); střetnutí tak funguje i po smazání či přejmenování zá
 dialog jmenuje střetnutí. Import přidá záznamy souboru; přeskočí neplatné, se známým id a se shodným receptem.
 Oprava D445 kroku 5: {@hit}, {@dc} a {@damage} se škálují i ve vlastnostech (traits) a v hlavičce sesílání (DC
 a útok kouzlem); seznamy kouzel zůstávají. Zadání SCL-2, 30. 11. 2026.
+
+## D447 — Generátor škáluje monstra a používá vlastní monstra (SCL-3)
+
+Generátor běží nejdřív jako dosud. Jen když má nejlepší kandidát primární skóre (rozdíl délky + 2 × rozdíl
+nebezpečnosti) nad 0, proběhne druhý průchod: 20 nejlepších kandidátů, u každého posun CR všech skupin o stejný počet
+s kroků v řádcích `data/cr-statistics.json`, s od −4 do +4 kromě 0, oříznuto na tabulku. U Boss + minions musí CR
+přisluhovačů zůstat pod CR bosse, jinak se s přeskočí. Škálovaný kandidát se hodnotí stávajícím odhadem na škálovaných
+monstrech (`groupMonster`). Výběr podle primárního skóre, pak sekundárního, pak menšího |s|. Škálovaný kandidát se
+použije jen při nižším primárním skóre než neškálovaný nejlepší. Návrh ukazuje „Wolf × 2 · CR 3 (scaled from 1/4)“;
+Use this ukládá `group.cr`. Do poolu patří i záznamy knihovny (D446), jejichž základní monstrum projde filtry typu
+a prostředí; počítají se v CR receptu, zobrazují se pod svým jménem se štítkem „Mine“, škálovat se dají dál a Use this
+ukládá `group.name`, `group.libraryId` a `group.cr` jako přidání z knihovny. Zadání SCL-3, 30. 11. 2026.
