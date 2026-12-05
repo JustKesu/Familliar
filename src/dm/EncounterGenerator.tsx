@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ConfirmDialog } from '../app/ConfirmDialog'
 import { DEFAULT_AI_MODEL, loadAiSettings, removeAiSettings, saveAiSettings, type AiSettings } from '../ai/aiSettings'
 import { geminiProvider } from '../ai/gemini'
 import { aiError, type AiError } from '../ai/provider'
 import { aiFillPrompt, aiFillSchema, validateAiFill, type AiFillLists } from '../encounters/aiFill'
 import { writeAiNotes, type AiNotesContext } from '../encounters/aiNotes'
 import { difficultyLabel, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
-import { EncounterStore, type EncounterParty } from '../encounters/encounterStore'
+import { EncounterStore, type EncounterParty, type GeneratorSnapshot } from '../encounters/encounterStore'
 import { partySide, type Combatant, type FightDanger, type FightLength } from '../encounters/fightEstimate'
 import { DANGERS, generateEncounter, LENGTHS, limitPool, monsterPool, proposalEncounter, SHAPES, type EncounterShape, type Proposal } from '../encounters/generator'
 import { loadCrStatistics } from '../encounters/npcCr'
@@ -101,7 +102,8 @@ function AiSettingsPanel({ settings, onChange }: { settings: AiSettings; onChang
 	)
 }
 
-export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactNode {
+/** D452: `encounterId` = reopened from that saved encounter; Use this then replaces its monsters. */
+export function EncounterGenerator({ encounterId, navigate }: { encounterId: string | null; navigate: Navigate }): ReactNode {
 	const monsters = useLoaded(loadMonsterData)
 	const crStats = useLoaded(loadCrStatistics)
 	const rules = useLoaded(loadEncounterRules)
@@ -109,30 +111,34 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const library = useMonsterLibrary()
 	const index = useMemo(() => (monsters.status === 'ready' ? monsterIndex(monsters.data.monsters) : null), [monsters])
 	const characters = useMemo(() => storedCharacters().filter((character) => !character.npc), [])
-	const [size, setSize] = useState('')
-	const [level, setLevel] = useState('')
-	const [sheets, setSheets] = useState<string[]>([])
-	const [length, setLength] = useState<FightLength>('Medium')
-	const [danger, setDanger] = useState<FightDanger>('Someone might drop')
-	const [shape, setShape] = useState<EncounterShape>('Boss + minions')
-	const [type, setType] = useState('')
-	const [environment, setEnvironment] = useState('')
+	const [target] = useState(() => (encounterId === null ? undefined : new EncounterStore().get(encounterId)))
+	const snap = target?.generator
+	const [size, setSize] = useState(snap?.players ?? '')
+	const [level, setLevel] = useState(snap?.level ?? '')
+	// A deleted sheet would never load and would keep Generate disabled.
+	const [sheets, setSheets] = useState<string[]>(() => (snap?.sheets ?? []).filter((id) => characters.some((c) => c.id === id)))
+	const [length, setLength] = useState<FightLength>(snap?.length ?? 'Medium')
+	const [danger, setDanger] = useState<FightDanger>(snap?.danger ?? 'Someone might drop')
+	const [shape, setShape] = useState<EncounterShape>(snap?.shape ?? 'Boss + minions')
+	const [type, setType] = useState(snap?.type ?? '')
+	const [environment, setEnvironment] = useState(snap?.environment ?? '')
 	const [aiSettings, setAiSettings] = useState(() => loadAiSettings())
-	const [description, setDescription] = useState('')
+	const [description, setDescription] = useState(snap?.description ?? '')
 	const [filling, setFilling] = useState(false)
 	/** Which button asked last; the AI notes show under it. */
 	const [asked, setAsked] = useState<'fill' | 'change'>('fill')
 	const [fillError, setFillError] = useState<AiError | null>(null)
 	const [fallbackModel, setFallbackModel] = useState<string | null>(null)
 	const [question, setQuestion] = useState<string | null>(null)
-	const [lastAnswer, setLastAnswer] = useState<unknown>()
+	const [lastAnswer, setLastAnswer] = useState<unknown>(snap?.lastAnswer)
 	const [changeText, setChangeText] = useState('')
 	const [regenerate, setRegenerate] = useState(false)
-	const [filled, setFilled] = useState(false)
-	const [preferred, setPreferred] = useState<string[]>([])
-	const [boss, setBoss] = useState<string | null>(null)
+	const [filled, setFilled] = useState(snap?.lastAnswer !== undefined)
+	const [preferred, setPreferred] = useState<string[]>(snap?.preferred ?? [])
+	const [boss, setBoss] = useState<string | null>(snap?.boss ?? null)
 	const [dropped, setDropped] = useState<string[]>([])
-	const [mainName, setMainName] = useState('')
+	const [mainName, setMainName] = useState(snap?.mainName ?? '')
+	const [confirmReplace, setConfirmReplace] = useState(false)
 	const [aiEncounterName, setAiEncounterName] = useState<string | null>(null)
 	const [result, setResult] = useState<{
 		number: number
@@ -143,6 +149,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		mainName: string | null
 		poolNote: string | null
 		context: AiNotesContext
+		snapshot: GeneratorSnapshot
 	} | null>(null)
 	const [name, setName] = useState<string | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
@@ -230,7 +237,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 
 	const party = partyFrom({ size, level })
 	const estimated = party ? Math.max(0, party.size - sheets.length) : 0
-	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
+	const toList = () => navigate(encounterId === null ? { view: 'dm', tab: 'encounters' } : { view: 'dm', tab: 'encounters', encounter: { id: encounterId } })
 	// Waiting for every sheet keeps the proposal's estimate equal to the one the setup shows after Use this.
 	const ready = monsters.status === 'ready' && crStats.status === 'ready' && scaling.status === 'ready' && sheets.every((sheetId) => sheetId in combatants)
 
@@ -252,7 +259,8 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
 		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
 		const defaultName = aiEncounterName ?? `${environment ? `${capitalize(environment)} ` : ''}${shape}`
-		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote, context: { description, environment } }))
+		const snapshot: GeneratorSnapshot = { description, players: size, level, sheets, length, danger, shape, type, environment, preferred, boss, mainName, lastAnswer }
+		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote, context: { description, environment }, snapshot }))
 	}
 
 	// "Change it" generates once, in the render that already holds the changed form.
@@ -266,18 +274,47 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 	const xp = proposal ? proposal.parts.reduce((sum, part) => sum + (part.entry.monster.xp ?? 0) * part.count, 0) : 0
 	const thresholds = result && rules.status === 'ready' ? partyThresholds(rules.data, result.party) : null
 
+	const hasKey = aiSettings.apiKey !== ''
+
 	const use = () => {
 		if (!proposal || !result) return
 		try {
-			const saved = new EncounterStore().save(null, proposalEncounter(proposal, name ?? result.defaultName, result.party, result.named, result.mainName))
-			if (aiSettings.apiKey !== '') void writeAiNotes(saved.id, result.context, aiSettings)
+			const store = new EncounterStore()
+			const input = { ...proposalEncounter(proposal, name ?? result.defaultName, result.party, result.named, result.mainName), generator: result.snapshot }
+			let saved
+			if (encounterId === null) saved = store.save(null, input)
+			else {
+				// D452: read again at confirm time, so an edit made in another tab is not overwritten wholesale.
+				const current = store.get(encounterId)
+				if (!current) throw new Error('The encounter no longer exists.')
+				if (current.combat) throw new Error('End the fight first.')
+				saved = store.save(encounterId, {
+					...input,
+					name: current.name,
+					players: [...new Set([...current.players, ...input.players])],
+					npcs: current.npcs,
+					notes: hasKey ? '' : current.notes,
+				})
+			}
+			if (hasKey) void writeAiNotes(saved.id, result.context, aiSettings)
 			navigate({ view: 'dm', tab: 'encounters', encounter: { id: saved.id } })
 		} catch (error) {
 			setSaveError(error instanceof Error ? error.message : String(error))
 		}
 	}
 
-	const hasKey = aiSettings.apiKey !== ''
+	if (encounterId !== null && !target) {
+		return (
+			<div className="encounter-setup__missing">
+				<p className="dm__error" role="alert">
+					This encounter was not found.
+				</p>
+				<button type="button" onClick={() => navigate({ view: 'dm', tab: 'encounters' })}>
+					Back
+				</button>
+			</div>
+		)
+	}
 	// D450: only what the generator needs, and only while it is empty.
 	const needsParty = filled && sheets.length === 0
 	const needsSize = needsParty && size.trim() === ''
@@ -460,12 +497,14 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 								</li>
 							))}
 						</ul>
-						<div className="encounter-setup__fields">
-							<label className="encounter-setup__name">
-								Encounter name
-								<input type="text" value={name ?? result!.defaultName}onChange={(event) => setName(event.target.value)} />
-							</label>
-						</div>
+						{!target && (
+							<div className="encounter-setup__fields">
+								<label className="encounter-setup__name">
+									Encounter name
+									<input type="text" value={name ?? result!.defaultName}onChange={(event) => setName(event.target.value)} />
+								</label>
+							</div>
+						)}
 						{saveError && (
 							<div className="dm__error" role="alert">
 								{saveError}
@@ -476,7 +515,7 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 				{result && (
 					<div className="encounter-generator__actions">
 						{proposal && (
-							<button type="button" className="btn--accent" onClick={use}>
+							<button type="button" className="btn--accent" onClick={target ? () => setConfirmReplace(true) : use}>
 								Use this
 							</button>
 						)}
@@ -508,6 +547,19 @@ export function EncounterGenerator({ navigate }: { navigate: Navigate }): ReactN
 					</form>
 				)}
 			</section>
+			{confirmReplace && target && (
+				<ConfirmDialog
+					title={`Replace the monsters of ${target.name}?`}
+					body={hasKey ? 'DM notes will be rewritten.' : 'DM notes stay as they are.'}
+					safeLabel="Cancel"
+					destructiveLabel="Replace"
+					onSafe={() => setConfirmReplace(false)}
+					onDestructive={() => {
+						setConfirmReplace(false)
+						use()
+					}}
+				/>
+			)}
 		</div>
 	)
 }

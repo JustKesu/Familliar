@@ -119,7 +119,7 @@ test('AI-2b a: Use this writes DM notes and an AI trait, and a reload keeps both
   await page.reload()
   await expect(notesField(page)).toHaveValue(NOTES)
   await expect(traitRows(page)).toContainText('Tide pools')
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
 
@@ -128,7 +128,7 @@ test('AI-2b a: the answer is saved after prep is left', async ({ page }) => {
   await generateAndUse(page)
   await expect(writing(page)).toBeVisible()
   const id = (await stored(page)).encounters[0].id
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.locator('.encounters__item')).toContainText('Crab beach')
   gemini.release()
   await expect.poll(async () => (await stored(page)).encounters[0].notes).toBe(NOTES)
@@ -275,6 +275,6 @@ test('AI-2b f: a schema 6 encounter loads unchanged', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.locator('.encounters__item')).toContainText('Beach')
   const saved = await stored(page)
-  expect(saved.schemaVersion).toBe(7)
+  expect(saved.schemaVersion).toBe(8)
   expect(saved.encounters[0]).toEqual({ ...old, notes: '', updatedAt: expect.any(String) })
 })

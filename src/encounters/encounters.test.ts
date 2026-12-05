@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { extractMonsters } from '../monsters/monsterData'
 import { difficultyLabel, encounterXp, extractEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from './encounterDifficulty'
 import { addLibraryMonster, addMonster, newGroup, setGroupCount } from './encounterEdit'
-import { ENCOUNTER_STORAGE_KEY, EncounterStorageError, EncounterStore, type EncounterInput } from './encounterStore'
+import { ENCOUNTER_STORAGE_KEY, EncounterStorageError, EncounterStore, isGeneratorSnapshot, type EncounterInput, type GeneratorSnapshot } from './encounterStore'
 import type { KeyValueStorage } from '../storage/characterStore'
 
 function memoryStorage(initial?: string): KeyValueStorage & { value: () => string | null } {
@@ -33,7 +33,7 @@ describe('EncounterStore', () => {
 		const storage = memoryStorage()
 		const store = new EncounterStore(storage)
 		const created = store.save(null, input(), new Date('2026-11-27T10:00:00Z'))
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(8)
 		expect(created.combat).toBeNull()
 		expect(created.notes).toBe('')
 		expect(new EncounterStore(storage).list()).toEqual([created])
@@ -60,8 +60,44 @@ describe('EncounterStore', () => {
 	})
 
 	it('treats a newer schema version as unreadable', () => {
-		const store = new EncounterStore(memoryStorage(JSON.stringify({ schemaVersion: 8, encounters: [] })))
-		expect(store.read().error).toMatch(/schema version 8/)
+		const store = new EncounterStore(memoryStorage(JSON.stringify({ schemaVersion: 9, encounters: [] })))
+		expect(store.read().error).toMatch(/schema version 9/)
+	})
+
+	it('loads a v7 entry without a generator snapshot, keeps a saved snapshot and validates it (D452)', () => {
+		const v7 = { id: 'e8', name: 'Seven', createdAt: 'x', updatedAt: 'x', party: null, players: [], partySheets: [], groups: [newGroup(WOLF)], npcs: [], combat: null, notes: 'Old.' }
+		const storage = memoryStorage(JSON.stringify({ schemaVersion: 7, encounters: [v7] }))
+		const store = new EncounterStore(storage)
+		expect(store.list()).toEqual([v7])
+		expect(store.list()[0]!.generator).toBeUndefined()
+		const snapshot: GeneratorSnapshot = {
+			description: 'Wolves in the snow',
+			players: '4',
+			level: '3',
+			sheets: [],
+			length: 'Short',
+			danger: 'Someone might drop',
+			shape: 'Horde',
+			type: 'beast',
+			environment: 'arctic',
+			preferred: ['Wolf'],
+			boss: null,
+			mainName: 'Frost pack',
+			lastAnswer: { shape: 'Horde' },
+		}
+		store.save('e8', { ...v7, generator: snapshot })
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(8)
+		expect(new EncounterStore(storage).get('e8')?.generator).toEqual(snapshot)
+		// A save without a snapshot keeps the stored one, as the setup screen does.
+		expect(store.save('e8', { ...v7, name: 'Renamed' }).generator).toEqual(snapshot)
+		expect(isGeneratorSnapshot({ ...snapshot, lastAnswer: undefined })).toBe(true)
+		expect(isGeneratorSnapshot({ ...snapshot, shape: 'Pack' })).toBe(false)
+		expect(isGeneratorSnapshot({ ...snapshot, boss: 3 })).toBe(false)
+		expect(isGeneratorSnapshot({ ...snapshot, sheets: [1] })).toBe(false)
+		expect(() => store.save('e8', { ...v7, generator: { ...snapshot, players: 4 } as unknown as GeneratorSnapshot })).toThrow(EncounterStorageError)
+		// An entry with a broken snapshot is skipped and kept untouched (D43).
+		const broken = memoryStorage(JSON.stringify({ schemaVersion: 8, encounters: [{ ...v7, generator: { description: 'x' } }] }))
+		expect(new EncounterStore(broken).read()).toMatchObject({ encounters: [], skipped: 1 })
 	})
 
 	it('loads a v6 entry with empty notes, saves AI notes and traits and validates both (D451)', () => {
@@ -73,7 +109,7 @@ describe('EncounterStore', () => {
 		const trait = { name: 'Tall grass', text: 'Advantage on Stealth checks in the grass.' }
 		const saved = store.setAiNotes('e7', 'Flank.', { [wolf!.id]: [trait] })
 		expect(saved.groups).toEqual([{ ...wolf, aiTraits: [trait] }, dire])
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(8)
 		// A save without notes keeps the stored ones.
 		expect(store.save('e7', { ...v6, groups: saved.groups }).notes).toBe('Flank.')
 		expect(store.setAiNotes('e7', 'Run.', { [wolf!.id]: [] }).groups[0]).toEqual(wolf)
@@ -88,7 +124,7 @@ describe('EncounterStore', () => {
 		expect(store.list()).toEqual([{ ...v5, notes: '' }])
 		const library = addLibraryMonster([], { id: 'lib-1', name: 'Shadow Wolf', base: WOLF, cr: '3', createdAt: 'x' })
 		store.save('e6', { ...v5, groups: library })
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(8)
 		expect(new EncounterStore(storage).get('e6')?.groups[0]).toMatchObject({ monster: WOLF, name: 'Shadow Wolf', libraryId: 'lib-1', cr: '3', members: [{ name: 'Shadow Wolf' }] })
 		expect(() => store.save('e6', { ...v5, groups: [{ ...library[0]!, name: '' }] })).toThrow(EncounterStorageError)
 	})
@@ -108,20 +144,20 @@ describe('EncounterStore', () => {
 		const store = new EncounterStore(storage)
 		expect(store.list()).toEqual([{ ...v4, notes: '' }])
 		const scaled = store.save('e5', { ...v4, groups: [{ ...v4.groups[0]!, cr: '3' }] })
-		expect(JSON.parse(storage.value()!).schemaVersion).toBe(7)
+		expect(JSON.parse(storage.value()!).schemaVersion).toBe(8)
 		expect(new EncounterStore(storage).get('e5')?.groups[0]?.cr).toBe('3')
 		expect(() => store.save('e5', { ...v4, groups: [{ ...v4.groups[0]!, cr: 3 as unknown as string }] })).toThrow(EncounterStorageError)
 		expect(scaled.groups[0]?.cr).toBe('3')
 	})
 
-	it('migrates a v1 entry to combat: null, no NPCs, no party sheets and empty notes, and writes v7', () => {
+	it('migrates a v1 entry to combat: null, no NPCs, no party sheets and empty notes, and writes v8', () => {
 		const v1 = { id: 'e1', name: 'Old', createdAt: 'x', updatedAt: 'x', party: null, players: [], groups: [] }
 		const storage = memoryStorage(JSON.stringify({ schemaVersion: 1, encounters: [v1] }))
 		const store = new EncounterStore(storage)
 		expect(store.list()).toEqual([{ ...v1, combat: null, npcs: [], partySheets: [], notes: '' }])
 		store.save(null, { ...input(), name: 'New' })
 		const written = JSON.parse(storage.value()!)
-		expect(written.schemaVersion).toBe(7)
+		expect(written.schemaVersion).toBe(8)
 		expect(written.encounters[0]).toEqual({ ...v1, combat: null, npcs: [], partySheets: [], notes: '' })
 	})
 
@@ -138,7 +174,7 @@ describe('EncounterStore', () => {
 		const store = new EncounterStore(storage)
 		expect(store.list()).toEqual([{ ...v2, npcs: [], partySheets: [], notes: '' }])
 		store.setCombat('e2', combat)
-		expect(JSON.parse(storage.value()!)).toEqual({ schemaVersion: 7, encounters: [{ ...v2, npcs: [], partySheets: [], notes: '' }] })
+		expect(JSON.parse(storage.value()!)).toEqual({ schemaVersion: 8, encounters: [{ ...v2, npcs: [], partySheets: [], notes: '' }] })
 	})
 
 	it('refuses the same NPC twice in one encounter', () => {

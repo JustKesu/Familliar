@@ -90,7 +90,7 @@ async function addFromLibrary(page: Page): Promise<void> {
 
   await page.reload()
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), ENCOUNTERS)
-  expect(stored.schemaVersion).toBe(7)
+  expect(stored.schemaVersion).toBe(8)
   expect(stored.encounters[0].groups[0]).toMatchObject({ monster: WOLF, name: 'Shadow Wolf', libraryId: SHADOW.id, cr: '3' })
   await page.goto(`/#/dm/encounter/${stored.encounters[0].id}`)
   await expect(groupCard(page, 'Shadow Wolf').locator('.encounter-group__meta')).toHaveText('CR 3 (scaled from 1/4) · 700 XP each')

@@ -2,7 +2,7 @@ import { monsterTypes, type Monster } from '../monsters/monsterData'
 import type { MonsterLibraryEntry } from '../monsters/monsterLibrary'
 import { monsterRefKey } from './encounterDifficulty'
 import { addLibraryMonster, newGroup, setGroupCount } from './encounterEdit'
-import type { EncounterInput, EncounterParty } from './encounterStore'
+import { DANGERS, LENGTHS, type EncounterInput, type EncounterParty } from './encounterStore'
 import { dieThreshold, estimateFight, monsterCombatant, type Combatant, type FightDanger, type FightEstimate, type FightLength } from './fightEstimate'
 import type { CrStatRow } from './npcCr'
 import { groupMonster, libraryMonster, type ScalingTables } from './scaleMonster'
@@ -12,9 +12,7 @@ export type Random = () => number
 
 export type EncounterShape = 'Boss + minions' | 'Horde' | 'Solo boss' | 'Mixed group'
 
-export const LENGTHS: FightLength[] = ['Short', 'Medium', 'Long']
-export const DANGERS: FightDanger[] = ['Nobody should drop', 'Someone might drop', 'Someone will likely drop', 'Party could die']
-export const SHAPES: EncounterShape[] = ['Boss + minions', 'Horde', 'Solo boss', 'Mixed group']
+export { DANGERS, LENGTHS, SHAPES } from './encounterStore'
 
 export interface PoolEntry {
 	/** The stat block it fights with: scaled and renamed for a library entry or a scaled part. */

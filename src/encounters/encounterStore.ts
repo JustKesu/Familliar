@@ -1,10 +1,35 @@
 import type { KeyValueStorage } from '../storage/characterStore'
 import { isCombat, type Combat } from './combat'
+import type { FightDanger, FightLength } from './fightEstimate'
+import type { EncounterShape } from './generator'
 
 export const ENCOUNTER_STORAGE_KEY = 'familliar:encounters'
-export const ENCOUNTER_SCHEMA_VERSION = 7
+export const ENCOUNTER_SCHEMA_VERSION = 8
 /** D451. */
 export const MAX_AI_TRAITS = 2
+
+// Kept here, not in generator.ts, so validating a stored snapshot does not load the generator.
+export const LENGTHS: FightLength[] = ['Short', 'Medium', 'Long']
+export const DANGERS: FightDanger[] = ['Nobody should drop', 'Someone might drop', 'Someone will likely drop', 'Party could die']
+export const SHAPES: EncounterShape[] = ['Boss + minions', 'Horde', 'Solo boss', 'Mixed group']
+
+/** D452: the generator inputs a proposal was made for; strings are kept as typed so the form reopens unchanged. */
+export interface GeneratorSnapshot {
+	description: string
+	players: string
+	level: string
+	sheets: string[]
+	length: FightLength
+	danger: FightDanger
+	shape: EncounterShape
+	type: string
+	environment: string
+	preferred: string[]
+	boss: string | null
+	mainName: string
+	/** The last AI fill answer, raw; absent = the AI was not asked. */
+	lastAnswer?: unknown
+}
 
 /** D451: a terrain trait written by the AI; never carries numbers for the fight. */
 export interface AiTrait {
@@ -71,9 +96,11 @@ export interface Encounter {
 	combat: Combat | null
 	/** D451: how to run the fight; may be empty. */
 	notes: string
+	/** D452: absent = not made by the generator, or saved before schema 8. */
+	generator?: GeneratorSnapshot
 }
 
-/** Without `combat` a save keeps the stored fight, so editing the setup never ends it; `partySheets` and `notes` are kept the same way. */
+/** Without `combat` a save keeps the stored fight, so editing the setup never ends it; `partySheets`, `notes` and `generator` are kept the same way. */
 export type EncounterInput = Omit<Encounter, 'id' | 'createdAt' | 'updatedAt' | 'combat' | 'notes'> & { combat?: Combat | null; notes?: string }
 
 /** The whole key cannot be read: not JSON, not the expected wrapper, or saved by a newer app version. Writes are refused so nothing is overwritten. */
@@ -122,6 +149,26 @@ function isNpc(value: unknown): value is EncounterNpc {
 	return isRecord(value) && isString(value.id) && value.id !== '' && isString(value.characterId) && value.characterId !== '' && isString(value.name) && (value.cr === null || isString(value.cr))
 }
 
+const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isString)
+
+export function isGeneratorSnapshot(value: unknown): value is GeneratorSnapshot {
+	return (
+		isRecord(value) &&
+		isString(value.description) &&
+		isString(value.players) &&
+		isString(value.level) &&
+		isStringList(value.sheets) &&
+		(LENGTHS as unknown[]).includes(value.length) &&
+		(DANGERS as unknown[]).includes(value.danger) &&
+		(SHAPES as unknown[]).includes(value.shape) &&
+		isString(value.type) &&
+		isString(value.environment) &&
+		isStringList(value.preferred) &&
+		(value.boss === null || isString(value.boss)) &&
+		isString(value.mainName)
+	)
+}
+
 export function isEncounter(value: unknown): value is Encounter {
 	if (!isRecord(value)) return false
 	const party = value.party
@@ -141,7 +188,8 @@ export function isEncounter(value: unknown): value is Encounter {
 		value.npcs.every(isNpc) &&
 		new Set(value.npcs.map((npc) => (npc as EncounterNpc).characterId)).size === value.npcs.length &&
 		(value.combat === null || isCombat(value.combat)) &&
-		isString(value.notes)
+		isString(value.notes) &&
+		(value.generator === undefined || isGeneratorSnapshot(value.generator))
 	)
 }
 
@@ -175,8 +223,13 @@ function migrateV6(entry: unknown): unknown {
 	return isRecord(entry) && !('notes' in entry) ? { ...entry, notes: '' } : entry
 }
 
+/** v7 had no generator snapshot; absent already means none. */
+function migrateV7(entry: unknown): unknown {
+	return entry
+}
+
 /** Index n migrates version n + 1. */
-const MIGRATIONS = [migrateV1, migrateV2, migrateV3, migrateV4, migrateV5, migrateV6]
+const MIGRATIONS = [migrateV1, migrateV2, migrateV3, migrateV4, migrateV5, migrateV6, migrateV7]
 
 function browserStorage(): KeyValueStorage | null {
 	try {
@@ -260,6 +313,7 @@ export class EncounterStore {
 				combat: input.combat !== undefined ? input.combat : (existing?.combat ?? null),
 				partySheets: input.partySheets ?? existing?.partySheets,
 				notes: input.notes ?? existing?.notes ?? '',
+				generator: input.generator ?? existing?.generator,
 				id: existing?.id ?? crypto.randomUUID(),
 				createdAt: existing?.createdAt ?? stamp,
 				updatedAt: stamp,

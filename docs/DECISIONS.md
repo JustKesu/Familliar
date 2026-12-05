@@ -6228,3 +6228,15 @@ s kostkami, „DC“, bonusem k útoku, životy, jiným číslem než vzdálenos
 300 znaků a počet zahozených ukáže. (d) V přípravě jsou „DM notes“ k ruční editaci i bez klíče, „Write with AI“ (jen
 s klíčem) pro libovolný encounter a vlastnosti se štítkem „AI“ k odebrání; stat blok je řadí na konec Traits; boj má
 sbalené „DM notes“, prázdné se neukazují. Zadání AI-2b, 30. 11. 2026.
+
+## D452 — Zpět do generátoru z uloženého encounteru (GB-1)
+
+Navazuje na D444, D450 a D451. (a) Encounter má schéma 8: volitelný `generator` se vstupy, pro které vznikl návrh
+(popis, hráči, úroveň, deníky, délka, nebezpečnost, tvar, typ, prostředí, preferovaná monstra, boss, jméno hlavní
+skupiny, poslední odpověď AI); schéma 7 ho nemá a zůstává beze změny. (b) „Use this“ snímek uloží. (c) V „Edit encounter“
+je vedle „Write with AI“ tlačítko „Back to generator“, jen když snímek existuje; během běžícího boje je vypnuté s „End the
+fight first“. Otevře generátor pro tento encounter s vyplněným formulářem a obnovenou poslední odpovědí, takže „Change it“
+funguje po Generate bez nového Fill. (d) „Use this“ v takovém generátoru se zeptá „Replace the monsters of <jméno>?“;
+potvrzení nahradí skupiny, družinu, deníky a snímek téhož encounteru (id i jméno zůstávají, NPC zůstávají) a s klíčem
+poznámky smaže a nechá AI napsat znovu jako běžné „Use this“; Cancel nic nemění; Back vede do encounteru. (e) „Write
+with AI“ posílá uložený popis a prostředí. Zadání GB-1, 5. 12. 2026.

@@ -1575,6 +1575,17 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   notes). Prep: "DM notes" textarea (read-only while writing), error with API text, dropped-trait note, trait rows with "AI"
   badge and remove. `MonsterStatBlock({ aiTraits })` lists them at the end of Traits. Combat: collapsed "DM notes",
   hidden when empty. E2E `dmAiNotes` AI-2b a–f (b, d also 390×844); unit `aiNotes.test.ts`, `encounters.test.ts`.
+- GB-1 (D452): encounter schema 8 — optional `generator` snapshot (`GeneratorSnapshot`: description, players, level,
+  sheets, length, danger, shape, type, environment, preferred, boss, mainName, lastAnswer; `isGeneratorSnapshot`); v7
+  passes unchanged; `save` without `generator` keeps the stored one. `LENGTHS/DANGERS/SHAPES` now live in
+  `encounterStore.ts` (re-exported by `generator.ts`). Use this stores the snapshot of the proposal's inputs. Route
+  `#/dm/generate/<id>` (`generate: { id }`) reopens the generator prefilled with `lastAnswer` restored (Change it works
+  without a new Fill); its Use this asks "Replace the monsters of <name>?" and replaces groups, party, party sheets and
+  snapshot of the same encounter (name, NPCs kept, players merged, notes cleared and rewritten with a key); Back goes to
+  the encounter; no Encounter name field. Edit encounter: "Back to generator" beside Write with AI only with a snapshot,
+  disabled with "End the fight first" while `combat` is set; unsaved edits ask Discard first. Write with AI sends the
+  stored description and environment. E2E `dmBackToGenerator` GB-1 a–g (g 390×844); unit `encounters.test.ts`,
+  `route.test.ts`.
 - SP-1 (D410): the Actions row of a pool-granting feature carries the pool's use boxes: hand table `POOL_GRANTING_FEATURES`
   (Font of Magic, Monk's Focus, Combat Superiority; not a text match, which would also hit Elder Champion and Flurry of Healing
   and Harm). Battle Master's Superiority Die count (4 / 5 / 6 at Fighter 3 / 7 / 15) is a hand entry in `LEVEL_SCALED_USES`

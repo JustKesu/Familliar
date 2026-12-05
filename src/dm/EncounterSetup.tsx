@@ -351,7 +351,8 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const [draft, setDraft] = useState<Draft>(initial)
 	const [savedDraft, setSavedDraft] = useState<Draft>(initial)
 	const [playerInput, setPlayerInput] = useState('')
-	const [confirmBack, setConfirmBack] = useState(false)
+	/** Where Discard leads. */
+	const [confirmBack, setConfirmBack] = useState<'list' | 'generator' | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
 	const [saving, setSaving] = useState<MonsterLibraryInput | null>(null)
 	const [libraryNote, setLibraryNote] = useState<{ text: string; error: boolean } | null>(null)
@@ -394,6 +395,11 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	}, [job])
 
 	const toList = () => navigate({ view: 'dm', tab: 'encounters' })
+	const toGenerator = () => {
+		if (id !== null) navigate({ view: 'dm', tab: 'encounters', generate: { id } })
+	}
+	// D452: replacing the monsters mid-fight would orphan the fight's entries.
+	const fighting = stored?.combat != null
 
 	if (id !== null && !stored) {
 		return (
@@ -479,7 +485,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		setConfirmRewrite(false)
 		const savedId = persist()
 		if (savedId === null) return
-		void writeAiNotes(savedId, { description: '', environment: '' })
+		void writeAiNotes(savedId, { description: stored?.generator?.description ?? '', environment: stored?.generator?.environment ?? '' })
 		if (id === null) navigate({ view: 'dm', tab: 'encounters', encounter: { id: savedId } })
 	}
 
@@ -487,7 +493,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		<div className="encounter-setup">
 			<div className="encounter-setup__main">
 				<div className="encounter-setup__bar">
-					<button type="button" onClick={() => (dirty ? setConfirmBack(true) : toList())}>
+					<button type="button" onClick={() => (dirty ? setConfirmBack('list') : toList())}>
 						Back
 					</button>
 					<h2 className="encounter-setup__title">{id === null ? 'New encounter' : 'Edit encounter'}</h2>
@@ -545,12 +551,24 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						{job.dropped} AI trait{job.dropped === 1 ? '' : 's'} dropped for breaking the trait rules.
 					</p>
 				)}
-				{hasAiKey && (
+				{(hasAiKey || stored?.generator) && (
 					<div className="encounter-generator__actions">
-						<button type="button" disabled={writing} onClick={() => (draft.notes.trim() ? setConfirmRewrite(true) : writeWithAi())}>
-							Write with AI
-						</button>
+						{hasAiKey && (
+							<button type="button" disabled={writing} onClick={() => (draft.notes.trim() ? setConfirmRewrite(true) : writeWithAi())}>
+								Write with AI
+							</button>
+						)}
+						{stored?.generator && (
+							<button type="button" disabled={fighting} aria-describedby={fighting ? 'setup-end-fight' : undefined} onClick={() => (dirty ? setConfirmBack('generator') : toGenerator())}>
+								Back to generator
+							</button>
+						)}
 					</div>
+				)}
+				{stored?.generator && fighting && (
+					<p id="setup-end-fight" className="encounter-difficulty__note">
+						End the fight first
+					</p>
 				)}
 
 				<h3 className="encounter-setup__heading">Monsters</h3>
@@ -694,10 +712,11 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 					body="This encounter has unsaved changes."
 					safeLabel="Keep editing"
 					destructiveLabel="Discard"
-					onSafe={() => setConfirmBack(false)}
+					onSafe={() => setConfirmBack(null)}
 					onDestructive={() => {
-						setConfirmBack(false)
-						toList()
+						setConfirmBack(null)
+						if (confirmBack === 'generator') toGenerator()
+						else toList()
 					}}
 				/>
 			)}

@@ -38,7 +38,7 @@ export function DmPage({ route, navigate, npcs, sheet }: { route: DmRoute; navig
 		) : tab === 'npcs' ? (
 			npcs
 		) : route.generate ? (
-			<EncounterGenerator navigate={navigate} />
+			<EncounterGenerator key={route.generate === true ? 'new' : route.generate.id} encounterId={route.generate === true ? null : route.generate.id} navigate={navigate} />
 		) : encounter && encounter !== 'new' && encounter.run ? (
 			<EncounterRun key={`run-${encounter.id}`} id={encounter.id} navigate={navigate} renderSheet={sheet} />
 		) : encounter ? (
