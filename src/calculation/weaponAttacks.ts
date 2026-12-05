@@ -213,13 +213,15 @@ function abilityFor(
 	pactWeapon: boolean,
 ): { using: Ability; choice: WeaponAttack['abilityChoice']; reason: string | null } {
 	const higher: Ability = modifiers.dexterity > modifiers.strength ? 'dexterity' : 'strength'
+	// D453: Martial Arts lets Dexterity replace Strength, never the reverse, so a ranged Kensei weapon stays on Dexterity.
+	const strOrDexAllowed = hasProperty(weapon, FINESSE) || (monkWeapon && weapon.typeCode !== RANGED_TYPE_CODE)
 
 	if (pactWeapon) {
-		const base: Ability[] = hasProperty(weapon, FINESSE) || monkWeapon ? ['strength', 'dexterity'] : [weapon.typeCode === RANGED_TYPE_CODE ? 'dexterity' : 'strength']
+		const base: Ability[] = strOrDexAllowed ? ['strength', 'dexterity'] : [weapon.typeCode === RANGED_TYPE_CODE ? 'dexterity' : 'strength']
 		const options: Ability[] = [...base, 'charisma']
 		const valid = chosen !== null && options.includes(chosen)
 		const using = valid ? chosen : options.reduce((best, option) => (modifiers[option] > modifiers[best] ? option : best))
-		const reason = using === 'charisma' ? PACT_OF_THE_BLADE_REASON : monkWeapon && using === 'dexterity' && !hasProperty(weapon, FINESSE) ? MARTIAL_ARTS_REASON : null
+		const reason = using === 'charisma' ? PACT_OF_THE_BLADE_REASON : monkWeapon && using === 'dexterity' && !hasProperty(weapon, FINESSE) && weapon.typeCode !== RANGED_TYPE_CODE ? MARTIAL_ARTS_REASON : null
 		return { using, choice: { using, options, isDefault: !valid }, reason }
 	}
 
@@ -229,7 +231,7 @@ function abilityFor(
 		return { using, choice: { using, options: ['strength', 'dexterity'], isDefault: strOrDex === null }, reason: null }
 	}
 
-	if (monkWeapon) {
+	if (monkWeapon && weapon.typeCode !== RANGED_TYPE_CODE) {
 		const using = strOrDex ?? higher
 		return { using, choice: null, reason: using === 'dexterity' ? MARTIAL_ARTS_REASON : null }
 	}
@@ -398,7 +400,8 @@ export function computeWeaponAttacks(
 		const improved: Contribution[] =
 			pactWeapon && pactEffects.improvedPactWeapon
 				? [
-						row.magicBonus.carried !== 0
+						// D453: a withheld bonus (unattuned) is no bonus, so the invocation's +1 applies.
+						row.magicBonus.applied !== 0
 							? { source: 'Improved Pact Weapon', amount: 0, note: `considered (+1) — not applied: ${row.magicBonus.label} already has a magic bonus` }
 							: { source: 'Improved Pact Weapon', amount: 1 },
 					]

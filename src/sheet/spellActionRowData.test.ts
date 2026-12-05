@@ -92,6 +92,20 @@ describe('casterFor — subclass ability (D371)', () => {
 	})
 })
 
+describe('casterFor — invocation in a multiclass (D453)', () => {
+	const warlock: SpellcastingEntry = { ...wizard, className: 'Warlock', ability: 'charisma', spellAttackBonus: 6, spellSaveDC: 14 }
+	const dc = (caster: ReturnType<typeof casterFor>) => ('reason' in caster ? caster.reason : caster.save.dc)
+
+	it('Warlock 5 / Wizard 1: Ascendant Step Levitate casts with the Warlock DC', () => {
+		expect(dc(casterFor(entry('Levitate', { chosen: false, optionalFeatureOrigins: ['Ascendant Step'] }), [wizard, warlock], [], []))).toBe(14)
+		expect(dc(casterFor(entry('Levitate', { chosen: false, itemInvocationOrigins: ['Ascendant Step'] }), [wizard, warlock], [], []))).toBe(14)
+	})
+
+	it('a Wizard pick of the same spell keeps the Wizard DC', () => {
+		expect(dc(casterFor(entry('Levitate', { chosenBy: { className: 'Wizard', classSource: 'XPHB' }, optionalFeatureOrigins: ['Ascendant Step'] }), [wizard, warlock], [], []))).toBe(15)
+	})
+})
+
 describe('spellActionRows', () => {
 	it('gives a row only to a spell with an attack roll or a save, sorted by level then name', () => {
 		const rows = spellActionRows(

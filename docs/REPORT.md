@@ -1,46 +1,35 @@
-# REPORT — GB-1: Back to generator from a saved encounter (D452)
+# REPORT — F-SA: opravy z bug huntu sheet-actions (D453)
 
-Setup: fetch, `merge --ff-only origin/main` (4ad6977 → d0f9add), `npm ci`, `e2e:install`; HEAD d0f9add. Žádný subagent.
+Setup: fetch, `merge --ff-only origin/main` (už aktuální), HEAD 5c9bf35. Žádný subagent. Nález 3 (Short Rest na 0 HP) beze změny podle zadání.
 
 ## Co se změnilo
-- `encounterStore.ts`: schéma 8, volitelný `generator: GeneratorSnapshot` + `isGeneratorSnapshot` (striktní výčty
-  délky/nebezpečnosti/tvaru), `migrateV7` = beze změny; `save` bez `generator` zachová uložený (jako `notes`).
-  `LENGTHS/DANGERS/SHAPES` přesunuty sem (validace nemá tahat generátor), `generator.ts` je re-exportuje.
-- `route.ts`: `generate?: true | { id }`, hash `#/dm/generate/<id>`; `DmPage` předá `encounterId`.
-- `EncounterGenerator.tsx`: výsledek nese `snapshot` vstupů v okamžiku Generate; Use this ho uloží. S `encounterId`:
-  formulář, popis, preferovaná monstra, boss, jméno hlavní skupiny a `lastAnswer` ze snímku (`filled` = je-li
-  `lastAnswer`), pole Encounter name skryté, Use this → ConfirmDialog → `store.save(id, …)`, Back → encounter;
-  chybějící encounter = hláška + Back.
-- `EncounterSetup.tsx`: „Back to generator“ vedle Write with AI jen se snímkem; při `combat` vypnuté + „End the fight
-  first“; Write with AI posílá uložený popis a prostředí.
-- Docs: DECISIONS D452, STATUS.
+- A `weaponAttacks.ts abilityFor`: střelná zbraň (typeCode R) bez Finesse ve větvi monk dává jen DEX (bez důvodu „Martial Arts“, bez selektoru, uložená volba STR se ignoruje); pact větev nabízí [DEX, CHA].
+- B `spellActionRowData.ts casterFor`: po bloku třídních/podtřídních grantů, před feat/species a „more than one casting class“: `optionalFeatureOrigins` nebo `itemInvocationOrigins` + existující Warlock → Warlockova čísla. Volba jiné třídy (chosenBy) a třídní grant mají dál přednost.
+- C `DamageRollButton` má prop `minimum` (Hit Die v CharacterSheet: `minimum={1}`). Pod minimem: text `1 − 4 = -3 → 1`, `note: '(minimum 1)'`, `detail.total = 1`, `detail.clampedFrom = -3`; `onRoll` dostane roll s total 1. Toast: `1 − 4 = -3 → [1]` + poznámka „(minimum 1)“; historie: `1 − 4 = -3 → 1 (minimum 1)`.
+- D `weaponAttackData.ts`: nový `heldWeaponKey(item, index)` = `inventoryRowKey#indexVInventáři`; `chooseAttackAbility` hledá řádek podle něj. Staré postavy: volba se ukládá jen jako `attackAbility` na řádek inventáře, klíč útoku se nikam neukládá, takže uložené volby platí beze změny (jen dvě shodné řádky se už nepřepínají spolu). Breakdown drawer a npcCr používají stejný klíč z obou stran.
+- E Improved Pact Weapon kontroluje `magicBonus.applied` místo `carried`: neatunovaná +1 zbraň → +1 z invokace.
+- F `SpellActionData.timeUnit` (= `detail.time[0].unit` ve `spellActionData`, platí i pro řádky z předmětů). Actions: weapon řádky jen pod All/Attack/Action, spell řádky pod All/Attack vždy, jinak jen při `timeUnit === filter`; tabulka se ukáže, když má řádek (nebo se načítá pod All/Attack/Action).
+- Docs: D453, STATUS.md.
 
-## Ověřeno
-- typecheck OK; lint 0 chyb (jen stará varování); `npm test` 209 souborů / 3813 OK.
-- Celé e2e: 948 passed (9.0 min, nad 3 min; v popředí se useklo po 10 min, takže znovu na pozadí s `--reporter=dot`).
-- Nový `e2e/dmBackToGenerator.spec.ts`: GB-1 a+b (Use this → snímek, Back to generator předvyplněný, Generate, Change it
-  posílá `Previous answer` = uložený, potvrzení → stejné id a jméno, Giant Frog místo Giant Crab, notes přepsány, prompt bez
-  starých poznámek), c (Cancel = localStorage beze změny, Back → encounter), d (schéma 7 bez tlačítka), e (běžící boj),
-  f (prompt Write with AI obsahuje uložený popis a prostředí), g (390×844, bez horizontálního přetečení, i generátor).
-- Unit: migrace 7 → 8, uchování a validace snímku, rozbitý snímek = entry přeskočen (D43); route parse/format.
-- Staré asserty schématu 7 → 8 v 6 e2e souborech; `dmAiNotes` 2× `Back` → `exact: true` (nové tlačítko kolidovalo).
+## Ověření
+- `npm run typecheck` OK, `npm run lint` 0 chyb (jen staré warningy), `npm test` 209 souborů / 3818 testů OK (jeden test R5c v CharacterSheet.test zprvu selhal, viz rozhodnutí 3, pak OK).
+- Unit: weaponAttacks.test (Kensei Longbow DEX +4 / 1d8 + 2, pact options [dexterity, charisma]; D401 g test přepsán: +1 se uplatní, to-hit 8), spellActionRowData.test (Warlock 5 / Wizard 1 Levitate DC 14, pick Wizarda DC 15), RollButton.test (minimum), weaponAttackData.test (klíče `#0`, `#2`).
+- E2E `fixesFSA.spec.ts`: a Kensei Longbow +4 (STR by dalo +5); b Levitate „DC 14“ (CHA 16 + PB 3); c dvě Dagger +5/+5 → +3/+5, po reloadu taky, `attackAbility` jen na prvním řádku; d (desktop + 390×844) Hellish Rebuke jen pod Reaction, Spiritual Weapon jen pod Bonus Action, pod Action jen Unarmed Strike, Other bez tabulky; e Math.random 0, CON 3: toast total „1“ + „(minimum 1)“, historie `1 − 4 = -3 → 1 (minimum 1)`. `actionGroups` R5c c: Sacred Flame pod Action, pod Bonus Action bez tabulky.
+- Celé `npm run e2e`: 954 passed, 3,0 min.
+- Čísla: Hellish Rebuke = reakce, Spiritual Weapon = bonusová akce s útokem podle reportu bug huntu; e2e d to potvrzuje na reálných datech.
 
 ## Rozhodnutí v kódu
-- Nahrazení přes existující `EncounterStore.save(id, …)`: nahradí skupiny, `party`, `partySheets`, snímek; jméno a NPC
-  zůstávají; `players` = sjednocení starých a nových jmen z deníků.
-- S klíčem se poznámky před voláním vymažou (`notes: ''`), aby AI nedostala poznámky ke starým monstrům; bez klíče
-  zůstanou a dialog říká „DM notes stay as they are.“
-- Ve snímku jsou hráči a úroveň jako text z formuláře; `dropped` a jméno encounteru od AI se neukládají.
-- Deníky ze snímku, které už neexistují, se při obnovení vynechají (jinak by Generate zůstal vypnutý).
-- Neuložené změny v Edit encounter: Back to generator se nejdřív zeptá „Discard changes?“.
-- Use this v režimu nahrazení odmítne uložit při běžícím boji (pro případ ručně zadané URL).
+1. Wording Hit Die: `… = -3 → 1` + poznámka „(minimum 1)“ (záporné číslo zůstává s ASCII „-“, jak ho tiskne formatRoll).
+2. Kouzla s časem minute/hour se ukazují jen pod All a Attack, ne pod Other (zadání Other neměnilo).
+3. „Nothing here for this character.“ se pod Bonus Action / Reaction neukáže, když tabulka má řádek kouzla; pod Action zůstává jako dřív (prázdné skupiny, existující unit test).
+4. Kensei střelná zbraň dál smí použít Martial Arts kostku, pokud je větší (měnila se jen schopnost).
 
 ## Otázky
-- Žádná stop podmínka (a)/(b) nenastala.
+Žádné.
 
-## Změněné obrazovky
-- Edit encounter (nové tlačítko a poznámka), Generate encounter otevřený z encounteru (bez Encounter name, dialog
-  nahrazení).
+## Změněné obrazovky (pro kontrolu ze screenshotů)
+- Actions: filtry Action / Bonus Action / Reaction (tabulka s kouzly), řádek Kensei střelné zbraně, Attack with u dvou shodných zbraní.
+- Toast a Roll history po hodu Hit Die pod 1.
 
 ## Manual browser check for the user
-- Žádný — vzhled zkontroluje plánovací chat ze screenshotů.
+Žádný.

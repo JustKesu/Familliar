@@ -6240,3 +6240,16 @@ funguje po Generate bez nového Fill. (d) „Use this“ v takovém generátoru 
 potvrzení nahradí skupiny, družinu, deníky a snímek téhož encounteru (id i jméno zůstávají, NPC zůstávají) a s klíčem
 poznámky smaže a nechá AI napsat znovu jako běžné „Use this“; Cancel nic nemění; Back vede do encounteru. (e) „Write
 with AI“ posílá uložený popis a prostředí. Zadání GB-1, 5. 12. 2026.
+
+## D453 — Opravy z bug huntu sheet-actions (F-SA)
+
+Mění část D401 a D182. (a) Střelná zbraň (typeCode R) bez Finesse útočí jen Obratností i jako Monk/Kensei zbraň
+a v pact větvi (Dex + Cha); Martial Arts nahrazuje Sílu Obratností, nikdy opačně. (b) Kouzlo z invokace
+(optional feature nebo invokace z předmětu) sesílá s čísly Warlocka, kdykoli postava Warlocka má, i v multiclassu;
+volba jiné třídy (chosenBy) a třídní grant mají přednost. (c) Hod Hit Die pod 1 hlásí v toastu i historii součet
+zvednutý na 1: „1 − 4 = -3 → 1 (minimum 1)“. (d) Držené zbraně mají klíč útoku `řádek#index v inventáři`, takže dvě
+stejné zbraně z rozděleného stacku (D188) mají vlastní „Attack with“; volba se dál ukládá na řádek inventáře
+(`attackAbility`). (e) Reverzuje D401 g: pact weapon, jejíž vlastní bonus se neuplatní (chybí attunement), dostane +1
+z Improved Pact Weapon jako zbraň bez bonusu. (f) Reverzuje část D182: filtry Action, Bonus Action a Reaction ukazují
+v tabulce útoků jen řádky kouzel s tímto časem seslání (`time[0].unit`); zbraně jen pod All, Attack a Action; bez
+řádku se tabulka skryje. All, Attack a Other beze změny. Zadání F-SA, 6. 12. 2026.

@@ -6,6 +6,8 @@ export interface RollDetail {
 	keptIndex: number | null
 	modifier: number
 	total: number
+	/** The sum before a minimum raised it to `total` (D453: a Hit Die heals at least 1). */
+	clampedFrom?: number
 }
 
 /** One roll as the button that made it reports it: its own label and its own formatted result. */

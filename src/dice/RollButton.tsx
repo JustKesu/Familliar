@@ -70,12 +70,15 @@ export function DamageRollButton({
 	disabled,
 	title,
 	children,
+	minimum,
 }: {
 	count: number
 	sides: number
 	modifier: number
 	label: string
 	random?: RandomSource
+	/** D453: the least the roll counts for (a Hit Die heals at least 1); a lower sum is reported raised to it. */
+	minimum?: number
 	/** Slice 9b6: a hit die with none left to spend. */
 	disabled?: boolean
 	/** Why it is disabled, when that is not obvious (F-7b: a hit die at 0 HP). */
@@ -87,6 +90,11 @@ export function DamageRollButton({
 }): ReactNode {
 	function makeRoll(): void {
 		const next = rollDice(count, sides, modifier, random)
+		if (minimum !== undefined && next.total < minimum) {
+			const detail = { dice: next.dice, keptIndex: null, modifier, total: minimum, clampedFrom: next.total }
+			onRoll?.({ label, text: `${formatRoll(next)} → ${minimum}`, detail, note: `(minimum ${minimum})` }, { ...next, total: minimum })
+			return
+		}
 		onRoll?.({ label, text: formatRoll(next), detail: { dice: next.dice, keptIndex: null, modifier, total: next.total } }, next)
 	}
 	if (children !== undefined) {

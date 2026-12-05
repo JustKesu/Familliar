@@ -1718,6 +1718,12 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   "minimum 1 hit point per level"; `EquippedGear.incompleteArmour[].kind` — an unfinished worn suit/shield rules out
   Unarmored Defense formulas and keeps Defense +1; `getBrowserStorage` accepts a quota-failing probe. E2E `fixesFSC` a–e
   (c on desktop and 390×844).
+- F-SA (D453): sheet-actions bug-hunt fixes. `abilityFor` keeps a ranged non-Finesse weapon on DEX in the Monk/Kensei
+  and pact branches; `casterFor` gives invocation spells the Warlock entry in a multiclass; `DamageRollButton minimum`
+  (Hit Die) reports the raised total (`RollDetail.clampedFrom`, toast "= -3 → 1", note "(minimum 1)"); held weapon key
+  `heldWeaponKey` = `inventoryRowKey#index`; Improved Pact Weapon checks `magicBonus.applied`; `SpellActionData.timeUnit`
+  filters spell rows under Action / Bonus Action / Reaction, weapons only under All / Attack / Action. E2E `fixesFSA`
+  a–e (d on desktop and 390×844), `actionGroups` R5c c updated.
 
 ## Dočasné scaffolding
 

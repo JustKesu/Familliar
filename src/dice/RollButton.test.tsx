@@ -83,4 +83,14 @@ describe('DamageRollButton', () => {
 		expect(reports).toEqual([{ label: 'Greatsword damage', text: '4, 2 + 2 = 8', detail: { dice: [4, 2], keptIndex: null, modifier: 2, total: 8 } }])
 		expect(screen.getByTestId('mode').textContent).toBe('advantage')
 	})
+
+	it('reports a sum below its minimum raised to it, with the raw sum shown (D453)', async () => {
+		const user = userEvent.setup()
+		const reports: unknown[] = []
+		const totals: number[] = []
+		render(<DamageRollButton count={1} sides={6} modifier={-2} minimum={1} label="Wizard hit die" random={() => 0} onRoll={(report, roll) => { reports.push(report); totals.push(roll.total) }} />)
+		await user.click(screen.getByRole('button', { name: 'Roll Wizard hit die' }))
+		expect(reports).toEqual([{ label: 'Wizard hit die', text: '1 − 2 = -1 → 1', note: '(minimum 1)', detail: { dice: [1], keptIndex: null, modifier: -2, total: 1, clampedFrom: -1 } }])
+		expect(totals).toEqual([1])
+	})
 })

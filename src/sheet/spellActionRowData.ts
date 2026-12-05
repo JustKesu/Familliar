@@ -60,6 +60,8 @@ export interface SpellActionData {
 	origin?: string
 	/** Eldritch Blast's beam count (beamNote). */
 	notes?: string
+	/** D453: spells.json `time[0].unit` ("action", "bonus", "reaction", "minute", …), for the Actions filters. */
+	timeUnit?: string
 }
 
 /**
@@ -138,6 +140,9 @@ export function casterFor(
 		const bySubclass = subclassEntries.filter((s) => owners.some((owner) => owner.className === s.className && owner.classSource === s.classSource))
 		if (own.length === 0 && bySubclass.length === 1) return toCaster(bySubclass[0]!)
 	}
+	// D453: an invocation casts with the Warlock's numbers in a multiclass too.
+	const warlock = entry.optionalFeatureOrigins.length > 0 || entry.itemInvocationOrigins.length > 0 ? classEntries.find((c) => c.className === 'Warlock') : undefined
+	if (warlock) return toCaster(warlock)
 	if (featEntry && !grantedByClass) return toCaster(featEntry)
 	if (speciesEntry && !grantedByClass) return toCaster(speciesEntry)
 	if (!grantedByClass && !featEntry && entry.unresolvedAbilityReasons.length > 0) return unresolvedCaster(entry)
@@ -382,8 +387,10 @@ export function spellActionData(
 	const caster = casterOf()
 	const resolved = 'reason' in caster ? null : caster
 	const notes = beamNote(detail, characterLevel)
+	const timeUnit = detail.time[0]?.unit
 	return {
 		...(notes ? { notes } : {}),
+		...(timeUnit !== undefined ? { timeUnit } : {}),
 		key,
 		name,
 		level: detail.level,

@@ -72,7 +72,8 @@ export function RollToast({ showRef }: { showRef: MutableRefObject<((report: Rol
 								))}
 							</div>
 							<div className="roll-toast__sum">
-								{detail.total - detail.modifier} {detail.modifier < 0 ? '−' : '+'} {Math.abs(detail.modifier)} = <span className="roll-toast__total">{detail.total}</span>
+								{(detail.clampedFrom ?? detail.total) - detail.modifier} {detail.modifier < 0 ? '−' : '+'} {Math.abs(detail.modifier)} = {detail.clampedFrom !== undefined && `${detail.clampedFrom} → `}
+								<span className="roll-toast__total">{detail.total}</span>
 							</div>
 						</>
 					) : (

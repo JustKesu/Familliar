@@ -78,7 +78,6 @@ import { loadRaceSpells, type RaceSpellGrants } from '../spells/raceSpells'
 import { findSpellDetail, loadSpellDetails, type SpellDetail } from '../spells/spellDetailData'
 import { BeastStatBody } from './BeastStatBlock'
 import {
-	inventoryRowKey,
 	loadItemRefs,
 	type ItemRef,
 } from '../inventory/inventoryData'
@@ -88,7 +87,7 @@ import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from './armourClas
 import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants } from './itemFlatBonusData'
 import { buildItemAbilityGrants } from './itemAbilityScoreData'
 import { buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedModeGrants } from './itemEffectData'
-import { buildHeldWeapons, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
+import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
 import { buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
 import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted } from './itemProficiencyData'
@@ -843,8 +842,10 @@ function ActionsSection({
 	/* D116/R5a: which rows show is UI state of this tab only, never written to the character. */
 	const [filter, setFilter] = useState<ActionFilter>('all')
 	const open = (key: string) => (onOpenBreakdown ? () => onOpenBreakdown(key) : undefined)
+	// D453: Action / Bonus Action / Reaction narrow the table to spells cast that way; weapons belong to Action and Attack only.
+	const showsWeapons = filter === 'all' || filter === 'attack' || filter === 'action'
 	const rows = [
-		...attacks.map((attack) =>
+		...(showsWeapons ? attacks : []).map((attack) =>
 			weaponAttackRow(
 				attack,
 				onRoll,
@@ -853,9 +854,9 @@ function ActionsSection({
 				attack.ammoType !== undefined ? { entries: ammoFor(attack.ammoType), onSpend: onSpendAmmo } : undefined,
 			),
 		),
-		...spellActions.map((spell) => spellActionRow(spell, onRoll, open(`spell|${spell.key}`))),
+		...spellActions.filter((spell) => filter === 'all' || filter === 'attack' || spell.timeUnit === filter).map((spell) => spellActionRow(spell, onRoll, open(`spell|${spell.key}`))),
 	]
-	const showTable = filter === 'all' || filter === 'attack' || filter === 'action'
+	const showTable = rows.length > 0 || (loading && showsWeapons)
 	const groups = ACTION_GROUPS.filter((group) => filter === 'all' || filter === group.id).map((group) => ({
 		...group,
 		features: featureActions.filter((feature) => feature.actionType === group.id),
@@ -863,7 +864,7 @@ function ActionsSection({
 		combat: combatActions.filter((action) => action.group === group.id),
 	}))
 	const hasRows = (group: (typeof groups)[number]) => group.features.length > 0 || group.spells.length > 0 || group.combat.length > 0
-	const filteredGroupEmpty = filter !== 'all' && filter !== 'attack' && !groups.some(hasRows)
+	const filteredGroupEmpty = filter !== 'all' && filter !== 'attack' && (showsWeapons || !showTable) && !groups.some(hasRows)
 	return (
 		<section className="sheet__actions">
 			<div className="sheet__actions-toolbar">
@@ -2493,7 +2494,7 @@ function CharacterSheetBody({
 	/** The Finesse pick lives on the inventory row (storage/character.ts), so switching it is an ordinary inventory edit. Keyed by ROW, not by item: two Longswords with different bonuses are two attack lines (slice e). */
 	function chooseAttackAbility(key: string, ability: WeaponAttackAbility): void {
 		if (!onEditInventory) return
-		onEditInventory((character.inventory ?? []).map((item) => (inventoryRowKey(item) === key ? { ...item, attackAbility: ability } : item)))
+		onEditInventory((character.inventory ?? []).map((item, index) => (heldWeaponKey(item, index) === key ? { ...item, attackAbility: ability } : item)))
 	}
 	/** Goes through the same onEditInventory as every quantity change in the Inventář tab (slice 7a-1), so the two tabs read one number. */
 	function spendAmmoEntry(entry: AmmoEntry): void {
@@ -2916,6 +2917,7 @@ function CharacterSheetBody({
 												sides={entry.faces}
 												modifier={constitution.value.modifier}
 												label={`${entry.className} hit die`}
+												minimum={1}
 												disabled={remaining === 0 || currentHp === 0 || (onEditHitPoints !== undefined && !hitDiceCanHeal)}
 												title={currentHp === 0 ? needsHitPointReason : undefined}
 												onRoll={(report, roll) => {

@@ -71,12 +71,13 @@ test('R5c b: Second Wind boxes mark and undo one use, survive a reload, and a Lo
   await expect(used).toHaveCount(0)
 })
 
-test('R5c c: filters — Bonus Action only its group, Attack only the table, Action the table without other groups, All everything', async ({ page }) => {
+test('R5c c: filters — Bonus Action its group and no table (no bonus-action spell row), Attack only the table, Action the table without other groups, All everything (D453)', async ({ page }) => {
   const table = actions(page).getByRole('table')
   await expect(table).toBeVisible()
   await expect(group(page, 'Bonus Action')).toBeVisible()
   await expect(group(page, 'Other')).toBeVisible()
 
+  // D453: the table shows only spell rows cast as a bonus action; Sacred Flame is cast as an action.
   await actions(page).getByRole('button', { name: 'Bonus Action', exact: true }).click()
   await expect(table).toHaveCount(0)
   await expect(group(page, 'Bonus Action')).toBeVisible()
@@ -88,6 +89,7 @@ test('R5c c: filters — Bonus Action only its group, Attack only the table, Act
 
   await actions(page).getByRole('button', { name: 'Action', exact: true }).click()
   await expect(table).toBeVisible()
+  await expect(table.getByText('Sacred Flame').first()).toBeVisible()
   await expect(group(page, 'Bonus Action')).toHaveCount(0)
   await expect(group(page, 'Other')).toHaveCount(0)
 

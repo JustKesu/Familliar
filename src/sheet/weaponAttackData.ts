@@ -56,12 +56,13 @@ export function buildHeldWeapons(inventory: CharacterInventoryItem[], itemRefs: 
 	const resolve = buildInventoryResolver(itemRefs)
 
 	const held: HeldWeapon[] = []
-	for (const item of inventory) {
+	for (const [index, item] of inventory.entries()) {
 		if (item.equipped !== 'held') continue
 		const { ref } = resolve(item)
 		if (ref && !isWeapon(ref)) continue
 		held.push({
-			key: inventoryRowKey(item),
+			// D453: two identical rows of a split stack (D188) are two weapons, so the inventory index keeps them apart.
+			key: heldWeaponKey(item, index),
 			name: item.name,
 			source: item.source,
 			weapon: ref ? toResolvedWeapon(ref) : null,
@@ -80,6 +81,10 @@ export function buildHeldWeapons(inventory: CharacterInventoryItem[], itemRefs: 
 		})
 	}
 	return held
+}
+
+export function heldWeaponKey(item: CharacterInventoryItem, index: number): string {
+	return `${inventoryRowKey(item)}#${index}`
 }
 
 function toResolvedWeapon(ref: ItemRef): ResolvedWeapon {

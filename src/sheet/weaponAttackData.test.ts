@@ -36,7 +36,7 @@ describe('buildHeldWeapons', () => {
 		const held = buildHeldWeapons([{ name: 'Sword of Nothing', source: 'HOMEBREW', quantity: 1, equipped: 'held' }], itemRefs)
 		expect(held).toEqual([
 			{
-				key: inventoryRowKey({ name: 'Sword of Nothing', source: 'HOMEBREW', quantity: 1, equipped: 'held' }),
+				key: `${inventoryRowKey({ name: 'Sword of Nothing', source: 'HOMEBREW', quantity: 1, equipped: 'held' })}#0`,
 				name: 'Sword of Nothing',
 				source: 'HOMEBREW',
 				weapon: null,
@@ -70,6 +70,12 @@ describe('buildHeldWeapons', () => {
 		expect(held[0].magicBonus).toMatchObject({ carried: 1, applied: 0, label: 'Moon Sickle +1' })
 		expect(held[1].magicBonus).toMatchObject({ carried: 2, applied: 2, origin: 'player' })
 		expect(held[2].magicBonus).toMatchObject({ carried: 0, applied: 0 })
+	})
+
+	it('keeps two identical rows of a split stack apart (D453)', () => {
+		const rapier = { name: 'Rapier', source: 'XPHB', quantity: 1, equipped: 'held' as const }
+		const held = buildHeldWeapons([rapier, { name: 'Longsword', source: 'XPHB', quantity: 1 }, rapier], itemRefs)
+		expect(held.map((row) => row.key)).toEqual([`${inventoryRowKey(rapier)}#0`, `${inventoryRowKey(rapier)}#2`])
 	})
 
 	/* Slice e2b: a custom weapon is a weapon, resolved through the same predicates — nothing here knows it is homebrew. */

@@ -271,11 +271,12 @@ describe('computeWeaponAttacks — pact weapon (D401)', () => {
 		expect(sword.damage.status === 'known' && sword.damage.value.rollNote).toBe('+ 1d6 Lifedrinker (roll separately)')
 	})
 
-	it('an unattuned weapon with its own bonus gets no Improved Pact Weapon +1 either (D401 g)', () => {
+	it('an unattuned weapon whose own bonus is withheld gets the Improved Pact Weapon +1 instead (D453)', () => {
 		const bonus = resolveMagicBonus({ name: 'Longsword', itemBonus: 1, playerBonus: null, requiresAttunement: true, attuned: false })
 		const sword = attackNamed(computeWeaponAttacks(character('Warlock', 9), [pact(longsword, bonus)], martialGrants, [], null, undefined, [], both), 'Longsword +1')
-		expect(toHitOf(sword)).toBe(7)
-		expect(sword.toHit.status === 'known' && sword.toHit.breakdown.find((row) => row.source === 'Improved Pact Weapon')?.amount).toBe(0)
+		expect(toHitOf(sword)).toBe(8)
+		expect(sword.toHit.status === 'known' && sword.toHit.breakdown).toContainEqual({ source: 'Improved Pact Weapon', amount: 1 })
+		expect(damageTextOf(sword)).toBe('1d8 + 4 slashing + 1d6 Necrotic, Psychic, or Radiant')
 	})
 
 	it('a marked Longbow with Improved Pact Weapon and Bracers of Archery adds both (+1 and +2)', () => {
@@ -541,6 +542,20 @@ describe('computeWeaponAttacks — Martial Arts ability (D77)', () => {
 		expect(toHitOf(dg)).toBe(3)
 		// A3: the Martial Arts die (1d6) replaces the Dagger's 1d4.
 		expect(damageTextOf(dg)).toBe('1d6 + 1 piercing')
+	})
+
+	it('a ranged Kensei weapon stays on Dexterity even when Strength is higher (D453)', () => {
+		const longbow: ResolvedWeapon = { ...shortbow, name: 'Longbow', weaponCategory: 'martial', dmg1: '1d8' }
+		const kensei: Character = { ...character('Monk', 3, scores), classes: [{ className: 'Monk', classSource: 'XPHB', subclass: 'Way of the Kensei', level: 3 }], kenseiWeapons: [{ name: 'Longbow', level: 3 }] }
+		const bow = attackNamed(computeWeaponAttacks(kensei, [held(longbow)], martialGrants, [], monkDie), 'Longbow')
+		expect(bow.abilityChoice).toBeNull()
+		expect(toHitOf(bow)).toBe(4)
+		expect(damageTextOf(bow)).toBe('1d8 + 2 piercing')
+		expect(bow.toHit.status === 'known' && bow.toHit.breakdown[0]).toEqual({ source: 'dexterity modifier', amount: 2 })
+		const stored = computeWeaponAttacks(kensei, [held(longbow, 'strength')], martialGrants, [], monkDie)[0]
+		expect(toHitOf(stored)).toBe(4)
+		const pactBow = computeWeaponAttacks(kensei, [{ ...held(longbow), pactWeapon: true }], martialGrants, [], monkDie, undefined, [], { improvedPactWeapon: true, lifedrinker: false })[0]
+		expect(pactBow.abilityChoice?.options).toEqual(['dexterity', 'charisma'])
 	})
 
 	it('honours a stored pick on a non-Finesse Monk weapon even though no selector is shown', () => {
