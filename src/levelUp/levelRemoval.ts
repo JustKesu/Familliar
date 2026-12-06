@@ -20,6 +20,7 @@ import { CLASS_FEATURE_LANGUAGE_GRANTS } from '../languages/classFeatureLanguage
 import { CLASS_TOOL_CHOICE_GRANTS } from '../toolProficiencies/classToolChoices'
 import { ELEGANT_COURTIER_LEVEL } from '../kensei/kensei'
 import { isGenieClass } from '../genie/genie'
+import { isLandClass } from '../land/land'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
 import type { CharacterCreateInput } from '../storage/characterStore'
@@ -340,6 +341,9 @@ export function levelRemovalCore(
 	// D407: the Genie kind goes with The Genie subclass.
 	const losesGenieKind = character.genieKind !== undefined && isGenieClass(characterClass) && subclass === null
 	if (losesGenieKind) dropped.push(`Genie kind: ${character.genieKind}`)
+	// D455: the land goes with Circle of the Land.
+	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
+	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
 
 	const hitPointLevels = (character.hitPointLevels ?? []).filter((entry) => {
 		if (entry.level !== level) return true
@@ -350,6 +354,10 @@ export function levelRemovalCore(
 	// D332, D352: concentration on a spell removed by any path ends, unless another stored pick still holds that spell.
 	// The D347 cascade reports spell names only, so every option spell held before counts as a candidate; the held check below filters out those that stay.
 	let play = character.play
+	if (losesLand) {
+		const { circleLand: _land, ...restOfPlay } = play ?? {}
+		play = Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
+	}
 	const concentratingOn = play?.concentratingOn
 	const candidateSpells = [
 		...droppedSpells,

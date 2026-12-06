@@ -650,6 +650,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 73 adds Character.npc (NPC-1, D437). A version-72 character is a player character — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 73 }),
 	},
+	{
+		from: 73,
+		to: 74,
+		/* 74 adds Character.play.circleLand (LAND-1, D455). A version-73 Land Druid has no land chosen — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 74 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

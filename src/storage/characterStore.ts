@@ -40,8 +40,10 @@ import {
 	type CharacterMulticlassPick,
 	type ElegantCourtierSave,
 	type GenieKind,
+	type CircleLand,
 } from './character'
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
+import { hasLand } from '../land/land'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { deathSavesAfterHitPointChange } from '../hitPoints/deathSaves'
 import { pactWeaponInvocations, withoutPactWeapon } from '../sheet/pactWeapon'
@@ -381,6 +383,7 @@ function storedPlayState(currentHp: number | undefined, play: CharacterPlayState
 		...(play?.heroicInspiration ? { heroicInspiration: true } : {}),
 		...(play?.conditions && play.conditions.length > 0 ? { conditions: [...new Set(play.conditions)] } : {}),
 		...(play?.exhaustion ? { exhaustion: play.exhaustion } : {}),
+		...(play?.circleLand ? { circleLand: play.circleLand } : {}),
 	}
 	return Object.keys(stored).length > 0 ? stored : undefined
 }
@@ -461,7 +464,8 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 	}
 
 	const storedCurrentHp = currentHp === undefined ? undefined : Math.max(0, currentHp)
-	const storedPlay = storedPlayState(storedCurrentHp, play)
+	// D455: the land goes with Circle of the Land (an Edit to another subclass, a removed level below Druid 3).
+	const storedPlay = storedPlayState(storedCurrentHp, play?.circleLand && !hasLand(classes) ? { ...play, circleLand: undefined } : play)
 	// D408: a mark left behind by a lost Pact of the Blade would silently return with the invocation.
 	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
 
@@ -1202,6 +1206,23 @@ export class CharacterStore {
 
 		const { currentHp, play, ...rest } = characters[index]
 		const storedPlay = storedPlayState(currentHp, { ...play, heroicInspiration: on })
+		const updated = [...characters]
+		updated[index] = {
+			...rest,
+			...(currentHp !== undefined ? { currentHp } : {}),
+			...(storedPlay ? { play: storedPlay } : {}),
+		}
+		this.writeChanged(updated, index)
+	}
+
+	/** D455: sets or clears the Circle of the Land's land — a targeted write like setHeroicInspiration, no rest check. */
+	setCircleLand(id: string, land: CircleLand | null): void {
+		const characters = this.list()
+		const index = characters.findIndex((character) => character.id === id)
+		if (index === -1) throw new CharacterNotFoundError(id)
+
+		const { currentHp, play, ...rest } = characters[index]
+		const storedPlay = storedPlayState(currentHp, { ...play, circleLand: land && hasLand(rest.classes) ? land : undefined })
 		const updated = [...characters]
 		updated[index] = {
 			...rest,

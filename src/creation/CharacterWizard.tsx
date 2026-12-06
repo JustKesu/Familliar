@@ -120,6 +120,7 @@ import { KenseiWeaponSlots } from '../kensei/KenseiWeaponSlots'
 import { ElegantCourtierChoice } from '../kensei/ElegantCourtierChoice'
 import { GenieKindChoice } from '../genie/GenieKindChoice'
 import { genieEntryFor, isGenieClass } from '../genie/genie'
+import { landEntryFor } from '../land/land'
 import { useWisdomSaveHeld } from '../kensei/useWisdomSaveHeld'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { WizardMobileStepBar, WizardNavButtons, WizardStepList } from './WizardShell'
@@ -1007,7 +1008,8 @@ export function CharacterWizard({
 		const pactSlotsByLevel =
 			spellSlotsClassData.find((entry) => entry.className === classChoice.className && entry.classSource === classChoice.classSource)?.pactSlotsByLevel ??
 			undefined
-		const genieEntry = genieEntryFor({ className: classChoice.className, classSource: classChoice.classSource, subclass: subclass.name }, state.data.genieKind)
+		const chosenClass = { className: classChoice.className, classSource: classChoice.classSource, subclass: subclass.name }
+		const genieEntry = genieEntryFor(chosenClass, state.data.genieKind) ?? landEntryFor(chosenClass, character?.play?.circleLand)
 		loadSubclassAlwaysPreparedSpells(subclass.name, subclass.source, classChoice.className, classChoice.classSource, classChoice.level, pactSlotsByLevel, genieEntry)
 			.then((spells) => {
 				if (cancelled) return
@@ -1022,7 +1024,7 @@ export function CharacterWizard({
 		return () => {
 			cancelled = true
 		}
-	}, [state.data.classChoice, state.data.subclass, state.data.genieKind, spellSlotsClassData])
+	}, [state.data.classChoice, state.data.subclass, state.data.genieKind, spellSlotsClassData, character?.play?.circleLand])
 
 	/** D192: the class record's own always-prepared grants; a failed load leaves the list empty, like the other best-effort grant loads. */
 	useEffect(() => {
@@ -1061,7 +1063,7 @@ export function CharacterWizard({
 			setHeldPrepared([])
 			return
 		}
-		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind).then((groups) => {
+		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind, character?.play?.circleLand).then((groups) => {
 			if (!cancelled) setHeldPrepared(groups)
 		})
 		return () => {
@@ -1069,7 +1071,7 @@ export function CharacterWizard({
 		}
 		// preparedOthers is read through preparedOthersKey.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind])
+	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind, character?.play?.circleLand])
 
 	/** Feat-granted spells — fixed grants AND the player's own Magic Initiate / filter-choice picks, both keyed to the granting feat by featSpells.ts. */
 	useEffect(() => {

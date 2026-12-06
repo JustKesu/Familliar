@@ -1,6 +1,7 @@
 import type { AbilityAbbreviation } from '../calculation/abilityAbbreviations'
 import type { ClassSpellSlotsData } from '../calculation/spellSlots'
 import { genieEntryFor } from '../genie/genie'
+import { landEntryFor } from '../land/land'
 import { loadFeatGrantedSpells } from '../spells/featSpells'
 import { loadOptionalFeatureGrantedSpells } from '../spells/optionalFeatureSpells'
 import { loadRaceSpells } from '../spells/raceSpells'
@@ -49,7 +50,7 @@ export async function loadClassAndSubclassSpellInfo(
 			// Only Warlock's own Pact Magic table applies to a rank-keyed patron grant (subclassPreparedSpells.ts) — any other class's table would be the wrong shape's numbers entirely.
 			// spellSlotsClassData loads in parallel via a separate effect — undefined here on an early run just means no rank grant yet; this effect re-runs (dep below) once it's in, same as any other race in this file.
 			const pactSlotsByLevel = spellSlotsClassData?.find((d) => d.className === c.className && d.classSource === c.classSource)?.pactSlotsByLevel ?? undefined
-			const alwaysPrepared = source ? await loadSubclassAlwaysPreparedSpells(c.subclass, source, c.className, c.classSource, c.level, pactSlotsByLevel, genieEntryFor(c, character.genieKind)) : []
+			const alwaysPrepared = source ? await loadSubclassAlwaysPreparedSpells(c.subclass, source, c.className, c.classSource, c.level, pactSlotsByLevel, genieEntryFor(c, character.genieKind) ?? landEntryFor(c, character.play?.circleLand)) : []
 			/** The subclass filter-choice spell picker's own picks (d6b) — same "always prepared (subclass)" provenance label as the fixed grants above, merged into the same group rather than a separate one (CharacterSheet.tsx module comment, SpellList.tsx). */
 			// D424: Savant picks go into the spellbook, not into always prepared.
 			const matchingChoices = (character.subclassSpellChoices ?? []).filter(

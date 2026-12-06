@@ -1730,6 +1730,14 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   `withClassBookPicks` creates / drops the entry from the toggle; `loadHeldClassPrepared(classes, slotData, genieKind)`;
   `KnownSpellInputs.speciesGrantedSpells` (wizard loads `loadRaceSpells`, sheet passes `raceSpells.spells`);
   `formatDuration` reads `ends: trigger`. E2E `sheetSpellsFSS` a–d.
+- LAND-1 (D455): Circle of the Land's land on the sheet. Schema 74: `Character.play.circleLand` (`CIRCLE_LANDS`, entry
+  names "Arid Land" …), validated, migration 73→74 only tags. `src/land/land.ts` (`isLandClass`, `hasLand`,
+  `landEntryFor`); `extractSubclassAlwaysPreparedSpells` grants only the chosen land's entry for Circle of the Land|XPHB,
+  none without a land; callers pass `genieEntryFor(…) ?? landEntryFor(…)` (sheet, wizard preview,
+  `loadHeldClassPrepared(…, circleLand)`). Spells tab: select "Land" (Arid/Polar/Temperate/Tropical) + note "Choose your
+  land to get Circle Spells"; `CharacterStore.setCircleLand`. The land is dropped by `buildCharacter` when no class is
+  Circle of the Land, and by level removal below Druid 3 ("Land: …" in the dropped list). Nature's Ward is still not
+  on the sheet. E2E `circleLand` a–d.
 
 ## Dočasné scaffolding
 

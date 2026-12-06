@@ -542,6 +542,18 @@ describe('Genie kind on a level removal (D407)', () => {
 	})
 })
 
+describe('Circle of the Land land on a level removal (D455)', () => {
+	it('removing Druid level 3 drops the subclass and its land, keeping the rest of play', () => {
+		const removed = plan({ ...single('Druid', 'Circle of the Land', 3, 1), play: { circleLand: 'Arid Land', heroicInspiration: true } })
+		expect(removed.result.play).toEqual({ heroicInspiration: true })
+		expect(removed.dropped).toContain('Land: Arid Land')
+	})
+
+	it('removing Druid level 4 keeps it', () => {
+		expect(plan({ ...single('Druid', 'Circle of the Land', 4, 1), play: { circleLand: 'Arid Land' } }).result.play?.circleLand).toBe('Arid Land')
+	})
+})
+
 describe('subclass skill picks on a level removal (D177)', () => {
 	const subclassSkills: Character['subclassSkills'] = [{ grantedBy: 'cavalier', name: 'history' }]
 	const cavalierLanguage = { name: 'Elvish', source: 'XPHB', grantedBy: 'cavalier' as const }

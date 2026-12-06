@@ -117,6 +117,7 @@
 import type { AbilityAbbreviation } from '../calculation/abilityAbbreviations'
 import type { PactSlots } from '../calculation/spellSlots'
 import { loadDataFile } from '../dataLoader/dataLoader'
+import { isLandClass } from '../land/land'
 import { subclassLevelFor } from '../subclass/subclassData'
 
 /**
@@ -571,9 +572,12 @@ export function extractSubclassAlwaysPreparedSpells(
 
 	const spells = parsedSpells.filter(isRawSpell)
 	const result: AlwaysPreparedSpell[] = []
+	// D455: Circle of the Land has one entry per land; only the chosen land's Circle Spells apply, none with no land.
+	const byLand = isLandClass({ className, classSource, subclass: subclassSource === 'XPHB' ? subclassName : null })
 
 	for (const entry of subclass.additionalSpells) {
 		if (!isRecord(entry)) continue
+		if (byLand && entry['name'] !== chosenEntryName) continue
 
 		result.push(...collectFixedGrants(entry, spells, classLevel, 'subclass', subclassGrantLevel))
 

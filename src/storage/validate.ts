@@ -41,7 +41,7 @@ import type {
 	WeaponGrip,
 } from './character'
 import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
-import { CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
+import { CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
 import { canMigrateToCurrent } from './migrations'
 import type { StoredCharacter } from './wireFormat'
 
@@ -1140,6 +1140,9 @@ export function describePlayError(value: unknown): string | null {
 	if (exhaustion !== undefined && (typeof exhaustion !== 'number' || !Number.isInteger(exhaustion) || exhaustion < 1 || exhaustion > MAX_EXHAUSTION)) {
 		return 'play.exhaustion must be a whole number from 1 to 6'
 	}
+
+	const circleLand = value['circleLand']
+	if (circleLand !== undefined && !(CIRCLE_LANDS as readonly unknown[]).includes(circleLand)) return `play.circleLand must be one of ${CIRCLE_LANDS.join(', ')}`
 	return null
 }
 
@@ -1276,6 +1279,7 @@ function toCharacterPlayState(value: Record<string, unknown>): CharacterPlayStat
 		...(value['heroicInspiration'] === true ? { heroicInspiration: true } : {}),
 		...(Array.isArray(value['conditions']) ? { conditions: [...(value['conditions'] as string[])] } : {}),
 		...(typeof value['exhaustion'] === 'number' ? { exhaustion: value['exhaustion'] } : {}),
+		...(typeof value['circleLand'] === 'string' ? { circleLand: value['circleLand'] as CircleLand } : {}),
 	}
 }
 

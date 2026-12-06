@@ -100,6 +100,15 @@ export const CLASSES = [
 		classFeatures: [{ gainSubclassFeature: true, classFeature: 'Cleric Subclass|Cleric|XPHB|3' }],
 	},
 	{
+		entryType: 'class',
+		name: 'Druid',
+		source: 'XPHB',
+		subclassTitle: 'Druid Subclass',
+		hd: { number: 1, faces: 8 },
+		classFeatureIds: ['cf|druid subclass|druid|xphb|3|xphb'],
+		classFeatures: [{ gainSubclassFeature: true, classFeature: 'Druid Subclass|Druid|XPHB|3' }],
+	},
+	{
 		entryType: 'subclass',
 		name: 'Life Domain',
 		className: 'Cleric',
@@ -126,6 +135,7 @@ const CF = [
 	{ id: 'cf|sorcerer subclass|sorcerer|xphb|3|xphb', name: 'Sorcerer Subclass', className: 'Sorcerer', classSource: 'XPHB', level: 3, entries: ['You gain a subclass.'] },
 	{ id: 'cf|ability score improvement|sorcerer|xphb|4|xphb', name: 'Ability Score Improvement', className: 'Sorcerer', classSource: 'XPHB', level: 4, entries: ['Take the ASI feat.'] },
 	{ id: 'cf|cleric subclass|cleric|xphb|3|xphb', name: 'Cleric Subclass', className: 'Cleric', classSource: 'XPHB', level: 3, entries: ['You gain a subclass.'] },
+	{ id: 'cf|druid subclass|druid|xphb|3|xphb', name: 'Druid Subclass', className: 'Druid', classSource: 'XPHB', level: 3, entries: ['You gain a subclass.'] },
 	{ id: 'cf|warlock subclass|warlock|xphb|3|xphb', name: 'Warlock Subclass', className: 'Warlock', classSource: 'XPHB', level: 3, entries: ['You gain a subclass.'] },
 	{ id: 'cf|ability score improvement|warlock|xphb|4|xphb', name: 'Ability Score Improvement', className: 'Warlock', classSource: 'XPHB', level: 4, entries: ['Take the ASI feat.'] },
 	{ id: 'cf|ability score improvement|warlock|xphb|8|xphb', name: 'Ability Score Improvement', className: 'Warlock', classSource: 'XPHB', level: 8, entries: ['Take the ASI feat.'] },

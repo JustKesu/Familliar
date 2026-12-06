@@ -95,6 +95,7 @@ import { formatSpeciesName } from '../species/speciesData'
 import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
 import { classSaveAdvantageLines } from './classSaveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
+import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
 import { concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
 import { loadGrantedSenses, type GrantedSense } from './grantedSenses'
 import { combineSenseEntries, SensesList } from './SensesList'
@@ -144,8 +145,10 @@ import { classFeatureLanguageGrantsFor } from '../languages/classFeatureLanguage
 import { ClassToolSlots } from '../toolProficiencies/ClassToolSlots'
 import { classToolGrantsFor, subclassToolGrantsForAll } from '../toolProficiencies/classToolChoices'
 import {
+	CIRCLE_LANDS,
 	type AbilityIncreaseMap,
 	type Character,
+	type CircleLand,
 	type CharacterFamiliar,
 	type CharacterInventoryItem,
 	type CharacterLanguage,
@@ -1760,6 +1763,7 @@ function CharacterSheetBody({
 	onEditSpentHitDice,
 	onEditConcentration,
 	onEditHeroicInspiration,
+	onEditCircleLand,
 	onEditConditions,
 	onEditExhaustion,
 	onAddManualFeat,
@@ -1801,6 +1805,8 @@ function CharacterSheetBody({
 	onEditConcentration?: (spell: ConcentrationRef | null) => void
 	/** Turns Heroic Inspiration on or off (R4b, D167). Absent leaves the checkbox showing the stored state, disabled. */
 	onEditHeroicInspiration?: (on: boolean) => void
+	/** D455: sets or, with null, clears the Circle of the Land's land. Absent leaves the select disabled. */
+	onEditCircleLand?: (land: CircleLand | null) => void
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Absent leaves the Conditions card read-only. */
 	onEditConditions?: (conditions: string[]) => void
 	/** Sets the Exhaustion level 0–6 (R12, D214). Absent leaves the level read-only. */
@@ -3407,6 +3413,31 @@ function CharacterSheetBody({
 						<p className="sheet__spells-note">
 							<UnresolvedValue reason={GENIE_KIND_NOT_CHOSEN} />
 						</p>
+					)}
+					{/* D455: the land is play state (D83) — changed here after a Long Rest, no rest check. */}
+					{hasLand(character.classes) && (
+						<div className="sheet__circle-land">
+							<label>
+								Land{' '}
+								<select
+									value={character.play?.circleLand ?? ''}
+									disabled={!onEditCircleLand}
+									onChange={(event) => onEditCircleLand?.((CIRCLE_LANDS as readonly string[]).includes(event.target.value) ? (event.target.value as CircleLand) : null)}
+								>
+									<option value="">—</option>
+									{CIRCLE_LANDS.map((land) => (
+										<option key={land} value={land}>
+											{land.replace(/ Land$/, '')}
+										</option>
+									))}
+								</select>
+							</label>
+							{character.play?.circleLand === undefined && (
+								<p className="sheet__spells-note">
+									<UnresolvedValue reason={LAND_NOT_CHOSEN} />
+								</p>
+							)}
+						</div>
 					)}
 					{/* D324: unknown slot maxima say why instead of showing zero slots. */}
 					{slotMaximaReason !== null && (

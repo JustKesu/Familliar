@@ -946,12 +946,27 @@ describe('the migration chain (D69)', () => {
 				classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 1 }],
 			}
 			const migrated = migrateToCurrent(structuredClone(before)) as Record<string, unknown>
-			expect(migrated).toEqual({ ...before, schemaVersion: 73 })
+			expect(migrated).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
 			expect('npc' in migrated).toBe(false)
+		})
+	})
+
+	/* LAND-1 (D455): a version-73 Land Druid has no land chosen — nothing is added to play. */
+	describe('version 73 to 74', () => {
+		it('only tags and adds no land', () => {
+			const before = {
+				schemaVersion: 73,
+				id: '1',
+				name: 'Aria',
+				classes: [{ className: 'Druid', classSource: 'XPHB', subclass: 'Circle of the Land', level: 6 }],
+				play: { heroicInspiration: true },
+			}
+			const migrated = migrateToCurrent(structuredClone(before)) as Record<string, unknown>
+			expect(migrated).toEqual({ ...before, schemaVersion: 74 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(73)
+			expect(CURRENT_SCHEMA_VERSION).toBe(74)
 		})
 	})
 

@@ -6267,3 +6267,13 @@ vstupy jako list: pact tabulka a Genie entry. (f) Pevná kouzla druhu (Tiefling 
 v collectKnownSpells: ve wizardu i v Manage Spells vidět, ale zamčená s „already have it from <druh>“ (D280).
 (g) Trvání `permanent` s `ends` obsahujícím `trigger` (Glyph of Warding, Symbol) se ukazuje „Until dispelled or
 triggered“; `range.type` special v datech není, beze změny. Zadání F-SS, 6. 12. 2026.
+
+## D455 — Krajina Circle of the Land na sheetu (LAND-1)
+
+Rozšiřuje D83 a D407. Circle of the Land|XPHB má v `additionalSpells` čtyři pojmenované entries (Arid / Polar /
+Temperate / Tropical Land) a dosud dostával Circle Spells všech čtyř. Krajina se mění po každém Long Restu, takže je
+to play state: `Character.play.circleLand` (jméno entry), schéma 74. Vybírá se selectem „Land“ na záložce Spells,
+uloží se hned, bez kontroly odpočinku. Grant čte jen entry zvolené krajiny; bez krajiny žádná Circle Spells a
+poznámka „Choose your land to get Circle Spells“ (D76). Změna subclass jinam nebo odebrání úrovně pod Druid 3
+krajinu smaže. Divine Soul a The Genie beze změny. Nature's Ward (odolnost podle krajiny) sheet dál neukazuje.
+Zadání LAND-1, 6. 12. 2026.

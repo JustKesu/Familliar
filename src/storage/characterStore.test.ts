@@ -1371,6 +1371,45 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		expect('play' in cleared).toBe(false)
 	})
 
+	/* LAND-1 (D455): the land is play state; it survives a rest, goes with Circle of the Land, and a bad value is refused. */
+	describe('Circle of the Land land', () => {
+		const landDruid = { className: 'Druid', classSource: 'XPHB', subclass: 'Circle of the Land', level: 6 }
+
+		it('sets, replaces and clears it, and a Long Rest keeps it', () => {
+			const backing = new MemoryStorage()
+			const store = new CharacterStore(backing)
+			const character = store.create({ name: 'Aria', classes: [landDruid] })
+			store.setCircleLand(character.id, 'Temperate Land')
+			expect(new CharacterStore(backing).list()[0].play).toEqual({ circleLand: 'Temperate Land' })
+			store.setCircleLand(character.id, 'Arid Land')
+			store.applyRest(character.id, { currentHp: 30, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {}, concentratingOn: null })
+			expect(new CharacterStore(backing).list()[0].play?.circleLand).toBe('Arid Land')
+			store.setCircleLand(character.id, null)
+			expect(new CharacterStore(backing).list()[0].play).toBeUndefined()
+		})
+
+		it('is not stored for a character without Circle of the Land, and an update to another subclass drops it', () => {
+			const backing = new MemoryStorage()
+			const store = new CharacterStore(backing)
+			const moon = store.create({ name: 'Moon', classes: [{ ...landDruid, subclass: 'Circle of the Moon' }] })
+			store.setCircleLand(moon.id, 'Polar Land')
+			expect(new CharacterStore(backing).list()[0].play).toBeUndefined()
+
+			const land = store.create({ name: 'Land', classes: [landDruid], play: { circleLand: 'Polar Land' } })
+			expect(store.list()[1].play?.circleLand).toBe('Polar Land')
+			store.update(land.id, { name: 'Land', classes: [{ ...landDruid, subclass: 'Circle of the Sea' }], play: { circleLand: 'Polar Land', heroicInspiration: true } })
+			expect(new CharacterStore(backing).list()[1].play).toEqual({ heroicInspiration: true })
+		})
+
+		it('rejects an unknown land in stored data', () => {
+			const backing = new MemoryStorage()
+			backing.setItem(STORAGE_KEY, JSON.stringify([{ schemaVersion: CURRENT_SCHEMA_VERSION, id: '1', name: 'Aria', classes: [landDruid], play: { circleLand: 'Swamp Land' } }]))
+			expectUnreadable(new CharacterStore(backing))
+			backing.setItem(STORAGE_KEY, JSON.stringify([{ schemaVersion: CURRENT_SCHEMA_VERSION, id: '1', name: 'Aria', classes: [landDruid], play: { circleLand: 'Tropical Land' } }]))
+			expect(new CharacterStore(backing).list()[0].play?.circleLand).toBe('Tropical Land')
+		})
+	})
+
 	/* R4b (D167): a manual boolean; off is absence, so a character that never turned it on is byte-for-byte what it was. */
 	it('turns Heroic Inspiration on and off, surviving a reload and every other play write', () => {
 		const backing = new MemoryStorage()

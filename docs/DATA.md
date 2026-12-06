@@ -2220,6 +2220,18 @@ sphere 4, cube 2 — no `special`. 15 `permanent` durations: 13 with `ends: ["di
 "trigger"]` (Glyph of Warding, Symbol), shown "Until dispelled or triggered". Species fixed spells sit under
 `known` / `innate` keyed by character level (Tiefling; Infernal Legacy: `known.1` Thaumaturgy and Fire Bolt).
 
+## Subclasses with several named additionalSpells entries (LAND-1, D455)
+
+Survey of classes.json, 2026-12-06: three subclasses have more than one named entry.
+- Circle of the Land|XPHB (Druid|XPHB): "Arid Land", "Polar Land", "Temperate Land", "Tropical Land"; each only
+  `prepared` keyed by Druid level 3 (cantrip, 1st, 2nd), 5, 7, 9. Arid: Fire Bolt, Burning Hands, Blur / Fireball /
+  Blight / Wall of Stone. Polar: Ray of Frost, Fog Cloud, Hold Person / Sleet Storm / Ice Storm / Cone of Cold.
+  Temperate: Shocking Grasp, Sleep, Misty Step / Lightning Bolt / Freedom of Movement / Tree Stride. Tropical: Acid
+  Splash, Ray of Sickness, Web / Stinking Cloud / Polymorph / Insect Plague. All resolve in spells.json.
+- Divine Soul|XGE (Sorcerer|XPHB): Good / Evil / Law / Chaos / Neutrality with `known` and `expanded`; every entry's
+  `known` still goes through collectFixedGrants (contents not surveyed, not changed by LAND-1).
+- The Genie|TCE (Warlock|XPHB): Dao / Djinni / Efreeti / Marid, `expanded` only (D407).
+
 ## Monsters (MON-1)
 
 `extractMonsters()` loads all 107 `bestiary-*.json` (4528 entries, `_copy` 1141, `_versions` 186 → 416), runs

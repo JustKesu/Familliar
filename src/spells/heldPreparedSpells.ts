@@ -1,7 +1,8 @@
 import type { ClassSpellSlotsData } from '../calculation/spellSlots'
 import { genieEntryFor } from '../genie/genie'
+import { landEntryFor } from '../land/land'
 import { loadSubclassSource } from '../sheet/sheetData'
-import type { CharacterClass, GenieKind } from '../storage/character'
+import type { CharacterClass, CircleLand, GenieKind } from '../storage/character'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells, spellIdentityKey, type AlwaysPreparedSpell } from './subclassPreparedSpells'
 
 export interface ClassPreparedSpells {
@@ -30,6 +31,7 @@ export async function loadHeldClassPrepared(
 	classes: readonly CharacterClass[],
 	spellSlotsClassData: readonly ClassSpellSlotsData[] | null,
 	genieKind: GenieKind | null | undefined,
+	circleLand?: CircleLand,
 ): Promise<ClassPreparedSpells[]> {
 	return Promise.all(
 		classes.map(async (held) => {
@@ -39,7 +41,7 @@ export async function loadHeldClassPrepared(
 				const source = held.subclass ? await loadSubclassSource(held.className, held.classSource, held.subclass) : null
 				if (held.subclass && source) {
 					const pactSlotsByLevel = spellSlotsClassData?.find((d) => d.className === held.className && d.classSource === held.classSource)?.pactSlotsByLevel ?? undefined
-					spells.push(...(await loadSubclassAlwaysPreparedSpells(held.subclass, source, held.className, held.classSource, held.level, pactSlotsByLevel, genieEntryFor(held, genieKind))))
+					spells.push(...(await loadSubclassAlwaysPreparedSpells(held.subclass, source, held.className, held.classSource, held.level, pactSlotsByLevel, genieEntryFor(held, genieKind) ?? landEntryFor(held, circleLand))))
 				}
 			} catch {
 				/* Best-effort: the row simply shows no notice. */
