@@ -91,7 +91,8 @@ test('WM-1b a: Wizard 18 — Mastery on a level 1 and a level 2 book spell, at w
   expect((await storedBook(page))[0].mastery?.map((spell) => spell.name)).toEqual(['Sleep', 'Web'])
 
   await page.keyboard.press('Escape')
-  for (const name of ['Sleep', 'Web']) await expect(spellsTab(page).locator('.sheet__spell-row', { has: page.locator('.sheet__spell-name', { hasText: new RegExp(`^${name}$`) }) }).first()).toContainText(/at will/i)
+  // D454: a Mastery spell that is not a pick also has CAST rows, so the At will text sits on its label row.
+  for (const name of ['Sleep', 'Web']) await expect(spellRows(page, name, 'label')).toContainText(/at will/i)
 })
 
 test('WM-1b b: Wizard 20 — two Signature spells with one use box each; using one empties it, Short Rest restores it', async ({ page }) => {

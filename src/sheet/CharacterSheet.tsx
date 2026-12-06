@@ -192,7 +192,7 @@ import { hasSpellbook, savantSpellsOf, spellbookFill, spellbookSpellsOf, unprepa
 import { dismissSavantNotice, loadSettings } from '../storage/settingsStore'
 import { collectKnownSpells } from '../spells/knownSpells'
 import { spellIdentityKey } from '../spells/subclassPreparedSpells'
-import { prunedBookPicks, withBookPicks } from '../spells/wizardBookPicks'
+import { prunedBookPicks, withClassBookPicks } from '../spells/wizardBookPicks'
 import { DamageHealingColumn, HitPointsCard, HitPointsPanel, type HitPointProps } from './HitPoints'
 import { loadSpeciesTraits, speciesTraitsAtLevel, type SpeciesTrait } from './speciesTraitNames'
 import { featuresTabGroups, type FeatureTabGroup, type FeatureTabGroupKind, type FeatureTabOption } from './featuresTabData'
@@ -2827,6 +2827,7 @@ function CharacterSheetBody({
 			featGrantedSpells: featSpells,
 			optionalFeatureGrantedSpells: optionalFeatureSpells,
 			speciesCantrip: character.speciesCantrip,
+			speciesGrantedSpells: raceSpells.spells,
 		})
 		return [{ characterClass: c, counts, alreadyKnown, savant, holdings: { picks, subclassChoicePicks: choicePicks, alwaysPrepared: [...classFixed, ...subclassFixed] } }]
 	})
@@ -2845,6 +2846,7 @@ function CharacterSheetBody({
 					featGrantedSpells: featSpells,
 					optionalFeatureGrantedSpells: optionalFeatureSpells,
 					speciesCantrip: character.speciesCantrip,
+					speciesGrantedSpells: raceSpells.spells,
 				}),
 			].map((spell) => [`${spellIdentityKey(spell.name, spell.source)}|${spell.label}`, spell]),
 		).values(),
@@ -3833,12 +3835,7 @@ function CharacterSheetBody({
 											bookPicks: {
 												wizardLevel: characterClass.level,
 												active: wizardBookPicks,
-												onChange: (next) =>
-													onEditSpellbooks(
-														(character.spellbooks ?? []).map((book) =>
-															book.className === characterClass.className && book.classSource === characterClass.classSource ? withBookPicks(book, next) : book,
-														),
-													),
+												onChange: (next) => onEditSpellbooks(withClassBookPicks(character.spellbooks ?? [], characterClass.className, characterClass.classSource, next)),
 											},
 										}
 									: undefined

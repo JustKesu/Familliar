@@ -5,7 +5,7 @@ import { extractItemInvocationSenses, extractOptionalFeatureGrantedSenses } from
 import { combineSenseEntries } from '../sheet/SensesList'
 import { casterFor } from '../sheet/spellActionRowData'
 import { combineSpellEntries, provenanceLabel } from '../sheet/SpellList'
-import { extractItemInvocationSpells, extractOptionalFeatureGrantedSpells } from '../spells/optionalFeatureSpells'
+import { extractItemInvocationSpells, extractOptionalFeatureGrantedSpells, itemOnlyInvocationGrants } from '../spells/optionalFeatureSpells'
 import type { CharacterInventoryItem } from '../storage/character'
 import { itemInvocationGrants } from './customItemGrants'
 
@@ -65,5 +65,16 @@ describe('item invocations (R14c1)', () => {
 		const [itemOnly] = combineSpellEntries([], [], [], itemSpells)
 		expect(casterFor(itemOnly, [warlock], [], [])).toEqual({ attack: expect.anything(), save: expect.objectContaining({ dc: 14 }), abilityModifier: null, className: 'Warlock' })
 		expect(casterFor(itemOnly, [{ ...warlock, className: 'Wizard' }], [], [])).toEqual({ reason: expect.stringContaining('no Warlock level') })
+	})
+
+	it('D454: an invocation also picked loses its item grant, so its spell has one grant and one counter', () => {
+		const inventory = [ring([{ name: 'Mire the Mind', source: 'XPHB' }, { name: 'Witch Sight', source: 'XPHB' }])]
+		const selection = [{ featureType: 'EI', choices: [{ name: 'mire the mind' }] }]
+		expect(itemOnlyInvocationGrants(selection, inventory)).toEqual([{ name: 'Witch Sight', source: 'XPHB', itemName: 'Ring of Eyes' }])
+		const [entry] = combineSpellEntries([], [], [], [
+			...extractOptionalFeatureGrantedSpells(optionalFeatures, spells, selection),
+			...extractItemInvocationSpells(optionalFeatures, spells, itemOnlyInvocationGrants(selection, inventory)),
+		])
+		expect(entry.grants).toHaveLength(1)
 	})
 })

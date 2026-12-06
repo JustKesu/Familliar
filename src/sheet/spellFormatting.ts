@@ -83,7 +83,7 @@ export function formatDuration(duration: SpellDuration[]): string {
 	return duration
 		.map((d) => {
 			if (d.type === 'instant') return 'Instantaneous'
-			if (d.type === 'permanent') return 'Until dispelled'
+			if (d.type === 'permanent') return d.ends?.includes('trigger') ? 'Until dispelled or triggered' : 'Until dispelled'
 			if (d.type === 'special') return 'Special'
 			// 'timed'
 			const inner = d.duration

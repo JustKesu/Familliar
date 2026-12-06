@@ -2213,6 +2213,13 @@ Survey of class-features.json / subclass-features.json, 2026-11-30 (one entry ea
 - Stormborn (Circle of the Sea) carries level 10 in the data, not 14; its resistance sentence sits under "Your Wrath of
   the Sea confers two more benefits while active".
 
+## Spell range types and permanent-duration ends (F-SS, D454)
+
+Survey of spells.json (512 spells), 2026-12-06: `range.type` is point 469, emanation 23, cone 6, line 4, radius 4,
+sphere 4, cube 2 — no `special`. 15 `permanent` durations: 13 with `ends: ["dispel"]`, 2 with `ends: ["dispel",
+"trigger"]` (Glyph of Warding, Symbol), shown "Until dispelled or triggered". Species fixed spells sit under
+`known` / `innate` keyed by character level (Tiefling; Infernal Legacy: `known.1` Thaumaturgy and Fire Bolt).
+
 ## Monsters (MON-1)
 
 `extractMonsters()` loads all 107 `bestiary-*.json` (4528 entries, `_copy` 1141, `_versions` 186 → 416), runs

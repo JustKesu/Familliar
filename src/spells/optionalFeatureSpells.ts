@@ -258,7 +258,7 @@ export async function loadOptionalFeatureGrantedSpells(character: {
 	inventory?: CharacterInventoryItem[]
 }): Promise<OptionalFeatureGrantedSpell[]> {
 	const selection = character.optionalFeatureChoices ?? []
-	const itemGrants = itemInvocationGrants(character.inventory)
+	const itemGrants = itemOnlyInvocationGrants(selection, character.inventory)
 	if (selection.length === 0 && itemGrants.length === 0) return []
 	const [optionalFeatures, spells] = await Promise.all([loadDataFile('data/optional-features.json'), loadDataFile('data/spells.json')])
 	return [
@@ -266,6 +266,12 @@ export async function loadOptionalFeatureGrantedSpells(character: {
 		...extractOptionalFeatureChosenSpells(spells, selection),
 		...extractItemInvocationSpells(optionalFeatures, spells, itemGrants),
 	]
+}
+
+/** D454 (as the sheet's itemOnlyInvocations, D218): an invocation both picked and granted by an item is one grant, under the pick. */
+export function itemOnlyInvocationGrants(selection: readonly CharacterOptionalFeatureChoice[], inventory: CharacterInventoryItem[] | undefined): ItemInvocationGrant[] {
+	const picked = new Set(selection.flatMap((stored) => choiceNames(stored.choices).map((name) => name.toLowerCase())))
+	return itemInvocationGrants(inventory).filter((grant) => !picked.has(grant.name.toLowerCase()))
 }
 
 /** R14c1: an item's invocation grants its fixed spells as a Warlock pick would; it has no stored spell picks (Pact of the Tome's stay empty). */

@@ -122,6 +122,26 @@ describe('chosen spells per class (D325)', () => {
 		expect(entries[0]!.subclassOrigins).toEqual(['Life Domain'])
 		expect(entries[0]!.chosenBy?.className).toBe('Cleric')
 	})
+
+	it('D454: a pick the same class or its subclass also grants does not count (Manage Spells alsoGranted)', () => {
+		const entries = combineSpellEntries(
+			[pick('Cleric', 'Bless', 'Command'), pick('Ranger', "Hunter's Mark")],
+			[grant('Life Domain', 'Cleric', 'Bless')],
+			[],
+			[],
+			[],
+			[{ className: 'Ranger', spells: [{ name: "Hunter's Mark", source: 'XPHB' }] }],
+		)
+		const character: Character = { id: '1', name: 'T', classes: [{ className: 'Cleric', classSource: 'XPHB', subclass: 'Life Domain', level: 3 }, { className: 'Ranger', classSource: 'XPHB', subclass: null, level: 2 }] }
+		const limits = classSpellLimits(character, [], [], entries, [detail('Bless', 1), detail('Command', 1), detail("Hunter's Mark", 1)])
+		expect(limits.map((limit) => [limit.leveledSpellsStored, limit.hasChosenSpells])).toEqual([
+			[1, true],
+			[0, true],
+		])
+		const single: Character = { id: '2', name: 'S', classes: [{ className: 'Cleric', classSource: 'XPHB', subclass: 'Life Domain', level: 3 }] }
+		const unowned = combineSpellEntries([{ spells: [{ name: 'Bless', source: 'XPHB' }] }], [{ subclassName: 'Life Domain', spells: [{ name: 'Bless', source: 'XPHB' }] }])
+		expect(classSpellLimits(single, [], [], unowned, [detail('Bless', 1)])[0]!.leveledSpellsStored).toBe(0)
+	})
 })
 
 const sorcererSlots: ClassSpellSlotsData = {

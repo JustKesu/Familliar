@@ -1,6 +1,24 @@
-import { describe, expect, it } from 'vitest'
-import { preparedByOtherClass } from './heldPreparedSpells'
+import { describe, expect, it, vi } from 'vitest'
+import { loadHeldClassPrepared, preparedByOtherClass } from './heldPreparedSpells'
+import { loadSpellSlotsClassData } from './spellSlotsClassData'
 import { spellIdentityKey } from './subclassPreparedSpells'
+
+vi.mock('../dataLoader/dataLoader', () => ({
+	loadDataFile: vi.fn(async (path: string) => {
+		const fs = await import('fs')
+		const nodePath = await import('path')
+		return JSON.parse(fs.readFileSync(nodePath.join(__dirname, '..', '..', path), 'utf8'))
+	}),
+}))
+
+describe('loadHeldClassPrepared (D454)', () => {
+	it('finds a held Genie Warlock 5 patron spell through the pact table and the stored genie kind, as the sheet does', async () => {
+		const genie = { className: 'Warlock', classSource: 'XPHB', subclass: 'The Genie', level: 5 }
+		const has = (groups: Awaited<ReturnType<typeof loadHeldClassPrepared>>) => groups[0]!.spells.some((spell) => spell.name === 'Fireball')
+		expect(has(await loadHeldClassPrepared([genie], await loadSpellSlotsClassData(), 'Efreeti'))).toBe(true)
+		expect(has(await loadHeldClassPrepared([genie], null, 'Efreeti'))).toBe(false)
+	})
+})
 
 const groups = [
 	{ className: 'Wizard', spells: [{ name: 'Shield', source: 'XPHB' }] },

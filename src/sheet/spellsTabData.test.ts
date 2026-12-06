@@ -248,6 +248,22 @@ describe('spellsTabActionSections (D190)', () => {
 		])
 	})
 
+	it('D454: Spell Mastery that is not a pick gets CAST rows with upcast next to At will', () => {
+		const entries = combineSpellEntries([], [], [], [], [], [{ className: 'Wizard', spells: [{ name: 'Burning Hands', source: 'XPHB', usage: { kind: 'atWill' } }] }])
+		expect(rows(sectionsFor(entries, { ordinary: [2, 2, 0, 0, 0, 0, 0, 0, 0] }))).toEqual([
+			[1, 'burning hands|XPHB#cast', 'CAST'],
+			[1, 'burning hands|XPHB#label', 'LABEL At will'],
+			[2, 'burning hands|XPHB#cast@2', 'CAST (1)'],
+		])
+	})
+
+	it('D454: a Signature spell that is not a pick keeps a CAST row next to its free USE', () => {
+		const entries = combineSpellEntries([], [], [], [], [], [{ className: 'Wizard', spells: [{ name: 'Water Breathing', source: 'XPHB', usage: { kind: 'onceFreePerShortOrLongRest' } }] }])
+		const kinds = rows(sectionsFor(entries, { ordinary: [0, 0, 2, 0, 0, 0, 0, 0, 0] })).map((row) => String(row[2]))
+		expect(kinds[0]).toBe('CAST')
+		expect(kinds.some((kind) => kind.startsWith('USE'))).toBe(true)
+	})
+
 	it('Tiefling (Infernal) Warlock 3 who also chose Hellish Rebuke: CAST in the pact section with a badge, USE 1/LR in its own level', () => {
 		const entries = combineSpellEntries([{ spells: [{ name: 'Hellish Rebuke', source: 'XPHB' }] }], [], [], [], [
 			{ speciesName: 'Tiefling; Infernal Legacy', name: 'Hellish Rebuke', source: 'XPHB', usage: ONCE },

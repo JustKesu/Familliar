@@ -1724,6 +1724,12 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   `heldWeaponKey` = `inventoryRowKey#index`; Improved Pact Weapon checks `magicBonus.applied`; `SpellActionData.timeUnit`
   filters spell rows under Action / Bonus Action / Reaction, weapons only under All / Attack / Action. E2E `fixesFSA`
   a–e (d on desktop and 390×844), `actionGroups` R5c c updated.
+- F-SS (D454): sheet-spells bug-hunt fixes. ALSO_CASTABLE_WITH_SLOT row "Wizard" (Mastery / Signature CAST rows with
+  upcast); `classSpellLimits` skips a pick its own class or subclass also grants; `itemOnlyInvocationGrants` drops an
+  item's invocation the character also picked; `withSpellbookSpells` keeps a book entry with Mastery / Signature and
+  `withClassBookPicks` creates / drops the entry from the toggle; `loadHeldClassPrepared(classes, slotData, genieKind)`;
+  `KnownSpellInputs.speciesGrantedSpells` (wizard loads `loadRaceSpells`, sheet passes `raceSpells.spells`);
+  `formatDuration` reads `ends: trigger`. E2E `sheetSpellsFSS` a–d.
 
 ## Dočasné scaffolding
 

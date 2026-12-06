@@ -6253,3 +6253,17 @@ stejné zbraně z rozděleného stacku (D188) mají vlastní „Attack with“; 
 z Improved Pact Weapon jako zbraň bez bonusu. (f) Reverzuje část D182: filtry Action, Bonus Action a Reaction ukazují
 v tabulce útoků jen řádky kouzel s tímto časem seslání (`time[0].unit`); zbraně jen pod All, Attack a Action; bez
 řádku se tabulka skryje. All, Attack a Other beze změny. Zadání F-SA, 6. 12. 2026.
+
+## D454 — Opravy z bug huntu sheet-spells (F-SS)
+
+Rozšiřuje D193, D218, D280, D331 a D425. (a) ALSO_CASTABLE_WITH_SLOT má řádek „Wizard“: Spell Mastery a Signature
+Spells, které nejsou běžným pickem, mají CAST řádek s upcastem; Signature jde po volném seslání seslat ze slotu.
+(b) Varování o překročení limitu na záložce Spells nepočítá pick, který stejná třída nebo její subclass zároveň
+vždy připravuje (totéž pravidlo jako alsoGranted v Manage Spells, F-7b). (c) Invokace zvolená i daná předmětem dává
+kouzlo jednou: grant z předmětu se zahodí, jeden USE řádek a jeden čítač (jako itemOnlyInvocations, D218).
+(d) Záznam knihy bez uložených kouzel zůstává, dokud má Mastery nebo Signature (Savant kouzla, D424); přepínač
+záznam založí, když chybí, a zahodí, když nezbude nic. (e) Wizard hledá „Already prepared by …“ (D331) se stejnými
+vstupy jako list: pact tabulka a Genie entry. (f) Pevná kouzla druhu (Tiefling Fire Bolt, Drow Dancing Lights …) jsou
+v collectKnownSpells: ve wizardu i v Manage Spells vidět, ale zamčená s „already have it from <druh>“ (D280).
+(g) Trvání `permanent` s `ends` obsahujícím `trigger` (Glyph of Warding, Symbol) se ukazuje „Until dispelled or
+triggered“; `range.type` special v datech není, beze změny. Zadání F-SS, 6. 12. 2026.

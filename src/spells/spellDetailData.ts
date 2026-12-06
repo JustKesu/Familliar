@@ -62,6 +62,8 @@ export interface SpellDuration {
 	type: string
 	duration?: { type: string; amount: number }
 	concentration?: boolean
+	/** A permanent duration's end conditions: "dispel", and "trigger" on Glyph of Warding and Symbol (D454). */
+	ends?: string[]
 }
 
 export interface SpellScalingLevelDiceEntry {

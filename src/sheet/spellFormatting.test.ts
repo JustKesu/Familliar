@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { SpellRange } from '../spells/spellDetailData'
-import { formatRange } from './spellFormatting'
+import { formatDuration, formatRange } from './spellFormatting'
+
+describe('formatDuration (D454)', () => {
+	it('reads a permanent duration that also ends on a trigger (Glyph of Warding, Symbol)', () => {
+		expect(formatDuration([{ type: 'permanent', ends: ['dispel', 'trigger'] }])).toBe('Until dispelled or triggered')
+		expect(formatDuration([{ type: 'permanent', ends: ['dispel'] }])).toBe('Until dispelled')
+	})
+})
 
 describe('formatRange', () => {
 	it('pluralizes a foot distance as "feet", not "foots"', () => {

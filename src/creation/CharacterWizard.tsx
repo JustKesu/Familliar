@@ -93,6 +93,7 @@ import { loadResolverData, type ResolverData } from '../featureResolver'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells, type AlwaysPreparedSpell } from '../spells/subclassPreparedSpells'
 import { loadHeldClassPrepared, preparedByOtherClass, type ClassPreparedSpells } from '../spells/heldPreparedSpells'
 import { loadFeatGrantedSpells, type FeatGrantedSpell } from '../spells/featSpells'
+import { loadRaceSpells, type RaceGrantedSpell } from '../spells/raceSpells'
 import { loadOptionalFeatureGrantedSpells, type OptionalFeatureGrantedSpell } from '../spells/optionalFeatureSpells'
 import { collectKnownSpells, SUBCLASS_SPELL_CHOICE_PICKER_KEY } from '../spells/knownSpells'
 import { SubclassSpellChoicePicker } from '../spells/SubclassSpellChoicePicker'
@@ -351,6 +352,8 @@ export function CharacterWizard({
 	const [subclassAlwaysPreparedError, setSubclassAlwaysPreparedError] = useState<string | null>(null)
 	const [featGrantedSpellsError, setFeatGrantedSpellsError] = useState<string | null>(null)
 	const [optionalFeatureGrantedSpellsError, setOptionalFeatureGrantedSpellsError] = useState<string | null>(null)
+	const [speciesGrantedSpells, setSpeciesGrantedSpells] = useState<RaceGrantedSpell[]>([])
+	const [speciesGrantedSpellsError, setSpeciesGrantedSpellsError] = useState<string | null>(null)
 	/**
 	 * D107: the running max HP this save would end with, and — only when
 	 * `character` (the level-up/edit seed) is given — what it was before this
@@ -1058,7 +1061,7 @@ export function CharacterWizard({
 			setHeldPrepared([])
 			return
 		}
-		loadHeldClassPrepared(preparedOthers).then((groups) => {
+		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind).then((groups) => {
 			if (!cancelled) setHeldPrepared(groups)
 		})
 		return () => {
@@ -1066,7 +1069,7 @@ export function CharacterWizard({
 		}
 		// preparedOthers is read through preparedOthersKey.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [preparedOthersKey])
+	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind])
 
 	/** Feat-granted spells — fixed grants AND the player's own Magic Initiate / filter-choice picks, both keyed to the granting feat by featSpells.ts. */
 	useEffect(() => {
@@ -1130,6 +1133,32 @@ export function CharacterWizard({
 			cancelled = true
 		}
 	}, [state.data.optionalFeatureChoices, state.data.classOptionalFeatureChoices, state.data.subclass])
+
+	/** D454: the species' fixed spells, so a spell picker shows them as already had (D280). */
+	const draftClassesKey = JSON.stringify(draftClasses)
+	useEffect(() => {
+		let cancelled = false
+		const species = state.data.speciesChoice
+		if (!species) {
+			setSpeciesGrantedSpells([])
+			setSpeciesGrantedSpellsError(null)
+			return
+		}
+		loadRaceSpells({ id: '', name: '', classes: draftClasses, species })
+			.then((grants) => {
+				if (cancelled) return
+				setSpeciesGrantedSpells(grants.spells)
+				setSpeciesGrantedSpellsError(null)
+			})
+			.catch((error: unknown) => {
+				if (!cancelled) setSpeciesGrantedSpellsError(error instanceof Error ? error.message : String(error))
+			})
+		return () => {
+			cancelled = true
+		}
+		// draftClasses is read through draftClassesKey.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state.data.speciesChoice, draftClassesKey])
 
 	/**
 	 * Loaded separately from ExpertisePicker's own fetch (same duplication
@@ -1588,9 +1617,10 @@ export function CharacterWizard({
 		featGrantedSpells,
 		optionalFeatureGrantedSpells,
 		speciesCantrip: state.data.speciesCantrip,
+		speciesGrantedSpells,
 	})
-	/** D43: if any of the three grant loads failed, `alreadyKnownSpells` is missing entries — say so on every step whose picker consumes it, rather than letting an already-had option quietly look pickable. */
-	const knownSpellsLoadFailed = subclassAlwaysPreparedError !== null || featGrantedSpellsError !== null || optionalFeatureGrantedSpellsError !== null
+	/** D43: if any of the grant loads failed, `alreadyKnownSpells` is missing entries — say so on every step whose picker consumes it, rather than letting an already-had option quietly look pickable. */
+	const knownSpellsLoadFailed = subclassAlwaysPreparedError !== null || featGrantedSpellsError !== null || optionalFeatureGrantedSpellsError !== null || speciesGrantedSpellsError !== null
 	const knownSpellsIncompleteNotice = knownSpellsLoadFailed ? (
 		<p className="error">Couldn&rsquo;t load everything you already have from your other choices — a spell you already have may still look selectable here.</p>
 	) : null

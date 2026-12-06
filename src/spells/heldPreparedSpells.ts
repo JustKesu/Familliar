@@ -1,5 +1,7 @@
+import type { ClassSpellSlotsData } from '../calculation/spellSlots'
+import { genieEntryFor } from '../genie/genie'
 import { loadSubclassSource } from '../sheet/sheetData'
-import type { CharacterClass } from '../storage/character'
+import type { CharacterClass, GenieKind } from '../storage/character'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells, spellIdentityKey, type AlwaysPreparedSpell } from './subclassPreparedSpells'
 
 export interface ClassPreparedSpells {
@@ -20,15 +22,25 @@ export function preparedByOtherClass(groups: readonly ClassPreparedSpells[], sel
 	return result
 }
 
-/** A held class's class-record and subclass always-prepared spells; a failed load gives an empty list, the notice is only a hint. */
-export async function loadHeldClassPrepared(classes: readonly CharacterClass[]): Promise<ClassPreparedSpells[]> {
+/**
+ * A held class's class-record and subclass always-prepared spells; a failed load gives an empty list, the notice is only a hint.
+ * D454: the same inputs as combinedSpells.ts (pact table, Genie entry), so expanded patron grants are found too.
+ */
+export async function loadHeldClassPrepared(
+	classes: readonly CharacterClass[],
+	spellSlotsClassData: readonly ClassSpellSlotsData[] | null,
+	genieKind: GenieKind | null | undefined,
+): Promise<ClassPreparedSpells[]> {
 	return Promise.all(
 		classes.map(async (held) => {
 			const spells: AlwaysPreparedSpell[] = []
 			try {
 				spells.push(...(await loadClassAlwaysPreparedSpells(held.className, held.classSource, held.level)))
 				const source = held.subclass ? await loadSubclassSource(held.className, held.classSource, held.subclass) : null
-				if (held.subclass && source) spells.push(...(await loadSubclassAlwaysPreparedSpells(held.subclass, source, held.className, held.classSource, held.level)))
+				if (held.subclass && source) {
+					const pactSlotsByLevel = spellSlotsClassData?.find((d) => d.className === held.className && d.classSource === held.classSource)?.pactSlotsByLevel ?? undefined
+					spells.push(...(await loadSubclassAlwaysPreparedSpells(held.subclass, source, held.className, held.classSource, held.level, pactSlotsByLevel, genieEntryFor(held, genieKind))))
+				}
 			} catch {
 				/* Best-effort: the row simply shows no notice. */
 			}

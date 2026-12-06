@@ -1,4 +1,5 @@
 import { featDisplayName } from '../featAsi/featInstances'
+import { formatSpeciesName } from '../species/speciesData'
 import { spellIdentityKey } from './subclassPreparedSpells'
 
 /*
@@ -56,6 +57,8 @@ export interface KnownSpellInputs {
 	optionalFeatureGrantedSpells: readonly { name: string; source: string; optionName: string }[]
 	/** S2: WizardData.speciesCantrip — the Species step's own pick. */
 	speciesCantrip?: { name: string; source: string } | null
+	/** D454: raceSpells.ts's grants (Tiefling Fire Bolt); the species cantrip pick among them is left to `speciesCantrip`. */
+	speciesGrantedSpells?: readonly { name: string; source: string; speciesName: string }[]
 }
 
 export function collectKnownSpells(inputs: KnownSpellInputs): KnownSpell[] {
@@ -85,6 +88,11 @@ export function collectKnownSpells(inputs: KnownSpellInputs): KnownSpell[] {
 	for (const spell of inputs.optionalFeatureGrantedSpells) add(spell.name, spell.source, spell.optionName, optionalFeatureSpellPickerKey(spell.optionName))
 
 	if (inputs.speciesCantrip) add(inputs.speciesCantrip.name, inputs.speciesCantrip.source, 'your species cantrip', SPECIES_CANTRIP_PICKER_KEY)
+
+	const cantripKey = inputs.speciesCantrip ? spellIdentityKey(inputs.speciesCantrip.name, inputs.speciesCantrip.source) : null
+	for (const spell of inputs.speciesGrantedSpells ?? []) {
+		if (spellIdentityKey(spell.name, spell.source) !== cantripKey) add(spell.name, spell.source, formatSpeciesName(spell.speciesName), null)
+	}
 
 	return result
 }

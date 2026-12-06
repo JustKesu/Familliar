@@ -69,7 +69,8 @@ export function withSpellbookSpells(
 ): CharacterSpellbook[] {
 	const own = spellbooks.find((book) => book.className === className && book.classSource === classSource)
 	const others = spellbooks.filter((book) => book !== own)
-	if (spells.length === 0) return others
+	// D454: a Savant spell's Mastery or Signature keeps the entry (D424: Savant spells are not stored in `spells`).
+	if (spells.length === 0 && !own?.mastery?.length && !own?.signature?.length) return others
 	return [...others, { className, classSource, spells: [...spells], ...(own?.mastery ? { mastery: own.mastery } : {}), ...(own?.signature ? { signature: own.signature } : {}) }]
 }
 

@@ -72,6 +72,25 @@ describe('collectKnownSpells', () => {
 
 		expect(known.map((entry) => entry.label)).toEqual(['the Spells step', 'Archfey Patron, always prepared'])
 	})
+
+	it('D454: a fixed species spell is known from the species, unowned; the species cantrip pick keeps its own key', () => {
+		const fireBolt = { name: 'Fire Bolt', source: 'XPHB' }
+		const light = { name: 'Light', source: 'XPHB' }
+		const known = collectKnownSpells(
+			inputs({
+				speciesCantrip: light,
+				speciesGrantedSpells: [
+					{ ...fireBolt, speciesName: 'Tiefling; Infernal Legacy' },
+					{ ...light, speciesName: 'Elf; High Elf Lineage' },
+				],
+			}),
+		)
+		expect(known).toEqual([
+			{ ...light, label: 'your species cantrip', pickerKey: 'speciesCantrip' },
+			{ ...fireBolt, label: 'Tiefling (Infernal Legacy)', pickerKey: null },
+		])
+		expect(knownSpellNote(knownSpellReason(known, fireBolt, CLASS_SPELL_PICKER_KEY)!)).toBe('(already have it from Tiefling (Infernal Legacy))')
+	})
 })
 
 describe('knownSpellReason', () => {

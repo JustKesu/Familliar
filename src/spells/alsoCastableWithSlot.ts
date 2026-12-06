@@ -80,6 +80,8 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 	Paladin: true,
 	Ranger: true,
 	Warlock: true,
+	// D454: Spell Mastery and Signature Spells (D425) — "always prepared", and Signature is cast from a slot after the free use.
+	Wizard: true,
 
 	// Only "without expending a spell slot …"; nothing says it is prepared or slot-castable.
 	Alchemist: false,

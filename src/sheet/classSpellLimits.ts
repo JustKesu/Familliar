@@ -44,7 +44,13 @@ export function classSpellLimits(
 		const counts = computeSpellCounts(alone, countData)
 		const reason = slots.status === 'unknown' ? slots.reason : counts.status === 'unknown' ? counts.reason : null
 		const chosen = entries.filter((entry) => choseFor(entry, character, className, classSource))
-		const levels = chosen.map((entry) => findSpellDetail(details, entry.name, entry.source)?.level).filter((level): level is number => level !== undefined)
+		// D454: a pick the same class or its subclass also grants is prepared anyway — Manage Spells' alsoGranted (F-7b).
+		const grantedToo = (entry: SheetSpellEntry) =>
+			entry.classOrigins.includes(className) ||
+			(entry.subclassOwners ? entry.subclassOwners.some((owner) => owner.className === className && owner.classSource === classSource) : entry.subclassOrigins.length > 0)
+		const levels = chosen
+			.filter((entry) => !grantedToo(entry))
+			.map((entry) => findSpellDetail(details, entry.name, entry.source)?.level).filter((level): level is number => level !== undefined)
 		return {
 			className,
 			classSource,

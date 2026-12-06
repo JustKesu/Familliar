@@ -10,6 +10,7 @@ import {
 	prunedBookPicks,
 	toggledBookPicks,
 	withBookPicks,
+	withClassBookPicks,
 } from './wizardBookPicks'
 
 const ACTION = [{ number: 1, unit: 'action' }]
@@ -98,6 +99,18 @@ describe('active and pruned picks (D425)', () => {
 	it('withSpellbookSpells keeps the picks; withBookPicks leaves empty lists out', () => {
 		expect(withSpellbookSpells([stored], 'Wizard', 'XPHB', stored.spells)[0].mastery).toEqual(stored.mastery)
 		expect(withBookPicks(stored, { mastery: [], signature: [] })).toEqual(book())
+	})
+
+	it('D454: a book left with no stored spells keeps its entry while it has Mastery or Signature (Savant spells)', () => {
+		expect(withSpellbookSpells([book({ mastery: [ref('Sleep')] })], 'Wizard', 'XPHB', [])).toEqual([{ className: 'Wizard', classSource: 'XPHB', spells: [], mastery: [ref('Sleep')] }])
+		expect(withSpellbookSpells([book()], 'Wizard', 'XPHB', [])).toEqual([])
+	})
+
+	it('D454: withClassBookPicks creates a missing entry and drops one left with nothing', () => {
+		const created = withClassBookPicks([], 'Wizard', 'XPHB', { mastery: [ref('Sleep')], signature: [] })
+		expect(created).toEqual([{ className: 'Wizard', classSource: 'XPHB', spells: [], mastery: [ref('Sleep')] }])
+		expect(withClassBookPicks(created, 'Wizard', 'XPHB', { mastery: [], signature: [] })).toEqual([])
+		expect(withClassBookPicks([stored], 'Wizard', 'XPHB', { mastery: [], signature: [] })).toEqual([book()])
 	})
 })
 

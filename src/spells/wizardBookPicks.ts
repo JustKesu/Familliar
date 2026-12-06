@@ -81,6 +81,15 @@ export function withBookPicks(book: CharacterSpellbook, picks: BookPicks): Chara
 	}
 }
 
+/** D454: one class's picks in Character.spellbooks; a missing entry is created (a Savant-only book), an entry left with nothing is dropped. */
+export function withClassBookPicks(spellbooks: readonly CharacterSpellbook[], className: string, classSource: string, picks: BookPicks): CharacterSpellbook[] {
+	const own = spellbooks.find((book) => book.className === className && book.classSource === classSource)
+	const others = spellbooks.filter((book) => book !== own)
+	const next = withBookPicks(own ?? { className, classSource, spells: [] }, picks)
+	if (next.spells.length === 0 && !next.mastery && !next.signature) return others
+	return own ? spellbooks.map((book) => (book === own ? next : book)) : [...others, next]
+}
+
 /**
  * D425: drops the picks whose spell left the book or whose feature the Wizard level no longer grants.
  * `inBook` is everything in the book (stored spells and Savant picks). `dropped` names each lost pick for the Remove level dialog.
