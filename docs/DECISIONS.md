@@ -6293,3 +6293,9 @@ sundaná obléknutím jiné se vrací do stacku. (k) Generátor otevřený z enc
 v Manage Spells je poznámka u kouzla druhu „Already have it from <druh>“; zdroj kouzla druhu na záložce Spells je
 přes formatSpeciesName. Volba uživatele: Copy item lektvaru nebo svitku dál kopíruje odolnosti (D216 beze změny).
 Zadání F-SI, 8. 12. 2026.
+
+## D457 — Kopie téhož předmětu se nesčítají
+
+Rozšiřuje D456 (e). Volba uživatele: flat bonusy, přičítání k vlastnostem a bonusy familiára z několika řádků téhož
+předmětu (jméno + zdroj, nebo stejná custom definice) se počítají jednou i bez attunementu — jinak předmět rozdělený
+ze stacku (jeden v ruce, zbytek v batohu) dával bonus dvakrát. Navazuje na F-SI, 8. 12. 2026.

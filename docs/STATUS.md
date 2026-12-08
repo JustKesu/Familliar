@@ -1744,6 +1744,8 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   negative custom ability add applies (floor 1); `copiedMagicBonusOf` carries a copied +N; opened ammo packs keep
   `magicBonus`; custom edit closes when rows shift; displaced armour restacks; "For encounter:" line in the generator;
   species spell labels through `formatSpeciesName`. E2E `fixesFSI` a–h.
+- D457: copies of one item count their flat, ability score and familiar bonuses once (`repeatCopyDetector`). E2E
+  `fixesFSI` i.
 
 ## Dočasné scaffolding
 

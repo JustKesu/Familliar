@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { itemAbilityScoreContributions, type ItemAbilityGrant } from '../calculation/itemAbilityScores'
+import { familiarItemBonuses } from '../sheet/familiarItemBonuses'
+import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
+import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import type { CharacterInventoryItem } from '../storage/character'
 import { spendAmmo, type AmmoEntry } from './ammunition'
 import { itemFeatGrants, itemSpellGrants } from './customItemGrants'
@@ -47,6 +50,31 @@ describe('F-SI D: split, grants and merge', () => {
 	it('keeps the higher spent count per spell', () => {
 		const spent = [split[0]!, { ...split[1]!, spellUses: { 'Light|XPHB': 2 } }]
 		expect(returnToStack(spent, [1])[0]!.spellUses).toEqual({ 'Light|XPHB': 2 })
+	})
+})
+
+describe('D457: two rows of one item without attunement count once', () => {
+	const charm: CharacterInventoryItem = {
+		name: 'Charm',
+		source: 'custom',
+		quantity: 1,
+		custom: {
+			name: 'Charm',
+			kind: 'other',
+			bonuses: [{ target: 'armourClass', amount: 1 }, { target: 'familiarArmourClass', amount: 1 }],
+			abilityScores: [{ ability: 'strength', kind: 'add', amount: 2, max: 20 }],
+		},
+	}
+	const rows = [charm, { ...charm, equipped: 'held' as const }]
+
+	it('flat bonus', () => {
+		expect(buildItemFlatBonusGrants(rows, []).filter((grant) => !grant.withheldReason)).toHaveLength(1)
+	})
+	it('ability score', () => {
+		expect(buildItemAbilityGrants(rows, []).filter((grant) => !grant.withheldReason)).toHaveLength(1)
+	})
+	it('familiar bonus', () => {
+		expect(familiarItemBonuses(rows, [], 3).ac).toBe(1)
 	})
 })
 

@@ -518,6 +518,16 @@ export function isSameItem(a: CharacterInventoryItem, b: CharacterInventoryItem)
 	return a.name === b.name && a.source === b.source && customDefinitionKey(a.custom) === customDefinitionKey(b.custom)
 }
 
+/** D457: copies of one item never add up. Ask only about rows that would count; true means an earlier one already did. */
+export function repeatCopyDetector(): (item: CharacterInventoryItem) => boolean {
+	const counted: CharacterInventoryItem[] = []
+	return (item) => {
+		if (counted.some((other) => isSameItem(other, item))) return true
+		counted.push(item)
+		return false
+	}
+}
+
 /** items.json writes every bonus as a "+1"/"+2" string, never a number (this slice's survey). Anything else is dropped rather than guessed at. */
 function bonusField<K extends string>(entry: Record<string, unknown>, key: K): Partial<Record<K, number>> {
 	const value = entry[key]

@@ -2,7 +2,7 @@ import type { Beast, BeastEntryBlock } from '../beasts/beastData'
 import { abilityModifier } from '../calculation/abilityScores'
 import { isAttuned } from '../calculation/attunement'
 import { magicItemLabel } from '../calculation/magicBonus'
-import { buildInventoryResolver, isFamiliarBonusTarget, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, isFamiliarBonusTarget, repeatCopyDetector, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 /*
@@ -61,6 +61,7 @@ export function familiarItemBonuses(inventory: readonly CharacterInventoryItem[]
 	const resolve = buildInventoryResolver(itemRefs)
 	const totals: Totals = { ac: 0, maxHp: 0, attack: 0, damage: 0, save: 0, speed: 0 }
 	const sources: FamiliarBonusSource[] = []
+	const isRepeatCopy = repeatCopyDetector()
 
 	for (const item of inventory) {
 		const { ref } = resolve(item)
@@ -68,6 +69,7 @@ export function familiarItemBonuses(inventory: readonly CharacterInventoryItem[]
 		const own = (ref.customBonuses ?? []).filter((bonus) => isFamiliarBonusTarget(bonus.target))
 		if (own.length === 0) continue
 		const applied = !(ref.requiresAttunement === true && !isAttuned(item))
+		if (applied && isRepeatCopy(item)) continue
 		const parts: string[] = []
 		for (const bonus of own) {
 			const key = TOTAL_KEYS[bonus.target as keyof typeof TOTAL_KEYS]

@@ -42,8 +42,12 @@ Form a describeCustomAbilityScoresProblem záporné hodnoty už přijímaly (0 o
 - Kc: formatSpeciesName i na kartě seslání druhu a v provenance (detail kouzla, řádek na Actions).
 - CLAUDE.md zakazuje dev server a prohlížeč; hook, který chtěl preview, jsem neposlechl.
 
+## Dodatek D457 (na „Yes, fix it“)
+- Kopie téhož předmětu počítají flat bonusy, ability score a bonusy familiára jednou i bez attunementu (`repeatCopyDetector`; itemFlatBonusData, itemAbilityScoreData, familiarItemBonuses). Platí i pro předměty z dat, ne jen custom.
+- typecheck OK; npm test 3853 OK; validate-data 195/195; plný e2e 972/972 (3,1 min), nový scénář `fixesFSI` i.
+- D457 přidáno do DECISIONS.md.
+
 ## Pro uživatele
-- Neřešeno (mimo zadání): custom item BEZ attunementu s flat bonusem, rozdělený ze stacku (jeden v ruce, zbytek v batohu), dává bonus 2×.
 - Ukončím-li attunement na stacku a attunuju jinou kopii téhož custom itemu, její použití kouzel začínají nevyčerpaná.
 - Netrackované docs/REPORT-*.md a CLAUDE-1.md nejsou z tohoto úkolu, nekomitnuty.
 

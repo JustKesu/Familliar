@@ -135,6 +135,30 @@ test('F-SI g: a copy of a +2 Moon Sickle keeps +2 to hit', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Roll +2 Moon Sickle to hit' })).toHaveText('+6')
 })
 
+test('D457 i: holding one of two bonus charms without attunement does not double AC or Strength', async ({ page }) => {
+  const charm = custom(
+    'Charm',
+    {
+      kind: 'weapon',
+      damageDice: '1d4',
+      damageType: 'piercing',
+      weaponRange: 'melee',
+      weaponCategory: 'simple',
+      bonuses: [{ target: 'armourClass', amount: 1 }],
+      abilityScores: [{ ability: 'strength', kind: 'add', amount: 2, max: 20 }],
+    },
+    { quantity: 2 },
+  )
+  await open(page, fighter('fsi-i', [charm]))
+  await expect(page.locator('.sheet__armour-class-value')).toHaveText('13')
+  const panel = await openManage(page)
+  await mine(panel).getByRole('button', { name: 'Equip Charm' }).click()
+  await expect(mine(panel).locator('.manage-spells__row')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sheet__armour-class-value')).toHaveText('13')
+  await expect(score(page, 'strength')).toHaveText('17')
+})
+
 const encounter = {
   id: 'enc-fsi',
   name: 'Crab beach',
