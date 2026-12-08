@@ -81,9 +81,9 @@ test('S2 a: a new High Elf Fighter needs a Wizard cantrip; Fire Bolt reaches the
   const bolt = spellRow(page, 'Fire Bolt')
   await expect(bolt).toHaveCount(1)
   await bolt.locator('.sheet__group-row-toggle').click()
-  await expect(bolt).toContainText('from species (Elf; High Elf Lineage)')
+  await expect(bolt).toContainText('from species (Elf (High Elf Lineage))')
   // Charisma 8 (standard array, no bonus): modifier −1, so the species entry's spell attack is +1 at proficiency bonus 2.
-  await expect(spellsPanel(page).getByRole('group', { name: 'Elf; High Elf Lineage spellcasting' })).toContainText('+1')
+  await expect(spellsPanel(page).getByRole('group', { name: 'Elf (High Elf Lineage) spellcasting' })).toContainText('+1')
 
   await page.getByRole('tab', { name: 'Actions' }).click()
   await expect(actionRow(page, 'Fire Bolt').getByRole('button', { name: 'Roll Fire Bolt spell attack' })).toBeVisible()

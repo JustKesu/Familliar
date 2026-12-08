@@ -64,8 +64,9 @@ export function toggleEquip(inventory: CharacterInventoryItem[], index: number, 
 	if (slot === 'worn') {
 		// 'worn' is armour and nothing else, so the previous suit is simply the other worn row (storage allows at most one).
 		const displacedIndex = inventory.findIndex((row, i) => i !== index && row.equipped === 'worn')
+		const rows: CharacterInventoryItem[] = inventory.map((row, i) => (i === index ? { ...row, equipped: 'worn' } : i === displacedIndex ? putDown(row) : row))
 		return {
-			inventory: inventory.map((row, i) => (i === index ? { ...row, equipped: 'worn' } : i === displacedIndex ? putDown(row) : row)),
+			inventory: returnToStack(rows, displacedIndex === -1 ? [] : [displacedIndex]),
 			notice: displacedIndex === -1 ? null : `Unequipped ${inventory[displacedIndex].name} — only one suit of armour can be worn at a time.`,
 		}
 	}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BASE_ATTUNEMENT_LIMIT, countAttuned, describeAttunementRefusal } from '../calculation/attunement'
+import { BASE_ATTUNEMENT_LIMIT, countAttuned, describeAttunementRefusal, isAttuned } from '../calculation/attunement'
 import { putDown, takeInHand, toggleEquip, type EquipResult } from '../inventory/equipActions'
 import { resolveMagicBonus } from '../calculation/magicBonus'
 import { type Calculated } from '../calculation/types'
@@ -10,7 +10,10 @@ import { SearchableOptionList, type SearchableOption } from '../pickers/Searchab
 import { coinsToCopper, copperToCoins, platinumToCopper } from '../inventory/currency'
 import {
 	buildInventoryResolver,
+	copiedMagicBonusOf,
+	customDefinitionKey,
 	customItemFromRef,
+	isSameItem,
 	customItemRef,
 	CUSTOM_ARMOUR_CATEGORIES,
 	CUSTOM_ITEM_KINDS,
@@ -78,15 +81,21 @@ function CommitNumberField({
 	showLabel?: boolean
 }): ReactNode {
 	const [draft, setDraft] = useState(String(value))
+	const [commits, setCommits] = useState(0)
+	// `commits`: 15 silver normalises to 5, which may be the value already stored, and the field must still snap back.
 	useEffect(() => {
 		setDraft(String(value))
-	}, [value])
+	}, [value, commits])
 
 	function commit(): void {
 		const parsed = Math.floor(Number(draft))
 		const next = Number.isFinite(parsed) ? Math.max(min, parsed) : min
 		setDraft(String(next))
-		if (next !== value) onCommit(next)
+		if (next !== value) {
+			onCommit(next)
+			// Only coins are rewritten by storage; a quantity is stored as typed.
+			if (narrow === 'money') setCommits((count) => count + 1)
+		}
 	}
 
 	return (
@@ -181,6 +190,11 @@ function AddPlatinumField({ onAdd }: { onAdd: (platinum: number) => void }): Rea
 			/>
 		</label>
 	)
+}
+
+/** What sits at positions 0..index, ignoring everything a row can change without becoming another item. */
+function rowsUpTo(inventory: readonly CharacterInventoryItem[], index: number): string {
+	return JSON.stringify(inventory.slice(0, index + 1).map((row) => [row.name, row.source, customDefinitionKey(row.custom)]))
 }
 
 /** The row back in one hand — the key is removed, since absent is what "one-handed" means in storage (slice b-fix). */
@@ -343,7 +357,8 @@ function CustomItemForm({
 	/** The definition being changed, or null when a new item is being made. */
 	editing: CustomItemDefinition | null
 	defaultSpellAbility: CustomItemSpellAbility | null
-	onSubmit: (custom: CustomItemDefinition) => void
+	/** `magicBonus` is the copied item's own +N, absent when nothing was copied or it carries none. */
+	onSubmit: (custom: CustomItemDefinition, magicBonus: MagicItemBonus | null) => void
 	onCancel: () => void
 }): ReactNode {
 	const [draft, setDraft] = useState<CustomItemDefinition>(() => editing ?? blankCustomItem())
@@ -394,6 +409,7 @@ function CustomItemForm({
 		const invocations = grantsFromRows(invocationRows, undefined)
 		const spells = spellsFromRows(spellRows)
 		const abilityScores = abilityScoresFromRows(abilityRows)
+		const copied = itemRefs.find((candidate) => itemKey(candidate) === copiedKey)
 		onSubmit({
 			...rest,
 			name: draft.name.trim(),
@@ -403,7 +419,7 @@ function CustomItemForm({
 			...(invocations.length > 0 ? { invocations } : {}),
 			...(spells.length > 0 ? { spells } : {}),
 			...(abilityScores.length > 0 ? { abilityScores } : {}),
-		})
+		}, copied ? copiedMagicBonusOf(copied) : null)
 		if (editing === null) {
 			setDraft(blankCustomItem())
 			setBonusRows([])
@@ -865,7 +881,11 @@ export function ManageInventoryPanel({
 	 */
 	const [notice, setNotice] = useState<string | null>(null)
 	/** Which custom row the form is currently editing (slice e2b). Null while it is making a new item. */
-	const [editingIndex, setEditingIndex] = useState<number | null>(null)
+	const [editing, setEditing] = useState<{ index: number; rows: string } | null>(null)
+	// The edit is by position, so it closes as soon as any row up to it moves or changes — whoever changed the inventory.
+	if (editing !== null && rowsUpTo(inventory, editing.index) !== editing.rows) setEditing(null)
+	const editingIndex = editing?.index ?? null
+	const setEditingIndex = (index: number | null): void => setEditing(index === null ? null : { index, rows: rowsUpTo(inventory, index) })
 	const formRef = useRef<HTMLDivElement>(null)
 	const attunedCount = countAttuned(inventory)
 	const limit = attunementLimit.status === 'known' ? attunementLimit.value : BASE_ATTUNEMENT_LIMIT
@@ -942,7 +962,9 @@ export function ManageInventoryPanel({
 			return
 		}
 
-		const refusal = describeAttunementRefusal(inventory, limit)
+		const refusal = inventory.some((row) => isAttuned(row) && isSameItem(row, item))
+			? 'you are already attuned to another copy of it'
+			: describeAttunementRefusal(inventory, limit)
 		if (refusal) {
 			setNotice(`Cannot attune to ${item.name}: ${refusal}.`)
 			return
@@ -969,8 +991,8 @@ export function ManageInventoryPanel({
 	 * existing row: two custom items are what the player made them, and
 	 * inventoryRowKey keeps them apart if they differ by so much as one field.
 	 */
-	function addCustom(custom: CustomItemDefinition): void {
-		onEditInventory([...inventory, { name: custom.name, source: CUSTOM_ITEM_SOURCE, quantity: 1, custom }])
+	function addCustom(custom: CustomItemDefinition, magicBonus: MagicItemBonus | null): void {
+		onEditInventory([...inventory, withMagicBonus({ name: custom.name, source: CUSTOM_ITEM_SOURCE, quantity: 1, custom }, magicBonus)])
 	}
 
 	/**
@@ -988,7 +1010,8 @@ export function ManageInventoryPanel({
 		const rows = inventory.map((row, i) => {
 			if (i !== index) return row
 			// D219: a spent count goes with a spell the edit removed, and never stays above a lowered count.
-			const next = mapItemSpellUses({ ...row, name: custom.name, custom }, (spent, spell) => (spell && spell.uses.kind !== 'atWill' ? Math.min(spent, spell.uses.count) : 0))
+			let next = mapItemSpellUses({ ...row, name: custom.name, custom }, (spent, spell) => (spell && spell.uses.kind !== 'atWill' ? Math.min(spent, spell.uses.count) : 0))
+			if (custom.requiresAttunement !== true) next = unattuned(next)
 			if (next.equipped !== undefined && equipSlotOf(customItemRef(custom, row.source)) !== next.equipped) return putDown(next)
 			return next
 		})
@@ -1027,7 +1050,7 @@ export function ManageInventoryPanel({
 							itemRefs={itemRefs}
 							editing={editingIndex === null ? null : (inventory[editingIndex]?.custom ?? null)}
 							defaultSpellAbility={defaultSpellAbility}
-							onSubmit={(custom) => (editingIndex === null ? addCustom(custom) : saveCustom(editingIndex, custom))}
+							onSubmit={(custom, magicBonus) => (editingIndex === null ? addCustom(custom, magicBonus) : saveCustom(editingIndex, custom))}
 							onCancel={() => setEditingIndex(null)}
 						/>
 					</div>

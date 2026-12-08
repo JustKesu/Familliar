@@ -12,7 +12,8 @@ export interface ItemAbilityGrant {
 }
 
 function describe(effect: ItemAbilityEffect): string {
-	return effect.kind === 'set' ? `set to ${effect.score}` : `+${effect.amount}, maximum ${effect.max}`
+	if (effect.kind === 'set') return `set to ${effect.score}`
+	return effect.amount < 0 ? `${effect.amount}` : `+${effect.amount}, maximum ${effect.max}`
 }
 
 /**
@@ -39,7 +40,15 @@ export function itemAbilityScoreContributions(ability: Ability, before: number, 
 	}
 
 	let score = before
+	// D456: increases before penalties, so the result does not depend on inventory order.
+	adds.sort((a, b) => Number(a.effect.amount < 0) - Number(b.effect.amount < 0))
 	for (const { grant, effect } of adds) {
+		if (effect.amount < 0) {
+			const lowered = Math.min(0, Math.max(effect.amount, 1 - score))
+			lines.push({ source: grant.sourceName, amount: lowered, ...(lowered === 0 ? { note: `no effect: the score is already ${score}` } : {}) })
+			score += lowered
+			continue
+		}
 		const amount = Math.max(0, Math.min(effect.amount, effect.max - score))
 		const source = `${grant.sourceName}: ${describe(effect)}`
 		if (amount === 0) lines.push({ source, amount: 0, note: `no effect: the score is already ${score}` })

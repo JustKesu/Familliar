@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ResolverData } from '../featureResolver'
 import { ResolvedEntries } from '../featureResolver'
+import { formatSpeciesName } from '../species/speciesData'
 import type { SpellDetail } from '../spells/spellDetailData'
 import type { SpellUsage } from '../spells/subclassPreparedSpells'
 import { formatAttackOrSave, formatCastingTime, formatComponents, formatDuration, formatRange, formatScalingLevelDice, formatSpellUsage, spellUsageKey } from './spellFormatting'
@@ -105,7 +106,7 @@ export function provenanceLabel(entry: SheetSpellEntry, multiclass = false): str
 	for (const subclassName of entry.subclassOrigins) parts.push(`always prepared (${subclassName})`)
 	for (const featName of entry.featOrigins) parts.push(`from feat (${featName})`)
 	for (const optionName of [...entry.optionalFeatureOrigins, ...entry.itemInvocationOrigins]) parts.push(`from invocation (${optionName})`)
-	for (const speciesName of entry.speciesOrigins) parts.push(`from species (${speciesName})`)
+	for (const speciesName of entry.speciesOrigins) parts.push(`from species (${formatSpeciesName(speciesName)})`)
 	// R14c2: a custom item's own spell; an item's invocation is already named above.
 	for (const grant of entry.grants) if (grant.origin === 'item' && !entry.itemInvocationOrigins.includes(grant.originName)) parts.push(`from item (${grant.originName})`)
 	let label = parts.join('; ')

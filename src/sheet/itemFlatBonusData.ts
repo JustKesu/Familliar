@@ -13,7 +13,7 @@ import { BROAD_FLAT_BONUS_TARGETS, type FlatBonusTarget, type ItemFlatBonusGrant
 import { magicItemLabel } from '../calculation/magicBonus'
 import type { Contribution } from '../calculation/types'
 import { BRACERS_OF_ARCHERY } from '../calculation/weaponAttacks'
-import { buildInventoryResolver, customBonusKey, isFamiliarBonusTarget, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, customBonusKey, isFamiliarBonusTarget, isSameItem, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 /** Which items.json field feeds which value. `bonusAc` is read through wornAcBonusOf so an armour's or shield's own bonus is not counted twice (slice e already applies it). */
@@ -27,6 +27,7 @@ const FIELD_TARGETS: readonly { read: (ref: ItemRef) => number | null; target: F
 ]
 
 const NOT_ATTUNED = 'requires attunement and you are not attuned to it'
+const SECOND_COPY = 'another attuned copy of this item already counts'
 
 /* D403: each item's text limits its bonus to one class's spells ("spell attack rolls and saving throw DCs of your warlock spells"), D70-style table by exact name. */
 const ALL_PURPOSE_TOOL = ['Artificer']
@@ -81,6 +82,7 @@ export function buildBracersOfArcheryBonus(inventory: readonly CharacterInventor
 export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): ItemFlatBonusGrant[] {
 	const resolve = buildInventoryResolver(itemRefs)
 	const grants: ItemFlatBonusGrant[] = []
+	const attunedSoFar: CharacterInventoryItem[] = []
 
 	for (const item of inventory) {
 		const { ref, problem } = resolve(item)
@@ -103,13 +105,16 @@ export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryI
 		}
 
 		const label = magicItemLabel(ref.name, item.magicBonus ?? 0)
-		const withheld = ref.requiresAttunement === true && !isAttuned(item)
+		// D456: attuning a second copy is refused now; an older save may still hold two, and they count once.
+		const secondCopy = isAttuned(item) && attunedSoFar.some((other) => isSameItem(other, item))
+		if (isAttuned(item)) attunedSoFar.push(item)
+		const withheld = secondCopy ? SECOND_COPY : ref.requiresAttunement === true && !isAttuned(item) ? NOT_ATTUNED : null
 		const onlyForClasses = CLASS_LIMITED_SPELL_BONUS[ref.name]
 		for (const { read, target } of FIELD_TARGETS) {
 			const amount = read(ref)
 			if (amount === null || amount === 0) continue
 			const limited = onlyForClasses && (target === 'spellAttack' || target === 'spellSaveDc') ? { onlyForClasses } : {}
-			grants.push({ sourceName: label, target, amount, ...(withheld ? { withheldReason: NOT_ATTUNED } : {}), ...limited })
+			grants.push({ sourceName: label, target, amount, ...(withheld ? { withheldReason: withheld } : {}), ...limited })
 		}
 		/* R14a1: customItemRef keeps only the targets items.json has no field for here; the key's spelling is FlatBonusTarget's, apart from the unqualified ones. */
 		for (const bonus of ref.customBonuses ?? []) {
@@ -119,7 +124,7 @@ export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryI
 				target: customBonusKey(bonus) as FlatBonusTarget,
 				amount: bonus.amount,
 				...(bonus.target === 'maxHitPoints' && bonus.perLevel === true ? { perLevel: true as const } : {}),
-				...(withheld ? { withheldReason: NOT_ATTUNED } : {}),
+				...(withheld ? { withheldReason: withheld } : {}),
 			})
 		}
 	}

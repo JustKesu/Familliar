@@ -1738,6 +1738,12 @@ Aktivní krok wizardu nese `aria-current="step"` (selektor scénářů).
   land to get Circle Spells"; `CharacterStore.setCircleLand`. The land is dropped by `buildCharacter` when no class is
   Circle of the Land, and by level removal below Druid 3 ("Land: …" in the dropped list). Nature's Ward is still not
   on the sheet. E2E `circleLand` a–d.
+- F-SI (D456): sheet-inventory bug-hunt fixes. `customDefinitionKey` sorts nested keys (exported, with `isSameItem`);
+  `splitOneOff` leaves `attuned` / `spellUses` on the stack, `returnToStack` also finds an attuned stack and keeps the
+  higher spent count; custom grants once per definition; second attuned copy refused (flat bonuses count once);
+  negative custom ability add applies (floor 1); `copiedMagicBonusOf` carries a copied +N; opened ammo packs keep
+  `magicBonus`; custom edit closes when rows shift; displaced armour restacks; "For encounter:" line in the generator;
+  species spell labels through `formatSpeciesName`. E2E `fixesFSI` a–h.
 
 ## Dočasné scaffolding
 

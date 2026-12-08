@@ -33,6 +33,7 @@ import type {
 	CustomProficiencyArmor,
 	CustomWeaponCategory,
 	CustomWeaponRange,
+	MagicItemBonus,
 	WeaponGrip,
 } from '../storage/character'
 
@@ -506,9 +507,15 @@ export function inventoryRowKey(item: CharacterInventoryItem): string {
  * key covers every field the definition grows, rather than a list that has to
  * be extended each time (slice e2b added eleven).
  */
-function customDefinitionKey(custom: CustomItemDefinition | undefined): string {
+export function customDefinitionKey(custom: CustomItemDefinition | undefined): string {
 	if (custom === undefined) return ''
-	return JSON.stringify(custom, Object.keys(custom).sort())
+	// An array replacer would also filter the nested keys, so bonuses and the like are sorted level by level instead.
+	return JSON.stringify(custom, (_key, value: unknown) => (isRecord(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value))
+}
+
+/** D456: two rows are copies of one item — the same name and source, or the same custom definition. */
+export function isSameItem(a: CharacterInventoryItem, b: CharacterInventoryItem): boolean {
+	return a.name === b.name && a.source === b.source && customDefinitionKey(a.custom) === customDefinitionKey(b.custom)
 }
 
 /** items.json writes every bonus as a "+1"/"+2" string, never a number (this slice's survey). Anything else is dropped rather than guessed at. */
@@ -560,8 +567,8 @@ export function withQuantity(inventory: readonly CharacterInventoryItem[], index
 export function splitOneOff(inventory: readonly CharacterInventoryItem[], index: number): { inventory: CharacterInventoryItem[]; index: number } {
 	const row = inventory[index]
 	if (row.quantity <= 1) return { inventory: [...inventory], index }
-	// D408: the pact weapon mark stays on the stack, so at most one row ever holds it (D401).
-	const { pactWeapon: _mark, ...splitOff } = row
+	// D408: the pact weapon mark stays on the stack, so at most one row ever holds it (D401). D456: so do attunement and spent uses.
+	const { pactWeapon: _mark, attuned: _attuned, spellUses: _spent, ...splitOff } = row
 	return {
 		inventory: [...inventory.slice(0, index), { ...row, quantity: row.quantity - 1 }, { ...splitOff, quantity: 1 }, ...inventory.slice(index + 1)],
 		index: index + 1,
@@ -579,11 +586,25 @@ export function returnToStack(inventory: readonly CharacterInventoryItem[], indi
 	for (const index of [...indices].sort((a, b) => b - a)) {
 		const row = result[index]
 		const key = inventoryRowKey(row)
-		const target = result.findIndex((other, i) => i !== index && inventoryRowKey(other) === key)
+		let target = result.findIndex((other, i) => i !== index && inventoryRowKey(other) === key)
+		// D456: a split-off copy carries no attunement, so it still has to find the attuned stack it came from.
+		if (target === -1) target = result.findIndex((other, i) => i !== index && inventoryRowKey({ ...other, attuned: row.attuned }) === key)
 		if (target === -1) continue
-		result = result.flatMap((other, i) => (i === index ? [] : i === target ? [{ ...other, quantity: other.quantity + row.quantity }] : [other]))
+		result = result.flatMap((other, i) => (i === index ? [] : i === target ? [mergedStack(other, row)] : [other]))
 	}
 	return result
+}
+
+/** D456: the higher spent count per spell wins, so merging never gives a use back without a rest. */
+function mergedStack(stack: CharacterInventoryItem, row: CharacterInventoryItem): CharacterInventoryItem {
+	const spellUses = { ...stack.spellUses }
+	for (const [spell, spent] of Object.entries(row.spellUses ?? {})) spellUses[spell] = Math.max(spent, spellUses[spell] ?? 0)
+	return {
+		...stack,
+		quantity: stack.quantity + row.quantity,
+		...(row.attuned ? { attuned: true as const } : {}),
+		...(Object.keys(spellUses).length > 0 ? { spellUses } : {}),
+	}
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1109,6 +1130,11 @@ export function buildInventoryResolver(itemRefs: readonly ItemRef[]): InventoryR
 	}
 }
 
+/** D456: the +N a copy carries on its row (`magicBonus` holds 1 to 3; any other value becomes definition bonuses). */
+export function copiedMagicBonusOf(ref: ItemRef): MagicItemBonus | null {
+	return ref.bonusWeapon === 1 || ref.bonusWeapon === 2 || ref.bonusWeapon === 3 ? ref.bonusWeapon : null
+}
+
 /**
  * A definition seeded from an existing item — the copy route, which is how a
  * player makes "chain mail that does not hamper stealth" without retyping
@@ -1132,6 +1158,7 @@ export function buildInventoryResolver(itemRefs: readonly ItemRef[]): InventoryR
  * rather than lost by accident.
  */
 export function customItemFromRef(ref: ItemRef): CustomItemDefinition {
+	// The item's own +N is not part of the definition; see copiedMagicBonusOf.
 	const paragraphs = (ref.entries ?? []).filter((entry): entry is string => typeof entry === 'string')
 	const category = armourCategoryOf(ref)
 	const strengthRequirement = ref.strength === undefined ? Number.NaN : Number.parseInt(ref.strength, 10)
@@ -1143,6 +1170,9 @@ export function customItemFromRef(ref: ItemRef): CustomItemDefinition {
 			return typeof amount === 'number' && amount !== 0 ? [{ target, amount }] : []
 		},
 	)
+	if (ref.bonusWeapon && copiedMagicBonusOf(ref) === null) {
+		bonuses.push({ target: 'weaponAttack', amount: ref.bonusWeapon }, { target: 'weaponDamage', amount: ref.bonusWeapon })
+	}
 	return {
 		name: ref.name,
 		kind,

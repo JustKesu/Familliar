@@ -103,14 +103,17 @@ export function spendAmmo(inventory: readonly CharacterInventoryItem[], entry: A
 	const { name, source } = entry.looseItem!
 	const leftover = (entry.pieces ?? 0) - 1
 	const remainingPacks = entry.quantity - 1
-	const plainKey = inventoryRowKey({ name, source, quantity: 1 })
-	const target = leftover > 0 ? inventory.findIndex((row) => inventoryRowKey(row) === plainKey) : -1
+	// The pack's own magic bonus goes with its pieces, and being part of the row key it keeps +1 arrows off the plain ones.
+	const magicBonus = inventory[entry.index]!.magicBonus
+	const loose: CharacterInventoryItem = { name, source, quantity: leftover, ...(magicBonus !== undefined ? { magicBonus } : {}) }
+	const looseKey = inventoryRowKey(loose)
+	const target = leftover > 0 ? inventory.findIndex((row) => inventoryRowKey(row) === looseKey) : -1
 
 	const next: CharacterInventoryItem[] = []
 	inventory.forEach((row, index) => {
 		if (index === entry.index) {
 			if (remainingPacks > 0) next.push({ ...row, quantity: remainingPacks })
-			if (leftover > 0 && target === -1) next.push({ name, source, quantity: leftover })
+			if (leftover > 0 && target === -1) next.push(loose)
 		} else if (index === target) {
 			next.push({ ...row, quantity: row.quantity + leftover })
 		} else {

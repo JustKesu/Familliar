@@ -8,6 +8,7 @@ import { freeCastCounter } from '../calculation/freeCastResources'
 import { compareText } from '../text/compareText'
 import { resolveResourceName } from '../calculation/resources'
 import type { FeatSpellcastingEntry, SpeciesSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
+import { formatSpeciesName } from '../species/speciesData'
 import { alsoCastableWithSlot } from '../spells/alsoCastableWithSlot'
 import type { SpellDetail } from '../spells/spellDetailData'
 import { findSpellDetail } from '../spells/spellDetailData'
@@ -379,7 +380,7 @@ export function spellSubtitle(row: SpellsTabRow & { action?: SpellRowAction }, c
 	// D191: a USE row names the one source it spends, not every source of the spell.
 	const parts =
 		row.action?.kind === 'use'
-			? [row.action.grant.originName]
+			? [row.action.grant.origin === 'species' ? formatSpeciesName(row.action.grant.originName) : row.action.grant.originName]
 			: row.item
 				? [row.item.itemName]
 				: [
@@ -388,7 +389,7 @@ export function spellSubtitle(row: SpellsTabRow & { action?: SpellRowAction }, c
 						...entry.subclassOrigins,
 					...entry.featOrigins,
 					...entry.optionalFeatureOrigins,
-					...entry.speciesOrigins,
+					...entry.speciesOrigins.map((name) => formatSpeciesName(name)),
 				]
 	if (detail?.concentration) parts.push('Concentration')
 	if (detail?.ritual) parts.push('Ritual')

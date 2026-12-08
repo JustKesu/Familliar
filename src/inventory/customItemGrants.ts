@@ -1,7 +1,7 @@
 import { isAttuned } from '../calculation/attunement'
 import { magicItemLabel } from '../calculation/magicBonus'
 import type { CharacterInventoryItem, CustomItemFeat, CustomItemSpell } from '../storage/character'
-import { describeCustomItemProblem } from './inventoryData'
+import { customDefinitionKey, describeCustomItemProblem } from './inventoryData'
 
 /** One feat a custom item grants right now (R14c1, D218); `row` and `n` locate its stored entry. */
 export interface ItemFeatGrant {
@@ -17,12 +17,16 @@ export interface ItemInvocationGrant {
 	itemName: string
 }
 
-/** The custom rows that grant right now: D216's attunement gate, and D43 — a malformed definition grants nothing. */
+/** The custom rows that grant right now: D216's attunement gate, D43 — a malformed definition grants nothing — and D456, one grant per identical definition (the first row holds its spent uses). */
 function grantingCustomRows(inventory: readonly CharacterInventoryItem[] | undefined) {
+	const granted = new Set<string>()
 	return (inventory ?? []).flatMap((item, row) => {
 		const custom = item.custom
 		if (!custom || describeCustomItemProblem(custom) !== null) return []
 		if (custom.requiresAttunement === true && !isAttuned(item)) return []
+		const definition = customDefinitionKey(custom)
+		if (granted.has(definition)) return []
+		granted.add(definition)
 		return [{ row, custom, itemName: magicItemLabel(custom.name, item.magicBonus ?? 0) }]
 	})
 }

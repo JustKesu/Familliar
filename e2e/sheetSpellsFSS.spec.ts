@@ -107,5 +107,6 @@ test('F-SS d: Tiefling (Infernal Legacy) Wizard — Fire Bolt is locked in Manag
   const add = (await openManage(page)).getByRole('region', { name: 'Add Spells' })
   const offered = manageRow(add, 'Fire Bolt')
   await expect(offered.getByRole('button', { name: 'Add Fire Bolt', exact: true })).toBeDisabled()
-  await expect(offered).toContainText('(already have it from Tiefling (Infernal Legacy))')
+  await expect(offered).toContainText('Already have it from Tiefling (Infernal Legacy)')
+  await expect(offered).not.toContainText('(already have it from Tiefling')
 })

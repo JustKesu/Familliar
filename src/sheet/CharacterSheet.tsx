@@ -2754,7 +2754,7 @@ function CharacterSheetBody({
 			const list = initiates.length > 1 ? initiates.find((feat) => feat.key === entry.featKey)?.magicInitiate?.className : undefined
 			return { ...entry, key: `feat|${entry.featKey}`, name: list ? `${base} (${list})` : entry.featName }
 		}),
-		...speciesSpellcastingEntries.map((entry) => ({ ...entry, key: `species|${entry.speciesName}`, name: entry.speciesName })),
+		...speciesSpellcastingEntries.map((entry) => ({ ...entry, key: `species|${entry.speciesName}`, name: formatSpeciesName(entry.speciesName) })),
 	]
 	const slotMaximaResult = characterSpellSlotMaxima(character, spellSlotsClassData)
 	const slotMaxima = slotMaximaResult.status === 'known' ? slotMaximaResult.value : { ...spellSlotMaxima([]), pactSlotLevel: 0, casterLevel: null, ordinaryBreakdown: [] }

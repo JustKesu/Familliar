@@ -6840,7 +6840,7 @@ describe('CharacterSheet', () => {
 			const spellsSection = container.querySelector('.sheet__spells')!
 			await waitFor(() => expect(spellsSection.textContent).toContain('Mage Hand'))
 			const summary = openSpellRow(spellsSection, 'Mage Hand')
-			expect(summary.textContent).toContain('from species (Elf; High Elf Lineage)')
+			expect(summary.textContent).toContain('from species (Elf (High Elf Lineage))')
 			expect(summary.textContent).toContain('spellcasting ability not chosen yet')
 			// No ability means no attack/DC entry to show — nothing is invented from the character's class.
 			expect(container.querySelector('.sheet__spell-attacks')).toBeNull()

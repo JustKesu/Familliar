@@ -6277,3 +6277,19 @@ uloží se hned, bez kontroly odpočinku. Grant čte jen entry zvolené krajiny;
 poznámka „Choose your land to get Circle Spells“ (D76). Změna subclass jinam nebo odebrání úrovně pod Druid 3
 krajinu smaže. Divine Soul a The Genie beze změny. Nature's Ward (odolnost podle krajiny) sheet dál neukazuje.
 Zadání LAND-1, 6. 12. 2026.
+
+## D456 — Opravy z bug huntu sheet-inventory (F-SI)
+
+Rozšiřuje D78, D188, D216, D219, D221, D280, D362 a D408. (a) Pole sp/cp se po uložení vrátí na uloženou hodnotu.
+(b) Klíč custom definice řadí klíče i ve vnořených objektech. (c) Otevřený edit custom itemu se zavře, když se řádky
+až po editovaný posunou nebo změní. (d) Odštěpený řádek nedědí `attuned` ani `spellUses`; granty custom itemu platí
+jednou na identickou definici (spellUses prvního takového řádku); při vrácení do stacku vyhrává vyšší utracený počet.
+(e) Volba uživatele: druhá kopie stejného předmětu (jméno + zdroj, nebo stejná custom definice) se attunovat nedá,
+hláška jako u limitu 3; u starých uložení se flat bonusy dvou attuned kopií počítají jednou. (f) Volba uživatele:
+záporné „add“ u custom itemu vlastnost snižuje, nejvýš na 1, v rozpisu „<předmět>: -2“; 0 se dál odmítá. (g) Copy item
+přenáší `bonusWeapon` do `magicBonus` (1–3, jinak bonusy weaponAttack a weaponDamage). (h) Otevřený balík munice drží
+`magicBonus` a neslučuje se s obyčejnou municí. (i) Uložení definice bez attunementu attunement ukončí. (j) Zbroj
+sundaná obléknutím jiné se vrací do stacku. (k) Generátor otevřený z encounteru ukazuje „For encounter: <jméno>“;
+v Manage Spells je poznámka u kouzla druhu „Already have it from <druh>“; zdroj kouzla druhu na záložce Spells je
+přes formatSpeciesName. Volba uživatele: Copy item lektvaru nebo svitku dál kopíruje odolnosti (D216 beze změny).
+Zadání F-SI, 8. 12. 2026.

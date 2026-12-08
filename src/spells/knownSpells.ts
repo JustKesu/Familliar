@@ -25,6 +25,8 @@ export interface KnownSpell {
 	label: string
 	/** The picker whose own selection produced this entry; null for a grant nobody picked. */
 	pickerKey: string | null
+	/** Set for a fixed species grant. */
+	fromSpecies?: true
 }
 
 export const CLASS_SPELL_PICKER_KEY = 'classSpells'
@@ -65,11 +67,11 @@ export function collectKnownSpells(inputs: KnownSpellInputs): KnownSpell[] {
 	const result: KnownSpell[] = []
 	const seen = new Set<string>()
 
-	function add(name: string, source: string, label: string, pickerKey: string | null): void {
+	function add(name: string, source: string, label: string, pickerKey: string | null, fromSpecies?: true): void {
 		const key = `${spellIdentityKey(name, source)}|${label}`
 		if (seen.has(key)) return
 		seen.add(key)
-		result.push({ name, source, label, pickerKey })
+		result.push({ name, source, label, pickerKey, ...(fromSpecies ? { fromSpecies } : {}) })
 	}
 
 	for (const pick of inputs.classSpellPicks) add(pick.name, pick.source, 'the Spells step', CLASS_SPELL_PICKER_KEY)
@@ -91,7 +93,7 @@ export function collectKnownSpells(inputs: KnownSpellInputs): KnownSpell[] {
 
 	const cantripKey = inputs.speciesCantrip ? spellIdentityKey(inputs.speciesCantrip.name, inputs.speciesCantrip.source) : null
 	for (const spell of inputs.speciesGrantedSpells ?? []) {
-		if (spellIdentityKey(spell.name, spell.source) !== cantripKey) add(spell.name, spell.source, formatSpeciesName(spell.speciesName), null)
+		if (spellIdentityKey(spell.name, spell.source) !== cantripKey) add(spell.name, spell.source, formatSpeciesName(spell.speciesName), null, true)
 	}
 
 	return result
@@ -107,6 +109,15 @@ export function knownSpellReason(known: readonly KnownSpell[], spell: { name: st
 	const key = spellIdentityKey(spell.name, spell.source)
 	const labels = known.filter((entry) => spellIdentityKey(entry.name, entry.source) === key && entry.pickerKey !== ownPickerKey).map((entry) => entry.label)
 	return labels.length > 0 ? labels.join('; ') : null
+}
+
+/** D456: Manage Spells writes a species grant as a sentence; every other source keeps the pickers' wording. */
+export function manageSpellsNote(known: readonly KnownSpell[], spell: { name: string; source: string }): string | null {
+	const reason = knownSpellReason(known, spell, CLASS_SPELL_PICKER_KEY)
+	if (reason === null) return null
+	const key = spellIdentityKey(spell.name, spell.source)
+	const onlySpecies = known.every((entry) => entry.fromSpecies || entry.pickerKey === CLASS_SPELL_PICKER_KEY || spellIdentityKey(entry.name, entry.source) !== key)
+	return onlySpecies ? `Already have it from ${reason}` : knownSpellNote(reason)
 }
 
 /** The one wording every picker shows next to a disabled option, mirroring ClassSkillPicker's "(already granted by ...)". */

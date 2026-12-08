@@ -345,6 +345,7 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 					</button>
 					<h2 className="encounter-setup__title">Generate encounter</h2>
 				</div>
+				{target && <p className="encounter-difficulty__note">For encounter: {target.name}</p>}
 				<label className="encounter-generator__vibe">
 					Describe the fight
 					<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />

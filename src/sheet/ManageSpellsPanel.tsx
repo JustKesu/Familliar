@@ -5,7 +5,7 @@ import type { SpellSlotsEntry } from '../calculation/spellSlots'
 import type { ClassSpellListSpell } from '../spells/classSpellListData'
 import { expandedSpellListClassFor, spellListClassFor } from '../spells/classSpellListData'
 import { useClassSpellPool } from '../spells/classSpellPool'
-import { CLASS_SPELL_PICKER_KEY, knownSpellNote, knownSpellReason, type KnownSpell } from '../spells/knownSpells'
+import { CLASS_SPELL_PICKER_KEY, knownSpellReason, manageSpellsNote, type KnownSpell } from '../spells/knownSpells'
 import { filterSpellsByLevel } from '../spells/spellLevelFilter'
 import { findSpellDetail, type SpellDetail } from '../spells/spellDetailData'
 import { spellIdentityKey } from '../spells/subclassPreparedSpells'
@@ -243,7 +243,7 @@ export function ClassSpellsManager({
 		const full = spell.level === 0 ? cantripsFull : preparedFull
 		const otherClass = preparedByOther?.get(spellIdentityKey(spell.name, spell.source))
 		const otherNote = otherClass !== undefined ? `Already prepared by ${otherClass}` : null
-		const knownNote = known !== null ? knownSpellNote(known) : null
+		const knownNote = picked ? null : manageSpellsNote(alreadyKnown, spell)
 		return (
 			<ManagedSpellRow
 				key={`${spell.name}|${spell.source}`}
@@ -332,7 +332,7 @@ export function ClassSpellsManager({
 												name={row.name}
 												level={row.level}
 												magicalSecrets={isSecret(row)}
-												note={known !== null ? knownSpellNote(known) : undefined}
+												note={picked ? undefined : (manageSpellsNote(alreadyKnown, row) ?? undefined)}
 												wrapAction={toggle !== null && removable}
 												action={
 													<>

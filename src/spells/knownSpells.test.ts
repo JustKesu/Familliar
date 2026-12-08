@@ -87,7 +87,7 @@ describe('collectKnownSpells', () => {
 		)
 		expect(known).toEqual([
 			{ ...light, label: 'your species cantrip', pickerKey: 'speciesCantrip' },
-			{ ...fireBolt, label: 'Tiefling (Infernal Legacy)', pickerKey: null },
+			{ ...fireBolt, label: 'Tiefling (Infernal Legacy)', pickerKey: null, fromSpecies: true },
 		])
 		expect(knownSpellNote(knownSpellReason(known, fireBolt, CLASS_SPELL_PICKER_KEY)!)).toBe('(already have it from Tiefling (Infernal Legacy))')
 	})
