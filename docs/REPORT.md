@@ -1,17 +1,22 @@
-# Report: documentation cleanup (22. 12. 2026)
+# Report: fixed use counts checked (22. 12. 2026)
 
-Documentation only. No code changed, so no checks were run.
+Investigation only. No code changed. DATA.md has a new section "Fixed use counts stated in prose".
 
-- `CLAUDE.md` rewritten, 254 to under 150 lines. Changed rules: small decisions are taken and listed instead of asked,
-  a visual check is allowed when the task asks for it, one push command (`git push origin HEAD:main`), `STATUS.md` is
-  corrected in place instead of appended to. Dropped: `git clean -fd scripts` and the limit of 10 commands
-- `docs/STATUS.md` rewritten as a map of the code. The old text: `git show 17bac40:docs/STATUS.md`
-- `docs/QUESTIONS.md` filled with the open questions that lived outside the repository
-- New: `docs/KNOWN-ACCEPTED.md` (input for bug hunts), `docs/TESTING.md`
-- `docs/TASKS-HL.md` moved to `docs/archive/`
+- The September list of 55 "FIXED NUMBER STATED" records was never committed, so it was rebuilt from today's data and
+  each count compared with what `computeCharacterResources` returns.
+- No wrong number found. Correct at levels 1-20: Channel Divinity (both classes), Wild Shape, Second Wind, Action Surge,
+  Indomitable, Favored Enemy, Innate Sorcery, Lay on Hands, Launch.
+- Missing numbers: Arcane Shot (2, short rest), Fighting Spirit (3, long rest), 6 Rune Knight runes (1 each, 2 each from
+  Fighter 15, short rest), Portent (2 dice, 3 from 14).
+- Missing single uses: at least 28 more, almost all XGE/TCE texts whose rest is untagged. Names in DATA.md.
 
-The user approved the change on 22. 12. 2026.
+Verified: script comparison and `resources.test.ts` (129 passed). The reference is the rules text in our 5etools data,
+not the printed books. Sentences about casting a spell were not searched.
 
-For later: `homebrew/` has no deny rule in `.claude/settings.json`, unlike the other data folders.
+For the user to decide: whether to add the missing counters. It means new rows in the hand tables of
+`calculation/resources.ts` (`LEVEL_SCALED_USES`, `UNTAGGED_SINGLE_USE`) and a new entry in DECISIONS.md. Portent needs
+its own ruling: it stores rolled values, not uses.
+
+The previous report (documentation cleanup) is at `git show ff21469:docs/REPORT.md`.
 
 Manual browser check for the user: none.
