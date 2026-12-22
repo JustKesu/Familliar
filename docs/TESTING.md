@@ -1,0 +1,72 @@
+# Testing
+
+Jak psát e2e testy, jak zkontrolovat vzhled a na čem se už někdo zasekl.
+
+## Kde to běží
+
+- Na PC trvá plné e2e asi 3 minuty, v cloudu 9–10. V cloudu ho pusť v popředí s dlouhým timeoutem, a když se utne,
+  doběhni jen soubory, které chybí, a napiš to.
+- `npm run e2e` si appku sestaví a spustí sám. Celý běh neopakuj kvůli jednomu testu, použij `-g "<jméno testu>"`.
+- Chybí-li v cloudu prohlížeč, stahuje se z `cdn.playwright.dev`, který musí být v síti prostředí povolený.
+
+## Seedy
+
+- Postava v e2e se vkládá do localStorage jako stav, který appka umí sama vyrobit, včetně `currentHp`. Starší schémata
+  se migrují. Vadný záznam ukáže kartu Damaged.
+- Úroveň, počet i číslo v testu ověř v datech, nehádej. Zkoušej i kombinace: kouzlo, které je zároveň vybrané i dané.
+- Seed pro level up potřebuje kompletní volby, krok s volbami se prochází pokaždé. Wizard musí v kroku Spells plnit
+  knihu. Bez bonusů z backgroundu má Edit zamčené kroky. Vzácný jazyk nesmí být jazyk z tvorby.
+- Seed bez velikosti druhu (Human, Tiefling bez `speciesSize`) má v hlavičce dlouhé „unresolved…“ a na desktopu přeteče.
+- Seed souboje musí projít validací (`npcs[]` potřebuje `id`, `characterId`, `name`, `cr`), jinak souboj tiše zmizí.
+- Při změně schématu přepiš natvrdo psané `schemaVersion` v `levelOrder`, `stableIds` a `spellbookSB1`, u soubojů
+  v testech `dm*`.
+- Sdílené helpery patří do `e2e/wizard.ts`, Playwright nedovolí import z jiného specu. `createFighter` umí přes
+  `FighterOptions.classStep` i jinou třídu.
+
+Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
+
+| Potřebuju | Spec |
+|---|---|
+| multiclass | `multiclass*`, `reviewFixes*`, `multiclassPools`, `rbFixes` |
+| level up a výměna voleb | `levelUpSwap`, `levelUpSubclassGains`, `subclassSpellcastingPrereq` |
+| Warlock | `pactWeapon`, `genieKind`, `reviewFixesQ` (`warlock3`, `warlock9`), `hexbladeDevilsSight`, `spellAliases` |
+| Wizard a kniha kouzel | `spellbookSB1`–`SB3`, `spellMasteryWM1b`, `sheetSpellsFSS`, `reviewFixesHLSB` (`evoker3`) |
+| Fighter | `poolGrantorTracker` (Battle Master), `proficiencyBonusUses` (Rune Knight), `abilityUses`, `psionicPools` |
+| Paladin, Cleric | `layOnHands`, `poolAmountLH2`, `fixesFSC`, `fightingStyleClassFeats` |
+| Druid, Bard, Ranger, Barbarian | `circleLand`, `twoLimits`, `rb2`, `primalHellbornRB1` |
+| Sorcerer, Monk | `innateSorcery`, `poolGrantorTracker`, `fixesFSA` (Kensei) |
+| předměty | `fixesFSI`, `bracersOfArchery`, `itemSpellBonusClass`, `itemCostWeight` |
+| custom background | `customBackgroundCB1` |
+| mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3` |
+| DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
+| AI (mock) | `dmAiFill`, `dmAiNotes`, `dmBackToGenerator` |
+
+## Pasti v selektorech
+
+- Level up: klik na Level up otevře okno, teprve klik na třídu („Fighter 4 → 5“) pokračuje.
+- Short Rest má na mobilu aria-label „Short rest“, na desktopu „Short Rest“: `/^short rest$/i`.
+- Záložka sheetu: `getByRole('tabpanel', { name: 'Spells' })`, holé `[role=tabpanel]` najde šest panelů.
+- Pool nad 10 nemá `.sheet__use-box`, ale čítač `[role=group][aria-label$=" uses"]`.
+- Bestiář: klikej na `.bestiary__row` podle přesného jména, `.first()` po psaní chytí nefiltrovaný řádek.
+- Boj má na mobilu jinou lištu, „Save: none“ je tlačítko, ne combobox.
+- `ariaSnapshot` nevypisuje `<option>` uvnitř `<optgroup>`.
+- Animace jsou v testech vypnuté. Test animace potřebuje `test.use({ reducedMotion: 'no-preference' })`.
+- Selhání načtení jedné třídy v e2e nejde navodit, testuj ho unit testem.
+- Testy v `src/markup/` čtou celé `data/`. Nový tag v datech chce úpravu `src/markup/tags.ts` a `npm run survey-markup`.
+
+## Kontrola vzhledu
+
+Dělá ji ten, kdo má v zadání vizuální kontrolu, po každé změně vzhledu. Změna jen v číslech ji nepotřebuje.
+
+1. Napiš dočasný `e2e/zzA.spec.ts` se seedem z hotového specu a s fotkami. Musí projít typecheckem.
+2. Foť na 1366×1000 a na 390×844 (`deviceScaleFactor: 2`), spusť `npm run e2e -- e2e/zzA.spec.ts`.
+3. Přetečení neměř jen na dokumentu: projdi i vnitřní kontejnery (`scrollWidth > clientWidth`) a prvky s pravým okrajem
+   za šířkou obrazovky. Překrývání v řádku měř bounding boxy.
+4. Zkontroluj i obsah: prázdné buňky, „unresolved“, skupinu řádku, stav přepínačů, nejširší řádek, extrémní volby a na
+   mobilu to, co se po akci objeví pod okrajem.
+5. Smaž `e2e/zzA.spec.ts` a `test-results/`, `git status --short` musí být prázdný.
+6. Uživateli pošli dvě až tři ořezané fotky.
+
+Panely sheetu mají pevnou výšku: pro celou záložku jim v testu nastav `height: auto; overflow: visible`. Kartu
+v Bestiáři foť přes `locator('.monster-card')`. Po `scrollIntoView` ve wizardu použij `block: 'center'`, jinak prvek
+zakryje lišta kroků. Příprava souboje je na celou stránku obří, foť jen její část.
