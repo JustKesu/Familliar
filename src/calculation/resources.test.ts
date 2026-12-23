@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { computeCharacterResources, PROFICIENCY_BONUS_USES, resolveResourceName, resourceUsesWithinMaxima, shortRestRecovery, speciesTraitUses, subLimitKeys, type AbilityScores, type CharacterResource, type ResourceFeature } from './resources'
+import { computeCharacterResources, PROFICIENCY_BONUS_USES, resolveResourceName, resourceUsesWithinMaxima, shortRestRecovery, speciesTraitUses, subLimitKeys, UNTAGGED_USES, type AbilityScores, type CharacterResource, type ResourceFeature } from './resources'
 import { ABILITIES } from '../abilities/abilityScores'
 import { known } from './types'
 import type { Character } from '../storage/character'
@@ -630,9 +630,23 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 	// D201: +12 FRHoF (subclass features, Epic Boons, Genie Magic), 3 of them Short Rest (Boon of Terror, Boon of the Soul Drinker, Group Recovery).
 	// D367: +5 TGS2 (Improved Launch, Bloodbound, Hurricane on a Short Rest; Sight Beyond Sight, Arcane Conduit on a Long Rest).
 	// D420: +1 Hexblade's Curse (untagged XGE recharge, Short Rest).
-	it("holds 109 known maxima: 79 single uses (the 40 of D119, the 6 of D120, net +7 of D194, +2 of D197, +12 of D201, +5 of D367, the 6 sub-limits of D405, Hexblade's Curse of D420), the 2 level-table ones and the 28 of D414", () => {
-		expect(singleUse).toHaveLength(109)
-		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(79)
+	// D458: +35 single uses (29 untagged XGE/TCE/RHW features, feats and invocations, 6 runes), Arcane Shot and Fighting Spirit.
+	it("holds 146 known maxima: 114 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot and Fighting Spirit", () => {
+		expect(singleUse).toHaveLength(146)
+		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(114)
+	})
+
+	it('D458: every untagged row matches the real text and is known', () => {
+		expect(Object.keys(UNTAGGED_USES).filter((name) => byName.get(name)?.max.status !== 'known')).toEqual([])
+		expect(byName.get('Arcane Shot')?.max).toMatchObject({ value: 2 })
+		expect(byName.get('Fighting Spirit')).toMatchObject({ max: { value: 3 }, shortRest: null })
+	})
+
+	it.each([[3, 1], [14, 1], [15, 2], [20, 2]])('D458: a rune at Rune Knight %i has %i use(s), back on a Short Rest', (level, uses) => {
+		const fighter = character('Fighter', level)
+		const held = { ...fighter, classes: [{ ...fighter.classes[0], subclass: 'Rune Knight' }] }
+		const [rune] = computeCharacterResources(held, [], features.filter((feature) => feature.name === 'Fire Rune'))
+		expect(rune).toMatchObject({ name: 'Fire Rune', max: { status: 'known', value: uses }, shortRest: 'all' })
 	})
 
 	it('counts every D414 row at the Fighter 20 Proficiency Bonus, Long Rest only', () => {
@@ -651,6 +665,9 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 				'Improved Launch', 'Bloodbound', 'Hurricane',
 				'Aberrant Dragonmark (spell)',
 				"Hexblade's Curse",
+				'Arcane Shot', 'Cloud Rune', 'Fire Rune', 'Frost Rune', 'Hill Rune', 'Stone Rune', 'Storm Rune', 'Cloak of Flies', 'Detect Portal', 'Ethereal Step',
+				'Fade Away', 'Fathomless Plunge', 'Favored by the Gods', 'Ghostly Gaze', "Magic-User's Nemesis", 'Mantle of Whispers', 'Master Duelist',
+				'Orcish Fury', 'Second Chance', 'Spirit Totem', 'Tomb of Levistus', 'Wind Soul', 'Words of Terror',
 			].sort(),
 		)
 	})

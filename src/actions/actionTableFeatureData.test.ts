@@ -100,9 +100,9 @@ describe('classifyActionType — against the generated data (D182, R5b hand list
 })
 
 describe('classifyActionType — D421 hand table', () => {
-	const records = ['subclass-features.json'].flatMap(read) as Record<string, unknown>[]
+	const records = ['subclass-features.json', 'optional-features.json'].flatMap(read) as Record<string, unknown>[]
 
-	it.each(["Hexblade's Curse", "Giant's Might"])('%s: its own text carries "as a bonus action" → bonus', (name) => {
+	it.each(["Hexblade's Curse", "Giant's Might", 'Cloak of Flies', 'Ethereal Step', 'Fighting Spirit', 'Frost Rune', 'Hill Rune', 'Spirit Totem', 'Storm Rune', 'Unearthly Recovery'])('%s: its own text carries "as a bonus action" → bonus', (name) => {
 		const matches = records.filter((entry) => entry['name'] === name)
 		expect(matches.length).toBeGreaterThan(0)
 		expect(matches.some((entry) => classifyActionType(entry) === 'bonus')).toBe(true)

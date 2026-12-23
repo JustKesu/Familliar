@@ -2200,26 +2200,29 @@ stat-counted. That 55 is NOT the lost September list of 55, only the same size.
 - Real counts, app equals the text at every level: Channel Divinity (Cleric 2/3/4 at 2/6/18, Paladin 2/3 at 3/11), Wild
   Shape 2/3/4 at 2/6/17, Second Wind 2/3/4 at 1/4/10, Action Surge, Indomitable, Favored Enemy 2–6 at 1/5/9/13/17, Innate
   Sorcery 2, Lay on Hands 5 x level, Launch 3/4/5.
-- Real counts with no known maximum: Arcane Shot|XGE ("two uses", short or long rest; the pool exists through the
+- Had no known maximum until D458 (now in `UNTAGGED_USES`, except Portent): Arcane Shot|XGE ("two uses", short or long rest; the pool exists through the
   options' `consumes`, max unknown), Fighting Spirit|XGE ("three times", long rest; no resource), Rune Carver runes|TCE
   (6 options, once each per short or long rest; Master of Runes 15 makes it twice), Portent|XPHB (two d20s per Long
   Rest, three from Greater Portent 14; not phrased as uses).
-- Single uses with no tracker because the rest is untagged (same cause as Hexblade's Curse below), at least 28 beside the runes.
+- Single uses that had no tracker because the rest is untagged (same cause as Hexblade's Curse below), tracked since D458.
   Short or long rest: Mantle of Whispers, Words of Terror, Ethereal Step, Detect Portal, Magic-User's Nemesis, Master
   Duelist, Wind Soul, Favored by the Gods, Spirit Totem (XGE), Fathomless Plunge (TCE); feats Fade Away, Orcish Fury,
   Second Chance (also on initiative); invocations Cloak of Flies, Ghostly Gaze, Tomb of Levistus. Long rest: Shadow Lore,
   Faithful Summons, Strength before Death, Invincible Conqueror, Unearthly Recovery, Accursed Specter (XGE), Blazing
-  Revival, Bottled Respite, Awakened Spellbook (TCE), Refined Reanimation (RHW). Other wording: Blessing of the Forge
-  (XGE), Gift of the Protectors (XPHB). Sentences about casting a spell were left out of this search.
+  Revival, Bottled Respite, Awakened Spellbook, One with the Word (TCE), Refined Reanimation (RHW). Other wording: Blessing of the Forge
+  (XGE), Gift of the Protectors (XPHB).
+- Still without a tracker: one use "unless you expend a spell slot" (Universal Speech, Animating Performance, Performance
+  of Creation, Eyes of Night, Mortal Bulwark, Manifest Mind; Reanimated Companion|RHW "or expend a spell slot"); free
+  casts (Consult the Spirits, Walker in Dreams, Contact Patron, Signature Spells, Telekinetic Master); Arcane Ward|XPHB.
 - Not a fixed count: Power Surge|XGE (store up to INT modifier, resets to one), Limited Wish|TCE (1d4 long rests),
-  Manifest Mind|TCE (two limits, one with a spell slot escape).
+  Manifest Mind|TCE (two limits), Greater Divine Intervention|XPHB (2d4 long rests).
 
 ## Untagged recharges and text-only senses (WM-1, D420)
 
 scripts/investigate-wm1.js, 2026-11-12:
 - Hexblade's Curse|XGE (subclass-features.json, Hexblade level 1): no `consumes`, no rest tag; the recharge is
   "You can't use this feature again until you finish a short or long rest" (lowercase, "short or long"), which
-  neither `hasRestTag` nor `SINGLE_USE_RECHARGE` matches. Tracked by the hand table `UNTAGGED_SINGLE_USE`.
+  neither `hasRestTag` nor `SINGLE_USE_RECHARGE` matches. Tracked by the hand table `UNTAGGED_USES`.
 - Devil's Sight: one entry only, XPHB (EI), straight apostrophe; no `senses` field — the 120 feet is only in the text
   ("see normally in Dim Light and Darkness … within 120 feet"). Hand table `OPTIONAL_FEATURE_TEXT_SENSES`.
 - Spell Mastery|XPHB (Wizard 18) and Signature Spells|XPHB (Wizard 20): no `consumes`. Signature Spells carries a rest

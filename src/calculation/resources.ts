@@ -346,24 +346,80 @@ function classLevelMultipleMax(name: string, text: string, character: Character)
 }
 
 /*
- * D420: XGE writes the recharge lowercase and untagged ("until you finish a short or
- * long rest"), which neither the rest tag nor SINGLE_USE_RECHARGE matches. One use.
+ * D420, D458: XGE and TCE write the recharge lowercase and untagged ("until you finish a
+ * short or long rest"), which neither the rest tag nor SINGLE_USE_RECHARGE matches. One
+ * use unless the row says otherwise.
  */
-export const UNTAGGED_SINGLE_USE: Record<string, { sentence: RegExp; shortRest: RestRecovery | null }> = {
-	"Hexblade's Curse": { sentence: /can't use this feature again until you finish a short or long rest/i, shortRest: 'all' },
+interface UntaggedUses {
+	sentence: RegExp
+	shortRest: RestRecovery | null
+	uses?: number
+	/** From this level of this subclass the feature has `uses` instead of one. */
+	raised?: { className: string; subclass: string; level: number; uses: number }
 }
 
-function isUntaggedSingleUse(name: string, text: string): boolean {
-	return UNTAGGED_SINGLE_USE[name]?.sentence.test(text) ?? false
+const ONCE_PER_SHORT_REST: UntaggedUses = { sentence: /\bcan't\b[^.]*\buntil you finish a short or long rest\b/i, shortRest: 'all' }
+const ONCE_PER_LONG_REST: UntaggedUses = { sentence: /\b(?:can't|no creature can)\b[^.]*\buntil you finish a long rest\b/i, shortRest: null }
+// TCE Master of Runes (Rune Knight 15): "invoke each rune you know … twice, rather than once".
+const RUNE: UntaggedUses = { ...ONCE_PER_SHORT_REST, raised: { className: 'Fighter', subclass: 'Rune Knight', level: 15, uses: 2 } }
+
+export const UNTAGGED_USES: Record<string, UntaggedUses> = {
+	'Arcane Shot': { sentence: /\btwo uses of this ability\b[^.]*\bfinish a short or long rest\b/i, shortRest: 'all', uses: 2 },
+	'Fighting Spirit': { sentence: /\buse this feature three times\b[^.]*\bfinish a long rest\b/i, shortRest: null, uses: 3 },
+	'Cloud Rune': RUNE,
+	'Fire Rune': RUNE,
+	'Frost Rune': RUNE,
+	'Hill Rune': RUNE,
+	'Stone Rune': RUNE,
+	'Storm Rune': RUNE,
+	"Hexblade's Curse": ONCE_PER_SHORT_REST,
+	'Cloak of Flies': ONCE_PER_SHORT_REST,
+	'Detect Portal': ONCE_PER_SHORT_REST,
+	'Ethereal Step': ONCE_PER_SHORT_REST,
+	'Fade Away': ONCE_PER_SHORT_REST,
+	'Fathomless Plunge': ONCE_PER_SHORT_REST,
+	'Favored by the Gods': ONCE_PER_SHORT_REST,
+	'Ghostly Gaze': ONCE_PER_SHORT_REST,
+	"Magic-User's Nemesis": ONCE_PER_SHORT_REST,
+	'Mantle of Whispers': ONCE_PER_SHORT_REST,
+	'Master Duelist': ONCE_PER_SHORT_REST,
+	'Orcish Fury': ONCE_PER_SHORT_REST,
+	'Second Chance': ONCE_PER_SHORT_REST,
+	'Spirit Totem': ONCE_PER_SHORT_REST,
+	'Tomb of Levistus': ONCE_PER_SHORT_REST,
+	'Wind Soul': ONCE_PER_SHORT_REST,
+	'Words of Terror': ONCE_PER_SHORT_REST,
+	'Accursed Specter': ONCE_PER_LONG_REST,
+	'Awakened Spellbook': ONCE_PER_LONG_REST,
+	'Blazing Revival': ONCE_PER_LONG_REST,
+	'Blessing of the Forge': ONCE_PER_LONG_REST,
+	'Bottled Respite': ONCE_PER_LONG_REST,
+	'Faithful Summons': ONCE_PER_LONG_REST,
+	'Gift of the Protectors': ONCE_PER_LONG_REST,
+	'Invincible Conqueror': ONCE_PER_LONG_REST,
+	'One with the Word': ONCE_PER_LONG_REST,
+	'Refined Reanimation': ONCE_PER_LONG_REST,
+	'Shadow Lore': ONCE_PER_LONG_REST,
+	'Strength before Death': ONCE_PER_LONG_REST,
+	'Unearthly Recovery': ONCE_PER_LONG_REST,
 }
 
-function untaggedSingleUseMax(name: string, text: string): Calculated<number> | null {
-	return isUntaggedSingleUse(name, text) ? known(1, [{ source: `${name}: once per rest`, amount: 1 }]) : null
+function isUntaggedCounted(name: string, text: string): boolean {
+	return UNTAGGED_USES[name]?.sentence.test(text) ?? false
 }
 
-/** D415: one of the hand tables (D412, D414, LH-1, D420) gives this held text its use count. */
+function untaggedMax(name: string, text: string, character: Character): Calculated<number> | null {
+	if (!isUntaggedCounted(name, text)) return null
+	const { uses = 1, raised } = UNTAGGED_USES[name]
+	if (raised && character.classes.some((c) => c.className === raised.className && c.subclass === raised.subclass && c.level >= raised.level)) {
+		return known(raised.uses, [{ source: `${raised.subclass}, ${raised.className} ${raised.level}: ${name}`, amount: raised.uses }])
+	}
+	return known(uses, [{ source: uses === 1 ? `${name}: once per rest` : `${name}: ${uses} uses per rest`, amount: uses }])
+}
+
+/** D415: one of the hand tables (D412, D414, LH-1, D420, D458) gives this held text its use count. */
 export function isTableCounted(name: string, text: string): boolean {
-	return isProficiencyBonusCounted(name, text) || isAbilityModifierCounted(name, text) || isClassLevelMultipleCounted(name, text) || isUntaggedSingleUse(name, text)
+	return isProficiencyBonusCounted(name, text) || isAbilityModifierCounted(name, text) || isClassLevelMultipleCounted(name, text) || isUntaggedCounted(name, text)
 }
 
 function proficiencyBonusMax(name: string, text: string, character: Character): Calculated<number> | null {
@@ -551,7 +607,7 @@ function computeResourceMax(
 			return known(count, breakdown)
 		}
 	}
-	const scaled = levelScaledMax(name, character) ?? abilityModifierMax(name, text, abilityScores) ?? proficiencyBonusMax(name, text, character) ?? classLevelMultipleMax(name, text, character) ?? untaggedSingleUseMax(name, text)
+	const scaled = levelScaledMax(name, character) ?? abilityModifierMax(name, text, abilityScores) ?? proficiencyBonusMax(name, text, character) ?? classLevelMultipleMax(name, text, character) ?? untaggedMax(name, text, character)
 	if (scaled) return scaled
 	if (impliedSingleUse) return known(1, [{ source: `${name}: can't be used again until a rest, no count stated`, amount: 1 }])
 	const where = looked.length > 0 ? `${looked.join(', ')}'s per-level table${looked.length > 1 ? 's' : ''}` : 'any class table'
@@ -721,7 +777,7 @@ export function computeCharacterResources(
 					shortRest:
 						shortRestRecovery([name, ...dataNames], features) ??
 						(rechargesAsWhole && singleUseRechargesOnShortRest(text) ? 'all' : null) ??
-						(isUntaggedSingleUse(name, text) ? UNTAGGED_SINGLE_USE[name].shortRest : null),
+						(isUntaggedCounted(name, text) ? UNTAGGED_USES[name].shortRest : null),
 				},
 			]
 		})

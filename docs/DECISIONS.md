@@ -6299,3 +6299,12 @@ Zadání F-SI, 8. 12. 2026.
 Rozšiřuje D456 (e). Volba uživatele: flat bonusy, přičítání k vlastnostem a bonusy familiára z několika řádků téhož
 předmětu (jméno + zdroj, nebo stejná custom definice) se počítají jednou i bez attunementu — jinak předmět rozdělený
 ze stacku (jeden v ruce, zbytek v batohu) dával bonus dvakrát. Navazuje na F-SI, 8. 12. 2026.
+
+## D458 — Počítadla featur, kterým chybí značka odpočinku
+
+Rozšiřuje D420 a D421. Ruční tabulka `UNTAGGED_SINGLE_USE` se jmenuje `UNTAGGED_USES` a má 38 řádků: Arcane Shot 2 použití
+(Short Rest), Fighting Spirit 3 (Long Rest), šest run Rune Knighta 1, od Fightera 15 s podtřídou Rune Knight 2 (Master of
+Runes, Short Rest), a 30 schopností s jedním použitím z XGE, TCE, RHW a XPHB. Řádek platí, jen když text držené featury
+větu o obnově obsahuje. Osm z nich má v textu „as a bonus action“, a jsou proto v Actions ve skupině Bonus Action.
+Bez počítadla dál zůstává Portent (ukládá hozená čísla, ne použití), featury obnovitelné i spell slotem a seslání zdarma
+(DATA.md). Rozhodl Daniel 23. 12. 2026 (volba „Doplnit všechna“).

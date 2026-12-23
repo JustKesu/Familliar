@@ -119,8 +119,8 @@ D410, +1 Superior Technique D416). Počet = modifikátor vlastnosti: `ABILITY_MO
 výsledné vlastnosti ze sheetu). Počet = Proficiency Bonus: `PROFICIENCY_BONUS_USES` (D414, 28 řádků; rasy přes
 `speciesTraitUses`). Obě tabulky se použijí jen, když text držené featury frázi obsahuje; od D415 dávají i řádek
 v Actions (`isTableCounted`). Násobek úrovně třídy: `MULTIPLE_OF_CLASS_LEVEL` (D418, Lay on Hands ×5).
-Jedno použití bez značky: `UNTAGGED_SINGLE_USE` (D420, Hexblade's Curse). Skupina akce bez značky:
-`UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, Hexblade's Curse, Giant's Might). Smysl z textu:
+Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, 38 řádků: Arcane Shot 2, Fighting Spirit 3, runy 1/2, ostatní 1). Skupina akce bez značky:
+`UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, D458, 10 řádků). Smysl z textu:
 `OPTIONAL_FEATURE_TEXT_SENSES` v `grantedSenses.ts` (D420, Devil's Sight). Nový rys tohoto typu = řádek v tabulce.
 Předpoklad „spellcasting“ u featů: `classPrereqInfoFor` s podtřídou (D413).
 Utracené nad maximem se kreslí min(spent, max), uložené zůstává (D416).

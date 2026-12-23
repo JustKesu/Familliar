@@ -77,16 +77,25 @@ const ACTION_FRAMES: readonly { type: ActionType; re: RegExp }[] = [
 // "when you take a Reaction…" names a trigger, not how this feature is activated.
 const TRIGGER_BEFORE = /\b(?:when|whenever|if|after|once|until|before)\s+(?:you|it|they|the target|a creature)\s+(?:can\s+)?$/i
 
-/** D421: two untagged TCE/XGE features whose own text says "as a bonus action" in plain prose, which no R-phrase frame sees. */
+const AS_A_BONUS_ACTION = /\bas a bonus action\b/i
+/** D421, D458: untagged TCE/XGE features whose own text says "as a bonus action" in plain prose, which no R-phrase frame sees. */
 const UNTAGGED_BONUS_ACTION: Record<string, RegExp> = {
-	"Hexblade's Curse": /\bas a bonus action\b/i,
-	"Giant's Might": /\bas a bonus action\b/i,
+	"Hexblade's Curse": AS_A_BONUS_ACTION,
+	"Giant's Might": AS_A_BONUS_ACTION,
+	'Cloak of Flies': AS_A_BONUS_ACTION,
+	'Ethereal Step': AS_A_BONUS_ACTION,
+	'Fighting Spirit': AS_A_BONUS_ACTION,
+	'Frost Rune': AS_A_BONUS_ACTION,
+	'Hill Rune': AS_A_BONUS_ACTION,
+	'Spirit Totem': AS_A_BONUS_ACTION,
+	'Storm Rune': AS_A_BONUS_ACTION,
+	'Unearthly Recovery': AS_A_BONUS_ACTION,
 }
 
 /**
  * Which action a feature's activation costs (D182): the first R-phrase frame in
  * document order wins; a feature with none is 'other' (D86's accepted-limit spirit —
- * the 26 untagged TCE/XGE records land there, bar the two of D421).
+ * the 26 untagged TCE/XGE records land there, bar the UNTAGGED_BONUS_ACTION rows).
  */
 export function classifyActionType(feature: unknown): ActionType {
 	if (!isRecord(feature)) return 'other'
