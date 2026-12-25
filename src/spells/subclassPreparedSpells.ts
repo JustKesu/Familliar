@@ -574,7 +574,7 @@ export function extractSubclassAlwaysPreparedSpells(
 	const spells = parsedSpells.filter(isRawSpell)
 	const result: AlwaysPreparedSpell[] = []
 	// D455: Circle of the Land has one entry per land; only the chosen land's Circle Spells apply, none with no land.
-	// D459: likewise one entry per Divine Soul affinity.
+	// D460: likewise one entry per Divine Soul affinity.
 	const oneEntryOnly =
 		isLandClass({ className, classSource, subclass: subclassSource === 'XPHB' ? subclassName : null }) ||
 		isDivineSoulClass({ className, classSource, subclass: subclassSource === 'XGE' ? subclassName : null })

@@ -3122,7 +3122,7 @@ describe('pactWeapon and genieKind in storage (PW-1 D401, GN-1 D407, F-Q D408)',
 		expect(stored({ genieKind: 'Dao' }).list()[0]?.genieKind).toBe('Dao')
 	})
 
-	it('rejects an unknown divineSoulAffinity, round-trips a known one (D459)', () => {
+	it('rejects an unknown divineSoulAffinity, round-trips a known one (D460)', () => {
 		expectUnreadable(stored({ divineSoulAffinity: 'good' }))
 		const store = stored({ classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 3 }], divineSoulAffinity: 'Chaos' })
 		const [imported] = new CharacterStore(new MemoryStorage()).import(store.exportCharacter(store.list()[0].id))

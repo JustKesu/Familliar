@@ -1,4 +1,4 @@
-# Report: Divine Soul affinity (25. 12. 2026, D459)
+# Report: Divine Soul affinity (25. 12. 2026, D460)
 
 The user picked "Vybrat jednu": a Divine Soul Sorcerer chooses one affinity and gets only its spell, not all five.
 
@@ -8,7 +8,7 @@ The user picked "Vybrat jednu": a Divine Soul Sorcerer chooses one affinity and 
 - `extractSubclassAlwaysPreparedSpells` reads only the chosen entry, for the sheet, the wizard and the notice about
   another class's prepared spells
 - Subclass change or Remove level below Sorcerer 3 drops the field, and the dialog lists it
-- DECISIONS D459 and QUESTIONS.md (Nature's Ward stays open as its own item) changed on the user's choice; STATUS, DATA,
+- DECISIONS D460 and QUESTIONS.md (Nature's Ward stays open as its own item) changed on the user's choice; STATUS, DATA,
   TESTING updated
 
 Verified: typecheck, validate-data, unit 3880, full e2e 982 in two shards, all passed. New `e2e/divineSoulAffinity.spec.ts` (a creation

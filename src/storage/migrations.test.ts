@@ -966,7 +966,7 @@ describe('the migration chain (D69)', () => {
 		})
 	})
 
-	/* D459: a version-74 Divine Soul has no affinity chosen. */
+	/* D460: a version-74 Divine Soul has no affinity chosen. */
 	describe('version 74 to 75', () => {
 		it('only tags and adds no affinity', () => {
 			const before = {

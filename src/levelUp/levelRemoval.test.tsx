@@ -542,7 +542,7 @@ describe('Genie kind on a level removal (D407)', () => {
 	})
 })
 
-describe('Divine Soul affinity on a level removal (D459)', () => {
+describe('Divine Soul affinity on a level removal (D460)', () => {
 	it('removing Sorcerer level 3 drops Divine Soul and its affinity', () => {
 		const removed = plan({ ...single('Sorcerer', 'Divine Soul', 3, 1), divineSoulAffinity: 'Law' })
 		expect(removed.result.divineSoulAffinity).toBeUndefined()

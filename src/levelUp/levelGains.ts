@@ -320,7 +320,7 @@ function languagesStepGain(
 		{ name: 'Elegant Courtier save (only if Wisdom saves are already proficient)', count: level === ELEGANT_COURTIER_LEVEL && hasElegantCourtier([start]) ? 1 : 0 },
 		// D408: a Genie stored before GN-1 has no kind; any level up asks for it.
 		{ name: 'Genie kind (not chosen yet)', count: genieKindMissing && isGenieClass(start) ? 1 : 0 },
-		// D459: likewise a Divine Soul stored with no affinity.
+		// D460: likewise a Divine Soul stored with no affinity.
 		{ name: 'Divine Soul affinity (not chosen yet)', count: affinityMissing && isDivineSoulClass(start) ? 1 : 0 },
 	]
 	const gain = adds(parts)

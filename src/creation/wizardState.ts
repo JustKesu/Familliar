@@ -219,7 +219,7 @@ export interface WizardStepConditions {
 	elegantCourtierComplete?: boolean
 	/** D407: false while The Genie, offered here, has no kind chosen. */
 	genieKindComplete?: boolean
-	/** D459: false while Divine Soul, offered here, has no affinity chosen. */
+	/** D460: false while Divine Soul, offered here, has no affinity chosen. */
 	divineSoulAffinityComplete?: boolean
 	/** Item 3 (F-22): the ranged Kensei weapon names, to pair picks with the melee and ranged slots; `null` while items.json loads. */
 	kenseiRangedWeapons?: ReadonlySet<string> | null
@@ -510,7 +510,7 @@ export interface WizardData {
 	elegantCourtierSave: ElegantCourtierSave | null
 	/** D407: The Genie's kind. Saved only while the classes include Warlock The Genie; clears when the Warlock's subclass changes away. */
 	genieKind: GenieKind | null
-	/** D459: Divine Soul's affinity. Saved only while the classes include Sorcerer Divine Soul; clears when the Sorcerer's subclass changes away. */
+	/** D460: Divine Soul's affinity. Saved only while the classes include Sorcerer Divine Soul; clears when the Sorcerer's subclass changes away. */
 	divineSoulAffinity: DivineSoulAffinity | null
 	/** D177: Khoravar's skill-or-tool pick when it is a skill. Saved into speciesSkills; clears whenever the species changes. */
 	speciesExtraSkill: string | null

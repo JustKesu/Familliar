@@ -3415,7 +3415,7 @@ function CharacterSheetBody({
 							<UnresolvedValue reason={GENIE_KIND_NOT_CHOSEN} />
 						</p>
 					)}
-					{/* D459: a Divine Soul with no stored affinity grants no affinity spell. */}
+					{/* D460: a Divine Soul with no stored affinity grants no affinity spell. */}
 					{hasDivineSoul(character.classes) && character.divineSoulAffinity === undefined && (
 						<p className="sheet__spells-note">
 							<UnresolvedValue reason={AFFINITY_NOT_CHOSEN} />

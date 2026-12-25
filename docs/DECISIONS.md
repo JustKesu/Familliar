@@ -6309,7 +6309,7 @@ větu o obnově obsahuje. Osm z nich má v textu „as a bonus action“, a jsou
 Bez počítadla dál zůstává Portent (ukládá hozená čísla, ne použití), featury obnovitelné i spell slotem a seslání zdarma
 (DATA.md). Rozhodl Daniel 23. 12. 2026 (volba „Doplnit všechna“).
 
-## D459 — Divine Soul: uložená spřízněnost a její jedno kouzlo
+## D460 — Divine Soul: uložená spřízněnost a její jedno kouzlo
 
 Naplňuje D83, vzor D407 a D408. Nové pole `Character.divineSoulAffinity`: 'Good' | 'Evil' | 'Law' | 'Chaos' | 'Neutrality'
 (jména pěti `additionalSpells` záznamů Divine Soul|XGE). Schéma 75, migrace 74 → 75 jen přeznačí. Volba (radio s názvem

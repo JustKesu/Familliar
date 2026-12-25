@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { chooseButton, expectStep, next, nextButton, select, takeStartingEquipment, wizardNav } from './wizard.ts'
 
-/* D459: Divine Soul's affinity picks the one spell Divine Magic grants. */
+/* D460: Divine Soul's affinity picks the one spell Divine Magic grants. */
 const STORAGE_KEY = 'familliar:characters'
 const XPHB = 'XPHB'
 const refs = (names: string[]) => names.map((name) => ({ name, source: XPHB }))
@@ -99,7 +99,7 @@ async function levelUp(page: Page, button: string, saveLevel: number, affinity: 
   await page.getByRole('tab', { name: 'Spells' }).click()
 }
 
-test('D459 a: a new Sorcerer 3 Divine Soul must pick an affinity; Law gives Bless only, Edit to Evil gives Inflict Wounds only', async ({ page }) => {
+test('D460 a: a new Sorcerer 3 Divine Soul must pick an affinity; Law gives Bless only, Edit to Evil gives Inflict Wounds only', async ({ page }) => {
   await page.goto('/#/new')
   await expectStep(page, 'Class and level')
   await page.getByLabel('Character name').fill('Divine Sorcerer')
@@ -165,15 +165,15 @@ test('D459 a: a new Sorcerer 3 Divine Soul must pick an affinity; Law gives Bles
   await expectAffinitySpells(page, ['Inflict Wounds'])
 })
 
-test('D459 b: Sorcerer 2 → 3 taking Divine Soul asks for the affinity; Chaos gives Bane only', async ({ page }) => {
-  await openSheet(page, sorcerer('d459-b', 75, 2, null))
+test('D460 b: Sorcerer 2 → 3 taking Divine Soul asks for the affinity; Chaos gives Bane only', async ({ page }) => {
+  await openSheet(page, sorcerer('d460-b', 75, 2, null))
   await levelUp(page, 'Sorcerer 2 → 3', 3, /^Chaos/)
   expect((await storedAll(page))[0]!['divineSoulAffinity']).toBe('Chaos')
   await expectAffinitySpells(page, ['Bane'])
 })
 
-test('D459 c: a schema-74 Divine Soul loads with no affinity spell and the note; the next level up asks', async ({ page }) => {
-  await openSheet(page, sorcerer('d459-c', 74, 4, 'Divine Soul', { featAsiChoices: [] }))
+test('D460 c: a schema-74 Divine Soul loads with no affinity spell and the note; the next level up asks', async ({ page }) => {
+  await openSheet(page, sorcerer('d460-c', 74, 4, 'Divine Soul', { featAsiChoices: [] }))
   await expect(panel(page)).toContainText('Divine Soul affinity not chosen yet')
   await expect(spellRow(page, 'Shield')).toHaveCount(1)
   await expectAffinitySpells(page, [])
@@ -182,8 +182,8 @@ test('D459 c: a schema-74 Divine Soul loads with no affinity spell and the note;
   await expect(panel(page)).not.toContainText('Divine Soul affinity not chosen yet')
 })
 
-test('D459 d: Remove level 3 lists and drops the affinity with the subclass', async ({ page }) => {
-  await openSheet(page, sorcerer('d459-d', 75, 3, 'Divine Soul', { createdAtLevel: 1, divineSoulAffinity: 'Good' }))
+test('D460 d: Remove level 3 lists and drops the affinity with the subclass', async ({ page }) => {
+  await openSheet(page, sorcerer('d460-d', 75, 3, 'Divine Soul', { createdAtLevel: 1, divineSoulAffinity: 'Good' }))
   await expectAffinitySpells(page, ['Cure Wounds'])
   await page.getByRole('button', { name: 'Remove level 3', exact: true }).click()
   const dialog = page.getByRole('alertdialog', { name: 'Remove level 3?' })
@@ -193,8 +193,8 @@ test('D459 d: Remove level 3 lists and drops the affinity with the subclass', as
   expect((await storedAll(page))[0]!['divineSoulAffinity']).toBeUndefined()
 })
 
-test('D459 e: at 390x844 the affinity choice fits the width', async ({ page }) => {
-  await openSheet(page, sorcerer('d459-e', 75, 3, 'Divine Soul'))
+test('D460 e: at 390x844 the affinity choice fits the width', async ({ page }) => {
+  await openSheet(page, sorcerer('d460-e', 75, 3, 'Divine Soul'))
   await page.locator('.sheet__level-up').click()
   await page.getByRole('dialog', { name: 'Level up which class?' }).getByRole('button', { name: 'Sorcerer 3 → 4', exact: true }).click()
   await expect(page).toHaveURL(/\/level-up/)

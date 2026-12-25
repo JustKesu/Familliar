@@ -66,7 +66,7 @@ Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST +
 `landEntryFor`, `LAND_NOT_CHOSEN`); grant v `extractSubclassAlwaysPreparedSpells` jen pro zvolenou krajinu (volající
 předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Spells tabu (`CharacterStore.setCircleLand`).
 
-### Divine Soul (D459)
+### Divine Soul (D460)
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,
 `AFFINITY_SPELLS` = popisky hlídané testem proti datům, `DivineSoulAffinityChoice`). Volba i grant jdou stejnými místy
 jako `genieKind`; `extractSubclassAlwaysPreparedSpells` čte jen zvolenou entry. e2e `divineSoulAffinity`.
@@ -106,7 +106,7 @@ S2 cantrip druhu ze seznamu třídy (D278–D280, `speciesCantrip`). S3 Breath W
 Jazyky `src/languages/classFeatureLanguages.ts` (D171, D172, D176, D203, D392 `choice.from`, D396 sloty Hellborn);
 dovednosti `src/classSkills/subclassSkillGrants.ts` (D177, D392 Primal Knowledge bez podtřídy, D393 Lore + Fey
 Wanderer; Bladesinger Acrobatics/Athletics/Performance/Persuasion); nástroje `classToolChoices.ts`. Nový rys tohoto typu
-= řádek v tabulce, vzor RB-1. Jednovolbové pole podtřídy (vzor `elegantCourtierSave` D344, `genieKind` D407 — `src/genie/`, `divineSoulAffinity` D459).
+= řádek v tabulce, vzor RB-1. Jednovolbové pole podtřídy (vzor `elegantCourtierSave` D344, `genieKind` D407 — `src/genie/`, `divineSoulAffinity` D460).
 Stav při hraní na postavě (vzor `concentratingOn`, `play.circleLand` D455).
 Styly boje podle třídy: kategorie z `featProgression` třídy (D419, Paladin FS:P, Ranger FS:R).
 

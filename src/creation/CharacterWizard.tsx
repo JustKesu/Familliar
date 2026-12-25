@@ -1464,7 +1464,7 @@ export function CharacterWizard({
 	}, [wisdomSaveHeld, state.data.elegantCourtierSave])
 	// D407: a level up asks only when it brings the subclass; creation and Edit always ask. D408: or when the stored Genie has no kind yet.
 	const genieOffered = courtierClass !== null && isGenieClass(courtierClass) && (held === null || held.subclass === null || character?.genieKind === undefined)
-	// D459: the affinity is asked for in the same places.
+	// D460: the affinity is asked for in the same places.
 	const affinityOffered = courtierClass !== null && isDivineSoulClass(courtierClass) && (held === null || held.subclass === null || character?.divineSoulAffinity === undefined)
 
 	/** D160: everything the character has apart from the feat at `key` — the other feats' picks included. */

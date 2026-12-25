@@ -342,7 +342,7 @@ export function levelRemovalCore(
 	// D407: the Genie kind goes with The Genie subclass.
 	const losesGenieKind = character.genieKind !== undefined && isGenieClass(characterClass) && subclass === null
 	if (losesGenieKind) dropped.push(`Genie kind: ${character.genieKind}`)
-	// D459: the affinity goes with Divine Soul.
+	// D460: the affinity goes with Divine Soul.
 	const losesAffinity = character.divineSoulAffinity !== undefined && isDivineSoulClass(characterClass) && subclass === null
 	if (losesAffinity) dropped.push(`Divine Soul affinity: ${character.divineSoulAffinity}`)
 	// D455: the land goes with Circle of the Land.

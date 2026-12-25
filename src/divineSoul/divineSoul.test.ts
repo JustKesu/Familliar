@@ -4,7 +4,7 @@ import { extractSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedS
 import { DIVINE_SOUL_AFFINITIES } from '../storage/character'
 import { AFFINITY_SPELLS, affinityEntryFor } from './divineSoul'
 
-/* D459: Divine Magic grants the chosen affinity's spell only. Read against the generated data. */
+/* D460: Divine Magic grants the chosen affinity's spell only. Read against the generated data. */
 const classes: unknown = JSON.parse(readFileSync('data/classes.json', 'utf8'))
 const spells: unknown = JSON.parse(readFileSync('data/spells.json', 'utf8'))
 const granted = (affinity: string | null) =>

@@ -632,7 +632,7 @@ describe('extractSubclassAlwaysPreparedSpells', () => {
 			expect(result.map((s) => s.name).sort()).toEqual(['Charm Person', 'Command', 'Mirror Image'])
 		})
 
-		it('Divine Soul: only the chosen affinity grants its spell, none with no affinity (D459)', () => {
+		it('Divine Soul: only the chosen affinity grants its spell, none with no affinity (D460)', () => {
 			const names = (affinity: string | null) => extractSubclassAlwaysPreparedSpells(classes, spells, 'Divine Soul', 'XGE', 'Sorcerer', 'XPHB', 20, undefined, 3, affinity).map((s) => s.name)
 			expect(names('Law')).toEqual(['Bless'])
 			expect(names(null)).toEqual([])

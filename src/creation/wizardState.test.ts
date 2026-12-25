@@ -543,7 +543,7 @@ describe('wizardReducer navigation', () => {
 		expect(wizardReducer(fighter, { type: 'setSubclass', subclass: { name: 'Champion', source: 'XPHB', featureType: null } }).data.genieKind).toBe('Djinni')
 	})
 
-	it('a Sorcerer leaving Divine Soul loses the affinity; another class keeps it (D459)', () => {
+	it('a Sorcerer leaving Divine Soul loses the affinity; another class keeps it (D460)', () => {
 		const divineSoul = { name: 'Divine Soul', source: 'XGE', featureType: null }
 		const sorcerer: WizardControllerState = {
 			step: 'class',

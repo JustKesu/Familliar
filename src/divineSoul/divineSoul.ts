@@ -21,7 +21,7 @@ export function hasDivineSoul(classes: readonly CharacterClass[]): boolean {
 	return classes.some(isDivineSoulClass)
 }
 
-/** D459: the additionalSpells entry Divine Magic reads — the chosen affinity for Divine Soul, nothing otherwise. */
+/** D460: the additionalSpells entry Divine Magic reads — the chosen affinity for Divine Soul, nothing otherwise. */
 export function affinityEntryFor(
 	cls: { className: string; classSource: string; subclass: string | null },
 	affinity: DivineSoulAffinity | undefined | null,

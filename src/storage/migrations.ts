@@ -659,7 +659,7 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 	{
 		from: 74,
 		to: 75,
-		/* 75 adds Character.divineSoulAffinity (D459). A version-74 Divine Soul has no affinity chosen — the step only tags. */
+		/* 75 adds Character.divineSoulAffinity (D460). A version-74 Divine Soul has no affinity chosen — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 75 }),
 	},
 ]
