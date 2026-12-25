@@ -656,6 +656,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 74 adds Character.play.circleLand (LAND-1, D455). A version-73 Land Druid has no land chosen — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 74 }),
 	},
+	{
+		from: 74,
+		to: 75,
+		/* 75 adds Character.play.portentDice (D459). A version-74 Diviner has no rolls entered — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 75 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

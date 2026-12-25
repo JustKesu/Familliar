@@ -1,25 +1,27 @@
-# Report: missing use counters added (23. 12. 2026, D458)
+# Report: Portent rolls (25. 12. 2026, D459)
 
-The user picked "Doplnit všechna" after the check of fixed use counts (`git show fa717f0:docs/REPORT.md`).
+The user picked "Políčka s hozenými čísly" for Portent, the last item left open by D458.
 
-- `calculation/resources.ts`: `UNTAGGED_SINGLE_USE` is now `UNTAGGED_USES`, 38 rows. Arcane Shot 2 (short rest), Fighting
-  Spirit 3 (long rest), 6 Rune Knight runes 1, 2 from Fighter 15 Rune Knight (short rest), 29 new single uses and
-  Hexblade's Curse. A row counts only when the held text has the recharge sentence, as before
-- `actionTableFeatureData.ts`: 8 more rows in `UNTAGGED_BONUS_ACTION`. The rest with no tagged action land in Other
-- The features now also have a row on the Actions tab (D415)
-- DECISIONS D458 added on the user's choice; DATA.md and STATUS.md updated
+- Schema 75: `Character.play.portentDice`, up to 3 places, each `{ value 1-20, used?: true }` or null. The migration
+  only tags. Validated in `validate.ts`, and the three e2e specs with a hard-coded version were bumped
+- `src/portent/portent.ts`: `portentDieCount` (Diviner 3: 2, 14: 3), `portentDiceWithin`. `PortentRolls.tsx` is the row
+  control on Actions and Features: number fields, a used box each, a Roll button while a place is empty
+- `CharacterStore.setPortentDice`; `update` trims to what the class has; `RestFields.portentDice: null` from
+  `afterLongRest`; `levelRemoval.ts` drops and lists lost rolls
+- DECISIONS D459 added on the user's choice; DATA.md and STATUS.md updated
 
-Verified: typecheck, validate-data 195/195, unit 3866, full e2e in two shards, all passed. New `e2e/untaggedUses.spec.ts`
-(a Samurai, b Arcane Archer, c runes at 3 and 15, d Second Chance and Tomb of Levistus). Unit tests check every row
-against the real text.
+Verified: typecheck, validate-data 195/195, full e2e in two shards (980) passed. Unit: 3884 of 3885 in the full run; the
+one failure was a load race in the "Pact of the Chain" Notes test of `CharacterSheet.test.tsx`, unrelated to Portent. It
+now waits for the text, and the whole file passes; the full unit suite was not run again after that. New `e2e/portent.spec.ts`
+(a typing, use, reload, both rests; b invalid number; c three dice at 390 px). Checked by eye at 1366 and 390 px.
 
 Rozhodnutí v kódu:
-- One with the Word (TCE) was added to the 28 named earlier; it has the same sentence
-- Second Chance also recharges on initiative. The app has no initiative event, so the player clears the box by hand
-- Untagged reactions stay in the Other group, as D415 left them
+- A Long Rest only empties the fields, it does not roll, so a player with physical dice types them in
+- Roll fills only empty places and goes to the roll history; a value outside 1-20 is not stored
+- A used roll is struck through and can be undone
+- The text of Greater Portent keeps its own row without a control
 
 For the user to decide:
-- Portent: it stores rolled d20 values, not uses
 - Features usable again for a spell slot (Universal Speech, Performance of Creation and 5 more, DATA.md) have no counter
 
 Manual browser check for the user: none.

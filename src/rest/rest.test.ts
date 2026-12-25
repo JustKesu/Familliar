@@ -89,7 +89,10 @@ describe('a Long Rest (slice 9b5)', () => {
 
 	it('ends Concentration on a Long Rest (sleep is Unconscious, XPHB) and not on a Short Rest (F-7b)', () => {
 		expect(afterLongRest(11, { ...PLAY, concentratingOn: { name: 'Bless', source: 'XPHB' } }, 44).concentratingOn).toBeNull()
+		// D459: the Portent rolls are lost with a Long Rest.
+		expect(afterLongRest(11, PLAY, 44).portentDice).toBeNull()
 		expect(afterShortRest(11, { ...PLAY, concentratingOn: { name: 'Bless', source: 'XPHB' } }, RESOURCES, 'all')).not.toHaveProperty('concentratingOn')
+		expect(afterShortRest(11, PLAY, RESOURCES, 'all')).not.toHaveProperty('portentDice')
 	})
 
 	it('leaves Exhaustion and conditions to the stored play on a Short Rest, and never reports conditions', () => {

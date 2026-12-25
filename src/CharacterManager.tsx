@@ -14,6 +14,7 @@ import type {
 	CharacterToolChoice,
 	CharacterWildShapeForms,
 	ConcentrationRef,
+	CharacterPortentDie,
 	CircleLand,
 	FeatChoiceDetails,
 	SpentSpellSlots,
@@ -186,6 +187,11 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 	function handleEditCircleLand(id: string, land: CircleLand | null): void {
 		if (!store.store) return
 		withErrorHandling(() => store.store?.setCircleLand(id, land))
+	}
+
+	function handleEditPortentDice(id: string, dice: (CharacterPortentDie | null)[]): void {
+		if (!store.store) return
+		withErrorHandling(() => store.store?.setPortentDice(id, dice))
 	}
 
 	function handleEditConditions(id: string, conditions: string[]): void {
@@ -413,6 +419,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditConcentration={(spell) => handleEditConcentration(character.id, spell)}
 					onEditHeroicInspiration={(on) => handleEditHeroicInspiration(character.id, on)}
 					onEditCircleLand={(land) => handleEditCircleLand(character.id, land)}
+					onEditPortentDice={(dice) => handleEditPortentDice(character.id, dice)}
 						onEditConditions={(conditions) => handleEditConditions(character.id, conditions)}
 						onEditExhaustion={(level) => handleEditExhaustion(character.id, level)}
 					onAddManualFeat={(feat) => handleAddManualFeat(character.id, feat)}

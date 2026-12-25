@@ -41,6 +41,7 @@ import type {
 	WeaponGrip,
 } from './character'
 import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
+import { isPortentValue } from '../portent/portent'
 import { CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
 import { canMigrateToCurrent } from './migrations'
 import type { StoredCharacter } from './wireFormat'
@@ -1143,6 +1144,14 @@ export function describePlayError(value: unknown): string | null {
 
 	const circleLand = value['circleLand']
 	if (circleLand !== undefined && !(CIRCLE_LANDS as readonly unknown[]).includes(circleLand)) return `play.circleLand must be one of ${CIRCLE_LANDS.join(', ')}`
+
+	const portentDice = value['portentDice']
+	if (portentDice !== undefined) {
+		if (!Array.isArray(portentDice) || portentDice.length > 3) return 'play.portentDice must be an array of at most 3 rolls'
+		if (portentDice.some((die) => die !== null && !(isRecord(die) && isPortentValue(die['value']) && (die['used'] === undefined || die['used'] === true)))) {
+			return 'play.portentDice must hold null or a roll from 1 to 20'
+		}
+	}
 	return null
 }
 
@@ -1280,6 +1289,7 @@ function toCharacterPlayState(value: Record<string, unknown>): CharacterPlayStat
 		...(Array.isArray(value['conditions']) ? { conditions: [...(value['conditions'] as string[])] } : {}),
 		...(typeof value['exhaustion'] === 'number' ? { exhaustion: value['exhaustion'] } : {}),
 		...(typeof value['circleLand'] === 'string' ? { circleLand: value['circleLand'] as CircleLand } : {}),
+		...(Array.isArray(value['portentDice']) ? { portentDice: (value['portentDice'] as CharacterPlayState['portentDice'])!.map((die) => (die ? { ...die } : null)) } : {}),
 	}
 }
 

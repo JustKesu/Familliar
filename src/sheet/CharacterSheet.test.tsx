@@ -7922,7 +7922,8 @@ describe('CharacterSheet', () => {
 
 			// The extras rows wait on several loads after the heading; a loaded full run can exceed waitFor's 1 s default (F-38).
 			await waitFor(() => expect(extrasRowsOf(container)).toHaveLength(1), { timeout: 5000 })
-			expect(extrasRowsOf(container)[0].querySelector('.extras-tab__notes')!.textContent).toBe('CR 1, Pact of the Chain')
+			// The row shows before the beast data its Notes read.
+			await waitFor(() => expect(extrasRowsOf(container)[0].querySelector('.extras-tab__notes')!.textContent).toBe('CR 1, Pact of the Chain'), { timeout: 5000 })
 		}, 30000)
 
 		/** A chain Warlock has two forms in the pool (Owl from the spell, Imp from the pact) — enough to filter. */

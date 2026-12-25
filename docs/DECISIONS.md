@@ -6308,3 +6308,10 @@ Runes, Short Rest), a 30 schopností s jedním použitím z XGE, TCE, RHW a XPHB
 větu o obnově obsahuje. Osm z nich má v textu „as a bonus action“, a jsou proto v Actions ve skupině Bonus Action.
 Bez počítadla dál zůstává Portent (ukládá hozená čísla, ne použití), featury obnovitelné i spell slotem a seslání zdarma
 (DATA.md). Rozhodl Daniel 23. 12. 2026 (volba „Doplnit všechna“).
+
+## D459 — Portent ukládá hozená čísla
+
+Doplňuje D458. Řádek Portent (Wizard Diviner od 3. úrovně, Actions i Features) má dvě číselná pole pro k20, od
+14. úrovně (Greater Portent) tři; ke každému patří políčko „použito“. Čísla hráč zapíše, nebo je hodí tlačítkem Roll,
+které vyplní jen prázdná pole. Long Rest všechna čísla smaže, Short Rest je nechá. Appka je sama do hodů nedosazuje
+a „jednou za tah“ nehlídá. Rozhodl Daniel 25. 12. 2026 (volba „Políčka s hozenými čísly“).
