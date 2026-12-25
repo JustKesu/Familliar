@@ -1,6 +1,8 @@
 # Report: Portent rolls (25. 12. 2026, D459)
 
 The user picked "Políčka s hozenými čísly" for Portent, the last item left open by D458.
+Merged with the parallel header wrap task; its report is `git show aeb06bc:docs/REPORT.md`. After the merge only
+typecheck, `portent.spec.ts` and `layoutF30.spec.ts` were run again.
 
 - Schema 75: `Character.play.portentDice`, up to 3 places, each `{ value 1-20, used?: true }` or null. The migration
   only tags. Validated in `validate.ts`, and the three e2e specs with a hard-coded version were bumped
