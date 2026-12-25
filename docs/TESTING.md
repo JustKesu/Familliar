@@ -16,7 +16,7 @@ Jak psát e2e testy, jak zkontrolovat vzhled a na čem se už někdo zasekl.
 - Úroveň, počet i číslo v testu ověř v datech, nehádej. Zkoušej i kombinace: kouzlo, které je zároveň vybrané i dané.
 - Seed pro level up potřebuje kompletní volby, krok s volbami se prochází pokaždé. Wizard musí v kroku Spells plnit
   knihu. Bez bonusů z backgroundu má Edit zamčené kroky. Vzácný jazyk nesmí být jazyk z tvorby.
-- Seed bez velikosti druhu (Human, Tiefling bez `speciesSize`) má v hlavičce dlouhé „unresolved…“ a na desktopu přeteče.
+- Seed bez velikosti druhu (Human, Tiefling bez `speciesSize`) má v hlavičce dlouhé „unresolved…“ (podtitul se zalomí).
 - Seed souboje musí projít validací (`npcs[]` potřebuje `id`, `characterId`, `name`, `cr`), jinak souboj tiše zmizí.
 - Při změně schématu přepiš natvrdo psané `schemaVersion` v `levelOrder`, `stableIds` a `spellbookSB1`, u soubojů
   v testech `dm*`.

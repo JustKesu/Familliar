@@ -6309,10 +6309,17 @@ větu o obnově obsahuje. Osm z nich má v textu „as a bonus action“, a jsou
 Bez počítadla dál zůstává Portent (ukládá hozená čísla, ne použití), featury obnovitelné i spell slotem a seslání zdarma
 (DATA.md). Rozhodl Daniel 23. 12. 2026 (volba „Doplnit všechna“).
 
+## D459 — Portent ukládá hozená čísla
+
+Doplňuje D458. Řádek Portent (Wizard Diviner od 3. úrovně, Actions i Features) má dvě číselná pole pro k20, od
+14. úrovně (Greater Portent) tři; ke každému patří políčko „použito“. Čísla hráč zapíše, nebo je hodí tlačítkem Roll,
+které vyplní jen prázdná pole. Long Rest všechna čísla smaže, Short Rest je nechá. Appka je sama do hodů nedosazuje
+a „jednou za tah“ nehlídá. Rozhodl Daniel 25. 12. 2026 (volba „Políčka s hozenými čísly“).
+
 ## D460 — Divine Soul: uložená spřízněnost a její jedno kouzlo
 
 Naplňuje D83, vzor D407 a D408. Nové pole `Character.divineSoulAffinity`: 'Good' | 'Evil' | 'Law' | 'Chaos' | 'Neutrality'
-(jména pěti `additionalSpells` záznamů Divine Soul|XGE). Schéma 75, migrace 74 → 75 jen přeznačí. Volba (radio s názvem
+(jména pěti `additionalSpells` záznamů Divine Soul|XGE). Schéma 76, migrace 75 → 76 jen přeznačí. Volba (radio s názvem
 kouzla) je ve wizardu v kroku Proficiencies, při level upu na úrovni, kde podtřída přibyla, a v Edit Character. Postava
 uložená bez volby nemá žádné z pěti kouzel, na záložce Spells má poznámku a volbu dostane při každém dalším level upu.
 Změna podtřídy Sorcerera pryč a Remove level pod úroveň podtřídy pole maže; okno Remove level ho vypíše. Rozšíření

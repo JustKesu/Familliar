@@ -22,6 +22,7 @@ import { ELEGANT_COURTIER_LEVEL } from '../kensei/kensei'
 import { isGenieClass } from '../genie/genie'
 import { isDivineSoulClass } from '../divineSoul/divineSoul'
 import { isLandClass } from '../land/land'
+import { portentDiceWithin } from '../portent/portent'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
 import type { CharacterCreateInput } from '../storage/characterStore'
@@ -348,6 +349,10 @@ export function levelRemovalCore(
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
+	// D459: the Portent rolls go with the Diviner, the third with Greater Portent.
+	const portentDice = character.play?.portentDice
+	const keptPortentDice = className === 'Wizard' ? portentDiceWithin(portentDice, [{ ...characterClass, subclass, level: classLevel - 1 }]) : portentDice
+	for (const die of (portentDice ?? []).slice(keptPortentDice?.length ?? 0)) if (die) dropped.push(`Portent roll: ${die.value}`)
 
 	const hitPointLevels = (character.hitPointLevels ?? []).filter((entry) => {
 		if (entry.level !== level) return true
@@ -361,6 +366,10 @@ export function levelRemovalCore(
 	if (losesLand) {
 		const { circleLand: _land, ...restOfPlay } = play ?? {}
 		play = Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
+	}
+	if (portentDice !== undefined && keptPortentDice !== portentDice) {
+		const { portentDice: _dice, ...restOfPlay } = play ?? {}
+		play = keptPortentDice ? { ...restOfPlay, portentDice: keptPortentDice } : Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
 	}
 	const concentratingOn = play?.concentratingOn
 	const candidateSpells = [

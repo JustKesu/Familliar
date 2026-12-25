@@ -1371,6 +1371,45 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		expect('play' in cleared).toBe(false)
 	})
 
+	/* D459: Portent's rolls are play state; a Long Rest clears them, a Short Rest does not, and they go with the Diviner. */
+	describe('Portent rolls', () => {
+		const diviner = { className: 'Wizard', classSource: 'XPHB', subclass: 'Diviner', level: 3 }
+		const rest = { currentHp: 10, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {} }
+
+		it('sets and clears them, and only a Long Rest drops them', () => {
+			const backing = new MemoryStorage()
+			const store = new CharacterStore(backing)
+			const { id } = store.create({ name: 'Aria', classes: [diviner] })
+			store.setPortentDice(id, [null, { value: 17, used: true }])
+			expect(new CharacterStore(backing).list()[0].play).toEqual({ portentDice: [null, { value: 17, used: true }] })
+			store.applyRest(id, rest)
+			expect(new CharacterStore(backing).list()[0].play?.portentDice).toEqual([null, { value: 17, used: true }])
+			store.applyRest(id, { ...rest, portentDice: null })
+			expect(new CharacterStore(backing).list()[0].play?.portentDice).toBeUndefined()
+			store.setPortentDice(id, [{ value: 4 }, null])
+			store.setPortentDice(id, [null, null])
+			expect(new CharacterStore(backing).list()[0].play?.portentDice).toBeUndefined()
+			expect(() => store.setPortentDice(id, [{ value: 21 }])).toThrow()
+		})
+
+		it('an update keeps only as many as the class has, none after another subclass', () => {
+			const store = new CharacterStore(new MemoryStorage())
+			const play = { portentDice: [{ value: 4 }, { value: 9 }, { value: 20 }] }
+			const { id } = store.create({ name: 'Aria', classes: [{ ...diviner, level: 14 }], play })
+			expect(store.list()[0].play).toEqual(play)
+			store.update(id, { name: 'Aria', classes: [{ ...diviner, level: 13 }], play })
+			expect(store.list()[0].play).toEqual({ portentDice: [{ value: 4 }, { value: 9 }] })
+			store.update(id, { name: 'Aria', classes: [{ ...diviner, subclass: 'Evoker' }], play })
+			expect(store.list()[0].play).toBeUndefined()
+		})
+
+		it.each([[[{ value: 0 }]], [[{ value: 21 }]], [[{ value: 2.5 }]], [[{ value: 5, used: false }]], [[null, null, null, { value: 5 }]], ['12']])('rejects %j in stored data', (portentDice) => {
+			const backing = new MemoryStorage()
+			backing.setItem(STORAGE_KEY, JSON.stringify([{ schemaVersion: CURRENT_SCHEMA_VERSION, id: '1', name: 'Aria', classes: [diviner], play: { portentDice } }]))
+			expectUnreadable(new CharacterStore(backing))
+		})
+	})
+
 	/* LAND-1 (D455): the land is play state; it survives a rest, goes with Circle of the Land, and a bad value is refused. */
 	describe('Circle of the Land land', () => {
 		const landDruid = { className: 'Druid', classSource: 'XPHB', subclass: 'Circle of the Land', level: 6 }

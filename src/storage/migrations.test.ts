@@ -966,20 +966,34 @@ describe('the migration chain (D69)', () => {
 		})
 	})
 
-	/* D460: a version-74 Divine Soul has no affinity chosen. */
+	/* D459: a version-74 Diviner has no Portent rolls entered. */
 	describe('version 74 to 75', () => {
-		it('only tags and adds no affinity', () => {
+		it('only tags and adds no rolls', () => {
 			const before = {
 				schemaVersion: 74,
 				id: '1',
 				name: 'Aria',
+				classes: [{ className: 'Wizard', classSource: 'XPHB', subclass: 'Diviner', level: 3 }],
+				play: { heroicInspiration: true },
+			}
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D460: a version-75 Divine Soul has no affinity chosen. */
+	describe('version 75 to 76', () => {
+		it('only tags and adds no affinity', () => {
+			const before = {
+				schemaVersion: 75,
+				id: '1',
+				name: 'Aria',
 				classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 3 }],
 			}
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 75 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 76 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(75)
+			expect(CURRENT_SCHEMA_VERSION).toBe(76)
 		})
 	})
 

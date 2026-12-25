@@ -41,10 +41,12 @@ import {
 	type ElegantCourtierSave,
 	type DivineSoulAffinity,
 	type GenieKind,
+	type CharacterPortentDie,
 	type CircleLand,
 } from './character'
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
 import { hasLand } from '../land/land'
+import { isPortentValue, portentDiceWithin } from '../portent/portent'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { deathSavesAfterHitPointChange } from '../hitPoints/deathSaves'
 import { pactWeaponInvocations, withoutPactWeapon } from '../sheet/pactWeapon'
@@ -349,6 +351,8 @@ export interface RestFields {
 	exhaustion?: number
 	/** F-7b: a Long Rest is sleep (Unconscious → Incapacitated), which ends Concentration; null clears it, absent leaves it. */
 	concentratingOn?: null
+	/** D459: a Long Rest loses the Portent rolls, used or not; null clears them, absent leaves them. */
+	portentDice?: null
 	/** D219: the inventory with its item spell counters refilled; absent leaves the inventory as stored. */
 	inventory?: CharacterInventoryItem[]
 }
@@ -386,6 +390,7 @@ function storedPlayState(currentHp: number | undefined, play: CharacterPlayState
 		...(play?.conditions && play.conditions.length > 0 ? { conditions: [...new Set(play.conditions)] } : {}),
 		...(play?.exhaustion ? { exhaustion: play.exhaustion } : {}),
 		...(play?.circleLand ? { circleLand: play.circleLand } : {}),
+		...(play?.portentDice?.some((die) => die !== null) ? { portentDice: play.portentDice } : {}),
 	}
 	return Object.keys(stored).length > 0 ? stored : undefined
 }
@@ -468,7 +473,11 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 
 	const storedCurrentHp = currentHp === undefined ? undefined : Math.max(0, currentHp)
 	// D455: the land goes with Circle of the Land (an Edit to another subclass, a removed level below Druid 3).
-	const storedPlay = storedPlayState(storedCurrentHp, play?.circleLand && !hasLand(classes) ? { ...play, circleLand: undefined } : play)
+	// D459: the Portent rolls go with the Diviner, the third with level 14.
+	const storedPlay = storedPlayState(
+		storedCurrentHp,
+		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, portentDice: portentDiceWithin(play.portentDice, classes) },
+	)
 	// D408: a mark left behind by a lost Pact of the Blade would silently return with the invocation.
 	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
 
@@ -1236,6 +1245,14 @@ export class CharacterStore {
 		this.writeChanged(updated, index)
 	}
 
+	/** D459: replaces the Diviner's Portent rolls; all empty clears the field. */
+	setPortentDice(id: string, dice: (CharacterPortentDie | null)[]): void {
+		if (dice.some((die) => die !== null && !isPortentValue(die.value))) throw new Error('Invalid Portent roll')
+		const character = this.list().find((entry) => entry.id === id)
+		if (!character) throw new CharacterNotFoundError(id)
+		this.writePlay(id, { portentDice: portentDiceWithin(dice, character.classes) })
+	}
+
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Only known names, no repeats; an empty list clears the field. */
 	setConditions(id: string, conditions: string[]): void {
 		const known: readonly string[] = CONDITION_NAMES
@@ -1286,6 +1303,7 @@ export class CharacterStore {
 			spentHitDice: rest.spentHitDice,
 			...(rest.exhaustion !== undefined ? { exhaustion: rest.exhaustion } : {}),
 			...(rest.concentratingOn === null ? { concentratingOn: undefined } : {}),
+			...(rest.portentDice === null ? { portentDice: undefined } : {}),
 		})
 		const updated = [...characters]
 		updated[index] = {

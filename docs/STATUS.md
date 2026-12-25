@@ -7,7 +7,7 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 74 (`src/storage/character.ts`), souboje 8 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 75 (`src/storage/character.ts`), souboje 8 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`
@@ -70,6 +70,10 @@ předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Sp
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,
 `AFFINITY_SPELLS` = popisky hlídané testem proti datům, `DivineSoulAffinityChoice`). Volba i grant jdou stejnými místy
 jako `genieKind`; `extractSubclassAlwaysPreparedSpells` čte jen zvolenou entry. e2e `divineSoulAffinity`.
+
+### Portent (D459)
+`Character.play.portentDice` (místo → `{ value, used? }` nebo null), `src/portent/` (`portentDieCount`, `portentDiceWithin`,
+`PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features místo políček použití.
 
 ### Inventář (D456, D457)
 Klíč stohu custom předmětu `customDefinitionKey` (rekurzivně seřazené klíče). `splitOneOff` nekopíruje `pactWeapon`

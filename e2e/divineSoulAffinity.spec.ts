@@ -166,14 +166,14 @@ test('D460 a: a new Sorcerer 3 Divine Soul must pick an affinity; Law gives Bles
 })
 
 test('D460 b: Sorcerer 2 → 3 taking Divine Soul asks for the affinity; Chaos gives Bane only', async ({ page }) => {
-  await openSheet(page, sorcerer('d460-b', 75, 2, null))
+  await openSheet(page, sorcerer('d460-b', 76, 2, null))
   await levelUp(page, 'Sorcerer 2 → 3', 3, /^Chaos/)
   expect((await storedAll(page))[0]!['divineSoulAffinity']).toBe('Chaos')
   await expectAffinitySpells(page, ['Bane'])
 })
 
-test('D460 c: a schema-74 Divine Soul loads with no affinity spell and the note; the next level up asks', async ({ page }) => {
-  await openSheet(page, sorcerer('d460-c', 74, 4, 'Divine Soul', { featAsiChoices: [] }))
+test('D460 c: a schema-75 Divine Soul loads with no affinity spell and the note; the next level up asks', async ({ page }) => {
+  await openSheet(page, sorcerer('d460-c', 75, 4, 'Divine Soul', { featAsiChoices: [] }))
   await expect(panel(page)).toContainText('Divine Soul affinity not chosen yet')
   await expect(spellRow(page, 'Shield')).toHaveCount(1)
   await expectAffinitySpells(page, [])
@@ -183,7 +183,7 @@ test('D460 c: a schema-74 Divine Soul loads with no affinity spell and the note;
 })
 
 test('D460 d: Remove level 3 lists and drops the affinity with the subclass', async ({ page }) => {
-  await openSheet(page, sorcerer('d460-d', 75, 3, 'Divine Soul', { createdAtLevel: 1, divineSoulAffinity: 'Good' }))
+  await openSheet(page, sorcerer('d460-d', 76, 3, 'Divine Soul', { createdAtLevel: 1, divineSoulAffinity: 'Good' }))
   await expectAffinitySpells(page, ['Cure Wounds'])
   await page.getByRole('button', { name: 'Remove level 3', exact: true }).click()
   const dialog = page.getByRole('alertdialog', { name: 'Remove level 3?' })
@@ -194,7 +194,7 @@ test('D460 d: Remove level 3 lists and drops the affinity with the subclass', as
 })
 
 test('D460 e: at 390x844 the affinity choice fits the width', async ({ page }) => {
-  await openSheet(page, sorcerer('d460-e', 75, 3, 'Divine Soul'))
+  await openSheet(page, sorcerer('d460-e', 76, 3, 'Divine Soul'))
   await page.locator('.sheet__level-up').click()
   await page.getByRole('dialog', { name: 'Level up which class?' }).getByRole('button', { name: 'Sorcerer 3 → 4', exact: true }).click()
   await expect(page).toHaveURL(/\/level-up/)

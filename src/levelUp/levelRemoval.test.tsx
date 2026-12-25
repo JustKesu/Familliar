@@ -566,6 +566,23 @@ describe('Circle of the Land land on a level removal (D455)', () => {
 	})
 })
 
+describe('Portent rolls on a level removal (D459)', () => {
+	const portentDice = [{ value: 4 }, { value: 9 }, { value: 20 }]
+
+	it('removing Wizard level 14 drops the third roll only', () => {
+		const removed = plan({ ...single('Wizard', 'Diviner', 14, 1), play: { portentDice } })
+		expect(removed.result.play?.portentDice).toEqual(portentDice.slice(0, 2))
+		expect(removed.dropped).toContain('Portent roll: 20')
+		expect(removed.dropped).not.toContain('Portent roll: 9')
+	})
+
+	it('removing Wizard level 3 drops them all, keeping the rest of play', () => {
+		const removed = plan({ ...single('Wizard', 'Diviner', 3, 1), play: { portentDice: portentDice.slice(0, 2), heroicInspiration: true } })
+		expect(removed.result.play).toEqual({ heroicInspiration: true })
+		expect(removed.dropped).toEqual(expect.arrayContaining(['Portent roll: 4', 'Portent roll: 9']))
+	})
+})
+
 describe('subclass skill picks on a level removal (D177)', () => {
 	const subclassSkills: Character['subclassSkills'] = [{ grantedBy: 'cavalier', name: 'history' }]
 	const cavalierLanguage = { name: 'Elvish', source: 'XPHB', grantedBy: 'cavalier' as const }

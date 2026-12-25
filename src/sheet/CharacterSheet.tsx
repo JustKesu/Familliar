@@ -149,6 +149,7 @@ import {
 	CIRCLE_LANDS,
 	type AbilityIncreaseMap,
 	type Character,
+	type CharacterPortentDie,
 	type CircleLand,
 	type CharacterFamiliar,
 	type CharacterInventoryItem,
@@ -164,6 +165,8 @@ import {
 } from '../storage/character'
 import { heldInvocations, pendingInvocationFeats, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { pactWeaponInvocations } from './pactWeapon'
+import { PORTENT, portentDieCount } from '../portent/portent'
+import { PortentRolls } from '../portent/PortentRolls'
 import { afterLongRest, afterShortRest } from '../rest/rest'
 import { DamageRollButton, RollButton } from '../dice/RollButton'
 import { addRollHistoryEntry, RollHistory, type RollHistoryEntry, type RollReport } from '../dice/RollHistory'
@@ -811,6 +814,7 @@ function ActionsSection({
 	onSpendResource,
 	ammoFor,
 	onSpendAmmo,
+	portentRolls,
 	multiclass = false,
 }: {
 	attacks: WeaponAttack[]
@@ -840,6 +844,8 @@ function ActionsSection({
 	/** The inventory rows that feed a weapon firing this ammoType (slice 9d3). */
 	ammoFor: (ammoType: string) => AmmoEntry[]
 	onSpendAmmo?: (entry: AmmoEntry) => void
+	/** D459: the Portent row shows its rolls instead of use boxes. */
+	portentRolls: ReactNode
 	/** D325: a pick's provenance names its class. */
 	multiclass?: boolean
 }): ReactNode {
@@ -932,13 +938,15 @@ function ActionsSection({
 											source={feature.origin}
 											cells={feature.key === `species|${BREATH_WEAPON.toLowerCase()}` && <BreathWeaponCells breathWeapon={breathWeapon} onRoll={onRoll} />}
 											uses={
-												<FeatureUses
-													resourceName={feature.resourceName}
-													resourceMaxima={resourceMaxima}
-													resourceUses={resourceUses}
-													resourceRecharge={resourceRecharge}
-													onSpendResource={onSpendResource}
-												/>
+												feature.name === PORTENT ? portentRolls : (
+													<FeatureUses
+														resourceName={feature.resourceName}
+														resourceMaxima={resourceMaxima}
+														resourceUses={resourceUses}
+														resourceRecharge={resourceRecharge}
+														onSpendResource={onSpendResource}
+													/>
+												)
 											}
 										>
 											<ResolvedEntries entries={feature.entries} data={resolverData} />
@@ -1392,6 +1400,7 @@ function FeaturesSection({
 	resourceRecharge,
 	resourceUses,
 	resolverData,
+	portentRolls,
 	onSpendResource,
 	onManageFeats,
 }: {
@@ -1401,6 +1410,7 @@ function FeaturesSection({
 	resourceRecharge: ReadonlyMap<string, string>
 	resourceUses: Record<string, number>
 	resolverData: ResolverData
+	portentRolls: ReactNode
 	onSpendResource?: (name: string, delta: number) => void
 	onManageFeats?: () => void
 }): ReactNode {
@@ -1421,7 +1431,7 @@ function FeaturesSection({
 								name={row.name}
 								source={row.source}
 								uses={
-									row.resourceName !== null && (
+									row.name === PORTENT ? portentRolls : row.resourceName !== null && (
 										<FeatureUses
 											resourceName={row.resourceName}
 											resourceMaxima={resourceMaxima}
@@ -1765,6 +1775,7 @@ function CharacterSheetBody({
 	onEditConcentration,
 	onEditHeroicInspiration,
 	onEditCircleLand,
+	onEditPortentDice,
 	onEditConditions,
 	onEditExhaustion,
 	onAddManualFeat,
@@ -1808,6 +1819,8 @@ function CharacterSheetBody({
 	onEditHeroicInspiration?: (on: boolean) => void
 	/** D455: sets or, with null, clears the Circle of the Land's land. Absent leaves the select disabled. */
 	onEditCircleLand?: (land: CircleLand | null) => void
+	/** D459: replaces the Diviner's Portent rolls. Absent leaves them read-only. */
+	onEditPortentDice?: (dice: (CharacterPortentDie | null)[]) => void
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Absent leaves the Conditions card read-only. */
 	onEditConditions?: (conditions: string[]) => void
 	/** Sets the Exhaustion level 0–6 (R12, D214). Absent leaves the level read-only. */
@@ -2644,6 +2657,8 @@ function CharacterSheetBody({
 		if (!onEditResourceUses) return
 		onEditResourceUses({ ...storedResourceUses, [name]: next })
 	}
+	const portentCount = portentDieCount(character.classes)
+	const portentRolls = portentCount > 0 && <PortentRolls count={portentCount} dice={character.play?.portentDice} onChange={onEditPortentDice} onRoll={recordRoll} />
 	/*
 	 * Slice 9b5: what a rest gives back is decided here, where the resource list and
 	 * the hit-point maximum already are. Pact Magic is asked the same question as
@@ -3517,6 +3532,7 @@ function CharacterSheetBody({
 				resourceRecharge={resourceRecharge}
 				resourceUses={resourceUses}
 				resolverData={resolverData}
+				portentRolls={portentRolls}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
 				onManageFeats={onAddManualFeat && onRemoveManualFeat ? () => setDrawer({ kind: 'manageFeats' }) : undefined}
 			/>
@@ -3580,6 +3596,7 @@ function CharacterSheetBody({
 				onOpenBreakdown={(key) => setDrawer({ kind: 'action', key })}
 				onOpenAttacksPerAction={() => setDrawer({ kind: 'attacksPerAction' })}
 				onChooseAttackAbility={onEditInventory ? chooseAttackAbility : undefined}
+				portentRolls={portentRolls}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
 				ammoFor={(ammoType) => ammoEntriesFor(ammoType, character.inventory ?? [], itemRefs ?? [])}
 				onSpendAmmo={onEditInventory ? spendAmmoEntry : undefined}

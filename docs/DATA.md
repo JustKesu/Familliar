@@ -2203,7 +2203,7 @@ stat-counted. That 55 is NOT the lost September list of 55, only the same size.
 - Had no known maximum until D458 (now in `UNTAGGED_USES`, except Portent): Arcane Shot|XGE ("two uses", short or long rest; the pool exists through the
   options' `consumes`, max unknown), Fighting Spirit|XGE ("three times", long rest; no resource), Rune Carver runes|TCE
   (6 options, once each per short or long rest; Master of Runes 15 makes it twice), Portent|XPHB (two d20s per Long
-  Rest, three from Greater Portent 14; not phrased as uses).
+  Rest, three from Greater Portent 14; not phrased as uses, so D459 stores the numbers in `play.portentDice`).
 - Single uses that had no tracker because the rest is untagged (same cause as Hexblade's Curse below), tracked since D458.
   Short or long rest: Mantle of Whispers, Words of Terror, Ethereal Step, Detect Portal, Magic-User's Nemesis, Master
   Duelist, Wind Soul, Favored by the Gods, Spirit Totem (XGE), Fathomless Plunge (TCE); feats Fade Away, Orcish Fury,
