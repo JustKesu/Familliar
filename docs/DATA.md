@@ -2254,8 +2254,9 @@ Survey of classes.json, 2026-12-06: three subclasses have more than one named en
   Blight / Wall of Stone. Polar: Ray of Frost, Fog Cloud, Hold Person / Sleet Storm / Ice Storm / Cone of Cold.
   Temperate: Shocking Grasp, Sleep, Misty Step / Lightning Bolt / Freedom of Movement / Tree Stride. Tropical: Acid
   Splash, Ray of Sickness, Web / Stinking Cloud / Polymorph / Insect Plague. All resolve in spells.json.
-- Divine Soul|XGE (Sorcerer|XPHB): Good / Evil / Law / Chaos / Neutrality with `known` and `expanded`; every entry's
-  `known` still goes through collectFixedGrants (contents not surveyed, not changed by LAND-1).
+- Divine Soul|XGE (Sorcerer|XPHB): Good / Evil / Law / Chaos / Neutrality with `known` and `expanded`. Each `known`
+  is `{"1": [one spell]}`: Cure Wounds / Inflict Wounds / Bless / Bane / Protection from Evil and Good, all resolve in
+  spells.json. Only the chosen affinity's entry is granted (D459).
 - The Genie|TCE (Warlock|XPHB): Dao / Djinni / Efreeti / Marid, `expanded` only (D407).
 
 ## Monsters (MON-1)

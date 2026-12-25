@@ -121,6 +121,8 @@ import { ElegantCourtierChoice } from '../kensei/ElegantCourtierChoice'
 import { GenieKindChoice } from '../genie/GenieKindChoice'
 import { genieEntryFor, isGenieClass } from '../genie/genie'
 import { landEntryFor } from '../land/land'
+import { DivineSoulAffinityChoice } from '../divineSoul/DivineSoulAffinityChoice'
+import { affinityEntryFor, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { useWisdomSaveHeld } from '../kensei/useWisdomSaveHeld'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { WizardMobileStepBar, WizardNavButtons, WizardStepList } from './WizardShell'
@@ -1009,8 +1011,9 @@ export function CharacterWizard({
 			spellSlotsClassData.find((entry) => entry.className === classChoice.className && entry.classSource === classChoice.classSource)?.pactSlotsByLevel ??
 			undefined
 		const chosenClass = { className: classChoice.className, classSource: classChoice.classSource, subclass: subclass.name }
-		const genieEntry = genieEntryFor(chosenClass, state.data.genieKind) ?? landEntryFor(chosenClass, character?.play?.circleLand)
-		loadSubclassAlwaysPreparedSpells(subclass.name, subclass.source, classChoice.className, classChoice.classSource, classChoice.level, pactSlotsByLevel, genieEntry)
+		const chosenEntry =
+			genieEntryFor(chosenClass, state.data.genieKind) ?? landEntryFor(chosenClass, character?.play?.circleLand) ?? affinityEntryFor(chosenClass, state.data.divineSoulAffinity)
+		loadSubclassAlwaysPreparedSpells(subclass.name, subclass.source, classChoice.className, classChoice.classSource, classChoice.level, pactSlotsByLevel, chosenEntry)
 			.then((spells) => {
 				if (cancelled) return
 				setSubclassAlwaysPrepared(spells)
@@ -1024,7 +1027,7 @@ export function CharacterWizard({
 		return () => {
 			cancelled = true
 		}
-	}, [state.data.classChoice, state.data.subclass, state.data.genieKind, spellSlotsClassData, character?.play?.circleLand])
+	}, [state.data.classChoice, state.data.subclass, state.data.genieKind, state.data.divineSoulAffinity, spellSlotsClassData, character?.play?.circleLand])
 
 	/** D192: the class record's own always-prepared grants; a failed load leaves the list empty, like the other best-effort grant loads. */
 	useEffect(() => {
@@ -1063,7 +1066,7 @@ export function CharacterWizard({
 			setHeldPrepared([])
 			return
 		}
-		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind, character?.play?.circleLand).then((groups) => {
+		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind, character?.play?.circleLand, state.data.divineSoulAffinity).then((groups) => {
 			if (!cancelled) setHeldPrepared(groups)
 		})
 		return () => {
@@ -1071,7 +1074,7 @@ export function CharacterWizard({
 		}
 		// preparedOthers is read through preparedOthersKey.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind, character?.play?.circleLand])
+	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind, state.data.divineSoulAffinity, character?.play?.circleLand])
 
 	/** Feat-granted spells — fixed grants AND the player's own Magic Initiate / filter-choice picks, both keyed to the granting feat by featSpells.ts. */
 	useEffect(() => {
@@ -1461,6 +1464,8 @@ export function CharacterWizard({
 	}, [wisdomSaveHeld, state.data.elegantCourtierSave])
 	// D407: a level up asks only when it brings the subclass; creation and Edit always ask. D408: or when the stored Genie has no kind yet.
 	const genieOffered = courtierClass !== null && isGenieClass(courtierClass) && (held === null || held.subclass === null || character?.genieKind === undefined)
+	// D459: the affinity is asked for in the same places.
+	const affinityOffered = courtierClass !== null && isDivineSoulClass(courtierClass) && (held === null || held.subclass === null || character?.divineSoulAffinity === undefined)
 
 	/** D160: everything the character has apart from the feat at `key` — the other feats' picks included. */
 	function heldForFeat(key: FeatInstanceKey): FeatChoiceHeld {
@@ -1826,6 +1831,7 @@ export function CharacterWizard({
 		multiclassPickCount,
 		elegantCourtierComplete: !courtierOffered || wisdomSaveHeld === false || (wisdomSaveHeld === true && state.data.elegantCourtierSave !== null),
 		genieKindComplete: !genieOffered || state.data.genieKind !== null,
+		divineSoulAffinityComplete: !affinityOffered || state.data.divineSoulAffinity !== null,
 		kenseiRangedWeapons,
 		spellbookMode,
 		...(multiclassEdit
@@ -2316,6 +2322,9 @@ export function CharacterWizard({
 						<ElegantCourtierChoice value={state.data.elegantCourtierSave} onChange={(save) => dispatch({ type: 'setElegantCourtierSave', save })} />
 					)}
 					{genieOffered && <GenieKindChoice value={state.data.genieKind} onChange={(kind) => dispatch({ type: 'setGenieKind', kind })} />}
+					{affinityOffered && (
+						<DivineSoulAffinityChoice value={state.data.divineSoulAffinity} onChange={(affinity) => dispatch({ type: 'setDivineSoulAffinity', affinity })} />
+					)}
 					{/* D330: the entered class's multiclass skill/tool pick sits with the other class picks. */}
 					{levelUp && enteringClass && (
 						<MulticlassPickSlots

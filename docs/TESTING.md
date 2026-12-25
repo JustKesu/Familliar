@@ -34,7 +34,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | Fighter | `poolGrantorTracker` (Battle Master), `proficiencyBonusUses` (Rune Knight), `abilityUses`, `psionicPools` |
 | Paladin, Cleric | `layOnHands`, `poolAmountLH2`, `fixesFSC`, `fightingStyleClassFeats` |
 | Druid, Bard, Ranger, Barbarian | `circleLand`, `twoLimits`, `rb2`, `primalHellbornRB1` |
-| Sorcerer, Monk | `innateSorcery`, `poolGrantorTracker`, `fixesFSA` (Kensei) |
+| Sorcerer, Monk | `innateSorcery`, `divineSoulAffinity`, `poolGrantorTracker`, `fixesFSA` (Kensei) |
 | předměty | `fixesFSI`, `bracersOfArchery`, `itemSpellBonusClass`, `itemCostWeight` |
 | custom background | `customBackgroundCB1` |
 | mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3` |

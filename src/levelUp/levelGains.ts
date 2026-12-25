@@ -40,6 +40,7 @@ import { loadResolverData, type ResolverData } from '../featureResolver'
 import { CLASS_FEATURE_LANGUAGE_GRANTS, classFeatureLanguageGrantsFor } from '../languages/classFeatureLanguages'
 import { ELEGANT_COURTIER_LEVEL, hasElegantCourtier, kenseiSlotsFor } from '../kensei/kensei'
 import { GENIE_SUBCLASS, isGenieClass } from '../genie/genie'
+import { DIVINE_SOUL_SUBCLASS, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { CLASS_TOOL_CHOICE_GRANTS, classToolGrantsFor } from '../toolProficiencies/classToolChoices'
 import { SUBCLASS_SKILL_GRANTS, subclassSkillChoiceCount, subclassSkillGrantOwner, subclassSkillGrantsFor } from '../classSkills/subclassSkillGrants'
 import { grantsFightingStyleAt } from '../fightingStyle/fightingStyleData'
@@ -261,7 +262,7 @@ export function levelGainsFor(
 			background: never('A background, its ability-bonus distribution and its tool proficiency are all chosen at creation.'),
 			expertise: expertiseStepGain(resolverData, className, classSource, classLevel, previous),
 			// D172: the creation picks never grow; a class feature's free picks (Deft Explorer at Ranger 2) arrive with its level.
-			languages: languagesStepGain(className, classSource, classLevel, subclassGrantLevel, characterClass.subclass, isNewClass, parsedClasses, character.genieKind === undefined),
+			languages: languagesStepGain(className, classSource, classLevel, subclassGrantLevel, characterClass.subclass, isNewClass, parsedClasses, character.genieKind === undefined, character.divineSoulAffinity === undefined),
 			abilities: never('Ability scores are set at creation. A later level raises them only through the featAsi step, never through this one.'),
 			spells: spellsStepGain(before, now, parsedClasses, classLevel, previous, {
 				subclassGrantLevel,
@@ -294,6 +295,7 @@ function languagesStepGain(
 	isNewClass: boolean,
 	parsedClasses: unknown[],
 	genieKindMissing: boolean,
+	affinityMissing: boolean,
 ): LevelGain {
 	const start = { className, classSource, level, subclass }
 	// D328: a class's own (non-subclass) tool picks are its starting proficiencies (D170), which a class joined later never gets.
@@ -318,6 +320,8 @@ function languagesStepGain(
 		{ name: 'Elegant Courtier save (only if Wisdom saves are already proficient)', count: level === ELEGANT_COURTIER_LEVEL && hasElegantCourtier([start]) ? 1 : 0 },
 		// D408: a Genie stored before GN-1 has no kind; any level up asks for it.
 		{ name: 'Genie kind (not chosen yet)', count: genieKindMissing && isGenieClass(start) ? 1 : 0 },
+		// D459: likewise a Divine Soul stored with no affinity.
+		{ name: 'Divine Soul affinity (not chosen yet)', count: affinityMissing && isDivineSoulClass(start) ? 1 : 0 },
 	]
 	const gain = adds(parts)
 	if (gain.status === 'adds' || subclass !== null || subclassGrantLevel !== level) return gain
@@ -328,11 +332,12 @@ function languagesStepGain(
 		...SUBCLASS_SKILL_GRANTS.filter((grant) => grant.choice && grant.className === className && classSource === 'XPHB').map((grant) => ({ ...grant, conditional: false })),
 		// D407: The Genie's kind is picked on the languages step, like the Elegant Courtier save.
 		...(className === 'Warlock' && classSource === 'XPHB' ? [{ subclass: GENIE_SUBCLASS, level, conditional: false }] : []),
+		...(className === 'Sorcerer' && classSource === 'XPHB' ? [{ subclass: DIVINE_SOUL_SUBCLASS, level, conditional: false }] : []),
 	].filter((grant) => grant.subclass && grant.level === level)
 	if (pending.length === 0) return gain
 	const names = [...new Set(pending.map((grant) => (grant.conditional ? `${grant.subclass} (only for a subclass tool already held)` : grant.subclass)))]
 	return {
-		...unknownGain(`The subclass is chosen at this level, and ${names.join(' / ')} grants a tool, language, skill or genie kind pick.`),
+		...unknownGain(`The subclass is chosen at this level, and ${names.join(' / ')} grants a tool, language, skill, genie kind or affinity pick.`),
 		owingSubclasses: [...new Set(pending.flatMap((grant) => (grant.subclass ? [grant.subclass] : [])))],
 	}
 }

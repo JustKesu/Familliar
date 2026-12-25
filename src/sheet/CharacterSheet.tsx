@@ -96,6 +96,7 @@ import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
 import { classSaveAdvantageLines } from './classSaveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
 import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
+import { AFFINITY_NOT_CHOSEN, hasDivineSoul } from '../divineSoul/divineSoul'
 import { concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
 import { loadGrantedSenses, type GrantedSense } from './grantedSenses'
 import { combineSenseEntries, SensesList } from './SensesList'
@@ -3412,6 +3413,12 @@ function CharacterSheetBody({
 					{hasGenie(character.classes) && character.genieKind === undefined && (
 						<p className="sheet__spells-note">
 							<UnresolvedValue reason={GENIE_KIND_NOT_CHOSEN} />
+						</p>
+					)}
+					{/* D459: a Divine Soul with no stored affinity grants no affinity spell. */}
+					{hasDivineSoul(character.classes) && character.divineSoulAffinity === undefined && (
+						<p className="sheet__spells-note">
+							<UnresolvedValue reason={AFFINITY_NOT_CHOSEN} />
 						</p>
 					)}
 					{/* D455: the land is play state (D83) — changed here after a Long Rest, no rest check. */}

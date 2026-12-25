@@ -9,8 +9,7 @@ Co není rozhodnuté. Rozhodnutá otázka se odsud smaže a zapíše do `docs/DE
 - **NPC proti partě (SCL-4):** doporučit úroveň NPC, dočasně přepočítat jeho čísla v souboji, nebo vytvořit plný NPC
   sheet z věty?
 - **Online uložení zdarma:** Google Drive, nebo databáze s přihlášením? A kdy?
-- **Divine Soul:** jednorázová volba spřízněnosti ve wizardu (podle D83) místo kouzel všech pěti. Spolu s tím
-  Nature's Ward podle krajiny (Druid 10)?
+- **Nature's Ward:** ukazovat na sheetu odolnost podle zvolené krajiny (Circle of the Land, Druid 10)?
 - **Jazyk AI textů:** DM notes a traits jsou anglicky. Nechat, nebo česky?
 - **AI generátor dál:** boss na dvě sezení, stavy s počtem kol, výhoda na save z traitů automaticky, sloty
   a schopnosti NPC v řádku boje.

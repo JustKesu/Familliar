@@ -10,6 +10,7 @@ import type {
 	CharacterGrantedFeat,
 	CharacterHitPointLevel,
 	CharacterLevelOrderEntry,
+	DivineSoulAffinity,
 	GenieKind,
 	CharacterPlayState,
 	SpentSpellSlots,
@@ -41,7 +42,7 @@ import type {
 	WeaponGrip,
 } from './character'
 import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
-import { CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
+import { CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
 import { canMigrateToCurrent } from './migrations'
 import type { StoredCharacter } from './wireFormat'
 
@@ -1465,6 +1466,8 @@ export function describeCharacterError(value: unknown, index: number): string | 
 	if (courtier !== undefined && courtier !== 'intelligence' && courtier !== 'charisma') return `[${index}].elegantCourtierSave must be one of intelligence, charisma`
 	const genieKind = value['genieKind']
 	if (genieKind !== undefined && !(GENIE_KINDS as readonly unknown[]).includes(genieKind)) return `[${index}].genieKind must be one of ${GENIE_KINDS.join(', ')}`
+	const divineSoulAffinity = value['divineSoulAffinity']
+	if (divineSoulAffinity !== undefined && !(DIVINE_SOUL_AFFINITIES as readonly unknown[]).includes(divineSoulAffinity)) return `[${index}].divineSoulAffinity must be one of ${DIVINE_SOUL_AFFINITIES.join(', ')}`
 	const spellbooksError = describeSpellbooksError(value['spellbooks'])
 	if (spellbooksError) return `[${index}].${spellbooksError}`
 	if (value['speciesSize'] !== undefined && !isNonEmptyString(value['speciesSize'])) return `[${index}].speciesSize must be a non-empty string`
@@ -1714,6 +1717,7 @@ export function toCharacter(value: Record<string, unknown>): Character {
 			: {}),
 		...(value['elegantCourtierSave'] === 'intelligence' || value['elegantCourtierSave'] === 'charisma' ? { elegantCourtierSave: value['elegantCourtierSave'] } : {}),
 		...((GENIE_KINDS as readonly unknown[]).includes(value['genieKind']) ? { genieKind: value['genieKind'] as GenieKind } : {}),
+		...((DIVINE_SOUL_AFFINITIES as readonly unknown[]).includes(value['divineSoulAffinity']) ? { divineSoulAffinity: value['divineSoulAffinity'] as DivineSoulAffinity } : {}),
 		...(Array.isArray(value['spellbooks']) && value['spellbooks'].length > 0 ? { spellbooks: toCharacterSpellbooks(value['spellbooks'] as Record<string, unknown>[]) } : {}),
 		...(typeof speciesSize === 'string' ? { speciesSize } : {}),
 		...(typeof createdAtLevel === 'number' ? { createdAtLevel } : {}),

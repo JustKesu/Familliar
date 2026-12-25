@@ -46,6 +46,7 @@ function completeData(): WizardData {
 		kenseiWeapons: [],
 		elegantCourtierSave: null,
 		genieKind: null,
+		divineSoulAffinity: null,
 		speciesExtraSkill: null,
 		abilityScores: {
 			method: 'standardArray',
@@ -540,6 +541,19 @@ describe('wizardReducer navigation', () => {
 		expect(wizardReducer(warlock, { type: 'setSubclass', subclass: null }).data.genieKind).toBeNull()
 		const fighter: WizardControllerState = { ...warlock, data: { ...warlock.data, classChoice: { className: 'Fighter', classSource: 'XPHB', level: 3 }, subclass: null } }
 		expect(wizardReducer(fighter, { type: 'setSubclass', subclass: { name: 'Champion', source: 'XPHB', featureType: null } }).data.genieKind).toBe('Djinni')
+	})
+
+	it('a Sorcerer leaving Divine Soul loses the affinity; another class keeps it (D459)', () => {
+		const divineSoul = { name: 'Divine Soul', source: 'XGE', featureType: null }
+		const sorcerer: WizardControllerState = {
+			step: 'class',
+			data: { ...emptyWizardData(), classChoice: { className: 'Sorcerer', classSource: 'XPHB', level: 3 }, subclass: divineSoul, divineSoulAffinity: 'Law' },
+		}
+		expect(wizardReducer(sorcerer, { type: 'setSubclass', subclass: divineSoul }).data.divineSoulAffinity).toBe('Law')
+		expect(wizardReducer(sorcerer, { type: 'setSubclass', subclass: { name: 'Draconic Sorcery', source: 'XPHB', featureType: null } }).data.divineSoulAffinity).toBeNull()
+		expect(wizardReducer(sorcerer, { type: 'setSubclass', subclass: null }).data.divineSoulAffinity).toBeNull()
+		const fighter: WizardControllerState = { ...sorcerer, data: { ...sorcerer.data, classChoice: { className: 'Fighter', classSource: 'XPHB', level: 3 }, subclass: null } }
+		expect(wizardReducer(fighter, { type: 'setSubclass', subclass: { name: 'Champion', source: 'XPHB', featureType: null } }).data.divineSoulAffinity).toBe('Law')
 	})
 
 	/* D424: a Savant pick that goes takes its preparation with it, unless the book holds the spell. */

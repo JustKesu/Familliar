@@ -962,11 +962,24 @@ describe('the migration chain (D69)', () => {
 				play: { heroicInspiration: true },
 			}
 			const migrated = migrateToCurrent(structuredClone(before)) as Record<string, unknown>
-			expect(migrated).toEqual({ ...before, schemaVersion: 74 })
+			expect(migrated).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D459: a version-74 Divine Soul has no affinity chosen. */
+	describe('version 74 to 75', () => {
+		it('only tags and adds no affinity', () => {
+			const before = {
+				schemaVersion: 74,
+				id: '1',
+				name: 'Aria',
+				classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 3 }],
+			}
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 75 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(74)
+			expect(CURRENT_SCHEMA_VERSION).toBe(75)
 		})
 	})
 

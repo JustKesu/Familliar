@@ -39,6 +39,7 @@ import {
 	type CharacterLevelOrderEntry,
 	type CharacterMulticlassPick,
 	type ElegantCourtierSave,
+	type DivineSoulAffinity,
 	type GenieKind,
 	type CircleLand,
 } from './character'
@@ -281,6 +282,7 @@ export interface CharacterCreateInput {
 	kenseiWeapons?: CharacterKenseiWeapon[]
 	elegantCourtierSave?: ElegantCourtierSave
 	genieKind?: GenieKind
+	divineSoulAffinity?: DivineSoulAffinity
 	/** D422: the Wizard's spellbook; the edit, level-up and remove-level paths pass the character's own back in. */
 	spellbooks?: CharacterSpellbook[]
 	hitPointLevels?: CharacterHitPointLevel[]
@@ -434,6 +436,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 		kenseiWeapons,
 		elegantCourtierSave,
 		genieKind,
+		divineSoulAffinity,
 		spellbooks,
 		hitPointLevels,
 		currentHp,
@@ -501,6 +504,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 		...(kenseiWeapons && kenseiWeapons.length > 0 ? { kenseiWeapons } : {}),
 		...(elegantCourtierSave ? { elegantCourtierSave } : {}),
 		...(genieKind ? { genieKind } : {}),
+		...(divineSoulAffinity ? { divineSoulAffinity } : {}),
 		...(spellbooks && spellbooks.length > 0 ? { spellbooks } : {}),
 		...(hitPointLevels &&hitPointLevels.length > 0 ? { hitPointLevels } : {}),
 		// D110: negative hit points mean nothing under the 2024 rules, so the store never holds any, whichever path wrote them.

@@ -542,6 +542,18 @@ describe('Genie kind on a level removal (D407)', () => {
 	})
 })
 
+describe('Divine Soul affinity on a level removal (D459)', () => {
+	it('removing Sorcerer level 3 drops Divine Soul and its affinity', () => {
+		const removed = plan({ ...single('Sorcerer', 'Divine Soul', 3, 1), divineSoulAffinity: 'Law' })
+		expect(removed.result.divineSoulAffinity).toBeUndefined()
+		expect(removed.dropped).toContain('Divine Soul affinity: Law')
+	})
+
+	it('removing Sorcerer level 4 keeps it', () => {
+		expect(plan({ ...single('Sorcerer', 'Divine Soul', 4, 1), divineSoulAffinity: 'Law' }).result.divineSoulAffinity).toBe('Law')
+	})
+})
+
 describe('Circle of the Land land on a level removal (D455)', () => {
 	it('removing Druid level 3 drops the subclass and its land, keeping the rest of play', () => {
 		const removed = plan({ ...single('Druid', 'Circle of the Land', 3, 1), play: { circleLand: 'Arid Land', heroicInspiration: true } })

@@ -632,11 +632,10 @@ describe('extractSubclassAlwaysPreparedSpells', () => {
 			expect(result.map((s) => s.name).sort()).toEqual(['Charm Person', 'Command', 'Mirror Image'])
 		})
 
-		it('Divine Soul: 5 non-overlapping alignment grants (the reported repro) all resolve, each exactly once — the reported duplicate did not reproduce, this is a regression guard', () => {
-			const result = extractSubclassAlwaysPreparedSpells(classes, spells, 'Divine Soul', 'XGE', 'Sorcerer', 'XPHB', 20)
-			expect(result.map((s) => s.name).sort()).toEqual(['Bane', 'Bless', 'Cure Wounds', 'Inflict Wounds', 'Protection from Evil and Good'])
-			const blessEntries = result.filter((s) => s.name === 'Bless')
-			expect(blessEntries).toHaveLength(1)
+		it('Divine Soul: only the chosen affinity grants its spell, none with no affinity (D459)', () => {
+			const names = (affinity: string | null) => extractSubclassAlwaysPreparedSpells(classes, spells, 'Divine Soul', 'XGE', 'Sorcerer', 'XPHB', 20, undefined, 3, affinity).map((s) => s.name)
+			expect(names('Law')).toEqual(['Bless'])
+			expect(names(null)).toEqual([])
 		})
 	})
 })

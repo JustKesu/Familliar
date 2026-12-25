@@ -6308,3 +6308,12 @@ Runes, Short Rest), a 30 schopností s jedním použitím z XGE, TCE, RHW a XPHB
 větu o obnově obsahuje. Osm z nich má v textu „as a bonus action“, a jsou proto v Actions ve skupině Bonus Action.
 Bez počítadla dál zůstává Portent (ukládá hozená čísla, ne použití), featury obnovitelné i spell slotem a seslání zdarma
 (DATA.md). Rozhodl Daniel 23. 12. 2026 (volba „Doplnit všechna“).
+
+## D459 — Divine Soul: uložená spřízněnost a její jedno kouzlo
+
+Naplňuje D83, vzor D407 a D408. Nové pole `Character.divineSoulAffinity`: 'Good' | 'Evil' | 'Law' | 'Chaos' | 'Neutrality'
+(jména pěti `additionalSpells` záznamů Divine Soul|XGE). Schéma 75, migrace 74 → 75 jen přeznačí. Volba (radio s názvem
+kouzla) je ve wizardu v kroku Proficiencies, při level upu na úrovni, kde podtřída přibyla, a v Edit Character. Postava
+uložená bez volby nemá žádné z pěti kouzel, na záložce Spells má poznámku a volbu dostane při každém dalším level upu.
+Změna podtřídy Sorcerera pryč a Remove level pod úroveň podtřídy pole maže; okno Remove level ho vypíše. Rozšíření
+nabídky o kouzla Clerica se nemění. Rozhodl Daniel 25. 12. 2026 (volba „Vybrat jednu“).

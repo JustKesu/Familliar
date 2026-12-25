@@ -741,6 +741,8 @@ describe('CharacterWizard — spells step', () => {
 		await goNext(user)
 		await user.click(await screen.findByLabelText('Draconic (XPHB)'))
 		await user.click(screen.getByLabelText('Dwarvish (XPHB)'))
+		// D459: the affinity blocks the step; Evil, so Cure Wounds stays pickable below.
+		await user.click(screen.getByRole('radio', { name: 'Evil (Inflict Wounds)' }))
 		await goNext(user)
 		await user.selectOptions(screen.getByLabelText('Strength'), '15')
 		await user.selectOptions(screen.getByLabelText('Dexterity'), '14')

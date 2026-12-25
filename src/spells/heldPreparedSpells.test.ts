@@ -18,6 +18,13 @@ describe('loadHeldClassPrepared (D454)', () => {
 		expect(has(await loadHeldClassPrepared([genie], await loadSpellSlotsClassData(), 'Efreeti'))).toBe(true)
 		expect(has(await loadHeldClassPrepared([genie], null, 'Efreeti'))).toBe(false)
 	})
+
+	it('finds a held Divine Soul spell of the chosen affinity only (D459)', async () => {
+		const divineSoul = { className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 3 }
+		const names = async (affinity: 'Law' | null) => (await loadHeldClassPrepared([divineSoul], null, null, undefined, affinity))[0]!.spells.map((spell) => spell.name)
+		expect(await names('Law')).toEqual(['Bless'])
+		expect(await names(null)).toEqual([])
+	})
 })
 
 const groups = [

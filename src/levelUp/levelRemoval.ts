@@ -20,6 +20,7 @@ import { CLASS_FEATURE_LANGUAGE_GRANTS } from '../languages/classFeatureLanguage
 import { CLASS_TOOL_CHOICE_GRANTS } from '../toolProficiencies/classToolChoices'
 import { ELEGANT_COURTIER_LEVEL } from '../kensei/kensei'
 import { isGenieClass } from '../genie/genie'
+import { isDivineSoulClass } from '../divineSoul/divineSoul'
 import { isLandClass } from '../land/land'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
@@ -341,6 +342,9 @@ export function levelRemovalCore(
 	// D407: the Genie kind goes with The Genie subclass.
 	const losesGenieKind = character.genieKind !== undefined && isGenieClass(characterClass) && subclass === null
 	if (losesGenieKind) dropped.push(`Genie kind: ${character.genieKind}`)
+	// D459: the affinity goes with Divine Soul.
+	const losesAffinity = character.divineSoulAffinity !== undefined && isDivineSoulClass(characterClass) && subclass === null
+	if (losesAffinity) dropped.push(`Divine Soul affinity: ${character.divineSoulAffinity}`)
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
@@ -376,13 +380,14 @@ export function levelRemovalCore(
 		}
 	}
 
-	const { play: _play, kenseiWeapons: _kensei, elegantCourtierSave, genieKind, familiar: _familiar, spellbooks: _spellbooks, ...withoutPlay } = character
+	const { play: _play, kenseiWeapons: _kensei, elegantCourtierSave, genieKind, divineSoulAffinity, familiar: _familiar, spellbooks: _spellbooks, ...withoutPlay } = character
 	const result: Character = {
 		...withoutPlay,
 		...(spellbooks && spellbooks.length > 0 ? { spellbooks } : {}),
 		...(kenseiWeapons && kenseiWeapons.length > 0 ? { kenseiWeapons } : {}),
 		...(elegantCourtierSave && !losesCourtier ? { elegantCourtierSave } : {}),
 		...(genieKind && !losesGenieKind ? { genieKind } : {}),
+		...(divineSoulAffinity && !losesAffinity ? { divineSoulAffinity } : {}),
 		...(familiar ? { familiar } : {}),
 		...(play ? { play } : {}),
 		classes: reducedClasses,

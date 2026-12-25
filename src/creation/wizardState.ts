@@ -34,11 +34,13 @@ import type {
 	CharacterSubclassSpellChoicePick,
 	ElegantCourtierSave,
 	FeatAsiChoice,
+	DivineSoulAffinity,
 	GenieKind,
 	LeveledChoice,
 	FilterChoiceSpellsChoice,
 } from '../storage/character'
 import { GENIE_SUBCLASS, hasGenie } from '../genie/genie'
+import { DIVINE_SOUL_SUBCLASS, hasDivineSoul } from '../divineSoul/divineSoul'
 import { hasElegantCourtier, heldKenseiWeapons, kenseiSlotsFilled, kenseiSlotsFor, pairKenseiPicks, type KenseiSlot } from '../kensei/kensei'
 import { choiceNames, CUSTOM_BACKGROUND_SOURCE, fightingStyleFor, isConsistentLevelOrder, singleClassLevelOrder } from '../storage/character'
 import { isCustomBackgroundComplete } from '../backgrounds/customBackground'
@@ -217,6 +219,8 @@ export interface WizardStepConditions {
 	elegantCourtierComplete?: boolean
 	/** D407: false while The Genie, offered here, has no kind chosen. */
 	genieKindComplete?: boolean
+	/** D459: false while Divine Soul, offered here, has no affinity chosen. */
+	divineSoulAffinityComplete?: boolean
 	/** Item 3 (F-22): the ranged Kensei weapon names, to pair picks with the melee and ranged slots; `null` while items.json loads. */
 	kenseiRangedWeapons?: ReadonlySet<string> | null
 	/** D423: set while the active class keeps a spellbook; the 'spells' step then checks the book this run writes. Absent = no check. */
@@ -369,6 +373,7 @@ function resolveConditions(
 		multiclassPicksComplete: conditions.multiclassPicksComplete ?? true,
 		elegantCourtierComplete: conditions.elegantCourtierComplete ?? true,
 		genieKindComplete: conditions.genieKindComplete ?? true,
+		divineSoulAffinityComplete: conditions.divineSoulAffinityComplete ?? true,
 		kenseiRangedWeapons: conditions.kenseiRangedWeapons === undefined ? null : conditions.kenseiRangedWeapons,
 		spellbookMode: conditions.spellbookMode ?? null,
 	}
@@ -505,6 +510,8 @@ export interface WizardData {
 	elegantCourtierSave: ElegantCourtierSave | null
 	/** D407: The Genie's kind. Saved only while the classes include Warlock The Genie; clears when the Warlock's subclass changes away. */
 	genieKind: GenieKind | null
+	/** D459: Divine Soul's affinity. Saved only while the classes include Sorcerer Divine Soul; clears when the Sorcerer's subclass changes away. */
+	divineSoulAffinity: DivineSoulAffinity | null
 	/** D177: Khoravar's skill-or-tool pick when it is a skill. Saved into speciesSkills; clears whenever the species changes. */
 	speciesExtraSkill: string | null
 	abilityScores: CharacterAbilityScores | null
@@ -656,6 +663,7 @@ export function emptyWizardData(): WizardData {
 		kenseiWeapons: [],
 		elegantCourtierSave: null,
 		genieKind: null,
+		divineSoulAffinity: null,
 		speciesExtraSkill: null,
 		abilityScores: null,
 		classSkills: [],
@@ -788,6 +796,7 @@ export function wizardDataFromCharacter(character: Character, lookups: WizardSee
 		kenseiWeapons: character.kenseiWeapons ?? [],
 		elegantCourtierSave: character.elegantCourtierSave ?? null,
 		genieKind: character.genieKind ?? null,
+		divineSoulAffinity: character.divineSoulAffinity ?? null,
 		// D177: Khoravar has no structured species skill, so a stored one is its skill-or-tool pick.
 		speciesExtraSkill: isKhoravar(character.species) ? (character.speciesSkills?.[0] ?? null) : null,
 		abilityScores: character.abilityScores ?? null,
@@ -982,6 +991,7 @@ export function isStepComplete(step: WizardStep, data: WizardData, conditions: W
 		multiclassPicksComplete,
 		elegantCourtierComplete,
 		genieKindComplete,
+		divineSoulAffinityComplete,
 		kenseiRangedWeapons,
 		characterLevel,
 		spellbookMode,
@@ -1057,6 +1067,7 @@ export function isStepComplete(step: WizardStep, data: WizardData, conditions: W
 				kenseiSlotsFilled(wizardKenseiSlots(data, levelUpTargetLevel, heldClasses), data.kenseiWeapons, kenseiRangedWeapons && ((name) => kenseiRangedWeapons.has(name))) &&
 				elegantCourtierComplete &&
 				genieKindComplete &&
+				divineSoulAffinityComplete &&
 				// D330: only a class entered in this level up (class level 1) owes its multiclass picks here.
 				(levelUpTargetLevel === null || cls === null || cls.level > 1 || (data.multiclassPicks ?? []).filter((pick) => isClass(pick, cls)).length === multiclassPickCount) &&
 				(levelUpTargetLevel !== null || !isKhoravar(data.speciesChoice) || data.speciesExtraSkill !== null || data.toolChoices.some((choice) => choice.grantedBy === 'khoravar'))
@@ -1360,6 +1371,7 @@ export type WizardAction =
 	| { type: 'setKenseiWeapons'; picks: CharacterKenseiWeapon[] }
 	| { type: 'setElegantCourtierSave'; save: ElegantCourtierSave | null }
 	| { type: 'setGenieKind'; kind: GenieKind | null }
+	| { type: 'setDivineSoulAffinity'; affinity: DivineSoulAffinity | null }
 	| { type: 'setSpeciesSkillOrTool'; skill: string | null; tool: string | null }
 	| { type: 'setSpeciesSize'; size: string | null }
 	| { type: 'setAbilityScores'; scores: CharacterAbilityScores | null }
@@ -1556,6 +1568,8 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 			return { ...state, data: { ...state.data, elegantCourtierSave: action.save } }
 		case 'setGenieKind':
 			return { ...state, data: { ...state.data, genieKind: action.kind } }
+		case 'setDivineSoulAffinity':
+			return { ...state, data: { ...state.data, divineSoulAffinity: action.affinity } }
 		case 'setSpeciesSkillOrTool': {
 			const others = state.data.toolChoices.filter((choice) => choice.grantedBy !== 'khoravar')
 			return {
@@ -1603,6 +1617,7 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 					subclassSkills: state.data.subclassSkills.filter((pick) => !ownSources.has(pick.grantedBy)),
 					featureLanguages: state.data.featureLanguages.filter((language) => !ownSources.has(language.grantedBy)),
 					genieKind: classChoice?.className === 'Warlock' && action.subclass?.name !== GENIE_SUBCLASS ? null : state.data.genieKind,
+					divineSoulAffinity: classChoice?.className === 'Sorcerer' && action.subclass?.name !== DIVINE_SOUL_SUBCLASS ? null : state.data.divineSoulAffinity,
 				},
 			}
 		}
@@ -1953,6 +1968,7 @@ export function saveCharacter(
 		kenseiWeapons: orNone(heldKenseiWeapons(classes, data.kenseiWeapons)),
 		elegantCourtierSave: hasElegantCourtier(classes) ? (data.elegantCourtierSave ?? undefined) : undefined,
 		genieKind: hasGenie(classes) ? (data.genieKind ?? undefined) : undefined,
+		divineSoulAffinity: hasDivineSoul(classes) ? (data.divineSoulAffinity ?? undefined) : undefined,
 		spellbooks: spellbooksAfterRun(existing, data, classes, levelUpTo, perClass.subclassSpellChoices),
 		hitPointLevels,
 		// Play state the wizard has no control over, carried across an update that replaces every field.
