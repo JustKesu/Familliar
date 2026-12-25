@@ -1,25 +1,20 @@
-# Report: missing use counters added (23. 12. 2026, D458)
+# Report: long line under the character name wraps (25. 12. 2026)
 
-The user picked "Doplnit všechna" after the check of fixed use counts (`git show fa717f0:docs/REPORT.md`).
+- `index.css`: `.sheet__identity` lost `white-space: nowrap` and has `min-width: 0; overflow-wrap: anywhere`. The
+  `.sheet__size` nowrap rule is gone, it kept the long "unresolved" size note on one line. The phone overrides that
+  undid the nowrap (M-1 ellipsis and its later reversal) are removed as redundant; the phone looks as before
+- On desktop a line that does not fit pushes Edit / Level up / Remove level to their own row below it
+- `e2e/layoutF30.spec.ts` F-30 f: four classes with subclasses plus an unresolved size, at 1366 and 390 px. It measures
+  text rects, not only the element box
+- `docs/TESTING.md`: the seed note no longer says the header overflows
 
-- `calculation/resources.ts`: `UNTAGGED_SINGLE_USE` is now `UNTAGGED_USES`, 38 rows. Arcane Shot 2 (short rest), Fighting
-  Spirit 3 (long rest), 6 Rune Knight runes 1, 2 from Fighter 15 Rune Knight (short rest), 29 new single uses and
-  Hexblade's Curse. A row counts only when the held text has the recharge sentence, as before
-- `actionTableFeatureData.ts`: 8 more rows in `UNTAGGED_BONUS_ACTION`. The rest with no tagged action land in Other
-- The features now also have a row on the Actions tab (D415)
-- DECISIONS D458 added on the user's choice; DATA.md and STATUS.md updated
+Verified: typecheck, unit tests, validate-data, full e2e in two shards. Looked at screenshots at 1366, 800 and 390 px.
 
-Verified: typecheck, validate-data 195/195, unit 3866, full e2e in two shards, all passed. New `e2e/untaggedUses.spec.ts`
-(a Samurai, b Arcane Archer, c runes at 3 and 15, d Second Chance and Tomb of Levistus). Unit tests check every row
-against the real text.
+Rozhodnutí v kódu: the whole line wraps, nothing is shortened or hidden.
 
-Rozhodnutí v kódu:
-- One with the Word (TCE) was added to the 28 named earlier; it has the same sentence
-- Second Chance also recharges on initiative. The app has no initiative event, so the player clears the box by hand
-- Untagged reactions stay in the Other group, as D415 left them
+Found, not changed: at 800 px (between the phone layout, up to 760 px, and a full desktop) the whole desktop sheet is about
+1111 px wide and is cut off on the right. It comes from the sheet body columns, not from the header line.
 
-For the user to decide:
-- Portent: it stores rolled d20 values, not uses
-- Features usable again for a spell slot (Universal Speech, Performance of Creation and 5 more, DATA.md) have no counter
+For the user to decide: whether the 761 to 1110 px width (tablet, narrow window) should get its own layout.
 
 Manual browser check for the user: none.

@@ -673,15 +673,12 @@ label.wizard__field {
   margin-top: 0.2rem;
 }
 
+/* Wraps: a multiclass with long subclass names is wider than the header. */
 .sheet__identity {
+  min-width: 0;
   margin: 0;
   color: var(--text-sub);
-  white-space: nowrap;
-}
-
-/* Rework R3 (D147): size beside the species name, not its own section. */
-.sheet__size {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .sheet__header-button {
@@ -4905,8 +4902,6 @@ details.beast > .beast__body {
 
   .sheet__mobile-header .sheet__identity {
     font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .sheet__mobile-numbers {
@@ -5084,12 +5079,6 @@ details.beast > .beast__body {
     align-items: center;
     gap: 2px;
     padding: 0;
-  }
-
-  .sheet__mobile-header .sheet__identity {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
   }
 
   /* D429: every actions, spells and extras row is two lines — name and roll buttons, then the

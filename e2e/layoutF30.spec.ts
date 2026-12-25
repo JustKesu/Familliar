@@ -94,3 +94,52 @@ test('F-30 e: the Review step shows all six ability columns at 390 px', async ({
   await finishFromBackground(page, { ...LEVEL_1, stopAtReview: true })
   await expectAbilityTableFits(page)
 })
+
+for (const [device, viewport] of [
+  ['a 1366 px desktop', { width: 1366, height: 768 }],
+  ['a 390 px phone', PHONE],
+] as const) {
+  test(`F-30 f: a long multiclass line under the name wraps inside the header on ${device}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    const multiclass = {
+      schemaVersion: 61,
+      id: 'f30-multiclass',
+      name: 'Long Line',
+      classes: [
+        { className: 'Fighter', classSource: 'XPHB', subclass: 'Battle Master', level: 3 },
+        { className: 'Sorcerer', classSource: 'XPHB', subclass: 'Draconic Sorcery', level: 3 },
+        { className: 'Warlock', classSource: 'XPHB', subclass: 'Great Old One Patron', level: 3 },
+        { className: 'Bard', classSource: 'XPHB', subclass: 'College of Glamour', level: 3 },
+      ],
+      levelOrder: ['Fighter', 'Sorcerer', 'Warlock', 'Bard'].flatMap((className) => Array.from({ length: 3 }, () => ({ className, classSource: 'XPHB' }))),
+      createdAtLevel: 1,
+      abilityScores: { method: 'standardArray', scores: { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 } },
+      // No size chosen, so the desktop line also carries the "unresolved" note, its longest form.
+      species: { name: 'Human', source: 'XPHB' },
+      background: { name: 'Acolyte', source: 'XPHB', skillProficiencies: ['insight', 'religion'], toolProficiency: "Calligrapher's Supplies" },
+      abilityBonus: { wisdom: 2, intelligence: 1 },
+      classSkills: ['athletics', 'perception'],
+      fightingStyle: 'Defense',
+      currentHp: 12,
+    }
+    await page.addInitScript(
+      ({ key, payload }) => {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, payload)
+      },
+      { key: STORAGE_KEY, payload: JSON.stringify([multiclass]) },
+    )
+    await page.goto(`/#/character/${multiclass.id}`)
+    const identity = page.locator('.sheet__identity')
+    await expect(identity).toContainText('Bard 3 (College of Glamour)')
+    const main = (await page.locator('.sheet__header-main').boundingBox())!
+    // Text rects, not the box: a nowrap child can stick out of a box that fits.
+    const lines = await identity.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return Array.from(range.getClientRects(), ({ right, bottom }) => ({ right, bottom }))
+    })
+    expect(new Set(lines.map(({ bottom }) => Math.round(bottom))).size).toBeGreaterThan(1)
+    for (const { right } of lines) expect(right).toBeLessThanOrEqual(main.x + main.width + 0.5)
+    await expectNoPageOverflow(page)
+  })
+}
