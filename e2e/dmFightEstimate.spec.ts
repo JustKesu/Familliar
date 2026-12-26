@@ -106,6 +106,8 @@ test('D476: the leveled spells of an NPC make the fight more dangerous', async (
       [ENCOUNTERS, JSON.stringify({ schemaVersion: 4, encounters: [{ ...encounter, groups: [], npcs: [{ id: 'npc-1', characterId: id, name: id, cr: '4' }] }] })],
     )
     await page.goto('/#/dm')
+    // Without the wait the two hash changes can merge into none and the old fight stays on screen.
+    await expect(line(page)).toHaveCount(0)
     await page.goto(`/#/dm/encounter/${ID}`)
   }
   // The line shows before the NPC's sheet has loaded, without its damage.

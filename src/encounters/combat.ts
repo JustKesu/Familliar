@@ -31,6 +31,8 @@ export interface Combat {
 	order: InitiativeEntry[]
 	hp: Record<string, number>
 	conditions: Record<string, string[]>
+	/** D482: rounds left per member or NPC id per condition; no number = no countdown. 0 only reminds, the DM removes the condition. */
+	conditionRounds?: Record<string, Record<string, number>>
 	adv: Record<string, boolean>
 	saveResults: Record<string, SaveResult>
 	/** D435: used count per member per tracked-use key; absent in combats saved before MON-5 = nothing used. */
@@ -78,6 +80,7 @@ export function isCombat(value: unknown): value is Combat {
 		recordOf(value.adv, (flag): flag is boolean => typeof flag === 'boolean') &&
 		recordOf(value.saveResults, isSaveResult) &&
 		(value.uses === undefined || recordOf(value.uses, (used): used is Record<string, number> => recordOf(used, (n): n is number => isWhole(n, 0)))) &&
+		(value.conditionRounds === undefined || recordOf(value.conditionRounds, (rounds): rounds is Record<string, number> => recordOf(rounds, (n): n is number => isWhole(n, 0)))) &&
 		(value.lair === undefined || recordOf(value.lair, (flag): flag is boolean => typeof flag === 'boolean'))
 	)
 }
@@ -416,7 +419,32 @@ export function removeCondition(combat: Combat, memberId: string, condition: str
 	const conditions = { ...combat.conditions }
 	if (remaining.length === 0) delete conditions[memberId]
 	else conditions[memberId] = remaining
-	return { ...combat, conditions }
+	return setConditionRounds({ ...combat, conditions }, [memberId], condition, null)
+}
+
+/** `rounds` null drops the count, so a condition added again later does not inherit it. */
+export function setConditionRounds(combat: Combat, ids: string[], condition: string, rounds: number | null): Combat {
+	const conditionRounds = { ...combat.conditionRounds }
+	for (const id of ids) {
+		const { [condition]: _old, ...others } = conditionRounds[id] ?? {}
+		const next = rounds === null ? others : { ...others, [condition]: rounds }
+		if (Object.keys(next).length === 0) delete conditionRounds[id]
+		else conditionRounds[id] = next
+	}
+	const { conditionRounds: _before, ...rest } = combat
+	return Object.keys(conditionRounds).length === 0 ? rest : { ...rest, conditionRounds }
+}
+
+/** D482: the end of the acting creature's turn. Not part of nextTurn, which also runs when a creature is taken out of the fight. */
+export function tickConditions(combat: Combat, groups: EncounterGroup[]): Combat {
+	const acting = combat.order[combat.turn]
+	if (!acting || !combat.conditionRounds) return combat
+	const ids = acting.kind === 'npc' ? [acting.npcId] : entryMemberIds(acting, groups)
+	const ticked = ids.flatMap((id) => {
+		const rounds = combat.conditionRounds?.[id]
+		return rounds ? [[id, Object.fromEntries(Object.entries(rounds).map(([name, left]) => [name, Math.max(0, left - 1)]))] as const] : []
+	})
+	return ticked.length === 0 ? combat : { ...combat, conditionRounds: { ...combat.conditionRounds, ...Object.fromEntries(ticked) } }
 }
 
 export function toggleAdv(combat: Combat, memberId: string): Combat {

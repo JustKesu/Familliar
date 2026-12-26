@@ -6569,3 +6569,11 @@ spellbooku a tam cantripy nepatří.
 
 Mění D477 e. Ranger od úrovně 6 má na sheetu Climb a Swim Speed rovné výsledné rychlosti chůze, i v těžké zbroji (ta ruší
 jen +10 stop). Rozhodl Daniel 26. 12. 2026.
+
+## D482 — Stavy s počtem kol jen připomínají, boss na dvě sezení zůstává
+
+Rozhodl Daniel 26. 12. 2026.
+(a) Stav v souboji může dostat počet kol. Odečítá se na konci tahu tvora, který stav má. Na nule stav nezmizí, jen se
+zvýrazní („time's up“) a DM ho odebere sám. Bez čísla funguje všechno jako dřív.
+(b) Nové číslo u stavu, který tvor už má, odpočet přepíše. Stavy přidané na sheetu NPC počet nemají. Zvolil Claude.
+(c) Generátor na větu typu „boss na dvě sezení“ dál vytvoří jeden souboj.
