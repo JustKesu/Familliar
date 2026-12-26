@@ -16,6 +16,17 @@ export function WizardPortrait({ portrait, onChange, children }: { portrait?: st
 					<span id={labelId} className="wizard-portrait__label">
 						Portrait (optional)
 					</span>
+					<button
+						type="button"
+						className="wizard-portrait__remove"
+						aria-label="Choose portrait from library"
+						onClick={() => {
+							upload.clearError()
+							upload.browse()
+						}}
+					>
+						Library
+					</button>
 					{portrait && (
 						<button
 							type="button"

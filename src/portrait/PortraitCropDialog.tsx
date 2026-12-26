@@ -2,11 +2,12 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from 'react-dom'
 import { useModal } from '../app/ConfirmDialog'
 import { PORTRAIT_MAX_LENGTH } from '../storage/character'
-import { initialCrop, MAX_ZOOM, panCrop, sourceRect, zoomCrop, type ImageSize } from './cropMath'
+import { initialCrop, MAX_ZOOM, panCrop, sourceRect, topCrop, zoomCrop, type ImageSize } from './cropMath'
 
 export interface LoadedImage extends ImageSize {
-	/** Object URL of the chosen file; the caller revokes it when the dialog closes. */
+	/** Object URL of the chosen file (the caller revokes it when the dialog closes) or the address of a library image. */
 	src: string
+	startAtTop?: boolean
 }
 
 const PORTRAIT_SIZE = 256
@@ -51,7 +52,7 @@ export function PortraitCropDialog({
 	const imageRef = useRef<HTMLImageElement>(null)
 	const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null)
 	const pressedOnBackdrop = useRef(false)
-	const [crop, setCrop] = useState(() => initialCrop(image))
+	const [crop, setCrop] = useState(() => (image.startAtTop ? topCrop(image) : initialCrop(image)))
 	const [frame, setFrame] = useState(320)
 	useModal(backdropRef, dialogRef, frameRef, onCancel)
 

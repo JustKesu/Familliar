@@ -621,6 +621,73 @@ label.wizard__field {
   text-decoration: underline;
 }
 
+/* The portrait library, on .confirm-dialog's look; only the grid scrolls. */
+.confirm-dialog.portrait-library {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  height: min(720px, calc(100dvh - 32px));
+}
+
+.portrait-library__filters {
+  display: flex;
+  gap: 8px;
+}
+
+.portrait-library__filters input {
+  flex: 1;
+  min-width: 0;
+}
+
+.portrait-library__grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.portrait-library__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.portrait-library__item:hover,
+.portrait-library__item:focus-visible {
+  border-color: var(--accent);
+}
+
+.portrait-library__item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+}
+
+.portrait-library__credits {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
 /* W2: the crop dialog, on .confirm-dialog's look. */
 .portrait-crop {
   max-width: 400px;

@@ -1,0 +1,271 @@
+Portrait library: credits and licenses
+======================================
+
+The images in this folder come from the core portraits of The Battle for Wesnoth 1.18.0
+(https://www.wesnoth.org, source https://github.com/wesnoth/wesnoth/tree/1.18.0/data/core/images/portraits).
+Changes: transparent margins trimmed, scaled down to at most 400 px, saved again as WebP.
+Each image keeps the license it has in Wesnoth's copyrights.csv, listed below, and is not part of the app's own code.
+
+GNU GPL v2+   https://www.gnu.org/licenses/old-licenses/gpl-2.0.html (copy in GPL-2.0.txt)
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+humans-mage-arch.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-arch-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-assassin.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-assassin-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-bandit.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-bowman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-cavalier.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-cavalryman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-dark-adept.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-dark-adept-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-duelist.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+dunefolk-falconer.webp | doofus-01 | CC BY-SA 4.0
+humans-fencer.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-footpad.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-footpad-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-general.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-grand-knight.webp | Jason Lutes | GNU GPL v2+
+humans-grand-knight-2.webp | Jason Lutes | GNU GPL v2+
+humans-halberdier.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-heavy-infantry.webp | Emilien Rotival (LordBob), Alexander van Gessel (AI/AI0867) | GNU GPL v2+
+dunefolk-herbalist.webp | Marcus Rosén (sleepwalker) | GNU GPL v2+
+humans-horseman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-huntsman.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-iron-mauler.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-javelineer.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-knight.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-lancer.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-lieutenant.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-mage-light.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-light-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-longbowman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-mage.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-marshal.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-marshal-2.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-master-at-arms.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-master-bowman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-necromancer.webp | EEL (EELuminatus), Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-necromancer-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-outlaw.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-outlaw-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-paladin.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-peasant.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-pikeman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-ranger.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-red.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-red-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+dunefolk-rover.webp | doofus-01 | CC BY-SA 4.0
+humans-royal-guard.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-royal-warrior.webp | Emilien Rotival (LordBob) | CC BY-SA 4.0
+humans-ruffian.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-sergeant.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-mage-silver.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-silver-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-spearman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-spearman-2.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-swordsman.webp | Santiago Iborra (Quellion) | GNU GPL v2+
+humans-swordsman-2.webp | Santiago Iborra (Quellion) | GNU GPL v2+
+humans-swordsman-3.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+humans-thief.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-thief-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-thug.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-trapper.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-white.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-mage-white-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+humans-woodsman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+elves-archer.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-archer-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-captain.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-druid.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-fighter.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-hero.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-high-lord.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-lady.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-lord.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-marksman.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-marksman-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-ranger.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-ranger-female.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-scout.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-shaman.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-shyde.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+elves-sorceress.webp | Kathrin Polikeit (Kitty) | CC BY-SA 4.0
+elves-sylph.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+dwarves-dragonguard.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-explorer.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-fighter.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-fighter-2.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-gryphon-rider.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-guard.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-lord.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-runemaster.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-scout.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-sentinel.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-thunderer.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+dwarves-ulfserker.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+orcs-archer.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-assassin.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-crossbowman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-grunt.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-grunt-2.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-grunt-3.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-grunt-4.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-grunt-5.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-grunt-6.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-slayer.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-slurbow.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-sovereign.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-warlord.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+orcs-warrior.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+goblins-direwolver.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+goblins-impaler.webp | bera (Bora Orcal) | GNU GPL v2+
+goblins-pillager.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+goblins-wolf-rider.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+goblins-rouser.webp | bera (Bora Orcal) | GNU GPL v2+
+goblins-rouser-2.webp | bera (Bora Orcal) | GNU GPL v2+
+goblins-spearman.webp | Santiago Iborra (Quellion) | GNU GPL v2+
+goblins-spearman-2.webp | bera (Bora Orcal), Kathrin Polikeit (Kitty) | GNU GPL v2+
+drakes-blademaster.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-burner.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-clasher.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-enforcer.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-fighter.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-flameheart.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-glider.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-hurricane.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-inferno.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+drakes-warden.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+saurians-augur.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+saurians-skirmisher.webp | Phil Barber (thespaceinvader) | GNU GPL v2+
+merfolk-brawler.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-enchantress.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-fighter.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-hoplite.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-hunter.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-initiate.webp | Marcus Rosén (sleepwalker), Tet, eyerouge | GNU GPL v2+
+merfolk-initiate-2.webp | Santiago Iborra (Quellion) | GNU GPL v2+
+merfolk-netcaster.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-priestess.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-spearman.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+merfolk-triton.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+nagas-dirkfang.webp | doofus-01 | CC BY-SA 4.0
+nagas-fighter.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+nagas-naga-mace-warrior1.webp | doofus-01 | CC BY-SA 4.0
+nagas-naga-mace-warrior2.webp | doofus-01 | CC BY-SA 4.0
+nagas-naga-mace-warrior3.webp | doofus-01 | CC BY-SA 4.0
+nagas-myrmidon.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+nagas-naga-ophidian.webp | Emilien Rotival (LordBob) | CC BY-SA 4.0
+nagas-naga-ringcaster.webp | Emilien Rotival (LordBob) | CC BY-SA 4.0
+trolls-troll-hero.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+trolls-troll-hero-alt.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+trolls-troll-rocklobber.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+trolls-troll-shaman.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+trolls-troll.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+trolls-troll-warrior.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+trolls-whelp.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+undead-ancient-lich.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+undead-zombie-ant.webp | doofus-01 | CC BY-SA 4.0
+undead-archer.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-banebow.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-zombie-bat.webp | doofus-01 | GNU GPL v2+
+undead-zombie-beastrider.webp | doofus-01 | CC BY-SA 4.0
+undead-zombie-boar.webp | doofus-01 | CC BY-SA 4.0
+undead-bone-shooter.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-brown-lich.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+undead-zombie-bug.webp | doofus-01 | CC BY-SA 4.0
+undead-death-knight.webp | Phil Barber (thespaceinvader), Christian Sirviö (Girgistian) | GNU GPL v2+
+undead-deathblade.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-zombie-drake.webp | doofus-01 | GNU GPL v2+
+undead-draug.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-draug-2.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-zombie-dwarf.webp | doofus-01 | GNU GPL v2+
+undead-zombie-falcon.webp | doofus-01 | CC BY-SA 4.0
+undead-zombie-fish.webp | doofus-01 | CC BY-SA 4.0
+undead-ghost.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+undead-ghoul.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-zombie-goblin.webp | doofus-01 | GNU GPL v2+
+undead-zombie-gryphon.webp | doofus-01 | GNU GPL v2+
+undead-zombie-horse.webp | doofus-01 | CC BY-SA 4.0
+undead-lich.webp | Kathrin Polikeit (Kitty), Christian Sirviö (Girgistian) | GNU GPL v2+
+undead-nightgaunt.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+undead-zombie-rat.webp | doofus-01 | CC BY-SA 4.0
+undead-revenant.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-zombie-rider.webp | doofus-01 | CC BY-SA 4.0
+undead-zombie-saurian.webp | doofus-01 | GNU GPL v2+
+undead-zombie-scorpion.webp | doofus-01 | CC BY-SA 4.0
+undead-zombie-serpent.webp | doofus-01 | CC BY-SA 4.0
+undead-shadow.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+undead-skeletal-rider.webp | doofus-01 | CC BY-SA 4.0
+undead-skeleton.webp | Chris Wilson (Valkier) | GNU GPL v2+
+undead-soulless.webp | doofus-01 | GNU GPL v2+
+undead-spectre.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+undead-zombie-spider.webp | doofus-01 | CC BY-SA 4.0
+undead-zombie-swimmer.webp | doofus-01 | GNU GPL v2+
+undead-zombie-troll.webp | doofus-01 | GNU GPL v2+
+undead-walking-corpse.webp | doofus-01 | GNU GPL v2+
+undead-zombie-wolf.webp | doofus-01 | GNU GPL v2+
+undead-zombie-wose.webp | doofus-01 | GNU GPL v2+
+undead-wraith.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+woses-ancient-wose.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+monsters-bat.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+monsters-bear.webp | doofus-01 | CC BY-SA 4.0
+monsters-bear-alt.webp | doofus-01 | CC BY-SA 4.0
+monsters-big-icemonax.webp | doofus-01 | CC BY-SA 4.0
+monsters-black-stallion.webp | doofus-01 | CC BY-SA 4.0
+monsters-caribe.webp | doofus-01 | CC BY-SA 4.0
+monsters-caribe-hunter.webp | doofus-01 | CC BY-SA 4.0
+wolves-wolf-chewing.webp | doofus-01 | CC BY-SA 4.0
+monsters-crocodile.webp | doofus-01 | CC BY-SA 4.0
+monsters-cuttlefish.webp | doofus-01 | CC BY-SA 4.0
+monsters-dark-horse.webp | doofus-01 | CC BY-SA 4.0
+wolves-wolf-dark.webp | doofus-01 | CC BY-SA 4.0
+monsters-deep-tentacle.webp | blarumyrran | GNU GPL v2+
+monsters-dragonfly.webp | doofus-01 | CC BY-SA 4.0
+monsters-bat-dread.webp | doofus-01 | CC BY-SA 4.0
+monsters-ant-egg.webp | doofus-01 | CC BY-SA 4.0
+monsters-falcon-elder.webp | doofus-01 | CC BY-SA 4.0
+monsters-scorpion-elder.webp | doofus-01, Marius Spix (spixi) | CC BY-SA 4.0
+monsters-falcon.webp | doofus-01 | CC BY-SA 4.0
+monsters-fire-dragon.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+monsters-fire-guardian.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+monsters-ant-fire-queen.webp | doofus-01 | CC BY-SA 4.0
+monsters-fire-wraith-a.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+monsters-ant-firebane.webp | doofus-01 | CC BY-SA 4.0
+monsters-ant-firebomb.webp | doofus-01 | CC BY-SA 4.0
+monsters-ant-giant.webp | doofus-01 | CC BY-SA 4.0
+monsters-giant-mudcrawler.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+monsters-giant-rat.webp | ZygoUgo | GNU GPL v2+
+monsters-great-horse.webp | doofus-01 | CC BY-SA 4.0
+wolves-wolf-great.webp | doofus-01 | CC BY-SA 4.0
+monsters-gryphon.webp | Kathrin Polikeit (Kitty) | GNU GPL v2+
+monsters-herald.webp | doofus-01 | CC BY-SA 4.0
+monsters-horse.webp | doofus-01 | CC BY-SA 4.0
+monsters-jinn.webp | Emilien Rotival (LordBob) | CC BY-SA 4.0
+monsters-jumping-spider.webp | doofus-01 | CC BY-SA 4.0
+monsters-mudcrawler.webp | doofus-01 | CC BY-SA 4.0
+monsters-naiad.webp | doofus-01 | CC BY-SA 4.0
+monsters-nibbler.webp | doofus-01 | CC BY-SA 4.0
+monsters-nightmare.webp | doofus-01 | CC BY-SA 4.0
+monsters-ogre.webp | Justin Nichols (JustinOperable) | GNU GPL v2+
+monsters-piglet.webp | doofus-01 | CC BY-SA 4.0
+monsters-ant-queen.webp | doofus-01 | CC BY-SA 4.0
+monsters-raven.webp | doofus-01 | CC BY-SA 4.0
+wolves-wolf-red.webp | doofus-01 | CC BY-SA 4.0
+monsters-roc.webp | doofus-01 | CC BY-SA 4.0
+monsters-scorpion-rock.webp | doofus-01 | CC BY-SA 4.0
+monsters-scamperer.webp | doofus-01, Marius Spix (spixi) | CC BY-SA 4.0
+monsters-scarab.webp | doofus-01 | CC BY-SA 4.0
+monsters-scorpion.webp | doofus-01 | GNU GPL v2+
+monsters-scuttler.webp | doofus-01 | CC BY-SA 4.0
+monsters-seahorse.webp | doofus-01 | CC BY-SA 4.0
+monsters-small-icemonax.webp | doofus-01 | CC BY-SA 4.0
+monsters-ant-soldier.webp | doofus-01 | CC BY-SA 4.0
+monsters-stoat.webp | doofus-01 | CC BY-SA 4.0
+monsters-war-harbinger.webp | doofus-01 | CC BY-SA 4.0
+monsters-white-horse.webp | doofus-01 | CC BY-SA 4.0
+monsters-woodland-boar.webp | doofus-01 | CC BY-SA 4.0
+woses-wose.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+monsters-yeti.webp | Emilien Rotival (LordBob) | GNU GPL v2+
+monsters-young-ogre.webp | Emilien Rotival (LordBob) | GNU GPL v2+

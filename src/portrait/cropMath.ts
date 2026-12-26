@@ -47,6 +47,11 @@ export function initialCrop(image: ImageSize): Crop {
 	return { zoom: 1, cx: image.width / 2, cy: image.height / 2 }
 }
 
+/** Library figures are taller than wide with the head at the top, so a centred square would cut it off. */
+export function topCrop(image: ImageSize): Crop {
+	return { ...initialCrop(image), cy: cropSide(image, 1) / 2 }
+}
+
 /** The part of the image the frame shows. */
 export function sourceRect(image: ImageSize, crop: Crop): { x: number; y: number; size: number } {
 	const clamped = clampCrop(image, crop)
