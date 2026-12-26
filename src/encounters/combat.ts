@@ -231,11 +231,16 @@ export const currentHp = (combat: Combat, memberId: string, max: number): number
 
 export const isDown = (combat: Combat, memberId: string): boolean => combat.hp[memberId] === 0
 
+/** D490: kept in `uses` of a member at 0 HP that may still regenerate, until the DM says it dies. */
+export const RISES_KEY = 'rises'
+
+export const mayRise = (combat: Combat, memberId: string): boolean => isDown(combat, memberId) && usedCount(combat, memberId, RISES_KEY) > 0
+
 /** Players have no HP here, so they are never down; an entry with no members left counts as down; an NPC asks its sheet (`npcDown`). */
 export function isEntryDown(combat: Combat, entry: InitiativeEntry, groups: EncounterGroup[], npcDown: (npcId: string) => boolean = () => false): boolean {
 	if (entry.kind === 'player') return false
 	if (entry.kind === 'npc') return npcDown(entry.npcId)
-	return entryMemberIds(entry, groups).every((id) => isDown(combat, id))
+	return entryMemberIds(entry, groups).every((id) => isDown(combat, id) && !mayRise(combat, id))
 }
 
 /** Skips entries whose every member is down; passing the end of the order starts the next round. */

@@ -6667,3 +6667,14 @@ s volbou „On success: half“, ne při Incapacitated a stavech, které ho obsa
 (e) Změna CR škáluje pevná čísla zranění u všech monster, ne jen u CR 0 (mění D464 c), a nemění čísla, která jsou stejná pro každé
 CR: DC 5 u Undead Fortitude, zranění za konec tahu v předmětu a Water Susceptibility.
 (f) Karta monstra píše Gear a „Typically“ u přesvědčení.
+
+## D490 — Připomínka Undead Fortitude a Regeneration v souboji
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Stejný princip jako D487: appka připomene a spočítá, hod i zápis
+potvrzuje DM.
+(a) Když zranění srazí monstrum s Undead Fortitude nebo Fungal Fortitude na 0 HP, jeho řádek ukáže CON save s DC 5 + zranění (po
+případném snížení savem) a výjimku Radiant / Critical Hit. Tlačítka: hod, „Set to 1 HP“, zavřít. Hod sám HP nemění.
+(b) Na začátku tahu zraněného monstra s Regeneration se ukáže pruh s počtem HP a výjimkou z textu, tlačítko „Heal N“ a zavřít.
+(c) Troll, Troll Limb, Revenant a Relentless Juggernaut regenerují i z 0 HP a umírají, až když v tahu neregenerují. Jejich tah
+se proto na 0 HP nepřeskočí, dokud DM neklikne „Dies“. Mění D434 jen pro ně. Uloženo v `combat.uses`, schéma se nemění.
+(d) Typ zranění appka nezná, výjimky posoudí DM. Připomínky se po obnovení stránky neukážou znovu, jako u Recharge.

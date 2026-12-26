@@ -1,27 +1,21 @@
-# Report: monsters checked against their own text (26. 12. 2026, D489)
+# Report: Undead Fortitude and Regeneration reminders in a fight (26. 12. 2026, D490)
 
-Bug hunt over all 648 monsters. Throwaway scripts compared HP, saves, skills, attacks, DCs, printed averages, uses, recharge,
-Legendary Actions, Multiattack, spell blocks, defences and CR scaling (5 target CRs) with the entries and the raw 5etools files.
+Added `src/encounters/survival.ts` (traits read from the monster's own text) and its UI in `EncounterRun.tsx`:
+- A drop from above 0 to 0 HP opens a CON save in the row: DC 5 + damage taken, exceptions, roll (respects ADV), Set to 1 HP, close
+- A turn start of a wounded monster with Regeneration shows a strip: amount, the printed exception, Heal N, close
+- Troll, Troll Limb, Revenant and Relentless Juggernaut regenerate from 0 HP, so `nextTurn` no longer skips them until "Dies";
+  the mark is `combat.uses[id].rises`, no schema change
 
-Fixed:
-- Recharge spells (12, e.g. Vampire Charm, Ice Devil Ice Wall) and "Recharge after a Short or Long Rest" (2) had no tracked use
-- Evasion (4 monsters) and Avoidance (Displacer Beast) took half on a success and full on a failure
-- A condition the monster is immune to went on without a word; the chip now says "immune"
-- First-Year Student's initiative ignored its advantage
-- Scaling: flat damage stayed 1 above CR 0 (Pixie, Sprite, Flying Snake, Cultist); Undead Fortitude's DC 5, Incorporeal Movement and
-  Water Susceptibility wrongly moved with CR
-- Relentless Nightmare's Haunter's Spear had no attack roll (extraction, guarded by validate-data)
-- Stat block: Gear line (105 monsters), "Typically", swarm plurals and tags ("Tiny Undeads")
-
-No error found: HP, saves, skills, initiative, legendary uses, lair uses, daily spells, Multiattack counts, defences.
+Checked first: no earlier decision or KNOWN-ACCEPTED entry left these two out on purpose.
 
 Rozhodnutí v kódu:
-- Evasion is applied, not only announced, because the app knows the save, "half" and the conditions; NPC sheets are not covered
-- Conditional immunities ("with Mind Blank") are never flagged
+- The roll never changes HP by itself; "Set to 1 HP" is offered before the roll too, for physical dice
+- An open Fortitude save survives Next turn but not a reload, like the recharge strip
+- A fight saved before this change keeps a troll already at 0 HP as dead
+- Lowering a troll's CR mid-fight to 0 HP (D464) does not mark it as able to rise
 
-Verified: typecheck, unit tests, validate-data, full e2e.
+Verified: typecheck, unit tests (every holder in the data), validate-data, full e2e (new `dmSurvival`, desktop and 390 px).
 
-Left alone: 3 printed averages that contradict their dice in the source (DATA.md). The damage field has no damage type, so
-resistances stay with the DM. Undead Fortitude and Regeneration are only text; a reminder would be a new feature.
+For the user to decide: nothing; D490 is Claude's choice and can be reverted.
 
-Manual browser check for the user: none needed.
+Manual browser check for the user: how the Undead Fortitude lines look in a row on a phone.
