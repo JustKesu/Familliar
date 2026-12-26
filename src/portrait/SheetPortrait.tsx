@@ -72,6 +72,17 @@ export function SheetPortrait({ name, portrait, onChange }: { name: string; port
 					>
 						Upload image
 					</button>
+					<button
+						type="button"
+						onClick={() => {
+							setOpen(false)
+							upload.clearError()
+							buttonRef.current?.focus()
+							upload.browse()
+						}}
+					>
+						Choose from library
+					</button>
 					{portrait && (
 						<button
 							type="button"
