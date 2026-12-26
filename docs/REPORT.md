@@ -19,7 +19,8 @@ Numbers are that report's.
 - Stamps (15, 16): `keepRecordedCopies`, new `creation/grantSlots.ts`; `levelRemoval.ts` drops all options of a removed
   class or subclass
 
-Verified on the tree merged with 60bf104: typecheck, validate-data, all unit tests, full e2e in two shards (998 passed).
+Verified on the tree merged with 60bf104 (then merged with the DM hunt 806615a, its report is `git show 806615a:docs/REPORT.md`, and
+re-checked by typecheck, all unit tests and the dm* and wizardFixesFW specs): typecheck, validate-data, all unit tests, full e2e in two shards (998 passed).
 FW d was extended and FW f and g added after that run and passed on their own; app code did not change in between.
 New: `e2e/wizardFixesFW.spec.ts` (a–g), `src/creation/wizardFixesFW.test.ts`.
 
