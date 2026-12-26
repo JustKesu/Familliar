@@ -3,7 +3,7 @@ import { loadMonsterData, monsterProficiencyBonus, type Monster, type MonsterDat
 import { loadEncounterRules, monsterRefKey, type CrXpRow } from './encounterDifficulty'
 import type { EncounterGroup } from './encounterStore'
 import { loadCrStatistics, type CrStatRow } from './npcCr'
-import { plainName } from './trackedUses'
+import { plainName, withoutParens } from './trackedUses'
 
 export interface ScalingTables {
 	crStats: CrStatRow[]
@@ -149,7 +149,9 @@ export function scaleMonster(monster: Monster, targetCr: string, crStats: CrStat
 	const damage = mid(target.dprMin, target.dprMax) / mid(own.dprMin, own.dprMax)
 	const scaleBlocks = (blocks: MonsterEntryBlock[] | undefined): MonsterEntryBlock[] | undefined =>
 		blocks?.map((block) => {
-			const factor = sharedAttack !== null && block.name !== undefined && plainName(block.name) === sharedAttack ? (damage * current) / count : damage
+			// "Claw (Hunter Form Only)" is the "Claw" the Multiattack wording names.
+			const shared = sharedAttack !== null && block.name !== undefined && (plainName(block.name) === sharedAttack || withoutParens(block.name) === sharedAttack)
+			const factor = shared ? (damage * current) / count : damage
 			return block.entries ? { ...block, entries: mapStrings(block.entries, (text) => scaleText(text, hit, dc, factor)) as unknown[] } : block
 		})
 

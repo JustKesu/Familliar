@@ -189,6 +189,33 @@ test('GB-1 f: Write with AI sends the stored description and environment', async
   expect(gemini.notes[0]).toContain(`\nDescription: ${DESCRIPTION}\nEnvironment: coastal\n`)
 })
 
+test('BUGS-dm2: notes still being written for the replaced monsters never land in the encounter', async ({ page }) => {
+  await seed(page, { [AI]: SETTINGS, [ENCOUNTERS]: { schemaVersion: 8, encounters: [encounter({ notes: '' })] } })
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let calls = 0
+  await page.route(GEMINI, async (route) => {
+    const first = ++calls === 1
+    if (first) await held
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(geminiOk({ notes: first ? NOTES_1 : NOTES_2, groups: [] })) })
+  })
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await page.getByRole('button', { name: 'Write with AI' }).click()
+  await expect(page.getByText('AI is writing notes...')).toBeVisible()
+  await backButton(page).click()
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await page.getByRole('button', { name: 'Use this' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
+  await expect(notesField(page)).toHaveValue(NOTES_2)
+  const late = page.waitForResponse(GEMINI)
+  release()
+  await (await late).finished()
+  await page.waitForTimeout(200)
+  await expect(notesField(page)).toHaveValue(NOTES_2)
+  expect((await stored(page)).encounters[0].notes).toBe(NOTES_2)
+  expect(calls).toBe(2)
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

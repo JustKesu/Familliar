@@ -112,3 +112,24 @@ test.describe('phone', () => {
     }
   })
 })
+
+test('BUGS-dm2: a party sheet without numbers is named next to the proposal, also at 390 px', async ({ page }) => {
+  const { abilityScores: _, ...blank } = ana
+  await page.goto('/')
+  await page.evaluate(([c, cv]) => localStorage.setItem(c, cv), [CHARACTERS, JSON.stringify([blank])])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/dm/generate')
+  await page.getByRole('spinbutton', { name: 'Players' }).fill('4')
+  await page.getByRole('spinbutton', { name: 'Level' }).fill('2')
+  await page.getByRole('combobox', { name: 'Add party sheet' }).selectOption('c-ana')
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(proposal(page).getByText('1 party sheet without max HP, AC or damage left out')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('BUGS-dm2: a data file that fails to load is reported instead of loading forever', async ({ page }) => {
+  await page.route(/cr-statistics\.json/, (route) => route.fulfill({ status: 500, body: '' }))
+  await page.goto('/#/dm/generate')
+  await expect(proposal(page).getByRole('alert')).toContainText('The bestiary could not be loaded.')
+  await expect(proposal(page).getByText('Loading bestiary…')).toHaveCount(0)
+})

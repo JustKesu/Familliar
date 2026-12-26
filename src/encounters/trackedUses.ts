@@ -25,7 +25,7 @@ export function plainName(name: string): string {
 		.trim()
 }
 
-const withoutParens = (name: string): string => plainName(name.replace(/\s*\([^)]*\)/g, ''))
+export const withoutParens = (name: string): string => plainName(name.replace(/\s*\([^)]*\)/g, ''))
 
 function abbreviation(name: string): string {
 	const words = name.split(/\s+/).filter(Boolean)

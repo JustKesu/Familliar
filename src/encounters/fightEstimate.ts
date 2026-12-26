@@ -97,11 +97,13 @@ export function partySide(rows: CrStatRow[], party: { size: number; level: numbe
 	return [...sheets.filter((c): c is Combatant => c !== null), ...Array.from({ length: extra }, () => estimated!)]
 }
 
+export const leftOutSheetsNote = (count: number): string => `${plural(count, 'party sheet', 'party sheets')} without max HP, AC or damage left out`
+
 export function fightEstimate(input: FightInput): { estimate: FightEstimate | null; notes: string[] } {
 	const notes: string[] = []
 	if (input.deletedSheets > 0) notes.push(`${plural(input.deletedSheets, 'party sheet', 'party sheets')} deleted, ignored`)
 	const sheets = input.sheets.filter((c): c is Combatant => c !== null)
-	if (sheets.length < input.sheets.length) notes.push(`${plural(input.sheets.length - sheets.length, 'party sheet', 'party sheets')} without max HP, AC or damage left out`)
+	if (sheets.length < input.sheets.length) notes.push(leftOutSheetsNote(input.sheets.length - sheets.length))
 	if (input.sheets.length === 0 && input.party === null) return { estimate: null, notes: [...notes, 'Add party size and level or party sheets'] }
 	const party = partySide(input.rows, input.party, input.sheets)
 

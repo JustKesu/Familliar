@@ -89,6 +89,16 @@ describe('scaleMonster (D445)', () => {
 		expect(scaleDamage(1, 6, 2, 1)).toEqual({ count: 1, flat: 2, average: 5 })
 	})
 
+	it('splits the damage of a new attack when the block name carries a form note', () => {
+		// Vampire XMM CR 13 makes two "Grave Strike" attacks; the block is "Grave Strike (Vampire Form Only)".
+		const vampire = index.get('Vampire|XMM')!
+		const name = 'Grave Strike (Vampire Form Only)'
+		const average = (monster: Monster): number => Number(/(\d+) \(\{@damage/.exec(entry(monster, name))![1])
+		const scaled = scaleMonster(vampire, '14', crStats, xpByCr)
+		expect(entry(scaled, 'Multiattack (Vampire Form Only)')).toContain('three Grave Strike')
+		expect(average(scaled)).toBeLessThan(average(vampire))
+	})
+
 	it('changes the count only for wording that names one attack type', () => {
 		expect(readMultiattack([{ name: 'Multiattack', entries: ['The giant makes two Club attacks and one Rock attack.'] }])).toMatchObject({ count: 2, attack: null })
 		expect(readMultiattack([{ name: 'Multiattack', entries: ['The yeti makes two attacks, using Claw or Ice Throw in any combination.'] }])).toMatchObject({ count: 2, attack: null })

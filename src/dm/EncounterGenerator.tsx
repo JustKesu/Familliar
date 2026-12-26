@@ -4,10 +4,10 @@ import { DEFAULT_AI_MODEL, loadAiSettings, removeAiSettings, saveAiSettings, typ
 import { geminiProvider } from '../ai/gemini'
 import { aiError, type AiError } from '../ai/provider'
 import { aiFillPrompt, aiFillSchema, validateAiFill, type AiFillLists } from '../encounters/aiFill'
-import { writeAiNotes, type AiNotesContext } from '../encounters/aiNotes'
+import { cancelAiNotes, writeAiNotes, type AiNotesContext } from '../encounters/aiNotes'
 import { difficultyLabel, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
 import { EncounterStore, type EncounterParty, type GeneratorSnapshot } from '../encounters/encounterStore'
-import { partySide, type Combatant, type FightDanger, type FightLength } from '../encounters/fightEstimate'
+import { leftOutSheetsNote, partySide, type Combatant, type FightDanger, type FightLength } from '../encounters/fightEstimate'
 import { DANGERS, generateEncounter, LENGTHS, limitPool, monsterPool, proposalEncounter, SHAPES, type EncounterShape, type Proposal } from '../encounters/generator'
 import { loadCrStatistics } from '../encounters/npcCr'
 import { loadScalingTables } from '../encounters/scaleMonster'
@@ -148,6 +148,7 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 		defaultName: string
 		mainName: string | null
 		poolNote: string | null
+		sheetNote: string | null
 		context: AiNotesContext
 		snapshot: GeneratorSnapshot
 	} | null>(null)
@@ -241,6 +242,8 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 	// Waiting for every sheet keeps the proposal's estimate equal to the one the setup shows after Use this.
 	const ready = monsters.status === 'ready' && crStats.status === 'ready' && scaling.status === 'ready' && sheets.every((sheetId) => sheetId in combatants)
 
+	const failed = [monsters, crStats, scaling].find((state) => state.status === 'error')
+
 	const generate = (skipShown: boolean) => {
 		if (!ready || monsters.status !== 'ready' || crStats.status !== 'ready' || scaling.status !== 'ready' || !index) return
 		const source = { index, tables: scaling.data }
@@ -254,13 +257,14 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 			else poolNote = 'None of the preferred monsters can be used; picked by type and environment instead.'
 		}
 		const sheetCombatants = sheets.map((sheetId) => combatants[sheetId] ?? null)
+		const leftOut = sheetCombatants.filter((combatant) => combatant === null).length
 		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, boss: boss && preferred.includes(boss) ? boss : null, shown: skipShown ? shown.current : new Set(), random: Math.random, scaling: source })
 		if ('key' in outcome) shown.current.add(outcome.key)
 		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
 		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
 		const defaultName = aiEncounterName ?? `${environment ? `${capitalize(environment)} ` : ''}${shape}`
 		const snapshot: GeneratorSnapshot = { description, players: size, level, sheets, length, danger, shape, type, environment, preferred, boss, mainName, lastAnswer }
-		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote, context: { description, environment }, snapshot }))
+		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote, sheetNote: leftOut > 0 ? leftOutSheetsNote(leftOut) : null, context: { description, environment }, snapshot }))
 	}
 
 	// "Change it" generates once, in the render that already holds the changed form.
@@ -297,6 +301,7 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 				})
 			}
 			if (hasKey) void writeAiNotes(saved.id, result.context, aiSettings)
+			else cancelAiNotes(saved.id)
 			navigate({ view: 'dm', tab: 'encounters', encounter: { id: saved.id } })
 		} catch (error) {
 			setSaveError(error instanceof Error ? error.message : String(error))
@@ -470,8 +475,14 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 			</div>
 
 			<section ref={proposalRef} className="encounter-setup__main encounter-generator__column" aria-label="Proposal">
-				{!result && <p className="dm__status">{ready ? 'Pick the fight and press Generate.' : 'Loading bestiary…'}</p>}
+				{failed?.status === 'error' && (
+					<div className="dm__error" role="alert">
+						<strong>The bestiary could not be loaded.</strong> {failed.message}
+					</div>
+				)}
+				{!result && !failed && <p className="dm__status">{ready ? 'Pick the fight and press Generate.' : 'Loading bestiary…'}</p>}
 				{result?.poolNote && <p className="encounter-difficulty__note">{result.poolNote}</p>}
+				{result?.sheetNote && <p className="encounter-difficulty__note">{result.sheetNote}</p>}
 				{result && 'error' in result.outcome && (
 					<p className="dm__error" role="alert">
 						{result.outcome.error}

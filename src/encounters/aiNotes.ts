@@ -142,6 +142,8 @@ export type AiNotesJob =
 /* The call outlives the screen that started it, so its state lives outside React. A page reload drops it. */
 const jobs = new Map<string, AiNotesJob>()
 const listeners = new Set<() => void>()
+/** The newest call per encounter; an older answer describes monsters that may have been replaced since (D452). */
+const newest = new Map<string, symbol>()
 
 function setJob(id: string, job: AiNotesJob): void {
 	jobs.set(id, job)
@@ -168,7 +170,8 @@ function sheetLines(ids: string[]): string[] {
 	}
 }
 
-async function run(id: string, context: AiNotesContext, settings: AiSettings): Promise<AiNotesJob> {
+/** null = a newer call took over, so nothing was saved. */
+async function run(id: string, context: AiNotesContext, settings: AiSettings, isNewest: () => boolean): Promise<AiNotesJob | null> {
 	const data = await loadScaledMonsterData()
 	const store = new EncounterStore()
 	const encounter = store.get(id)
@@ -176,6 +179,7 @@ async function run(id: string, context: AiNotesContext, settings: AiSettings): P
 	const index = monsterIndex(data.monsters)
 	const prompt = aiNotesPrompt(encounter, context, sheetLines(encounter.partySheets ?? []), (group) => groupMonster(group, index, data.scaling))
 	const answer = await geminiProvider(settings).generateJson(prompt, AI_NOTES_SCHEMA)
+	if (!isNewest()) return null
 	if (!answer.ok) return { status: 'failed', message: answer.error.message, detail: answer.error.detail }
 	const values = validateAiNotes(
 		answer.value,
@@ -191,11 +195,21 @@ async function run(id: string, context: AiNotesContext, settings: AiSettings): P
 
 /** D451: the second AI call; the answer is saved to the encounter whether or not its screen is still open. */
 export async function writeAiNotes(id: string, context: AiNotesContext, settings: AiSettings = loadAiSettings()): Promise<void> {
-	if (jobs.get(id)?.status === 'writing') return
+	const call = Symbol(id)
+	const isNewest = () => newest.get(id) === call
+	newest.set(id, call)
 	setJob(id, { status: 'writing' })
 	try {
-		setJob(id, await run(id, context, settings))
+		const job = await run(id, context, settings, isNewest)
+		if (job && isNewest()) setJob(id, job)
 	} catch (error) {
-		setJob(id, { status: 'failed', message: error instanceof Error ? error.message : String(error) })
+		if (isNewest()) setJob(id, { status: 'failed', message: error instanceof Error ? error.message : String(error) })
 	}
+}
+
+/** Drops a running call: its monsters were replaced and no new notes are asked for. */
+export function cancelAiNotes(id: string): void {
+	if (!newest.delete(id)) return
+	jobs.delete(id)
+	for (const listener of listeners) listener()
 }

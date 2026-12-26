@@ -2367,3 +2367,7 @@ Counted over data/monsters.json (648):
   `{@damage}` in traits (scaled since D446), e.g. Dust Mephit XMM (CR 1/2) Death Burst "{@dc 10} … 5 ({@damage 2d4})". Mage Apprentice XMM (CR 2) header: "spell save {@dc 13},
   {@hit 5} to hit with spell attacks"; Cultist Fanatic (CR 2) "{@dc 12}, {@hit 4}"; Druid (CR 2) DC only. cr-statistics
   saveDc: 1/2 = 13, 2 = 13, 3 = 13, 5 = 15; attackBonus 2 = 3, 5 = 6.
+- BUGS-dm2 survey (not kept): the 4 other Multiattack names of SCL-1 are blocks with a form note, "Grave Strike (Vampire
+  Form Only)" (Vampire, Harkon Lukas, Mage Hunter, Yuan-ti Malison (Type 3)); `scaleMonster` matches them without the
+  parentheses. Of 34 CR 0 monsters 14 print `{@damage}` in their actions and 17 only flat damage ("1 Piercing damage", no tag), which never scales.
+  cr-statistics CR 0 has DPR 0-1, so D445 multiplies a CR 0 monster's dice by 23 on the way to CR 1.
