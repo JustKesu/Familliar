@@ -1,4 +1,4 @@
-# Report: portrait library and monster pictures (26. 12. 2026, D480)
+# Report: portrait library and monster pictures (26. 12. 2026, D481)
 
 - `public/portraits/`: 260 WebP images (6.8 MB) from the core portraits of The Battle for Wesnoth 1.18.0, GPL v2+ or CC BY-SA 4.0.
   `CREDITS.txt` has artist and license per image, from Wesnoth's `copyrights.csv` (MD5 of every source file matched). Left out: ships,
@@ -11,7 +11,7 @@
 - `src/monsters/monsterPicture.ts`: a manual table, 71 monsters (Daniel: only where the picture fits). Shown in the stat block and in
   the fight. A renamed monster gets none, it may be reskinned. NPCs in a fight show their own portrait.
 
-Verified: typecheck, unit tests, validate-data, full e2e. New e2e `portraitLibrary`, `monsterPictures`, one case in `dmNpcAi`.
+Verified: typecheck, unit tests, validate-data, full e2e (before the last small merge of main, D480; then unit and the touched e2e again). New e2e `portraitLibrary`, `monsterPictures`, one case in `dmNpcAi`.
 Screenshots at 1280 and 390 px.
 
 Rozhodnutí v kódu: names and groups of the pictures, which monsters have one, no thumbnails in the bestiary list (most rows have none),

@@ -119,8 +119,8 @@ describe('Movement', () => {
 		expect(computeSpeed(character, human, [{ source: 'Speedy', amount: 10 }], modes)).toMatchObject({ value: { walk: 40, climb: 40, fly: 60 } })
 	})
 	it('every feature named in the table exists in the data', () => {
-		const names = ['subclass-features', 'feats', 'optional-features'].flatMap((file) => (Object.values(JSON.parse(readFileSync(`data/${file}.json`, 'utf8'))).flat() as { name: string }[]).map((entry) => entry.name))
-		expect(featureSpeedModes(names)).toHaveLength(5)
+		const names = ['class-features', 'subclass-features', 'feats', 'optional-features'].flatMap((file) => (Object.values(JSON.parse(readFileSync(`data/${file}.json`, 'utf8'))).flat() as { name: string }[]).map((entry) => entry.name))
+		expect(featureSpeedModes(names)).toHaveLength(7)
 	})
 })
 
