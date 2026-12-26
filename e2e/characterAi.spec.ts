@@ -95,7 +95,7 @@ test('D471 b: on a phone Change it raises the level with items and gold, Undo ch
   expect(await stored(page)).toEqual([before])
 })
 
-test('D482: a sentence that says nothing about strength makes nothing and asks for a level', async ({ page }) => {
+test('D483: a sentence that says nothing about strength makes nothing and asks for a level', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const prompts = await mockGemini(page, { concept: { ...ZARA, levelFrom: 'missing', levelReason: '' }, spells: [], texts: TEXTS })
   await open(page)

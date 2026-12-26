@@ -22,6 +22,7 @@ import { CONDITION_NAMES, EXHAUSTION } from '../conditions/conditions'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { compareText } from '../text/compareText'
 import { describeFeatChoiceDetailsError } from '../storage/validate'
+import { ITEM_TEXT_EFFECTS, type ItemBaseArmourClass, type ItemNote } from './itemTextEffects'
 import type {
 	CharacterInventoryItem,
 	CustomArmourCategory,
@@ -193,21 +194,35 @@ export interface ItemRef {
 	/**
 	 * Feet added to (or taken off) the walking speed, reaching computeSpeed
 	 * through its `adjustments` parameter (slice e2b). extractItemRefs sets it
-	 * for no item in items.json — nothing there is read into it — so today only
-	 * a custom definition fills it; the reader is written against the field
-	 * rather than against "is this custom" so extraction could feed it later.
+	 * for no item in items.json, so today only a custom definition fills it.
 	 */
 	speedBonus?: number
-	/** Darkvision in feet, reaching computeDarkvision through the same senses path a feat's grant uses (slice e2b). Set by a custom definition only, as speedBonus is. */
+	/** Darkvision in feet, reaching computeDarkvision through the same senses path a feat's grant uses (slice e2b). Set by a custom definition or by ITEM_TEXT_EFFECTS (D482), as are the fields below. */
 	darkvision?: number
-	/** R14a2: fixed movement modes and senses in feet, set by a custom definition only (itemEffectData.ts reads them). */
+	/** "If you already have Darkvision, its range increases by" the same number. */
+	darkvisionAdditive?: true
+	/** R14a2: fixed movement modes and senses in feet (itemEffectData.ts reads them). */
 	flySpeed?: number
 	swimSpeed?: number
 	climbSpeed?: number
 	blindsight?: number
 	tremorsense?: number
 	truesight?: number
-	/** R14b: set by a custom definition only, as the fields above (items.json has no `vulnerable`, and its one `conditionImmune` item is deliberately not read). */
+	/** D482, set by ITEM_TEXT_EFFECTS only: movement modes "equal to your Speed", and a walking speed the item never lets drop below. */
+	speedEqualToWalk?: ('fly' | 'swim' | 'climb')[]
+	minimumSpeed?: number
+	/** "Your Speed isn't reduced by you … wearing Heavy Armor." */
+	ignoresArmourSpeedPenalty?: true
+	baseArmourClass?: ItemBaseArmourClass
+	/** Bonus to the attack and damage rolls of Unarmed Strikes. */
+	unarmedBonus?: number
+	unarmedNote?: string
+	/** When a bonus the data states flatly holds only sometimes, the reason it is not counted (D76). */
+	bonusConditions?: { armourClass?: string; savingThrow?: string }
+	itemNotes?: ItemNote[]
+	/** What the item gives Advantage on saving throws against, beyond conditions: "spells". */
+	saveAdvantage?: string
+	/** R14b (items.json has no `vulnerable`, and its one `conditionImmune` item works only while its charge lasts, so that field is not read). */
 	vulnerable?: string[]
 	conditionImmune?: string[]
 	conditionAdvantage?: string[]
@@ -367,7 +382,9 @@ export function isShield(ref: ItemRef): boolean {
 }
 
 export function isWeapon(ref: ItemRef): boolean {
-	return ref.weapon === true || (ref.typeCode !== undefined && WEAPON_CODES.includes(ref.typeCode))
+	if (ref.weapon === true || (ref.typeCode !== undefined && WEAPON_CODES.includes(ref.typeCode))) return true
+	// D482: Staff, Wooden Staff and the Wand of Orcus are filed as a focus or a wand, but carry a weapon's own numbers.
+	return ref.customKind === undefined && ref.weaponCategory !== undefined && ref.dmg1 !== undefined
 }
 
 /** R10a: the Add Items type pills, in the order shown. */
@@ -459,7 +476,7 @@ export function itemKey(ref: ItemRef): string {
  */
 export function itemMagicBonusOf(ref: ItemRef): number | null {
 	if (isWeapon(ref)) return ref.bonusWeapon ?? null
-	if (armourCategoryOf(ref) !== null || ref.armor === true || isShield(ref)) return ref.bonusAc ?? null
+	if (armourCategoryOf(ref) !== null || ref.armor === true || isShield(ref)) return ref.bonusConditions?.armourClass ? null : (ref.bonusAc ?? null)
 	return null
 }
 
@@ -468,10 +485,11 @@ export function itemMagicBonusOf(ref: ItemRef): number | null {
  * a shield (slice h): the 8 wondrous items (Cloak of Protection, Bracers of
  * Defense, Ioun Stone of Protection…) and the 2 staves slice e left out. Null
  * for armour and shields, whose `bonusAc` armourClass.ts already applies
- * through itemMagicBonusOf — reading it here too would count it twice.
+ * through itemMagicBonusOf — reading it here too would count it twice. A conditional
+ * one (Arrow-Catching Shield) is not applied there, so it is named here instead.
  */
 export function wornAcBonusOf(ref: ItemRef): number | null {
-	if (armourCategoryOf(ref) !== null || ref.armor === true || isShield(ref)) return null
+	if (!ref.bonusConditions?.armourClass && (armourCategoryOf(ref) !== null || ref.armor === true || isShield(ref))) return null
 	return ref.bonusAc ?? null
 }
 
@@ -699,6 +717,7 @@ export function extractItemRefs(parsed: unknown): ItemRef[] {
 				...(typeof reqAttune === 'string' ? { attunementCondition: reqAttune } : {}),
 				// An empty array is the same thing as no description, so it is not carried through as one.
 				...(Array.isArray(entries) && entries.length > 0 ? { entries } : {}),
+				...ITEM_TEXT_EFFECTS[entry.name],
 			}
 		})
 		.sort((a, b) => compareText(a.name, b.name) || compareText(a.source, b.source))
@@ -1177,12 +1196,15 @@ export function customItemFromRef(ref: ItemRef): CustomItemDefinition {
 	const bonuses = (Object.entries(ITEM_DATA_BONUS_FIELDS) as [keyof typeof ITEM_DATA_BONUS_FIELDS, (typeof ITEM_DATA_BONUS_FIELDS)[keyof typeof ITEM_DATA_BONUS_FIELDS]][]).flatMap(
 		([target, field]): CustomItemBonus[] => {
 			const amount = ref[field]
+			// A bonus that holds only sometimes would turn into a permanent one in the copy.
+			if ((target === 'armourClass' && ref.bonusConditions?.armourClass) || (target === 'allSavingThrows' && ref.bonusConditions?.savingThrow)) return []
 			return typeof amount === 'number' && amount !== 0 ? [{ target, amount }] : []
 		},
 	)
 	if (ref.bonusWeapon && copiedMagicBonusOf(ref) === null) {
 		bonuses.push({ target: 'weaponAttack', amount: ref.bonusWeapon }, { target: 'weaponDamage', amount: ref.bonusWeapon })
 	}
+	bonuses.push(...(ref.customBonuses ?? []))
 	return {
 		name: ref.name,
 		kind,
@@ -1210,6 +1232,13 @@ export function customItemFromRef(ref: ItemRef): CustomItemDefinition {
 			: {}),
 		...(ref.resist !== undefined ? { resist: [...ref.resist] } : {}),
 		...(ref.immune !== undefined ? { immune: [...ref.immune] } : {}),
+		...(ref.conditionImmune !== undefined ? { conditionImmune: [...ref.conditionImmune] } : {}),
+		...(ref.conditionAdvantage !== undefined ? { conditionAdvantage: [...ref.conditionAdvantage] } : {}),
+		...(ref.customProficiencies !== undefined ? { proficiencies: [...ref.customProficiencies] } : {}),
+		...customNumber(ref.darkvision, 'darkvision'),
+		...customNumber(ref.swimSpeed, 'swimSpeed'),
+		...customNumber(ref.blindsight, 'blindsight'),
+		...customNumber(ref.truesight, 'truesight'),
 		...(bonuses.length > 0 ? { bonuses } : {}),
 		...(paragraphs.length > 0 ? { description: paragraphs.join('\n\n') } : {}),
 	}

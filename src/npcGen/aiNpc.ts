@@ -51,7 +51,7 @@ export interface NpcChange {
 const string: ResponseSchema = { type: 'STRING' }
 
 /** `withParty`: a new NPC's description can name the party it will fight (D475). */
-/** D482: where a player character's level comes from; its reason comes first so the model commits to one before the number. */
+/** D483: where a player character's level comes from; its reason comes first so the model commits to one before the number. */
 const LEVEL_FROM = ['stated', 'described', 'missing']
 
 export function conceptSchema(lists: NpcLists, forPlayer: boolean | undefined, withParty = false): ResponseSchema {
@@ -174,7 +174,7 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 	if (!background) replace(askedBackground, usedBackground.name)
 
 	const legalLevel = isUpTo20(raw.level) ? raw.level : null
-	// D482: the AI proposes a player character's level only from words about its strength.
+	// D483: the AI proposes a player character's level only from words about its strength.
 	const levelFrom = LEVEL_FROM.includes(raw.levelFrom as string) && legalLevel !== null ? raw.levelFrom : 'missing'
 	const level = forPlayer && levelFrom === 'missing' ? null : legalLevel
 	const keepsScores = current?.abilityScores && abilityPriority.every((ability, index) => index === 0 || current.abilityScores!.scores[abilityPriority[index - 1]!] >= current.abilityScores!.scores[ability])

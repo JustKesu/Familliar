@@ -143,6 +143,12 @@ function criticalRangeNote(character: Character): string | null {
 	return hasSubclass(character, 'Fighter', 'Champion', 3) ? 'Critical Hit on 19–20 (Improved Critical)' : null
 }
 
+/** D482: what carried items add to every Unarmed Strike, a species' natural weapon included. */
+export interface UnarmedItemBonus {
+	contributions: Contribution[]
+	notes: string[]
+}
+
 export interface AttackDamage {
 	/** The dice expression, or null for an Unarmed Strike's flat 1. */
 	dice: string | null
@@ -380,6 +386,7 @@ export function computeWeaponAttacks(
 	/** D402: the attuned Bracers of Archery' damage line, empty otherwise; applied to the two bows only. */
 	bracers: readonly Contribution[] = [],
 	unarmedOptions: readonly UnarmedStrikeOption[] = [],
+	unarmedItems: UnarmedItemBonus = { contributions: [], notes: [] },
 ): WeaponAttack[] {
 	const abilities: Ability[] = ['strength', 'dexterity']
 	const modifiers = {} as Record<Ability, number>
@@ -475,10 +482,10 @@ export function computeWeaponAttacks(
 		}
 	})
 
-	attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, unarmedDamageTypeOf(character.species), null, unarmedOptions))
+	attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, unarmedDamageTypeOf(character.species), null, unarmedOptions, unarmedItems))
 	// D358: a species' natural weapon is its own row beside the plain Unarmed Strike.
 	const natural = naturalWeaponOf(character.species)
-	if (natural) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, natural.damageType, natural))
+	if (natural) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, natural.damageType, natural, [], unarmedItems))
 	const critical = criticalRangeNote(character)
 	const reach = reachBonusOf(character.species)
 	return attacks.map((attack) => ({
@@ -506,11 +513,13 @@ function unarmedStrike(
 	/** Set for a species' natural weapon: its own name and die, which a Monk replaces with the larger Martial Arts die (D358). */
 	natural: NaturalWeapon | null = null,
 	options: readonly UnarmedStrikeOption[] = [],
+	items: UnarmedItemBonus = { contributions: [], notes: [] },
 ): WeaponAttack {
 	const name = natural?.name ?? 'Unarmed Strike'
 	const key = natural ? `natural-weapon-${natural.name}` : UNARMED_STRIKE_KEY
 	const notes: string[] = martialArtsDie ? [`Martial Arts die (Monk): ${martialArtsDie}`] : []
 	if (natural?.note) notes.push(natural.note)
+	notes.push(...items.notes)
 	if (scoresUnknown) return { key, name, kind: 'unarmed', range: null, toHit: unknown(scoresUnknown), damage: unknown(scoresUnknown), notes, abilityChoice: null }
 	if (proficiencyBonus.status === 'unknown') {
 		return { key, name, kind: 'unarmed', range: null, toHit: unknown(proficiencyBonus.reason), damage: unknown(proficiencyBonus.reason), notes, abilityChoice: null }
@@ -541,7 +550,9 @@ function unarmedStrike(
 	const toHitBreakdown: Contribution[] = [
 		{ source: abilityLabel(attackAbility, attackReason), amount: modifiers[attackAbility] },
 		{ source: 'proficiency bonus', amount: proficiencyBonus.value },
+		...items.contributions,
 	]
+	const damageModifier = modifiers[damageAbility] + items.contributions.reduce((sum, row) => sum + row.amount, 0)
 	const damageBreakdown: Contribution[] = [
 		{
 			source: option ? option.source : useMartialArts ? 'Martial Arts die' : natural ? `${name} damage die` : 'unarmed strike base',
@@ -549,14 +560,15 @@ function unarmedStrike(
 			note: useMartialArts && natural ? `${die} (in place of ${natural.die})` : option?.note ? `${die} (${option.note})` : (die ?? '1'),
 		},
 		{ source: abilityLabel(damageAbility, damageReason), amount: modifiers[damageAbility] },
+		...items.contributions,
 	]
 	for (const entry of options) if (entry !== option) damageBreakdown.push({ source: entry.source, amount: 0, note: `considered (${entry.die}) — not applied: the damage shown is at least as high` })
-	if (!die && 1 + modifiers[damageAbility] < 0) damageBreakdown.push({ source: 'minimum damage', amount: 0, note: 'damage is never below 0' })
+	if (!die && 1 + damageModifier < 0) damageBreakdown.push({ source: 'minimum damage', amount: 0, note: 'damage is never below 0' })
 	const damage: AttackDamage = {
 		dice: die,
-		modifier: modifiers[damageAbility],
+		modifier: damageModifier,
 		damageType: dealtType,
-		text: damageText(die, modifiers[damageAbility], dealtType),
+		text: damageText(die, damageModifier, dealtType),
 		grip: null,
 		breakdown: damageBreakdown,
 	}

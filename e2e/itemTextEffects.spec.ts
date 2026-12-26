@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/* D482. DEX 13 (+1), WIS 12 (+1), STR 8 (-1); Human Fighter 2, PB +2. */
+const STORAGE_KEY = 'familliar:characters'
+const attuned = (name: string, source = 'XDMG', extra: Record<string, unknown> = {}) => ({ name, source, quantity: 1, attuned: true, ...extra })
+
+async function open(page: Page, inventory: Record<string, unknown>[]): Promise<void> {
+  const character = {
+    schemaVersion: 66,
+    id: 'items',
+    name: 'items',
+    classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 2 }],
+    createdAtLevel: 1,
+    abilityScores: { method: 'standardArray', scores: { strength: 8, dexterity: 13, constitution: 10, intelligence: 14, wisdom: 12, charisma: 16 } },
+    species: { name: 'Human', source: 'XPHB' },
+    speciesSize: 'M',
+    spellChoices: [],
+    inventory,
+  }
+  await page.addInitScript(
+    ({ key, payload }) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, payload)
+    },
+    { key: STORAGE_KEY, payload: JSON.stringify([character]) },
+  )
+  await page.goto('/#/character/items')
+}
+
+async function breakdown(page: Page, name: string) {
+  await page.getByRole('button', { name, exact: true }).click()
+  return page.getByRole('dialog')
+}
+
+test('a: the Robe of the Archmagi sets the base Armour Class and a conditional +5 is named, not added', async ({ page }) => {
+  await open(page, [attuned('Robe of the Archmagi'), attuned('Quarterstaff of the Acrobat')])
+  const armour = await breakdown(page, 'Armour Class breakdown')
+  await expect(armour.locator('.drawer__value')).toHaveText('16')
+  await expect(armour).toContainText('Robe of the Archmagi base')
+  await expect(armour).toContainText('considered (+5) — not applied: only as a Reaction')
+})
+
+test('b: at 390 px Initiative counts a bonus to ability checks and Speed lists the item movement', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, [attuned('Stone of Good Luck'), attuned('Cloak of Arachnida'), { name: 'Ring of Swimming', source: 'XDMG', quantity: 1 }])
+  const initiative = await breakdown(page, 'Initiative breakdown')
+  await expect(initiative).toContainText('+2')
+  await expect(initiative).toContainText('Stone of Good Luck: +1')
+  await page.keyboard.press('Escape')
+  await expect((await breakdown(page, 'Speed breakdown')).locator('.drawer__value')).toHaveText('30 ft., swim 40 ft., climb 30 ft.')
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('c: Wraps of Unarmed Power, a held Wooden Staff, save advantage and a language reach the sheet', async ({ page }) => {
+  await open(page, [
+    { name: '+2 Wraps of Unarmed Power', source: 'XDMG', quantity: 1 },
+    { name: 'Wooden Staff', source: 'XPHB', quantity: 1, equipped: 'held' },
+    attuned('Mantle of Spell Resistance'),
+    attuned('Belt of Dwarvenkind'),
+  ])
+  await expect(page.getByText('Advantage on saving throws against spells (Mantle of Spell Resistance)')).toBeVisible()
+  await expect(page.getByText(/Dwarvish/).first()).toBeVisible()
+  await page.getByRole('tab', { name: 'Actions' }).click()
+  const actions = page.getByRole('tabpanel', { name: 'Actions' })
+  const unarmed = actions.locator('.sheet__action-row', { hasText: 'Unarmed Strike' }).first()
+  await expect(unarmed).toContainText('+3')
+  await expect(unarmed).toContainText('Force damage or the normal type')
+  await expect(actions.locator('.sheet__action-row', { hasText: 'Wooden Staff' }).first()).toContainText('1d6')
+})

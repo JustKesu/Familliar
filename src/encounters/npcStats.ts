@@ -54,7 +54,7 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		buildItemProficiencyGrants(inventory, itemRefs),
 		itemAbilityGrants,
 	)
-	const initiative = computeInitiative(character, feats, itemFlatBonuses.initiative, itemAbilityGrants)
+	const initiative = computeInitiative(character, feats, [...itemFlatBonuses.abilityCheck, ...itemFlatBonuses.initiative], itemAbilityGrants)
 	const ac = computeArmourClass(character, buildEquippedGear(inventory, itemRefs), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
 	const saves = Object.fromEntries(
 		SAVE_ABILITIES.map((key, index) => {

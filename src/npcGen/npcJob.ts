@@ -39,7 +39,7 @@ export interface NpcResult {
 	id: string
 	/** The sentence named no level: the AI chose it. */
 	levelGuessed: boolean
-	/** D482: the words that led to a player character's level; empty when the AI gave none. */
+	/** D483: the words that led to a player character's level; empty when the AI gave none. */
 	levelReason: string
 	/** D475: the level the app chose for the party instead of the AI's guess. */
 	fittedLevel: FittedLevel | null
@@ -193,7 +193,7 @@ async function fitLevel(fight: NpcFight, stated: ValidConcept['party']): Promise
 	return thresholds && { ...levelForXp(budgetOf(thresholds, difficulty) / enemies, rules.xpByCr), party, difficulty, enemies }
 }
 
-/** D482: nothing is made and the description stays in its field. */
+/** D483: nothing is made and the description stays in its field. */
 const NO_LEVEL = 'The description names no level. Add it, for example “level 5”, or say how strong the character should be, for example “strong enough to fight a young dragon with three friends”.'
 
 async function create(description: string, settings: AiSettings, kind: CreatedKind, fight: NpcFight | null): Promise<NpcResult> {

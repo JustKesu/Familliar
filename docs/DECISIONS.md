@@ -6449,7 +6449,7 @@ Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
 
 ## D471 — Hráčská postava z jedné věty
 
-Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D482, ostatní
+Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D483, ostatní
 zvolil Claude podle bodu 9 v AI-GEN-PLAN. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
 (a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
 třídou, ne NPC.
@@ -6582,7 +6582,20 @@ Halfling, Gnome, Drow…), zůstane s písmenem. Změna přes AI portrét neměn
 (d) Obrázek monstra je v kartě a v souboji, ne v seznamu bestiáře. Přejmenované monstrum ho nemá, může vypadat jinak.
 NPC v souboji ukazuje svůj portrét.
 
-## D482 — Úroveň hráčské postavy z věty
+## D482 — Magické předměty podle svého textu
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Brána se nemění (D216): předmět s naladěním platí jen naladěný.
+(a) Bonus, který podle textu platí jen někdy, se nepřičítá a rozpis řekne kdy: Arrow-Catching Shield, Quarterstaff of the Acrobat,
+Rod of Alertness, Teeth of Dahlver-Nar.
+(b) Nově se počítají stálé účinky, které data neměla jako číslo: základ AC (Robe of the Archmagi, Barrier Tattoo), rychlosti, smysly,
+odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw Tattoo u Unarmed Strike, Gloves of Thievery.
+Účinek, který se musí zapnout (Winged Boots, Boots of Speed), se dál nepočítá (D76).
+(c) Výhoda na hod se jen píše: u iniciativy a dovednosti v rozpisu, u záchran pod Saving Throws.
+(d) Bonus ke všem ability checks platí i pro iniciativu, je to Dexterity check. Platí i pro custom předmět.
+(e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
+(f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.
+
+## D483 — Úroveň hráčské postavy z věty
 
 Mění D471 b. Rozhodl Daniel 26. 12. 2026 slovy: když úroveň neřekne, má mu appka napsat, že chybí a musí ji zadat, nebo může
 popsat, co od postavy čeká a jak má být silná, a AI podle toho postavu navrhne.

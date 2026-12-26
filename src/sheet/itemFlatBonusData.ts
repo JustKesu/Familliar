@@ -12,14 +12,14 @@ import { isAttuned } from '../calculation/attunement'
 import { BROAD_FLAT_BONUS_TARGETS, type FlatBonusTarget, type ItemFlatBonusGrant } from '../calculation/itemFlatBonuses'
 import { magicItemLabel } from '../calculation/magicBonus'
 import type { Contribution } from '../calculation/types'
-import { BRACERS_OF_ARCHERY } from '../calculation/weaponAttacks'
+import { BRACERS_OF_ARCHERY, type UnarmedItemBonus } from '../calculation/weaponAttacks'
 import { buildInventoryResolver, armourCategoryOf, customBonusKey, isFamiliarBonusTarget, isShield, repeatCopyDetector, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 /** Which items.json field feeds which value. `bonusAc` is read through wornAcBonusOf so an armour's or shield's own bonus is not counted twice (slice e already applies it). */
-const FIELD_TARGETS: readonly { read: (ref: ItemRef) => number | null; target: FlatBonusTarget }[] = [
-	{ read: wornAcBonusOf, target: 'armourClass' },
-	{ read: (ref) => ref.bonusSavingThrow ?? null, target: 'savingThrow' },
+const FIELD_TARGETS: readonly { read: (ref: ItemRef) => number | null; target: FlatBonusTarget; condition?: 'armourClass' | 'savingThrow' }[] = [
+	{ read: wornAcBonusOf, target: 'armourClass', condition: 'armourClass' },
+	{ read: (ref) => ref.bonusSavingThrow ?? null, target: 'savingThrow', condition: 'savingThrow' },
 	{ read: (ref) => ref.bonusSpellAttack ?? null, target: 'spellAttack' },
 	{ read: (ref) => ref.bonusSpellSaveDc ?? null, target: 'spellSaveDc' },
 	{ read: (ref) => ref.bonusAbilityCheck ?? null, target: 'abilityCheck' },
@@ -91,6 +91,24 @@ export function buildBracersOfArcheryBonus(inventory: readonly CharacterInventor
 	return []
 }
 
+/** D482: the Wraps of Unarmed Power and the Eldritch Claw Tattoo, for the Unarmed Strike's attack and damage rolls. */
+export function buildUnarmedItemBonus(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): UnarmedItemBonus {
+	const resolve = buildInventoryResolver(itemRefs)
+	const isRepeatCopy = repeatCopyDetector()
+	const bonus: UnarmedItemBonus = { contributions: [], notes: [] }
+	for (const item of inventory) {
+		const { ref } = resolve(item)
+		if (!ref?.unarmedBonus) continue
+		const withheld = ref.requiresAttunement === true && !isAttuned(item) ? NOT_ATTUNED : isRepeatCopy(item) ? SECOND_COPY : null
+		if (withheld) bonus.contributions.push({ source: ref.name, amount: 0, note: `considered (+${ref.unarmedBonus}) — not applied: ${withheld}` })
+		else {
+			bonus.contributions.push({ source: ref.name, amount: ref.unarmedBonus })
+			if (ref.unarmedNote) bonus.notes.push(ref.unarmedNote)
+		}
+	}
+	return bonus
+}
+
 export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): ItemFlatBonusGrant[] {
 	const resolve = buildInventoryResolver(itemRefs)
 	const grants: ItemFlatBonusGrant[] = []
@@ -120,11 +138,16 @@ export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryI
 		const label = magicItemLabel(ref.name, item.magicBonus ?? 0)
 		const withheld = ref.requiresAttunement === true && !isAttuned(item) ? NOT_ATTUNED : isRepeatCopy(item) ? SECOND_COPY : ref.name === BRACERS_OF_DEFENSE && protection !== null ? `not available while using ${protection}` : null
 		const onlyForClasses = CLASS_LIMITED_SPELL_BONUS[ref.name]
-		for (const { read, target } of FIELD_TARGETS) {
+		for (const { read, target, condition } of FIELD_TARGETS) {
 			const amount = read(ref)
 			if (amount === null || amount === 0) continue
 			const limited = onlyForClasses && (target === 'spellAttack' || target === 'spellSaveDc') ? { onlyForClasses } : {}
-			grants.push({ sourceName: label, target, amount, ...(withheld ? { withheldReason: withheld } : {}), ...limited })
+			const reason = withheld ?? (condition && ref.bonusConditions?.[condition])
+			grants.push({ sourceName: label, target, amount, ...(reason ? { withheldReason: reason } : {}), ...limited })
+		}
+		for (const { target, note } of ref.itemNotes ?? []) {
+			const reason = withheld ?? (isShield(ref) && item.equipped !== 'held' ? 'you are not holding it' : null)
+			grants.push({ sourceName: label, target, amount: 0, note, ...(reason ? { withheldReason: reason } : {}) })
 		}
 		/* R14a1: customItemRef keeps only the targets items.json has no field for here; the key's spelling is FlatBonusTarget's, apart from the unqualified ones. */
 		for (const bonus of ref.customBonuses ?? []) {

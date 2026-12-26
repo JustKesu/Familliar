@@ -84,15 +84,15 @@ import {
 import { ammoEntriesFor, autoSpendEntry, canSpendAmmo, spendAmmo, type AmmoEntry } from '../inventory/ammunition'
 import { loadItemEntryTemplates, type ItemEntryTemplate } from '../inventory/itemEntryResolver'
 import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from './armourClassData'
-import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants } from './itemFlatBonusData'
+import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants, buildUnarmedItemBonus } from './itemFlatBonusData'
 import { buildItemAbilityGrants } from './itemAbilityScoreData'
-import { buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedModeGrants } from './itemEffectData'
+import { armourPenaltyAfterItems, buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedMinimums, buildItemSpeedModeGrants } from './itemEffectData'
 import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
 import { chosenDamageType, damageTypeChoicesFor, ENERGY_BOON, ENERGY_BOON_COUNT, isEnergyBoon } from '../damageResponses/damageTypeChoices'
 import { DamageTypeChoiceSelects, EnergyBoonSelects } from '../damageResponses/DamageTypeChoiceSelects'
 import { buildFeatConditionGrants, buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
-import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted, type ItemConditionGrant } from './itemProficiencyData'
+import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted, itemSaveAdvantageLines, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
 import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
 import { classSaveAdvantageLines } from './classSaveAdvantages'
@@ -2500,11 +2500,11 @@ function CharacterSheetBody({
 	const featureConditionGrants = buildFeatureConditionGrants(weaponAttackData?.featureNames ?? [])
 	const conditionImmunities = conditionsGranted([...itemConditionGrants, ...featureConditionGrants, ...buildFeatConditionGrants(characterFeats(character, feats), feats)], 'immune')
 	const conditionalConditionImmunities = featureConditionGrants.filter((grant) => grant.onlyWhile !== undefined)
-	const traitSaveAdvantages = [...conditionAdvantageLines(itemConditionGrants), ...speciesSaveAdvantageLines(character.species), ...classSaveAdvantageLines(character.classes)]
+	const traitSaveAdvantages = [...conditionAdvantageLines(itemConditionGrants), ...itemSaveAdvantageLines(character.inventory ?? [], itemRefs ?? []), ...speciesSaveAdvantageLines(character.species), ...classSaveAdvantageLines(character.classes)]
 	const savingThrows = computeSavingThrows(character, savingThrowClassData, feats, itemFlatBonuses.savingThrow, itemFlatBonuses.savingThrowFor, itemProficiencyGrants, itemAbilityGrants)
 	const startingClass = firstClass(character)
 	const startingClasses = startingClass ? [startingClass] : []
-	const initiative = computeInitiative(character, feats, itemFlatBonuses.initiative, itemAbilityGrants)
+	const initiative = computeInitiative(character, feats, [...itemFlatBonuses.abilityCheck, ...itemFlatBonuses.initiative], itemAbilityGrants)
 	const skills = computeSkills(character, feats, itemFlatBonuses.abilityCheck, itemFlatBonuses.skillFor, itemProficiencyGrants, itemAbilityGrants)
 	const passivePerception = computePassivePerception(character, feats, itemFlatBonuses.abilityCheck, itemFlatBonuses.skillFor, itemFlatBonuses.passiveFor.perception, itemProficiencyGrants, itemAbilityGrants)
 	const passiveInvestigation = computePassiveInvestigation(character, feats, itemFlatBonuses.abilityCheck, itemFlatBonuses.skillFor, itemFlatBonuses.passiveFor.investigation, itemProficiencyGrants, itemAbilityGrants)
@@ -2514,7 +2514,7 @@ function CharacterSheetBody({
 	const armourClass = computeArmourClass(character, equippedGear, acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
 	/* Step 7 slice e2b: an item's own speed adjustment arrives through the same `adjustments` parameter slice b's heavy-armour penalty does. */
 	const speed = computeSpeed(character, speciesTraitsData, [
-		...armourSpeedPenalty(character, equippedGear.armour, feats, itemAbilityGrants),
+		...armourPenaltyAfterItems(armourSpeedPenalty(character, equippedGear.armour, feats, itemAbilityGrants), character.inventory ?? [], itemRefs ?? []),
 		/* A4: class features and the Speedy feat, gated on the same worn gear the AC formulas read. */
 		...featureSpeedAdjustments(
 			[...(weaponAttackData?.featureNames ?? []), ...characterFeats(character, feats).map((choice) => choice.name)],
@@ -2526,14 +2526,14 @@ function CharacterSheetBody({
 	], [
 		...buildItemSpeedModeGrants(character.inventory ?? [], itemRefs ?? []),
 		...featureSpeedModes([...(weaponAttackData?.featureNames ?? []), ...characterFeats(character, feats).map((choice) => choice.name), ...heldInvocations(character).map((pick) => pick.name)]),
-	], { conditions: character.play?.conditions ?? [], exhaustion: character.play?.exhaustion ?? 0 })
+	], { conditions: character.play?.conditions ?? [], exhaustion: character.play?.exhaustion ?? 0 }, buildItemSpeedMinimums(character.inventory ?? [], itemRefs ?? []))
 	/* Step 7 slice c: only the weapons in hand become attack lines; everything else stays in the inventory. */
 	const heldWeapons = buildHeldWeapons(character.inventory ?? [], itemRefs ?? [])
 	const pactInvocations = pactWeaponInvocations(character)
 	const weaponAttacks = computeWeaponAttacks(character, heldWeapons, weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
-	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear))
+	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []))
 	const attacksPerAction = computeAttacksPerAction(
 		weaponAttackData?.featureNames ?? [],
 		heldInvocations(character).map((pick) => pick.name),
