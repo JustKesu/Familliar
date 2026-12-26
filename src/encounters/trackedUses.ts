@@ -1,4 +1,4 @@
-import type { Monster } from '../monsters/monsterData'
+import type { AbilityKey, Monster } from '../monsters/monsterData'
 
 export const LEGENDARY_ACTIONS_KEY = 'legendary-actions'
 
@@ -66,24 +66,41 @@ export const legendaryResistance = (uses: TrackedUse[]): TrackedUse | undefined 
 
 export const hasMagicResistance = (monster: Monster | undefined): boolean => (monster?.trait ?? []).some((block) => withoutParens(block.name ?? '') === 'Magic Resistance')
 
+/** The trait that halves an area effect's damage again (D489): Evasion works on Dexterity saves, Avoidance (Displacer Beast) on every save. */
+export function evasionTrait(monster: Monster | undefined, ability: AbilityKey): string | null {
+	const names = (monster?.trait ?? []).map((block) => withoutParens(block.name ?? ''))
+	return names.find((name) => name === 'Avoidance' || (name === 'Evasion' && ability === 'dex')) ?? null
+}
+
+const AFTER_REST = /\(Recharges? after a Short or Long Rest\)/i
+
+/** Uses that come back on a d6 or after a rest, both marked only in the block's name. */
+function comebackUses(kind: string, raw: string): TrackedUse[] {
+	const name = withoutParens(raw)
+	const recharge = /\{@recharge ?(\d*)\}/.exec(raw)
+	if (recharge) {
+		const from = recharge[1] === '' ? 6 : Number(recharge[1])
+		return [{ key: `r:${kind}:${name}`, name, note: from === 6 ? 'Recharge 6' : `Recharge ${from}-6`, total: 1, short: abbreviation(name), recharge: from }]
+	}
+	return AFTER_REST.test(raw) ? [{ key: `h:${kind}:${name}`, name, note: '1/Short or Long Rest', total: 1, short: abbreviation(name) }] : []
+}
+
 export function trackedUses(monster: Monster, inLair: boolean): TrackedUse[] {
 	const uses: TrackedUse[] = []
 	for (const kind of BLOCK_KINDS) {
 		for (const block of monster[kind] ?? []) {
 			const raw = block.name ?? ''
 			const day = DAY.exec(raw)
-			const name = withoutParens(raw)
 			if (day) {
+				const name = withoutParens(raw)
 				const total = Number(inLair && day[2] ? day[2] : day[1])
 				uses.push({ key: `d:${kind}:${name}`, name, note: `${total}/Day`, total, short: abbreviation(name) })
 			}
-			const recharge = /\{@recharge ?(\d*)\}/.exec(raw)
-			if (recharge) {
-				const from = recharge[1] === '' ? 6 : Number(recharge[1])
-				uses.push({ key: `r:${kind}:${name}`, name, note: from === 6 ? 'Recharge 6' : `Recharge ${from}-6`, total: 1, short: abbreviation(name), recharge: from })
-			}
+			uses.push(...comebackUses(kind, raw))
 		}
 	}
+	// "/Day" in a spellcasting name repeats its `daily` list, which spellUses reads.
+	for (const block of monster.spellcasting ?? []) uses.push(...comebackUses('spellcasting', block.name ?? ''))
 	if ((monster.legendary ?? []).length > 0) {
 		const total = (inLair ? monster.legendaryActionsLair : undefined) ?? monster.legendaryActions ?? 3
 		uses.push({ key: LEGENDARY_ACTIONS_KEY, name: 'Legendary Actions', note: `${total} per round, refills at the start of its turn`, total, short: 'LA' })

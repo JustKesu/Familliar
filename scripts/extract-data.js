@@ -2209,6 +2209,7 @@ const MONSTER_KEPT_FIELDS = [
 	"size",
 	"type",
 	"alignment",
+	"alignmentPrefix",
 	"ac",
 	"hp",
 	"speed",
@@ -2220,6 +2221,7 @@ const MONSTER_KEPT_FIELDS = [
 	"cha",
 	"save",
 	"skill",
+	"gear",
 	"senses",
 	"passive",
 	"languages",
@@ -2240,6 +2242,11 @@ const MONSTER_KEPT_FIELDS = [
 	"legendaryGroup",
 	"spellcasting",
 	"environment",
+];
+
+// D489: this attack writes its bonus as plain text, so the stat block had nothing to roll.
+const MONSTER_TEXT_CORRECTIONS = [
+	{ name: "Relentless Nightmare", source: "RHW", from: "{@atk m,r} +9,", to: "{@atk m,r} {@hit 9}," },
 ];
 
 const LEGENDARY_GROUP_KEPT_FIELDS = ["name", "source", "lairActions", "regionalEffects", "mythicEncounter"];
@@ -2378,6 +2385,13 @@ function extractMonsters(xpByCr) {
 			monster.xpLair = entry.cr.xpLair;
 		}
 		kept.push(monster);
+	}
+
+	for (const { name, source, from, to } of MONSTER_TEXT_CORRECTIONS) {
+		const index = kept.findIndex((monster) => monster.name === name && monster.source === source);
+		const text = JSON.stringify(kept[index]);
+		if (!text || !text.includes(from)) throw new Error(`monsters: text correction for ${name} (${source}) no longer applies`);
+		kept[index] = JSON.parse(text.replace(from, to));
 	}
 
 	kept.sort((a, b) => a.name.localeCompare(b.name, "en") || a.source.localeCompare(b.source, "en"));

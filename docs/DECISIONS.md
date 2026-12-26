@@ -6655,6 +6655,19 @@ Spear (jen u Eldritch Blast, jako D372). Poznámka píše, odkud je.
 (f) Conjure Fey má hod na útok, Banishing Smite save na Charisma, Earthquake a Symbol jen savy ze svého textu. Oprava při extrakci.
 (g) Alter Self seslané zdarma přes Second Skin nepotřebuje Concentration.
 
+## D489 — Monstra podle svého textu
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D434, D435, D444 a D445.
+(a) Mezi sledovaná použití patří i kouzla s Recharge (12 monster, třeba Charm upíra) a schopnosti „Recharge after a Short or
+Long Rest“ (Cloaker, Witherbloom Professor of Growth). Mění D435, kde se Recharge u kouzlení nesledoval.
+(b) Evasion (jen Dexterity save) a Avoidance (každý save) se do zranění počítají samy: úspěch nic, neúspěch polovina. Platí jen
+s volbou „On success: half“, ne při Incapacitated a stavech, které ho obsahují. Řádek to píše u výsledku savu.
+(c) Stav, proti kterému je monstrum imunní, jde přidat, ale štítek píše „immune“. Imunita s podmínkou se nehlásí.
+(d) Monstrum s výhodou na iniciativu (First-Year Student) hází dvěma kostkami.
+(e) Změna CR škáluje pevná čísla zranění u všech monster, ne jen u CR 0 (mění D464 c), a nemění čísla, která jsou stejná pro každé
+CR: DC 5 u Undead Fortitude, zranění za konec tahu v předmětu a Water Susceptibility.
+(f) Karta monstra píše Gear a „Typically“ u přesvědčení.
+
 ## D490 — Počítadla použití podle modelu zbroje
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D486, mění výjimku v D412. Počítadlo má jen feature zvoleného

@@ -23,6 +23,7 @@ import {
 	flipSave,
 	initiativeEntries,
 	isDown,
+	isIncapacitated,
 	isInLair,
 	nextTurn,
 	removeCondition,
@@ -56,10 +57,10 @@ import { classLine, loadNpcStats, slotLine, type NpcSave, type NpcStats } from '
 import type { Character } from '../storage/character'
 import { CharacterStore } from '../storage/characterStore'
 import { uncountedNote } from './EncounterSetup'
-import { hasLairUses, hasMagicResistance, legendaryResistance, trackedUses, type TrackedUse } from '../encounters/trackedUses'
+import { evasionTrait, hasLairUses, hasMagicResistance, legendaryResistance, trackedUses, type TrackedUse } from '../encounters/trackedUses'
 import { monsterPicture } from '../monsters/monsterPicture'
 import { MonsterStatBlock } from '../monsters/MonsterStatBlock'
-import { findLegendaryGroup, monsterInitiative, monsterSave, type AbilityKey, type Monster } from '../monsters/monsterData'
+import { findLegendaryGroup, hasInitiativeAdvantage, isImmuneToCondition, monsterInitiative, monsterSave, type AbilityKey, type Monster } from '../monsters/monsterData'
 import { crLabel } from '../monsters/monsterFormat'
 import type { Navigate } from '../navigation/useRoute'
 import { formatModifier } from '../sheet/BeastStatBlock'
@@ -337,6 +338,7 @@ function InitiativeStep({
 			undefined,
 			// A deleted NPC does not join the fight.
 			[...npcs.values()].filter((info) => info.character).map((info) => ({ id: info.npc.id, bonus: info.stats?.initiative ?? 0 })),
+			(group) => hasInitiativeAdvantage(monsterOf(group)),
 		),
 	)
 	// J: an NPC whose sheet cannot give initiative starts blank and must be typed; its stored bonus 0 only breaks ties.
@@ -422,8 +424,8 @@ function SaveChip({ result, name, conditions, onFlip }: { result: SaveResult | u
 }
 
 /** A: initiative prefilled with d20 + bonus like at the start; unknown bonus (J) starts blank; a join takes its group's number. */
-function MissingItem({ item, label, bonus, joins, onAdd }: { item: MissingEntry; label: string; bonus: number | null; joins: number | null; onAdd: (initiative: number) => void }): ReactNode {
-	const [value, setValue] = useState(() => (bonus === null ? '' : String(rollD20() + bonus)))
+function MissingItem({ item, label, bonus, advantage, joins, onAdd }: { item: MissingEntry; label: string; bonus: number | null; advantage: boolean; joins: number | null; onAdd: (initiative: number) => void }): ReactNode {
+	const [value, setValue] = useState(() => (bonus === null ? '' : String((advantage ? Math.max(rollD20(), rollD20()) : rollD20()) + bonus)))
 	const typed = parseInteger(value)
 	return (
 		<li className="not-in-init__item">
@@ -493,6 +495,12 @@ function UseCounts({ info, combat }: { info: MemberInfo; combat: Combat }): Reac
 		})
 		.filter((text): text is string => text !== null)
 	return counts.length > 0 ? <span className="combat__use-counts">{counts.join(' · ')}</span> : null
+}
+
+/** D489: Evasion or Avoidance as it stands now; an Incapacitated creature cannot use it. */
+function activeEvasion(info: MemberInfo | undefined, combat: Combat): string | null {
+	const result = info && combat.saveResults[info.member.id]
+	return result && !isIncapacitated(combat.conditions[info.member.id] ?? []) ? evasionTrait(info.monster, result.ability) : null
 }
 
 /** D470: what the creature's own traits can still do about a failed save. */
@@ -614,12 +622,15 @@ interface Controls {
 	mobile: boolean
 	/** null = the group was in the setup. */
 	summonedLine: (group: EncounterGroup) => ReactNode
+	/** "On success" is set to half damage. */
+	halfOnSuccess: boolean
 }
 
-function ConditionChip({ condition, rounds, name, onRemove }: { condition: string; rounds: number | undefined; name: string; onRemove: () => void }): ReactNode {
+function ConditionChip({ condition, rounds, name, immune = false, onRemove }: { condition: string; rounds: number | undefined; name: string; immune?: boolean; onRemove: () => void }): ReactNode {
 	return (
 		<span className={rounds === 0 ? 'combat__condition combat__condition--over' : 'combat__condition'}>
 			{condition}
+			{immune && <span className="combat__condition-rounds">· immune</span>}
 			{rounds !== undefined && <span className="combat__condition-rounds">{rounds === 0 ? '· time’s up' : `· ${rounds} ${rounds === 1 ? 'round' : 'rounds'}`}</span>}
 			<button type="button" aria-label={`Remove ${condition} from ${name}`} onClick={onRemove}>
 				×
@@ -638,7 +649,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	const chips = conditions.length > 0 && (
 		<span className="combat__conditions">
 			{conditions.map((condition) => (
-				<ConditionChip key={condition} condition={condition} rounds={combat.conditionRounds?.[member.id]?.[condition]} name={member.name} onRemove={() => update((c) => removeCondition(c, member.id, condition))} />
+				<ConditionChip key={condition} condition={condition} rounds={combat.conditionRounds?.[member.id]?.[condition]} name={member.name} immune={isImmuneToCondition(monster, condition)} onRemove={() => update((c) => removeCondition(c, member.id, condition))} />
 			))}
 		</span>
 	)
@@ -658,7 +669,13 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	)
 	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${groupName(group)} · CR ${crLabel(monster)}` : groupName(group)}</span>
 	const useCounts = <UseCounts info={info} combat={combat} />
-	const saveOptions = <FailedSaveOptions info={info} combat={combat} update={update} />
+	const evasion = controls.halfOnSuccess ? activeEvasion(info, combat) : null
+	const saveOptions = (
+		<>
+			<FailedSaveOptions info={info} combat={combat} update={update} />
+			{evasion && <span className="combat__sub">{`${evasion}: ${combat.saveResults[member.id]?.success ? 'no damage' : 'half damage'}`}</span>}
+		</>
+	)
 	const summonedLine = showSubtitle && controls.summonedLine(group)
 
 	if (mobile) {
@@ -909,7 +926,7 @@ function CombatScreen({
 		// On a phone the card covers the fight, so it closes to show who appeared.
 		if (done && mobile) setStats([])
 	}
-	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine }
+	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine, halfOnSuccess: onSuccess === 'half' }
 	const npcControls: NpcControls = {
 		removeCondition: (info, name) => {
 			if (!info.character) return
@@ -948,7 +965,7 @@ function CombatScreen({
 		writeNpcs((store) => {
 			for (const info of selectedNpcs) damageNpc(store, info.character, info.max, damageTaken(combat, info.npc.id, amountValue, saveChosen, onSuccess))
 		})
-		update((c) => applyDamage(c, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id)))
+		update((c) => applyDamage(c, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id), (id) => activeEvasion(members.get(id), c) !== null))
 	}
 	const heal = () => {
 		if (amountValue === null) return
@@ -1106,24 +1123,25 @@ function CombatScreen({
 	).map((item) => {
 		if (item.kind === 'npc') {
 			const info = npcs.get(item.npcId)
-			return { item, label: info?.label ?? 'NPC', bonus: info?.stats?.initiative ?? null, joins: null }
+			return { item, label: info?.label ?? 'NPC', bonus: info?.stats?.initiative ?? null, advantage: false, joins: null }
 		}
 		const group = groups.find((g) => g.id === item.groupId)!
 		const monster = members.get(group.members[0].id)?.monster
 		const bonus = monster ? monsterInitiative(monster) : 0
+		const advantage = hasInitiativeAdvantage(monster)
 		if (item.kind === 'join') {
 			const names = group.members.filter((member) => item.memberIds.includes(member.id)).map((member) => member.name)
-			return { item, label: names.join(', '), bonus, joins: combat.order.find((entry) => entryKey(entry) === item.into)?.initiative ?? null }
+			return { item, label: names.join(', '), bonus, advantage, joins: combat.order.find((entry) => entryKey(entry) === item.into)?.initiative ?? null }
 		}
 		const label = item.kind === 'group' ? groupLabel(group) : (group.members.find((member) => member.id === item.memberId)?.name ?? groupName(group))
-		return { item, label, bonus, joins: null }
+		return { item, label, bonus, advantage, joins: null }
 	})
 	const missingStrip = missing.length > 0 && (
 		<section className="not-in-init" aria-label="Not in initiative">
 			<span className="not-in-init__title">Not in initiative: {missing.map((m) => m.label).join(', ')}</span>
 			<ul className="not-in-init__list">
-				{missing.map(({ item, label, bonus, joins }) => (
-					<MissingItem key={missingKey(item)} item={item} label={label} bonus={bonus} joins={joins} onAdd={(initiative) => update((c) => addToOrder(c, item, initiative, bonus ?? 0))} />
+				{missing.map(({ item, label, bonus, advantage, joins }) => (
+					<MissingItem key={missingKey(item)} item={item} label={label} bonus={bonus} advantage={advantage} joins={joins} onAdd={(initiative) => update((c) => addToOrder(c, item, initiative, bonus ?? 0))} />
 				))}
 			</ul>
 		</section>

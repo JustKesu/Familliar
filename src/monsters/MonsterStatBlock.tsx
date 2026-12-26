@@ -9,8 +9,8 @@ import { Entries, Markup, MarkupRollContext } from '../markup'
 import { skillLabel } from '../calculation/skills'
 import { ABILITY_COLUMNS, formatModifier, formatSize } from '../sheet/BeastStatBlock'
 import { monsterPicture } from './monsterPicture'
-import { monsterInitiative, monsterSave, type LegendaryGroup, type Monster, type MonsterEntryBlock } from './monsterData'
-import { challengeText, defenceText, formatAc, formatAlignment, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
+import { hasInitiativeAdvantage, monsterInitiative, monsterSave, type LegendaryGroup, type Monster, type MonsterEntryBlock } from './monsterData'
+import { challengeText, defenceText, formatAc, formatAlignment, formatMonsterGear, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
 
 function Line({ label, values }: { label: string; values: string[] }): ReactNode {
 	if (values.length === 0) return null
@@ -89,8 +89,8 @@ export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits, a
 	const skills = Object.entries(monster.skill ?? {})
 	const senses = [...(monster.senses ?? [])]
 	if (monster.passive !== undefined) senses.push(`Passive Perception ${monster.passive}`)
-	const initiative = formatModifier(monsterInitiative(monster)) + (monster.initiative?.advantageMode === 'adv' ? ' (advantage)' : '')
-	const kind = [`${formatSize(monster.size)} ${formatMonsterType(monster.type)}`, formatAlignment(monster.alignment)].filter(Boolean).join(', ')
+	const initiative = formatModifier(monsterInitiative(monster)) + (hasInitiativeAdvantage(monster) ?' (advantage)' : '')
+	const kind = [`${formatSize(monster.size)} ${formatMonsterType(monster.type)}`, formatAlignment(monster.alignment, monster.alignmentPrefix)].filter(Boolean).join(', ')
 	const picture = monsterPicture(monster.name)
 	const legendary = [...(monster.legendary ?? []), ...spellcastingFor(monster, 'legendary')]
 
@@ -174,6 +174,7 @@ export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits, a
 				) : (
 					<Line label="Skills" values={skills.map(([skill, bonus]) => `${skillLabel(skill)} ${bonus}`)} />
 				)}
+				<Line label="Gear" values={formatMonsterGear(monster.gear)} />
 				<Line label="Senses" values={senses} />
 				<Line label="Languages" values={monster.languages ?? []} />
 				<Line label="Immunities" values={(monster.immune ?? []).map(defenceText)} />

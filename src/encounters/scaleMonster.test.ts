@@ -113,6 +113,20 @@ describe('scaleMonster (D445)', () => {
 		expect(hit('Eagle', '1/8')).toContain('{@h}4 ({@damage 1d4 + 2})')
 	})
 
+	it('scales plain damage numbers of monsters above CR 0 too (D489)', () => {
+		// Pixie CR 1/4 "{@h}1 Radiant damage", Cultist CR 1/8 "plus 1 Necrotic damage".
+		const actions = (name: string): string => JSON.stringify(scaleMonster(index.get(`${name}|XMM`)!, '3', crStats, xpByCr).action)
+		expect(actions('Pixie')).not.toContain('{@h}1 Radiant')
+		expect(actions('Cultist')).toMatch(/plus [2-9] Necrotic damage/)
+	})
+
+	it('keeps rule numbers that do not depend on CR (D489)', () => {
+		const traits = (name: string): string => JSON.stringify(scaleMonster(index.get(`${name}|XMM`)!, '10', crStats, xpByCr).trait)
+		expect(traits('Zombie')).toContain('({@dc 5} plus the damage taken)')
+		expect(traits('Ghost')).toContain('5 ({@damage 1d10}) Force damage if it ends its turn inside an object')
+		expect(traits('Fire Elemental')).toContain('3 ({@damage 1d6}) Cold damage for every 5 feet')
+	})
+
 	it('changes the count only for wording that names one attack type', () => {
 		expect(readMultiattack([{ name: 'Multiattack', entries: ['The giant makes two Club attacks and one Rock attack.'] }])).toMatchObject({ count: 2, attack: null })
 		expect(readMultiattack([{ name: 'Multiattack', entries: ['The yeti makes two attacks, using Claw or Ice Throw in any combination.'] }])).toMatchObject({ count: 2, attack: null })

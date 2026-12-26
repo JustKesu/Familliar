@@ -45,7 +45,7 @@ Když se bod opraví, smaž ho. Nový bod přidávej jen se souhlasem uživatele
   přepíše.
 - **DM / MON (27. 11., nechané, rozhodnutí agentů v D432–D436):** tlačítko DM na mobilu skryté při otevřeném sheetu;
   shoda iniciativy: hráč před monstrem; neznámé monstrum max HP 1 a +0; výběr / Amount / Save / DC / otevřená karta se
-  neukládají; Exhaustion bez úrovně; „15000 XP“ bez oddělovače; recharge bloků kouzlení se nesleduje; pruh připomínky
+  neukládají; Exhaustion bez úrovně; „15000 XP“ bez oddělovače; pruh připomínky
   recharge se neukládá; zkratky použití (LR, LA, PB) z počátečních písmen; „or M/Day in Domain“ sdílí přepínač „In
   lair“; karta Bestiary na desktopu sticky se scrollem; MON-6: `{@dice 1d4 × 10}` jen text, dovednost „+N (+N while
   in snake form)“ hází prvním číslem, historie hodů se neukládá, na mobilu bublina nahoře. (Člen přidaný v přípravě
