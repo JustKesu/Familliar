@@ -932,3 +932,17 @@ describe("D420 Hexblade's Curse, one use back on a short or long rest (untagged 
 		expect(computeCharacterResources(character('Warlock', 3), CLASSES, [reworded])).toEqual([])
 	})
 })
+
+describe('D490 uses of an armor model — against the generated data', () => {
+	const features = (JSON.parse(readFileSync('data/subclass-features.json', 'utf8')) as (ResourceFeature & { subclassShortName: string })[]).filter((feature) => feature.subclassShortName === 'Armorer')
+	const scores = Object.fromEntries(ABILITIES.map((ability) => [ability, known({ score: 18, modifier: ability === 'intelligence' ? 4 : 0 }, [])])) as AbilityScores
+	const uses = (armorModel?: 'Dreadnaught' | 'Guardian' | 'Infiltrator') =>
+		computeCharacterResources({ ...character('Artificer', 15, 'Armorer'), ...(armorModel ? { play: { armorModel } } : {}) }, CLASSES, features, [], scores).map((r) => [r.name, r.max.status === 'known' && r.max.value, r.shortRest])
+
+	it('only the chosen model has a counter', () => {
+		expect(uses()).toEqual([])
+		expect(uses('Dreadnaught')).toEqual([['Dreadnaught', 4, null]])
+		expect(uses('Guardian')).toEqual([['Perfected Armor (Guardian)', 4, null]])
+		expect(uses('Infiltrator')).toEqual([['Perfected Armor (Infiltrator)', 4, null]])
+	})
+})

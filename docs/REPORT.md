@@ -14,7 +14,8 @@ Rozhodnutí v kódu:
 - A fight saved before this change keeps a troll already at 0 HP as dead
 - Lowering a troll's CR mid-fight to 0 HP (D464) does not mark it as able to rise
 
-Verified: typecheck, unit tests (every holder in the data), validate-data, full e2e (new `dmSurvival`, desktop and 390 px).
+Verified: typecheck, unit tests (every holder in the data), validate-data, full e2e (new `dmSurvival`, desktop and 390 px); then main moved (D490, armor model
+counters): typecheck, unit tests and the touched e2e files again.
 
 For the user to decide: nothing; D491 is Claude's choice and can be reverted.
 

@@ -4,13 +4,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const STORAGE_KEY = 'familliar:characters'
 const XPHB = 'XPHB'
 
-const armorer = (id: string, worn = true) => ({
+const armorer = (id: string, worn = true, level = 9) => ({
   schemaVersion: 80,
   id,
   name: id,
-  classes: [{ className: 'Artificer', classSource: 'EFA', subclass: 'Armorer', level: 9 }],
-  levelOrder: Array.from({ length: 9 }, () => ({ className: 'Artificer', classSource: 'EFA' })),
-  createdAtLevel: 9,
+  classes: [{ className: 'Artificer', classSource: 'EFA', subclass: 'Armorer', level }],
+  levelOrder: Array.from({ length: level }, () => ({ className: 'Artificer', classSource: 'EFA' })),
+  createdAtLevel: level,
   // Strength 10 is below what Plate Armor needs (15), Intelligence 18 (+4).
   abilityScores: { method: 'roll', scores: { strength: 10, dexterity: 12, constitution: 14, intelligence: 18, wisdom: 10, charisma: 10 } },
   species: { name: 'Human', source: XPHB },
@@ -77,3 +77,31 @@ test('c: without worn armor there is no model weapon and the sheet says why', as
   await expect(row(page, 'Unarmed Strike')).toHaveCount(1)
   await expect(row(page, 'Force Demolisher')).toHaveCount(0)
 })
+
+for (const width of [1366, 390]) {
+  test(`d: only the chosen model has its use counter, Perfected Armor from level 15, at ${width} px (D490)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openActions(page, armorer('armor-d', true, 15))
+    const uses = (name: string) => row(page, name).locator('.sheet__use-recharge')
+    await expect(row(page, 'Perfected Armor').first()).toBeVisible()
+    await expect(uses('Dreadnaught')).toHaveCount(0)
+    await expect(uses('Perfected Armor')).toHaveCount(0)
+
+    await model(page).selectOption('Dreadnaught')
+    await expect(uses('Dreadnaught').first()).toHaveText('/ Long Rest')
+    await expect(uses('Perfected Armor')).toHaveCount(0)
+
+    await model(page).selectOption('Guardian')
+    await expect(uses('Dreadnaught')).toHaveCount(0)
+    const guardian = row(page, 'Perfected Armor').locator('.sheet__use-limit').first()
+    await expect(guardian).toContainText('Guardian')
+    // Intelligence 18: four uses.
+    await expect(guardian.getByRole('checkbox').or(guardian.getByRole('button'))).toHaveCount(4)
+    await guardian.getByRole('checkbox').or(guardian.getByRole('button')).first().click()
+    await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]')[0]?.play?.resourceUses ?? null, STORAGE_KEY)).toEqual({ 'Perfected Armor (Guardian)': 1 })
+
+    await model(page).selectOption('Infiltrator')
+    await expect(row(page, 'Perfected Armor').locator('.sheet__use-limit').first()).toContainText('Infiltrator')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
