@@ -13,7 +13,7 @@ Blessed Strikes follow as a separate task). Numbers are that report's.
 - 15: `heldToolNames` in levelGains.ts. 16: `endLostConcentration` in levelRemoval.ts. 17: `parseRoute` catches URIError
 - 18: `asksClassSkills` in CharacterWizard.tsx
 
-Verified: VERIFIED_LINE
+Verified on this tree: typecheck, validate-data, 3924 unit tests, full e2e in three shards (1013 passed).
 New: `e2e/fixesLevelUp.spec.ts` (one test per finding except 8, which is a unit test).
 
 Rozhodnutí v kódu:
