@@ -26,7 +26,7 @@
 import type { FeatSpellcastingEntry, SpeciesSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
 import type { Contribution } from '../calculation/types'
 import type { SpellDetail, SpellScalingLevelDiceEntry } from '../spells/spellDetailData'
-import { detailAtSlot, diceAtSlot, hitsAtSlot } from '../spells/spellAtSlot'
+import { creaturesAtSlot, detailAtSlot, diceAtSlot, hitsAtSlot } from '../spells/spellAtSlot'
 import { findSpellDetail } from '../spells/spellDetailData'
 import { compareText } from '../text/compareText'
 import { spellEntryKey, type SheetSpellEntry, type SpellGrant } from './SpellList'
@@ -284,7 +284,7 @@ export function rollsSpellAttack(detail: Pick<SpellDetail, 'name' | 'spellAttack
 
 /** What one casting rolls more than once or with another bonus: beams, darts, rays, the weapon's attack. */
 export function rollNotes(detail: SpellDetail, characterLevel: number, castLevel: number): string[] {
-	return [beamNote(detail, characterLevel), hitsAtSlot(detail, castLevel), attacksWithWeapon(detail) ? WEAPON_ATTACK_NOTE : null].filter((note) => note !== null)
+	return [beamNote(detail, characterLevel), hitsAtSlot(detail, castLevel), creaturesAtSlot(detail, castLevel), attacksWithWeapon(detail) ? WEAPON_ATTACK_NOTE : null].filter((note) => note !== null)
 }
 
 /** D473: Elemental Affinity's chosen type and the Sorcerer's Charisma modifier. */

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { attacksWithWeapon, leveledSpellDice, rollNotes, spellActionData } from '../sheet/spellActionRowData'
 import { formatDuration, formatRange } from '../sheet/spellFormatting'
-import { CHANGED_BY_SLOT, detailAtSlot, detailOfFreeCast } from './spellAtSlot'
+import { CHANGED_BY_SLOT, creaturesAtSlot, detailAtSlot, detailOfFreeCast } from './spellAtSlot'
 import { findSpellDetail, loadSpellDetails, type SpellDetail } from './spellDetailData'
 
 // D488, checked against the real spells.
@@ -60,6 +60,21 @@ describe('detailAtSlot (D488)', () => {
 		expect([1, 3].map((slot) => rollNotes(spell('Magic Missile'), 5, slot))).toEqual([['3 darts'], ['5 darts']])
 		expect(rollNotes(spell('Scorching Ray'), 5, 3)).toEqual(['4 rays'])
 		expect([1, 2].map((slot) => rollNotes(spell('Spellfire Flare', 'FRHoF'), 5, slot))).toEqual([[], ['2 blasts']])
+	})
+
+	it('says how many creatures a casting makes, or how strong a summoned one may be (D496)', () => {
+		const note = (name: string, slot: number, source = 'XPHB') => rollNotes(spell(name, source), 5, slot)
+		expect([3, 5].map((slot) => note('Animate Dead', slot))).toEqual([['1 creature'], ['5 creatures']])
+		expect([6, 8].map((slot) => note('Create Undead', slot))).toEqual([['3 Ghouls'], ['5 Ghouls, or 2 Ghasts or Wights']])
+		expect([5, 7].map((slot) => note('Danse Macabre', slot, 'XGE'))).toEqual([['up to 5 corpses'], ['up to 9 corpses']])
+		expect([4, 6].map((slot) => note('Tiny Servant', slot, 'XGE'))).toEqual([['3 objects'], ['7 objects']])
+		expect([3, 6, 9].map((slot) => note('Summon Lesser Demons', slot, 'XGE'))).toEqual([[], ['twice as many demons'], ['3 times as many demons']])
+		expect(note('Infernal Calling', 6, 'XGE')).toEqual(['devil of CR 7 or lower'])
+		expect(note('Summon Greater Demon', 4, 'XGE')).toEqual(['demon of CR 5 or lower'])
+		expect([5, 7].map((slot) => note('Animate Objects', slot))).toEqual([[], ['Slam damage +2d4 (Medium or smaller), +2d6 (Large) or +2d12 (Huge)']])
+		const found = details.filter((detail) => /additional (undead|corpses|objects)|reassert control|as many demons|challenge rating increases|creature's Slam/i.test(plain(detail.entriesHigherLevel)))
+		expect(found).toHaveLength(8)
+		expect(found.filter((detail) => creaturesAtSlot(detail, 9) === null)).toEqual([])
 	})
 
 	it('Second Skin casts Alter Self without Concentration, any other source with it', () => {

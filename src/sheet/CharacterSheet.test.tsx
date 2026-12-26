@@ -7794,7 +7794,7 @@ describe('CharacterSheet', () => {
 			await waitFor(() => expect(extrasRowsOf(container)).toHaveLength(1))
 			const cells = [...extrasRowsOf(container)[0].querySelectorAll('.extras-tab__cell')].map((cell) => cell.textContent)
 			expect(extrasRowsOf(container)[0].textContent).toContain('Owl')
-			expect(extrasRowsOf(container)[0].textContent).toContain('Tiny Beast')
+			expect(extrasRowsOf(container)[0].textContent).toContain('Tiny Celestial, Fey, or Fiend')
 			expect(cells).toEqual(['11', '1 / 1', '5 ft., fly 60 ft.'])
 			expect(extrasRowsOf(container)[0].querySelector('.extras-tab__notes')!.textContent).toBe('CR 0')
 		})

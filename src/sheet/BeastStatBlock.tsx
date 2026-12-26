@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Beast, BeastEntryBlock, BeastSpeed } from '../beasts/beastData'
+import { isBeastCreature, type Beast, type BeastEntryBlock, type BeastSpeed } from '../beasts/beastData'
 import { abilityModifier } from '../calculation/abilityScores'
 import { proficiencyBonusForLevel } from '../calculation/proficiencyBonus'
 import { skillLabel } from '../calculation/skills'
@@ -81,6 +81,11 @@ function formatSpeedValue(value: BeastSpeed): string {
 	return value.note ? `${amount} (${value.note})`.trim() : amount
 }
 
+/** Find Familiar (XPHB): "it is a Celestial, Fey, or Fiend (your choice) instead of a Beast"; a Pact of the Chain form that is no Beast keeps its type. */
+export function familiarKind(beast: Beast): string {
+	return isBeastCreature(beast) ? `${formatSize(beast.size)} Celestial, Fey, or Fiend` : beastKind(beast)
+}
+
 /** Walk speed leads unlabelled, the way a stat block prints it; every other mode is named. */
 export function formatSpeed(speed: Record<string, BeastSpeed>): string {
 	const parts: string[] = []
@@ -144,15 +149,15 @@ function formatGear(gear: string[]): string[] {
 	return gear.map((entry) => titleCase(entry.split('|')[0]))
 }
 
-/** The stat block's content, unwrapped. */
-export function BeastStatBody({ beast }: { beast: Beast }): ReactNode {
+/** The stat block's content, unwrapped. `overrides` replace lines that belong to a familiar or to a druid in Wild Shape (D496). */
+export function BeastStatBody({ beast, overrides = {} }: { beast: Beast; overrides?: { kind?: string; hitPoints?: string; initiative?: number } }): ReactNode {
 	const senseValues = [...(beast.senses ?? [])]
 	if (beast.passive !== undefined) senseValues.push(`Passive Perception ${beast.passive}`)
 
 	return (
 		<div className="beast__body">
 			<p className="beast__kind">
-				{beastKind(beast)}, CR {beast.cr}
+				{overrides.kind ?? beastKind(beast)}, CR {beast.cr}
 			</p>
 
 			<p className="beast__vitals">
@@ -160,10 +165,10 @@ export function BeastStatBody({ beast }: { beast: Beast }): ReactNode {
 					<strong>AC</strong> {beast.ac.join('/')}
 				</span>
 				<span>
-					<strong>Initiative</strong> {formatModifier(beastInitiative(beast))}
+					<strong>Initiative</strong> {formatModifier(overrides.initiative ?? beastInitiative(beast))}
 				</span>
 				<span>
-					<strong>HP</strong> {formatHitPoints(beast.hp)}
+					<strong>HP</strong> {overrides.hitPoints ?? formatHitPoints(beast.hp)}
 				</span>
 				<span>
 					<strong>Speed</strong> {formatSpeed(beast.speed)}

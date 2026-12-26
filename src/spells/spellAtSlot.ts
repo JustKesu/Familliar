@@ -41,6 +41,18 @@ const HITS_AT_SLOT: Record<string, { word: string; count: (slot: number) => numb
 	'Spellfire Flare': { word: 'blasts', count: (slot) => slot },
 }
 
+/** D496: how many creatures one casting makes, or how strong a summoned one may be; the data has it in prose only. */
+const CREATURES_AT_SLOT: Record<string, (slot: number) => string> = {
+	'Animate Dead': (slot) => (slot === 3 ? '1 creature' : `${1 + 2 * (slot - 3)} creatures`),
+	'Animate Objects': (slot) => (slot === 5 ? '' : `Slam damage +${slot - 5}d4 (Medium or smaller), +${slot - 5}d6 (Large) or +${slot - 5}d12 (Huge)`),
+	'Create Undead': (slot) => ['3 Ghouls', '4 Ghouls', '5 Ghouls, or 2 Ghasts or Wights', '6 Ghouls, 3 Ghasts or Wights, or 2 Mummies'][slot - 6] ?? '',
+	'Danse Macabre': (slot) => `up to ${5 + 2 * (slot - 5)} corpses`,
+	'Infernal Calling': (slot) => `devil of CR ${6 + (slot - 5)} or lower`,
+	'Summon Greater Demon': (slot) => `demon of CR ${5 + (slot - 4)} or lower`,
+	'Summon Lesser Demons': (slot) => (slot >= 8 ? '3 times as many demons' : slot >= 6 ? 'twice as many demons' : ''),
+	'Tiny Servant': (slot) => (slot === 3 ? '1 object' : `${1 + 2 * (slot - 3)} objects`),
+}
+
 export const CHANGED_BY_SLOT: readonly string[] = [...Object.keys(DURATION_AT_SLOT), ...Object.keys(RANGE_AT_SLOT), ...Object.keys(DICE_AT_SLOT), ...Object.keys(HITS_AT_SLOT)]
 
 /** The spell as cast with a slot of `slotLevel`: its duration, Concentration and range. The same object when the slot changes none of them. */
@@ -61,6 +73,10 @@ export function hitsAtSlot(detail: Pick<SpellDetail, 'name'>, slotLevel: number)
 	const hits = HITS_AT_SLOT[detail.name]
 	const count = hits?.count(slotLevel) ?? 1
 	return hits && count > 1 ? `${count} ${hits.word}` : null
+}
+
+export function creaturesAtSlot(detail: Pick<SpellDetail, 'name' | 'level'>, slotLevel: number): string | null {
+	return CREATURES_AT_SLOT[detail.name]?.(Math.max(detail.level, slotLevel)) || null
 }
 
 /** RHW Second Skin: "When you cast Alter Self without a spell slot using this feature, it doesn't require Concentration." */

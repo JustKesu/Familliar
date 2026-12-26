@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Beast, FamiliarFormOption } from '../beasts/beastData'
 import type { ChainMasterDamage, ChainMasterForm, CharacterClass, CharacterFamiliar, CharacterWildShapeForms } from '../storage/character'
-import { beastAverageHp, beastKind, formatSpeed } from './BeastStatBlock'
+import { beastAverageHp, beastKind, familiarKind, formatSpeed } from './BeastStatBlock'
 import { chainMasterEffect } from './chainMaster'
 import { extraNotes, extraRows, wildShapeNotices, type ExtraKind } from './extrasData'
 import type { FamiliarItemBonuses } from './familiarItemBonuses'
@@ -170,7 +170,7 @@ export function ExtrasTab({
 										) : (
 											<span className="sheet__action-name">{row.name}</span>
 										)}
-										<span className="sheet__action-subtitle">{row.beast ? beastKind(row.beast) : `Stored form (${row.source})`}</span>
+										<span className="sheet__action-subtitle">{row.beast ? (row.kind === 'familiar' ? familiarKind(row.beast) : beastKind(row.beast)) : `Stored form (${row.source})`}</span>
 										{row.problem && <UnresolvedValue reason={row.problem} />}
 									</span>
 									<span className="extras-tab__cell">{row.beast ? row.beast.ac.join('/') : '—'}</span>

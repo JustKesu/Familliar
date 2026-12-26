@@ -1,18 +1,27 @@
-# Report: whole level up on a phone (26. 12. 2026, MN-1 continued)
+# Report: companions, summons and transformations (26. 12. 2026, D496)
 
-A script made characters of all 13 classes and levelled them at 360x640 through every step to Save: levels 3 to 5, 6, 8, 10 to 12 and 17 to 20,
-with subclass picks, feats and epic boons, spells, spellbook, Metamagic, invocations, masteries and Expertise, and a new class for five of them
-(Fighter + Wizard, Rogue + Cleric, Ranger + Druid, Bard + Warlock, Cleric + Sorcerer). Every step was measured before and after the picks for page width,
-clipped or overlapping content, covered buttons and tap targets.
+Compared with the rule texts in data/: Wild Shape and Circle of the Moon, Polymorph and similar spells, Find Familiar with Pact of the Chain and
+Investment of the Chain Master, companions of subclasses, summoning spells and their growth with the slot.
 
-Fixed: the "1d8" column of a rule table inside a feat card broke to one letter per line (`.mk-table` in `src/index.css`, every width).
-Nothing else: no step scrolls sideways, every step could be finished and saved, the class window scrolls and closes.
+Fixed:
+- A Wild Shape form opened from Extras showed the plain Beast. It now has the druid's Intelligence, Wisdom, Charisma, saves, skills, passive
+  Perception and Initiative on the form's scores, the higher of the two numbers, and "HP your own" (`src/beasts/wildShapeStats.ts`)
+- Moon Druid 6: Wisdom in the Constitution save of the form; notes on casting in a form, Lunar Radiance and Improved Lunar Radiance
+- A familiar is written as a Celestial, Fey, or Fiend, and its stat block says when it may attack
+- Eight spells say how many creatures, or of what CR, the slot of that row makes (`CREATURES_AT_SLOT` in `spellAtSlot.ts`)
+
+Correct as it was: known forms, CR and Fly Speed limits, uses and rests, Temporary Hit Points of Transform, Circle Forms AC, familiar forms, familiar
+Hit Points, Chain Master, Conjure spells' dice, counters of the companion subclasses.
 
 Rozhodnutí v kódu:
-- The generated picks were one path for each class, not every subclass and feat
+- The form pickers (wizard, Manage Extras) still show the plain Beast
+- An unlisted skill is not shown, all six saves are
 
-Verified: typecheck, unit tests, validate-data, full e2e after merging main (D494); `mobileNarrow` g levels a Fighter to 4 with a feat at 360 px.
+Verified: typecheck, unit tests, validate-data, full e2e; new e2e `wildShapeTransform` D496 a and b (390 px).
 
-For the user to decide: still the size of use boxes on phones (16 px, proposed 26 px), on a card in the thread.
+For the user to decide (the first one is on a card in the thread):
+- No companion or summoned creature has a stat block in the app (Beast Master, Battle Smith, Reanimator, Find Steed, all "Summon …" spells).
+  The source data has them; it is a new feature: extraction, a new kind of row in Extras and stored Hit Points
+- Features whose use comes back for a spell slot have no counter by D458 (Reanimated Companion, Animating Performance and others)
 
-Manual browser check for the user: the bigger checkboxes in a fight on a real phone.
+Manual browser check for the user: nothing.

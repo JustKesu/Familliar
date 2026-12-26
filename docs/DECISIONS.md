@@ -6717,3 +6717,16 @@ rozpis postih: Disadvantage na D20 Testy se Strength nebo Dexterity a žádné s
 (d) Great Weapon Fighting a Great Weapon Master jsou v rozpisu jako nezapočítané (D76); hod na zranění styl připomene.
 (e) Aarakocra a Fairy ve střední a těžké zbroji nelétají. Steel Hawk od úrovně 7 nemá ve zbroji nevýhodu na Stealth.
 (f) Zbraň s pevným zraněním (Blowgun) ukazuje součet („4 piercing“), ne „1 + 3“, a odhad CR ho počítá.
+
+## D496 — Forma Wild Shape s čísly druida, familiar podle textu kouzla, počty vyvolaných tvorů
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Opravy z lovu chyb u společníků a proměn. Doplňuje D212, D364, D478 a D488.
+(a) Statblok otevřený z formy Wild Shape v Extras má vlastní Intelligence, Wisdom a Charisma postavy, její zdatnosti v záchranách
+a dovednostech na vlastnostech zvířete a „HP your own“. Zdatnosti zvířete se přidají a platí vyšší číslo, jak píše Wild Shape
+(XPHB). Dřív ukazoval čistě zvíře. Vypisuje všech šest záchran a dovednosti, ve kterých je zdatná postava nebo zvíře.
+(b) Moon Druid od úrovně 6 má v záchraně na Constitution přičtenou Wisdom. Nad statblokem je, co ve formě smí sesílat a co přidává
+Lunar Radiance. Výběr forem ve wizardu a v Manage Extras dál ukazuje čisté zvíře.
+(c) Familiar, který je v datech Beast, se píše jako „Celestial, Fey, or Fiend“ a jeho statblok připomíná, že neútočí; s Pact of
+the Chain, kdy útočit smí.
+(d) Kouzla, jejichž vyšší slot vyvolá víc nebo silnější tvory (Animate Dead, Create Undead, Danse Macabre, Tiny Servant, Summon Lesser
+Demons, Summon Greater Demon, Infernal Calling, Animate Objects), to na řádku pro daný slot napíší. Schéma beze změny.

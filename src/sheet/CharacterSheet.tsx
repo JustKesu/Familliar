@@ -50,6 +50,7 @@ import { characterSpellSlotMaxima, computeSpellSlots, spellSlotMaxima, type Clas
 import { computeSpellCounts, type ClassSpellCountData } from '../calculation/spellCounts'
 import { loadSpellCountClassData } from '../spells/spellCountClassData'
 import { WILD_SHAPE_CLASS_NAME, wildShapeLimitsFor } from '../beasts/wildShapeData'
+import { wildShapeFormNotes, wildShapeStats } from '../beasts/wildShapeStats'
 import { circleFormsArmourClass, wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
 import { computeDarkvision, computeSize, computeSpeed, type GrantedDarkvision, type SpeciesTraitsData } from '../calculation/speciesTraits'
 import { type Calculated } from '../calculation/types'
@@ -76,7 +77,7 @@ import { loadFeatGrantedSpells, type FeatGrantedSpell } from '../spells/featSpel
 import { loadOptionalFeatureGrantedSpells, type OptionalFeatureGrantedSpell } from '../spells/optionalFeatureSpells'
 import { loadRaceSpells, type RaceSpellGrants } from '../spells/raceSpells'
 import { findSpellDetail, loadSpellDetails, type SpellDetail } from '../spells/spellDetailData'
-import { BeastStatBody } from './BeastStatBlock'
+import { beastInitiative, BeastStatBody, familiarKind } from './BeastStatBlock'
 import {
 	loadItemRefs,
 	type ItemRef,
@@ -309,7 +310,7 @@ type DrawerContent =
 	| { kind: 'manageExtras' }
 	| { kind: 'manageFeats' }
 	| { kind: 'familiarHitPoints' }
-	| { kind: 'beast'; beast: Beast; familiar?: true }
+	| { kind: 'beast'; beast: Beast; familiar?: true; wildShape?: true }
 
 const PROFICIENCY_ROWS: [ProficiencyCategory, string][] = [
 	['armor', 'Armor'],
@@ -2977,6 +2978,15 @@ function CharacterSheetBody({
 		familiarBonuses,
 		chainMaster: character.familiar && chainMaster ? chainMasterEffect(character.familiar, chainMaster.saveDc) : null,
 	})[0]
+	const familiarAttackNote = !familiarForms.some((option) => option.origin === 'pact-of-the-chain')
+		? "A familiar can't attack, but it can take other actions."
+		: `A familiar attacks only when you forgo one of your own attacks (its Reaction)${chainMaster ? ' or command it as a Bonus Action' : ''}.`
+	const grantedFeatureNames = new Set(grantedFeatures.map((feature) => feature.name))
+	// D496: the opened form as this druid, null for a familiar or when a number of the druid's own is unknown.
+	const openedForm =
+		drawer?.kind === 'beast' && drawer.wildShape
+			? wildShapeStats(drawer.beast, { abilityScores, savingThrows, skills, proficiencyBonus, initiative, passivePerception, increasedToughness: grantedFeatureNames.has('Improved Circle Forms') }, beastInitiative(drawer.beast))
+			: null
 	// The Manage Extras button needs a category the character has AND the callback that edits it.
 	// R11b (D213): stored extras keep the button too, so a familiar or Wild Shape form left behind by a lost spell/class can still be deleted.
 	const canManageExtras =
@@ -3653,7 +3663,7 @@ function CharacterSheetBody({
 				beasts={beasts}
 				beastsError={beastsError}
 				beastsLoading={beastsLoading}
-				onOpenBeast={(beast) => setDrawer({ kind: 'beast', beast })}
+				onOpenBeast={(beast) => setDrawer({ kind: 'beast', beast, wildShape: true })}
 				onOpenFamiliar={(beast) => setDrawer({ kind: 'beast', beast, familiar: true })}
 				familiarBonuses={familiarBonuses}
 				onManageExtras={canManageExtras ? () => setDrawer({ kind: 'manageExtras' }) : undefined}
@@ -4110,7 +4120,13 @@ function CharacterSheetBody({
 							<strong>Bonuses from items</strong> {familiarBonusLines(familiarBonuses).join('; ')}
 						</p>
 					)}
-					<BeastStatBody beast={drawer.beast} />
+					{drawer.familiar && <p className="beast__note">{familiarAttackNote}</p>}
+					{openedForm && wildShapeFormNotes(grantedFeatureNames).map((note) => <p key={note} className="beast__note">{note}</p>)}
+					{drawer.wildShape && !openedForm && <UnresolvedValue reason="Your own scores are not complete, so this is the Beast's stat block without your Intelligence, Wisdom, Charisma and proficiencies." />}
+					<BeastStatBody
+						beast={openedForm?.beast ?? drawer.beast}
+						overrides={drawer.familiar ? { kind: familiarKind(drawer.beast) } : openedForm ? { hitPoints: 'your own', initiative: openedForm.initiative } : {}}
+					/>
 				</Drawer>
 			)}
 
