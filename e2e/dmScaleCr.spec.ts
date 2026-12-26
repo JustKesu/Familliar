@@ -127,6 +127,23 @@ test('SCL-1 b: in combat a roll from the scaled card uses the new to-hit bonus',
   await rollScaledBite(page)
 })
 
+test('D464: a CR change during the fight keeps the damage each wolf took', async ({ page }) => {
+  await seed(page, 5, [group('g-wolf', 'Wolf', 3)])
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await page.getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: 'Begin' }).click()
+  const wolf = (n: number) => page.getByRole('listitem', { name: `Wolf ${n}`, exact: true })
+  await page.getByRole('checkbox', { name: 'Select Wolf 2' }).check()
+  await page.getByRole('spinbutton', { name: 'Amount' }).fill('4')
+  await page.getByRole('button', { name: 'Damage', exact: true }).click()
+  await expect(wolf(2)).toContainText('7 / 11')
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await groupCard(page, 'Wolf').getByRole('combobox', { name: 'Wolf CR' }).selectOption('3')
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(wolf(1)).toContainText('27 / 27')
+  await expect(wolf(2)).toContainText('23 / 27')
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

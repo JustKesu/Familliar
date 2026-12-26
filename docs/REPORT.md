@@ -10,8 +10,11 @@ The user picked "Doplnit výměnu": the affinity spell of D460 can be replaced b
 - Remove level of the level it was swapped at lists it and brings the original back; another affinity or subclass clears it
 - DECISIONS D465 added on the user's choice; STATUS updated
 
-Verified: @@V@@ New e2e D465 a-c in
-`divineSoulAffinity.spec.ts`. The wizard step was looked at once at 390 px.
+Merged with the parallel DM task (D464; its report is `git show 763d0f9:docs/REPORT.md`).
+
+Verified: full e2e (1024, two shards) before the merge. After it typecheck, validate-data, all unit tests and the e2e files
+`dm*`, `hexblade*` and `divineSoulAffinity` were run again. All passed. New e2e D465 a-c in `divineSoulAffinity.spec.ts`.
+The wizard step was looked at once at 390 px.
 
 Rozhodnutí v kódu:
 - The app does not check that a level was just gained or that only one spell was swapped, the same as for every other

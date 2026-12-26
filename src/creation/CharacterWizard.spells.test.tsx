@@ -863,6 +863,7 @@ describe('CharacterWizard — spells step', () => {
 			5,
 			spellSlotsData.find((entry) => entry.className === 'Warlock')!.pactSlotsByLevel,
 			null,
+			null,
 		)
 	})
 

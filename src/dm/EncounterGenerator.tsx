@@ -292,10 +292,12 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 				const current = store.get(encounterId)
 				if (!current) throw new Error('The encounter no longer exists.')
 				if (current.combat) throw new Error('End the fight first.')
+				// D464: characters of the replaced fight leave the players; names typed by hand stay.
+				const left = characters.filter((c) => current.partySheets?.includes(c.id)).map((c) => c.name)
 				saved = store.save(encounterId, {
 					...input,
 					name: current.name,
-					players: [...new Set([...current.players, ...input.players])],
+					players: [...new Set([...current.players.filter((player) => !left.includes(player)), ...input.players])],
 					npcs: current.npcs,
 					notes: hasKey ? '' : current.notes,
 				})

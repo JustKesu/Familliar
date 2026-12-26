@@ -216,6 +216,30 @@ test('BUGS-dm2: notes still being written for the replaced monsters never land i
   expect(calls).toBe(2)
 })
 
+test('D464: replacing the monsters drops the characters that no longer play and keeps typed names', async ({ page }) => {
+  const character = (id: string, name: string) => ({
+    schemaVersion: 73,
+    id,
+    name,
+    classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 3 }],
+    abilityScores: { method: 'standardArray', scores: { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 } },
+    species: { name: 'Elf', source: 'XPHB' },
+  })
+  await seed(page, {
+    'familliar:characters': [character('c-ana', 'Ana'), character('c-bob', 'Bob')],
+    [ENCOUNTERS]: { schemaVersion: 8, encounters: [encounter({ players: ['Ana', 'Guest'], partySheets: ['c-ana'], generator: { ...SNAPSHOT, sheets: ['c-ana'] } })] },
+  })
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await backButton(page).click()
+  await page.getByRole('button', { name: 'Remove party sheet Ana' }).click()
+  await page.getByRole('combobox', { name: 'Add party sheet' }).selectOption('c-bob')
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await page.getByRole('button', { name: 'Use this' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
+  await expect(page.getByRole('list', { name: 'Players' }).locator('li')).toHaveText([/^Guest/, /^Bob/])
+  expect((await stored(page)).encounters[0]).toMatchObject({ players: ['Guest', 'Bob'], partySheets: ['c-bob'] })
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

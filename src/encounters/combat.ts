@@ -1,5 +1,5 @@
 import { CONDITION_NAMES, EXHAUSTION } from '../conditions/conditions'
-import type { AbilityKey } from '../monsters/monsterData'
+import type { AbilityKey, Monster } from '../monsters/monsterData'
 import type { EncounterGroup } from './encounterStore'
 import { LEGENDARY_ACTIONS_KEY } from './trackedUses'
 
@@ -185,6 +185,24 @@ export function startCombat(order: InitiativeEntry[], groups: EncounterGroup[], 
 	const hp: Record<string, number> = {}
 	for (const group of groups) for (const member of group.members) hp[member.id] = maxHpOf(group)
 	return { round: 1, turn: 0, order: sortInitiative(order), hp, conditions: {}, adv: {}, saveResults: {} }
+}
+
+/** D434: a monster missing from the bestiary (renamed in the data) gets 1 max HP rather than blocking the fight. */
+export const monsterMaxHp = (monster: Pick<Monster, 'hp'> | undefined): number => Math.max(1, monster?.hp.average ?? 1)
+
+/** D464: a group whose CR changed mid-fight keeps the damage each member took; one at 0 HP stays down. */
+export function keepDamageTaken(combat: Combat, before: EncounterGroup[], after: EncounterGroup[], maxOf: (group: EncounterGroup) => number): Combat {
+	const hp = { ...combat.hp }
+	for (const group of after) {
+		const old = before.find((g) => g.id === group.id)
+		if (!old || old.cr === group.cr) continue
+		const change = maxOf(group) - maxOf(old)
+		for (const member of group.members) {
+			const current = hp[member.id]
+			if (current !== undefined && current > 0) hp[member.id] = Math.max(0, current + change)
+		}
+	}
+	return { ...combat, hp }
 }
 
 /** Member ids an entry stands for; members removed in the setup since the start drop out. */
