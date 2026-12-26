@@ -6565,6 +6565,11 @@ je zbraň, kterou tak vedou data, nebo ta, které hráč dal bonus.
 (e) Savant (Abjurer, Diviner, Evoker, Illusionist) nenabízí cantripy, i když je data dovolují: kouzlo se zapisuje do
 spellbooku a tam cantripy nepatří.
 
+## D480 — Roving ukazuje šplhání a plavání
+
+Mění D477 e. Ranger od úrovně 6 má na sheetu Climb a Swim Speed rovné výsledné rychlosti chůze, i v těžké zbroji (ta ruší
+jen +10 stop). Rozhodl Daniel 26. 12. 2026.
+
 ## D481 — Magické předměty podle svého textu
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Brána se nemění (D216): předmět s naladěním platí jen naladěný.

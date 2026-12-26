@@ -79,3 +79,12 @@ test("c: Potent Dragonmark lists the mark's spells and counts its extra slot", a
   const features = page.getByRole('tabpanel', { name: 'Features' })
   await expect(features.getByRole('group', { name: /^Potent Dragonmark uses$/ }).first()).toBeVisible()
 })
+
+test('d: a Ranger 6 climbs and swims at the raised walking speed (Roving, D480)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, seeded('standing-d', 'Ranger', 'Hunter', 6, { name: 'Human', source: XPHB }))
+  const speed = await breakdown(page, 'Speed breakdown')
+  await expect(speed.locator('.drawer__value')).toHaveText('40 ft., swim 40 ft., climb 40 ft.')
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
