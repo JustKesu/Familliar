@@ -70,11 +70,12 @@ předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Sp
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
 Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
 
-### Volba typu poškození (D473)
+### Volba typu poškození (D473, D474)
 `Character.play.damageTypeChoices` (rys → volba, „Fire“ / „Bane“), tabulka `src/damageResponses/damageTypeChoices.ts` (pět rysů),
 selecty `DamageTypeChoiceSelects` v draweru Defenses, `CharacterStore.setDamageTypeChoice`; řádky s `chosenType` ve
 `featureDamageResponses.ts`. Elemental Affinity: poznámka u kouzel `affinityNote`. Dread Allegiance: cantrip `loadAllegianceCantrip`
-(combinedSpells.ts). NPC a postava z věty volí v `buildNpc.ts` (i krajinu druida). e2e `damageTypeChoice`.
+(combinedSpells.ts). Boon of Energy Resistance: dva typy v
+`play.energyResistances`, `EnergyBoonSelects`, `setEnergyResistances`. NPC a postava z věty volí v `buildNpc.ts` (i krajinu druida). e2e `damageTypeChoice`.
 
 ### Divine Soul (D460, D465)
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,

@@ -63,7 +63,7 @@ test('GEN-2: Generate, Try another, Use this opens the setup with the groups, pa
   await page.getByRole('button', { name: 'Use this' }).click()
   await expect(page).toHaveURL(/#\/dm\/encounter\/[^/]+$/)
   await expect(page.getByRole('heading', { name: 'Edit encounter' })).toBeVisible()
-  for (const [, name, count] of parts) await expect(page.getByLabel(`${name} count`)).toHaveText(count!)
+  for (const [, name, count] of parts) await expect(page.getByLabel(`${name} count`, { exact: true })).toHaveText(count!)
   await expect(page.getByRole('spinbutton', { name: 'Players' })).toHaveValue('4')
   await expect(page.getByRole('spinbutton', { name: 'Level' })).toHaveValue('2')
   await expect(page.getByRole('list', { name: 'Party sheets' })).toContainText('Ana')

@@ -2433,7 +2433,7 @@ Prose only, held by hand in `damageTypeChoices.ts` (D473; `scripts/investigate-d
 Elemental Affinity (Draconic 6, permanent), Fiendish Resilience (Fiend 10, Short or Long Rest), Aura of Elemental Shielding
 (Noble Genies 7) and Elemental Epitome (Elements 17), both each turn, Dread Allegiance (Scion of the Three 3, Long Rest).
 Scion's `additionalSpells` offers its three cantrips as a free choice; the feature's table ties each one to a god.
-Boon of Energy Resistance picks two types after a Long Rest; its `resist` field has the list, nothing stores the picks.
+Boon of Energy Resistance picks two types after a Long Rest; its `resist` field has the list and the count (D474).
 
 ## Úroveň sesilatele a CR (D475)
 

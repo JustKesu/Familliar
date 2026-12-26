@@ -28,7 +28,7 @@ import {
 	type WizardData,
 	type WizardStepConditions,
 } from '../creation/wizardState'
-import { damageTypeChoicesFor } from '../damageResponses/damageTypeChoices'
+import { chosenDamageType, damageTypeChoicesFor, ENERGY_BOON, ENERGY_BOON_COUNT, ENERGY_BOON_TYPES, isEnergyBoon } from '../damageResponses/damageTypeChoices'
 import { AFFINITY_SPELLS, affinityEntryFor, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { loadExpertiseEligibility } from '../expertise/expertiseData'
 import { loadFeats } from '../featAsi/featAsiData'
@@ -550,7 +550,12 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const damageTypeChoices = Object.fromEntries(
 		damageTypeChoicesFor([cls]).map(({ feature, options }) => [feature, picker.pick(`${feature} (resistance)`, Object.keys(options), 1, ['Fire'])[0]!]),
 	)
-	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}) }
+	// A type its subclass already resists would waste a pick.
+	const resisted = Object.keys(damageTypeChoices).map((feature) => chosenDamageType(feature, damageTypeChoices))
+	const energyResistances = featInstances(saved, backgroundFeat).some(isEnergyBoon)
+		? picker.pick(ENERGY_BOON, ENERGY_BOON_TYPES.filter((type) => !resisted.includes(type)), ENERGY_BOON_COUNT, ['fire', 'cold'])
+		: []
+	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}), ...(energyResistances.length > 0 ? { energyResistances } : {}) }
 	const { items: keptItems = [], feats: keptFeats = [] } = plan.kept ?? {}
 	const carried: Character = {
 		...saved,

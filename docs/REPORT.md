@@ -7,6 +7,8 @@
 - `EncounterSetup.tsx`: the NPC card names the level that makes the fight Low, Moderate and High
 - DATA.md: how level and CR relate in the older books
 
+- `dmGenerator.spec.ts`: a random proposal with both Hyena and Giant Hyena failed the test about once in 60 runs; fixed
+
 No schema change. Encounters already saved keep their CR.
 
 Verified: typecheck, validate-data, unit tests, full e2e; after merging D474 typecheck, unit and the DM and touched e2e again. Both widths looked at in screenshots. Not verified: a real Gemini answer.

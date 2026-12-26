@@ -104,3 +104,17 @@ export function damageTypeOptionLabel(choice: DamageTypeChoice, option: string):
 	const type = choice.options[option]!
 	return option.toLowerCase() === type ? option : `${option} (${type.charAt(0).toUpperCase()}${type.slice(1)})`
 }
+
+/** D474: Boon of Energy Resistance|XPHB picks two of these after a Long Rest. */
+export const ENERGY_BOON = 'Boon of Energy Resistance'
+export const ENERGY_BOON_COUNT = 2
+export const ENERGY_BOON_TYPES: readonly string[] = ['acid', 'cold', 'fire', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder']
+export const ENERGY_BOON_NOT_CHOSEN = 'choose its two damage types above to get their resistances'
+
+export function isEnergyBoon(feat: { name: string; source: string }): boolean {
+	return feat.name === ENERGY_BOON && feat.source === 'XPHB'
+}
+
+export function isEnergyBoonPick(value: unknown): boolean {
+	return Array.isArray(value) && value.length <= ENERGY_BOON_COUNT && new Set(value).size === value.length && value.every((type) => ENERGY_BOON_TYPES.includes(type))
+}

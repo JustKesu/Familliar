@@ -6490,6 +6490,14 @@ nepřičítá: platí pro jeden hod, ne pro každý paprsek nebo další tah.
 (e) Bůh u Dread Allegiance dává i svůj cantrip (Bane Minor Illusion, Bhaal Blade Ward, Myrkul Chill Touch).
 (f) NPC a postava z jedné věty si typ, boha i krajinu Circle of the Land vyberou při vytvoření.
 
+## D474 — Dva typy pro Boon of Energy Resistance
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D473, platí z ní (a) až (b).
+(a) V draweru Defenses jsou dva výběry, stejný typ dvakrát vybrat nejde. Ukládá se `play.energyResistances`, schéma 80.
+(b) S jedním zvoleným typem platí ten jeden a karta dál píše „Choose a type“.
+(c) Když postava feat ztratí, volba se nemaže, jen se neukazuje. Vrátí se s featem.
+(d) NPC a postava z jedné věty si vyberou dva typy, které už nemají z volby podle D473.
+
 ## D475 — Úroveň NPC podle party a obtížnosti, CR podle úrovně
 
 Rozhodl Daniel 26. 12. 2026: úroveň NPC má appka volit podle obtížnosti a zapsaných úrovní hráčů, s ekvivalentem CR.

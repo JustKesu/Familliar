@@ -89,8 +89,8 @@ import { buildItemAbilityGrants } from './itemAbilityScoreData'
 import { buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedModeGrants } from './itemEffectData'
 import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
-import { chosenDamageType, damageTypeChoicesFor } from '../damageResponses/damageTypeChoices'
-import { DamageTypeChoiceSelects } from '../damageResponses/DamageTypeChoiceSelects'
+import { chosenDamageType, damageTypeChoicesFor, ENERGY_BOON, ENERGY_BOON_COUNT, isEnergyBoon } from '../damageResponses/damageTypeChoices'
+import { DamageTypeChoiceSelects, EnergyBoonSelects } from '../damageResponses/DamageTypeChoiceSelects'
 import { buildFeatConditionGrants, buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
 import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
@@ -1798,6 +1798,7 @@ function CharacterSheetBody({
 	onEditHeroicInspiration,
 	onEditCircleLand,
 	onEditDamageTypeChoice,
+	onEditEnergyResistances,
 	onEditPortentDice,
 	onEditConditions,
 	onEditExhaustion,
@@ -1844,6 +1845,7 @@ function CharacterSheetBody({
 	/** D455: sets or, with null, clears the Circle of the Land's land. Absent leaves the select disabled. */
 	onEditCircleLand?: (land: CircleLand | null) => void
 	onEditDamageTypeChoice?: (feature: string, option: string | null) => void
+	onEditEnergyResistances?: (types: string[]) => void
 	/** D459: replaces the Diviner's Portent rolls. Absent leaves them read-only. */
 	onEditPortentDice?: (dice: (CharacterPortentDie | null)[]) => void
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Absent leaves the Conditions card read-only. */
@@ -2562,6 +2564,12 @@ function CharacterSheetBody({
 	const darkvision = computeDarkvision(character, speciesTraitsData, darkvisionGrants)
 	const hitDice = computeHitDicePool(character.classes, hitDiceClassData)
 	const chosenFeats = characterFeats(character, feats)
+	const hasEnergyBoon = chosenFeats.some(isEnergyBoon)
+	const energyResistances = character.play?.energyResistances ?? []
+	const notChosen = [
+		...damageTypeChoices.map(({ feature }) => feature).filter((feature) => character.play?.damageTypeChoices?.[feature] === undefined),
+		...(hasEnergyBoon && energyResistances.length < ENERGY_BOON_COUNT ? [ENERGY_BOON] : []),
+	]
 	// D186: a trait whose text starts at a character level is absent below it, on every tab.
 	const speciesTraits = speciesTraitsAtLevel(loadedSpeciesTraits, totalCharacterLevel(character.classes))
 	/* Slice 8a: every feature name the character has, from the three sources that can carry a max-HP bonus. computeMaxHitPoints reads only the names its table knows, so no filtering is needed here. */
@@ -3038,7 +3046,7 @@ function CharacterSheetBody({
 		),
 		defenses: (
 			<DefensesCard
-				notChosen={damageTypeChoices.map(({ feature }) => feature).filter((feature) => character.play?.damageTypeChoices?.[feature] === undefined)}
+				notChosen={notChosen}
 				responses={damageResponses}
 				conditionImmunities={conditionImmunities}
 				loading={itemRefs === null || damageResponseData === null}
@@ -3745,6 +3753,7 @@ function CharacterSheetBody({
 			{drawer?.kind === 'defenses' && (
 				<Drawer title="Defenses" onClose={() => setDrawer(null)}>
 					<DamageTypeChoiceSelects offered={damageTypeChoices} chosen={character.play?.damageTypeChoices} onChange={onEditDamageTypeChoice} />
+					{hasEnergyBoon && <EnergyBoonSelects chosen={energyResistances} onChange={onEditEnergyResistances} />}
 					<DamageResponsesSection
 						responses={damageResponses}
 						conditionImmunities={conditionImmunities}

@@ -95,6 +95,24 @@ for (const [className, subclass, level, feature, condition] of [
   })
 }
 
+for (const width of [1280, 390]) {
+  test(`Boon of Energy Resistance at ${width} px: two different types reach the card and survive a reload`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await open(page, seeded('Fighter', 'Champion', 19, { featAsiChoices: [{ level: 19, kind: 'feat', name: 'Boon of Energy Resistance', source: 'XPHB' }] }))
+    await expect(card(page)).toContainText('Choose a type: Boon of Energy Resistance')
+    await choose(page, 'Boon of Energy Resistance 1', 'Psychic')
+    await expect(card(page)).toContainText('Resistant: Psychic · Choose a type')
+    const second = drawer(page).getByRole('combobox', { name: 'Boon of Energy Resistance 2' })
+    await expect(second.locator('option', { hasText: 'Psychic' })).toHaveCount(0)
+    await second.selectOption('Acid')
+    await expect(card(page)).not.toContainText('Choose a type')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    await page.reload()
+    await expect(card(page)).toContainText(/Resistant: (Acid, Psychic|Psychic, Acid)/)
+  })
+}
+
 test('Sorcerer 5 has nothing to choose', async ({ page }) => {
   await open(page, seeded('Sorcerer', 'Draconic Sorcery', 5))
   await page.getByRole('button', { name: 'Defenses details' }).click()

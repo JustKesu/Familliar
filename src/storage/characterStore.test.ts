@@ -1486,6 +1486,18 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		})
 	})
 
+	it('stores up to two different types for Boon of Energy Resistance, keeps them on a Long Rest and refuses others (D474)', () => {
+		const backing = new MemoryStorage()
+		const store = new CharacterStore(backing)
+		const { id } = store.create({ name: 'Aria', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 19 }] })
+		store.setEnergyResistances(id, ['fire', 'cold'])
+		store.applyRest(id, { currentHp: 30, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {}, concentratingOn: null })
+		expect(new CharacterStore(backing).list()[0].play?.energyResistances).toEqual(['fire', 'cold'])
+		for (const wrong of [['fire', 'fire'], ['force'], ['fire', 'cold', 'acid']]) expect(() => store.setEnergyResistances(id, wrong)).toThrow('Invalid damage types')
+		store.setEnergyResistances(id, [])
+		expect(new CharacterStore(backing).list()[0].play?.energyResistances).toBeUndefined()
+	})
+
 	/* R4b (D167): a manual boolean; off is absence, so a character that never turned it on is byte-for-byte what it was. */
 	it('turns Heroic Inspiration on and off, surviving a reload and every other play write', () => {
 		const backing = new MemoryStorage()

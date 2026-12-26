@@ -436,6 +436,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditHeroicInspiration={(on) => handleEditHeroicInspiration(character.id, on)}
 					onEditCircleLand={(land) => handleEditCircleLand(character.id, land)}
 					onEditDamageTypeChoice={(feature, option) => handleEditDamageTypeChoice(character.id, feature, option)}
+					onEditEnergyResistances={(types) => store.store && withErrorHandling(() => store.store?.setEnergyResistances(character.id, types))}
 					onEditPortentDice={(dice) => handleEditPortentDice(character.id, dice)}
 						onEditConditions={(conditions) => handleEditConditions(character.id, conditions)}
 						onEditExhaustion={(level) => handleEditExhaustion(character.id, level)}

@@ -158,9 +158,9 @@ describe('buildFeatGrants', () => {
 
 	it('reads a chosen feat as an unmade choice when the data offers one', () => {
 		const chooser = character({ featAsiChoices: [{ level: 19, kind: 'feat', name: 'Boon of Energy Resistance', source: 'XPHB' }] })
-		const grants = buildFeatGrants(chooser, feats, null)
-
-		expect(grants[0].choiceFrom).toEqual(['acid', 'cold'])
+		expect(buildFeatGrants(chooser, feats, null)).toMatchObject([{ damageTypes: [], withheldReason: expect.stringContaining('two damage types') }])
+		expect(buildFeatGrants({ ...chooser, play: { energyResistances: ['cold'] } }, feats, null)).toMatchObject([{ damageTypes: ['cold'] }, { withheldReason: expect.stringContaining('two damage types') }])
+		expect(buildFeatGrants({ ...chooser, play: { energyResistances: ['cold', 'acid'] } }, feats, null)).toEqual([{ kind: 'resistance', sourceName: 'Boon of Energy Resistance', damageTypes: ['cold', 'acid'] }])
 	})
 
 	it('D198: Boon of the Night Spirit is a conditional all-except-Psychic/Radiant resistance from the hand table', () => {
