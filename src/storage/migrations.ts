@@ -680,6 +680,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 78 adds Character.divineSoulSpell (D465). A version-77 Divine Soul has swapped nothing — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 78 }),
 	},
+	{
+		from: 78,
+		to: 79,
+		/* 79 adds Character.play.damageTypeChoices (D473). A version-78 character has no type picked — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 79 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

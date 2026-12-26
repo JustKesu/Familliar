@@ -94,6 +94,14 @@ describe('buildNpc', () => {
 		expect(unused).not.toContain('Fireball')
 	})
 
+	it('picks the damage type or god of its subclass and a land, the wanted one first (D473)', async () => {
+		const play = async (className: string, name: string, level: number, wanted: string[] = []) =>
+			(await buildNpc(plan({ className, level, wanted, subclass: await subclassOf(className, 'XPHB', name) }))).input.play
+		expect((await play('Sorcerer', 'Draconic Sorcery', 6))?.damageTypeChoices).toEqual({ 'Elemental Affinity': 'Fire' })
+		expect((await play('Rogue', 'Scion of the Three', 3, ['Myrkul']))?.damageTypeChoices).toEqual({ 'Dread Allegiance': 'Myrkul' })
+		expect((await play('Druid', 'Circle of the Land', 3, ['Polar Land']))?.circleLand).toBe('Polar Land')
+	})
+
 	it('puts on the armour, shield and weapon and starts at full hit points', async () => {
 		const { input } = await buildNpc(plan({ className: 'Paladin', level: 6, subclass: await subclassOf('Paladin', 'XPHB', 'Oath of Devotion'), abilityPriority: ['strength', 'charisma', 'constitution', 'wisdom', 'dexterity', 'intelligence'] }))
 		const inUse = input.inventory!.filter((item) => item.equipped).map((item) => item.name)

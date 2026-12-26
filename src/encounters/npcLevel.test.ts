@@ -7,7 +7,7 @@ import { crForLevel, fittedLevelText, levelForXp, levelsForFight } from './npcLe
 /* XP: CR 1/4 50, 1 200, 4 1100, 7 2900, 8 3900, 10 5900, 13 10000, 14 11500. Level 8 budget per character: 1000 / 1700 / 2100. */
 const rules = extractEncounterRules(JSON.parse(readFileSync(join(process.cwd(), 'data/encounter-rules.json'), 'utf8')))
 
-describe('NPC level for a fight (D473)', () => {
+describe('NPC level for a fight (D475)', () => {
 	it('every level has a CR from the XP table and a higher level never a lower one', () => {
 		const xp = Array.from({ length: 20 }, (_, i) => rules.xpByCr.find((row) => row.cr === crForLevel(i + 1))!.xp)
 		expect(xp).toEqual([...xp].sort((a, b) => a - b))

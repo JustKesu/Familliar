@@ -61,7 +61,7 @@ test('NPC-2 a, b: Add NPC with and without CR changes the difficulty; an NPC is 
   await addMira(page)
   const total = page.locator('.encounter-difficulty__total')
   await expect(page.getByRole('region', { name: 'Mira NPC' })).toContainText('NPC · Fighter 3')
-  // NPC-3 (D439): prefilled with the estimate (Mira's level 3 = CR 1, 200 XP; D473); cleared to test the uncounted note.
+  // NPC-3 (D439): prefilled with the estimate (Mira's level 3 = CR 1, 200 XP; D475); cleared to test the uncounted note.
   await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('1')
   await expect(total).toHaveText('250 XP')
   await page.getByRole('combobox', { name: 'Mira CR' }).selectOption('')

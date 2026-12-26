@@ -28,7 +28,7 @@ const TEXTS = {
 	},
 } satisfies Record<CreatedKind, unknown>
 
-/** D473: the form starts with the party of the encounter saved last; an unreadable store just leaves it empty. */
+/** D475: the form starts with the party of the encounter saved last; an unreadable store just leaves it empty. */
 function lastParty(): { size: string; level: string } {
 	try {
 		const withParty = new EncounterStore().list().filter((encounter) => encounter.party)

@@ -86,7 +86,7 @@ export function estimateCr(rows: CrStatRow[], maxHp: number | null, ac: number |
 	return { cr: nearest.cr, defence: defence.cr, offence: attack.cr }
 }
 
-/** D473: the sheet method misses leveled spells and features, so the level sets the lowest CR. */
+/** D475: the sheet method misses leveled spells and features, so the level sets the lowest CR. */
 export interface NpcCrEstimate extends CrEstimate {
 	level: number
 	sheetCr: string

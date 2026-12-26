@@ -15,9 +15,10 @@
  *
  *  - The damage type depends on a choice nothing stores — Storm Herald's
  *    Desert/Sea/Tundra (aura environment), The Genie's Elemental Gift (patron
- *    kind), Four Elements' Elemental Epitome. Listing all of a feature's
+ *    kind). Listing all of a feature's
  *    branches would claim resistances the character does not have. Nature's
  *    Ward left this group once the land was stored (D455): see damageTypesByLand.
+ *    The features in damageTypeChoices.ts left it with D473: see chosenType.
  *  - The text describes an OBJECT's immunity, not the character's — Eldritch
  *    Cannon, Genie's Vessel, and the 11 items whose prose is a summoned
  *    object's statblock.
@@ -51,6 +52,8 @@ export interface FeatureDamageResponse {
 	damageTypes: string[]
 	/** Read instead of `damageTypes` when the type follows the Circle of the Land's current land (D455). */
 	damageTypesByLand?: Record<CircleLand, string[]>
+	/** Read instead of `damageTypes` when the player picks the type (D473, damageTypeChoices.ts). */
+	chosenType?: true
 	/** Set only for a response the app cannot see the state of; shown, never counted (D76). */
 	condition?: string
 	/** The feature's own sentence, PHB 2024 — the authority for the row above it. */
@@ -276,6 +279,48 @@ export const FEATURE_DAMAGE_RESPONSES: readonly FeatureDamageResponse[] = [
 		damageTypes: allDamageExcept(),
 		condition: "against damage from spells, while Arcane Conduit is active (1 minute)",
 		quote: 'You have resistance to damage from spells',
+	},
+	{
+		feature: 'Elemental Affinity',
+		origin: 'Sorcerer (Draconic Sorcery)',
+		kind: 'resistance',
+		damageTypes: [],
+		chosenType: true,
+		quote: 'Choose one of those types: Acid, Cold, Fire, Lightning, or Poison. You have Resistance to that damage type',
+	},
+	{
+		feature: 'Fiendish Resilience',
+		origin: 'Warlock (Fiend Patron)',
+		kind: 'resistance',
+		damageTypes: [],
+		chosenType: true,
+		quote: 'Choose one damage type, other than Force, whenever you finish a Short Rest or Long Rest. You have Resistance to that damage type until you choose a different one with this feature.',
+	},
+	{
+		feature: 'Aura of Elemental Shielding',
+		origin: 'Paladin (Oath of the Noble Genies)',
+		kind: 'resistance',
+		damageTypes: [],
+		chosenType: true,
+		condition: 'while in your Aura of Protection',
+		quote: 'You and your allies have Resistance to that damage type while in your Aura of Protection.',
+	},
+	{
+		feature: 'Dread Allegiance',
+		origin: 'Rogue (Scion of the Three)',
+		kind: 'resistance',
+		damageTypes: [],
+		chosenType: true,
+		quote: 'Choose one of the Dead Three: Bane, Bhaal, or Myrkul. You gain Resistance to one type of damage and the ability to cast a cantrip',
+	},
+	{
+		feature: 'Elemental Epitome',
+		origin: 'Monk (Warrior of the Elements)',
+		kind: 'resistance',
+		damageTypes: [],
+		chosenType: true,
+		condition: 'while your Elemental Attunement is active',
+		quote: 'You gain Resistance to one of the following damage types of your choice: Acid, Cold, Fire, Lightning, or Thunder.',
 	},
 	// D369: homebrew TGS2, same unconditional rule as the rest of the table.
 	{

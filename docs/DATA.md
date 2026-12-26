@@ -2425,11 +2425,17 @@ Chemical Mastery (Alchemist 15), Inspiring Commander (Banneret 18), Ancient Migh
 Courage, Aura of Devotion, Mindless Rage, Form of Dread, Djinni's Escape, Frozen Haunt (its cold immunity too).
 Feats carry a structured lowercase `conditionImmune`, today on two only: Boon of Poison Mastery and Boon of Terror (FRHoF).
 
-A later scan for "you have / gain resistance or immunity to" found eight features the damage table lacked, now added. Still out,
-because the type is a choice nothing stores: Aura of Elemental Shielding (Noble Genies 7), Elemental Affinity (Draconic 6),
-Fiendish Resilience (Fiend 10), Dread Allegiance (Scion of the Three 3). Wild Magic Surge is a random one-minute result.
+A later scan for "you have / gain resistance or immunity to" found eight features the damage table lacked, now added. Wild Magic Surge is a random one-minute result and stays out.
 
-## Úroveň sesilatele a CR (D473)
+## Damage types the player picks
+
+Prose only, held by hand in `damageTypeChoices.ts` (D473; `scripts/investigate-damage-type-choice.mjs` prints the texts):
+Elemental Affinity (Draconic 6, permanent), Fiendish Resilience (Fiend 10, Short or Long Rest), Aura of Elemental Shielding
+(Noble Genies 7) and Elemental Epitome (Elements 17), both each turn, Dread Allegiance (Scion of the Three 3, Long Rest).
+Scion's `additionalSpells` offers its three cantrips as a free choice; the feature's table ties each one to a god.
+Boon of Energy Resistance picks two types after a Long Rest; its `resist` field has the list, nothing stores the picks.
+
+## Úroveň sesilatele a CR (D475)
 
 Pravidlo, jaké CR odpovídá úrovni postavy, v datech není. Starší knihy ale u humanoidů se sesíláním píšou obojí
 („9th-level spellcaster“ a CR). Bestiáře v `data-source` mají 164 takových jmen. Medián CR podle úrovně: 1 → 1/4, 3 → 1,

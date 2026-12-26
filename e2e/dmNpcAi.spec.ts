@@ -75,7 +75,7 @@ test('D466 a: a sentence makes a finished NPC with a guessed level, notes on its
 })
 
 for (const width of [1366, 390]) {
-  test(`D473: the level follows the party of the last encounter and the difficulty (${width} px)`, async ({ page }) => {
+  test(`D475: the level follows the party of the last encounter and the difficulty (${width} px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await mockGemini(page, { concept: ZARA, spells: ['Fireball'] })
     const encounter = { id: 'e1', name: 'Bridge', createdAt: '2026-12-26T10:00:00.000Z', updatedAt: '2026-12-26T10:00:00.000Z', party: { size: 4, level: 8 }, players: [], groups: [], npcs: [], combat: null }

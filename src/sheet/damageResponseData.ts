@@ -26,6 +26,7 @@
 import { isAttuned } from '../calculation/attunement'
 import type { DamageResponseGrant } from '../calculation/damageResponses'
 import type { FeatEffectEntry } from '../calculation/featEffects'
+import { chosenDamageType, DAMAGE_TYPE_NOT_CHOSEN, type DamageTypeChoices } from '../damageResponses/damageTypeChoices'
 import { FEAT_DAMAGE_RESPONSES, FEATURE_CONDITION_IMMUNITIES, featureDamageResponsesAmong } from '../damageResponses/featureDamageResponses'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat, type FeatRef } from '../featAsi/featInstances'
@@ -188,14 +189,22 @@ export function buildFeatGrants(character: Character, parsedFeats: unknown, back
 }
 
 /** The D70 table's grants, for the class and subclass features the character has reached. */
-export function buildFeatureGrants(featureNames: readonly string[], land?: CircleLand): DamageResponseGrant[] {
-	return featureDamageResponsesAmong(featureNames).map((entry) => ({
-		kind: entry.kind,
-		sourceName: `${entry.feature} (${entry.origin})`,
-		damageTypes: entry.damageTypesByLand ? (land ? entry.damageTypesByLand[land] : []) : entry.damageTypes,
-		...(entry.condition !== undefined ? { condition: entry.condition } : {}),
-		...(entry.damageTypesByLand && !land ? { withheldReason: LAND_NOT_CHOSEN_RESISTANCE } : {}),
-	}))
+export function buildFeatureGrants(featureNames: readonly string[], land?: CircleLand, choices?: DamageTypeChoices): DamageResponseGrant[] {
+	return featureDamageResponsesAmong(featureNames).map((entry) => {
+		const sourceName = `${entry.feature} (${entry.origin})`
+		if (entry.chosenType) {
+			const type = chosenDamageType(entry.feature, choices)
+			if (type === null) return { kind: entry.kind, sourceName, damageTypes: [], withheldReason: DAMAGE_TYPE_NOT_CHOSEN }
+			return { kind: entry.kind, sourceName, damageTypes: [type], ...(entry.condition !== undefined ? { condition: entry.condition } : {}) }
+		}
+		return {
+			kind: entry.kind,
+			sourceName,
+			damageTypes: entry.damageTypesByLand ? (land ? entry.damageTypesByLand[land] : []) : entry.damageTypes,
+			...(entry.condition !== undefined ? { condition: entry.condition } : {}),
+			...(entry.damageTypesByLand && !land ? { withheldReason: LAND_NOT_CHOSEN_RESISTANCE } : {}),
+		}
+	})
 }
 
 /** The condition immunities of the reached features, in the shape the items' own grants have. */
@@ -233,6 +242,6 @@ export async function loadDamageResponseData(character: Character): Promise<Dama
 	return {
 		speciesGrants: buildSpeciesGrants(character, species),
 		featGrants: buildFeatGrants(character, feats, backgroundOriginFeat),
-		featureGrants: buildFeatureGrants(featureNamesFor(character, classFeatures, subclassFeatures, classes), character.play?.circleLand),
+		featureGrants: buildFeatureGrants(featureNamesFor(character, classFeatures, subclassFeatures, classes), character.play?.circleLand, character.play?.damageTypeChoices),
 	}
 }

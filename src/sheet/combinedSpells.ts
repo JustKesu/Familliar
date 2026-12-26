@@ -1,4 +1,5 @@
 import type { AbilityAbbreviation } from '../calculation/abilityAbbreviations'
+import { ALLEGIANCE_CANTRIPS, damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
 import { isArcanumChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import type { ClassSpellSlotsData } from '../calculation/spellSlots'
 import { genieEntryFor } from '../genie/genie'
@@ -18,7 +19,7 @@ import {
 } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, loadSubclassChosenSpells } from '../spells/subclassSpellChoiceData'
 import { activeBookPicks } from '../spells/wizardBookPicks'
-import type { Character } from '../storage/character'
+import type { Character, CharacterClass } from '../storage/character'
 import { hasSpellbook, savantSpellsOf, spellbookSpellsOf } from './manageSpellsData'
 import { loadSubclassSource } from './sheetData'
 import { combineSpellEntries, type SheetSpellEntry } from './SpellList'
@@ -48,6 +49,13 @@ async function loadArcanumGrants(character: Character, held: { className: string
 		if (!detail) return []
 		return [{ name: detail.name, source: detail.source, level: detail.level, grantedAtLevel: pick.grantedAtLevel, ritual: detail.ritual, concentration: detail.concentration, origin: 'class' as const, usage: { kind: 'onceFreePerLongRest', slotless: true } as const }]
 	})
+}
+
+/** D473: the data offers Dread Allegiance's cantrip as a free choice; the rules tie it to the chosen god. */
+async function loadAllegianceCantrip(character: Character, held: CharacterClass): Promise<AlwaysPreparedSpell[]> {
+	const god = damageTypeChoicesWithin(character.play?.damageTypeChoices, [held])?.['Dread Allegiance']
+	const detail = god ? findSpellDetail(await loadSpellDetails(), ALLEGIANCE_CANTRIPS[god]!, 'XPHB') : undefined
+	return detail ? [{ name: detail.name, source: detail.source, level: detail.level, grantedAtLevel: 3, ritual: detail.ritual, concentration: detail.concentration, origin: 'subclass' }] : []
 }
 
 /** D438: shared by the sheet and the encounter, so an NPC row's AC (Mage Armor) reads the same spell list the sheet does. */
@@ -80,7 +88,7 @@ export async function loadClassAndSubclassSpellInfo(
 			const chosen = matchingChoices.length > 0 ? await loadSubclassChosenSpells(matchingChoices) : []
 			const ability = source ? await loadSubclassSpellcastingAbility(c.subclass, source, c.className, c.classSource) : null
 			// dedupeAlwaysPreparedSpells: a d6b picked spell could in principle coincide with the subclass's own fixed grant — same "spell reachable via two paths" reasoning as subclassPreparedSpells.ts's own dedup, applied again here since this concatenation happens outside that module.
-			return { subclassName: c.subclass, className: c.className, classSource: c.classSource, alwaysPrepared: dedupeAlwaysPreparedSpells([...alwaysPrepared, ...chosen]), ability }
+			return { subclassName: c.subclass, className: c.className, classSource: c.classSource, alwaysPrepared: dedupeAlwaysPreparedSpells([...alwaysPrepared, ...chosen, ...(await loadAllegianceCantrip(character, c))]), ability }
 		}),
 	)
 	const [classInfos, subclassInfos] = await Promise.all([classGrants, subclassGrants])

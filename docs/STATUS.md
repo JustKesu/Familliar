@@ -10,7 +10,7 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Schémata uložených dat: postavy 75 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
-  `familliar:ai`
+  `familliar:ai`, `familliar:sync` (jen po přihlášení)
 - Nerozhodnuté otázky: `docs/QUESTIONS.md`. Přijaté mezery: `docs/KNOWN-ACCEPTED.md`. Testy: `docs/TESTING.md`
 
 ## Mapa kódu
@@ -69,6 +69,12 @@ Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST +
 předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Spells tabu (`CharacterStore.setCircleLand`).
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
 Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
+
+### Volba typu poškození (D473)
+`Character.play.damageTypeChoices` (rys → volba, „Fire“ / „Bane“), tabulka `src/damageResponses/damageTypeChoices.ts` (pět rysů),
+selecty `DamageTypeChoiceSelects` v draweru Defenses, `CharacterStore.setDamageTypeChoice`; řádky s `chosenType` ve
+`featureDamageResponses.ts`. Elemental Affinity: poznámka u kouzel `affinityNote`. Dread Allegiance: cantrip `loadAllegianceCantrip`
+(combinedSpells.ts). NPC a postava z věty volí v `buildNpc.ts` (i krajinu druida). e2e `damageTypeChoice`.
 
 ### Divine Soul (D460, D465)
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,
@@ -176,7 +182,7 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
 `src/npcGen/`: `npcJob.ts` (průběh volání, změna, undo; stav mimo React, `kind` = `npc` / `character`), `aiNpc.ts` (prompty,
 schémata, validace), `buildNpc.ts` (kroky wizardu bez obrazovek, `forPlayer`), `namePicker.ts`, `npcFeats.ts`, `npcGear.ts`. UI
 `CharacterGenerator.tsx` v `NpcList` a v `CharacterList` (Create with AI). Nový krok nebo volba ve wizardu patří i do
-`buildNpc.ts`; hlídá to test přes všechny podtřídy. Úroveň NPC podle party a obtížnosti a CR podle úrovně (D473):
+`buildNpc.ts`; hlídá to test přes všechny podtřídy. Úroveň NPC podle party a obtížnosti a CR podle úrovně (D475):
 `src/encounters/npcLevel.ts`, řádek i na kartě NPC v `EncounterSetup`. e2e `dmNpcAi`, `dmNpcCr`, `characterAi`.
 
 ### AI generátor (Gemini)
@@ -185,3 +191,10 @@ Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá je
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
 v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
+
+### Online uložení (D472), skryté, dokud `src/cloud/firebaseConfig.ts` je null
+`src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis
+přes `readForSync` / `applySync` skladů), `syncMeta.ts` (`familliar:sync`), `firebaseBackend.ts` (jediné místo s Firebase,
+načítá se až při použití), `heldItems.ts` (otevřené editory), `CloudAccount.tsx` (tlačítko v hlavičce). Nový sklad dat musí po
+zápisu volat `notifyStored` a mít řádek v `LOCAL_KINDS`; obrazovka, která si data pamatuje, volá `useCloudApplied`.
+Dokumenty `users/<uid>/items/<druh>_<id>`, pravidla `firestore.rules` (do konzole se vkládají ručně).

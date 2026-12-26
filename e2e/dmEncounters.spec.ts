@@ -125,7 +125,7 @@ test('D444 F: the list counts NPC XP and the uncounted note exactly like the set
   await page.goto('/#/dm/encounter/e-npc')
   const difficulty = page.getByRole('region', { name: 'Difficulty' })
   await expect(difficulty.locator('.encounter-difficulty__total')).toHaveText('250 XP')
-  await expect(page.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
+  await expect(difficulty.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
   const label = await difficulty.locator('.encounter-difficulty__label').textContent()
   await page.goto('/#/dm')
   await expect(item(page, 'Ambush').locator('.encounters__xp')).toHaveText(`250 XP · ${label} · 1 NPC without CR not counted`)

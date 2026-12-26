@@ -609,6 +609,20 @@ describe('Circle of the Land land on a level removal (D455)', () => {
 	})
 })
 
+describe('a picked damage type on a level removal (D473)', () => {
+	const play = { damageTypeChoices: { 'Elemental Affinity': 'Fire' }, heroicInspiration: true }
+
+	it('goes with Sorcerer level 6, keeping the rest of play', () => {
+		const removed = plan({ ...single('Sorcerer', 'Draconic Sorcery', 6, 1), play })
+		expect(removed.result.play).toEqual({ heroicInspiration: true })
+		expect(removed.dropped).toContain('Elemental Affinity: Fire')
+	})
+
+	it('stays when Sorcerer level 7 goes', () => {
+		expect(plan({ ...single('Sorcerer', 'Draconic Sorcery', 7, 1), play }).result.play).toEqual(play)
+	})
+})
+
 describe('Portent rolls on a level removal (D459)', () => {
 	const portentDice = [{ value: 4 }, { value: 9 }, { value: 20 }]
 

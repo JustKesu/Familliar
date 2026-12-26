@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
+import { useCloudApplied } from './cloud/useCloudApplied'
 import { applyFlame, loadSettings, saveSettings } from './storage/settingsStore'
 
 export default function FlameToggle(): ReactNode {
 	const [flame, setFlame] = useState<boolean>(() => loadSettings().flame)
+	useCloudApplied(() => setFlame(loadSettings().flame))
 
 	function toggle(): void {
 		applyFlame(!flame)

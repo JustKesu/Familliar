@@ -4,7 +4,7 @@ import type { EncounterParty } from './encounterStore'
 export type FightDifficulty = Exclude<DifficultyLabel, 'Above High'>
 export const FIGHT_DIFFICULTIES: FightDifficulty[] = ['Low', 'Moderate', 'High']
 
-/** D473, index = level - 1: the 2014 books' spellcasting humanoids state both a class level and a CR (DATA.md), about two thirds of the level. */
+/** D475, index = level - 1: the 2014 books' spellcasting humanoids state both a class level and a CR (DATA.md), about two thirds of the level. */
 const CR_BY_LEVEL = ['1/4', '1/2', '1', '2', '3', '4', '4', '5', '6', '7', '7', '8', '9', '9', '10', '11', '11', '12', '13', '13']
 const MAX_LEVEL = CR_BY_LEVEL.length
 

@@ -89,6 +89,8 @@ import { buildItemAbilityGrants } from './itemAbilityScoreData'
 import { buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedModeGrants } from './itemEffectData'
 import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
+import { chosenDamageType, damageTypeChoicesFor } from '../damageResponses/damageTypeChoices'
+import { DamageTypeChoiceSelects } from '../damageResponses/DamageTypeChoiceSelects'
 import { buildFeatConditionGrants, buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
 import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
@@ -136,7 +138,7 @@ import {
 	type SpellsTabFilter,
 } from './spellsTabData'
 import { featureActionRows, poolKeyFromText, type FeatureActionData } from './featureActionRowData'
-import { cantripAddsModifier, casterAbilityModifier, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellGroupData } from './spellActionRowData'
+import { cantripAddsModifier, casterAbilityModifier, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellDamageAffinity, type SpellGroupData } from './spellActionRowData'
 import type { ActionType } from '../actions/actionTableFeatureData'
 import { holdsTwoLightWeapons, loadCombatActions, visibleCombatActions, type CombatAction } from '../actions/combatActions'
 import { formatRange, spellLevelLabel } from './spellFormatting'
@@ -977,6 +979,7 @@ function SpellTabRow({
 	caster,
 	characterLevel,
 	agonizingBlast,
+	affinity,
 	ordinaryLeft,
 	pactLeft,
 	concentrating,
@@ -997,6 +1000,7 @@ function SpellTabRow({
 	caster: SpellCaster
 	characterLevel: number
 	agonizingBlast: boolean
+	affinity: SpellDamageAffinity | null
 	/** Free slots of the section's ordinary level and of Pact Magic. */
 	ordinaryLeft: number
 	pactLeft: number
@@ -1145,7 +1149,7 @@ function SpellTabRow({
 					<div className="sheet__spell-notes">
 						{counter}
 						{/* D429: on a phone the notes text lives in the open row only. */}
-						{!mobile && spellNotes(entry, detail, action.kind !== 'cast', characterLevel)}
+						{!mobile && spellNotes(entry, detail, action.kind !== 'cast', characterLevel, affinity)}
 					</div>
 				</>
 			) : (
@@ -1155,7 +1159,7 @@ function SpellTabRow({
 			)}
 			{open && (
 				<div className="sheet__spell-row-text">
-					{mobile && detail && <p className="sheet__spell-row-notes">{spellNotes(entry, detail, action.kind !== 'cast', characterLevel)}</p>}
+					{mobile && detail && <p className="sheet__spell-row-notes">{spellNotes(entry, detail, action.kind !== 'cast', characterLevel, affinity)}</p>}
 					{detail && <SpellDetailBody detail={detail} resolverData={resolverData} />}
 					<p className="sheet__spell-provenance">{provenanceLabel(entry, multiclass)}</p>
 					{detail?.concentration && onToggleConcentration && (
@@ -1186,6 +1190,7 @@ function SpellsSection({
 	casterOf,
 	characterLevel,
 	agonizingBlast,
+	affinity,
 	castingClassName,
 	multiclass,
 	spentSpellSlots,
@@ -1210,6 +1215,8 @@ function SpellsSection({
 	characterLevel: number
 	/** D372: adds the modifier to Eldritch Blast's damage. */
 	agonizingBlast: boolean
+	/** D473: Elemental Affinity's note. */
+	affinity: SpellDamageAffinity | null
 	castingClassName: string | null
 	multiclass: boolean
 	spentSpellSlots: SpentSpellSlots
@@ -1321,6 +1328,7 @@ function SpellsSection({
 												caster={casterOf(row)}
 												characterLevel={characterLevel}
 												agonizingBlast={agonizingBlast}
+												affinity={affinity}
 												ordinaryLeft={ordinaryLeft}
 												pactLeft={pactLeft}
 												concentrating={concentratingOn !== null && matchesConcentration(concentratingOn, row.entry)}
@@ -1644,12 +1652,15 @@ type ConditionDefense = { condition: string; sources: string[] }
 
 /** R4c: the status row's one line — only what applies now; the conditional ones and the sources are in the drawer. */
 function DefensesCard({
+	notChosen,
 	responses,
 	conditionImmunities,
 	loading,
 	dataError,
 	onOpen,
 }: {
+	/** D473: features still waiting for their damage type; the drawer has the selects. */
+	notChosen: readonly string[]
 	responses: DamageResponses
 	conditionImmunities: readonly ConditionDefense[]
 	loading: boolean
@@ -1676,13 +1687,14 @@ function DefensesCard({
 				{loading
 					? 'Loading…'
 					: parts.length === 0
-						? '—'
+						? notChosen.length === 0 && '—'
 						: parts.map(({ prefix, types }, index) => (
 								<span key={prefix}>
 									{index > 0 && ' · '}
 									{prefix}: <strong>{types}</strong>
 								</span>
 							))}
+				{!loading && notChosen.length > 0 && `${parts.length > 0 ? ' · ' : ''}Choose a type: ${notChosen.join(', ')}`}
 				{dataError && ' ⚠ incomplete'}
 			</span>
 		</section>
@@ -1785,6 +1797,7 @@ function CharacterSheetBody({
 	onEditConcentration,
 	onEditHeroicInspiration,
 	onEditCircleLand,
+	onEditDamageTypeChoice,
 	onEditPortentDice,
 	onEditConditions,
 	onEditExhaustion,
@@ -1830,6 +1843,7 @@ function CharacterSheetBody({
 	onEditHeroicInspiration?: (on: boolean) => void
 	/** D455: sets or, with null, clears the Circle of the Land's land. Absent leaves the select disabled. */
 	onEditCircleLand?: (land: CircleLand | null) => void
+	onEditDamageTypeChoice?: (feature: string, option: string | null) => void
 	/** D459: replaces the Diviner's Portent rolls. Absent leaves them read-only. */
 	onEditPortentDice?: (dice: (CharacterPortentDie | null)[]) => void
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Absent leaves the Conditions card read-only. */
@@ -2519,6 +2533,7 @@ function CharacterSheetBody({
 	/* Step 7 slice d: the limit needs the character's own levels only, so it is not waiting on any fetch. */
 	const attunementLimit = computeAttunementLimit(character)
 	/* Step 7 slice f: every source in one list. Items are gated on attunement inside buildItemGrants; species/feats/features arrive from the effect above. */
+	const damageTypeChoices = damageTypeChoicesFor(character.classes)
 	const damageResponses = computeDamageResponses([
 		...buildItemGrants(character.inventory ?? [], itemRefs ?? []),
 		...(damageResponseData?.speciesGrants ?? []),
@@ -2587,6 +2602,9 @@ function CharacterSheetBody({
 	})
 	const invocations = heldInvocations(character)
 	const agonizingBlast = hasAgonizingBlast(invocations)
+	const affinityType = chosenDamageType('Elemental Affinity', character.play?.damageTypeChoices)
+	const sorcererModifier = spellcastingEntries.find((entry) => entry.className === 'Sorcerer')?.abilityModifier
+	const affinity = affinityType !== null && sorcererModifier !== undefined ? { damageType: affinityType, modifier: sorcererModifier } : null
 	const saveAdvantages = [...traitSaveAdvantages, ...concentrationSaveAdvantageLines(invocations, chosenFeats)]
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
 	const spellActions = spellActionRows(
@@ -2596,9 +2614,10 @@ function CharacterSheetBody({
 		spellcastingEntries,
 		featSpellcastingEntries,
 		speciesSpellcastingEntries,
-		itemSpellActionRows(itemSpells, totalCharacterLevel(character.classes), agonizingBlast),
+		itemSpellActionRows(itemSpells, totalCharacterLevel(character.classes), agonizingBlast, affinity),
 		subclassSpellcastingEntries,
 		agonizingBlast,
+		affinity,
 	)
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */
 	/*
@@ -3019,6 +3038,7 @@ function CharacterSheetBody({
 		),
 		defenses: (
 			<DefensesCard
+				notChosen={damageTypeChoices.map(({ feature }) => feature).filter((feature) => character.play?.damageTypeChoices?.[feature] === undefined)}
 				responses={damageResponses}
 				conditionImmunities={conditionImmunities}
 				loading={itemRefs === null || damageResponseData === null}
@@ -3387,6 +3407,7 @@ function CharacterSheetBody({
 					casterOf={(row) => spellsTabRowCaster(row, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, subclassSpellcastingEntries)}
 					characterLevel={totalCharacterLevel(character.classes)}
 					agonizingBlast={agonizingBlast}
+					affinity={affinity}
 					castingClassName={spellcastingEntries.length === 1 ? spellcastingEntries[0]!.className : null}
 				multiclass={multiclassed}
 					spentSpellSlots={spentSpellSlots}
@@ -3723,6 +3744,7 @@ function CharacterSheetBody({
 
 			{drawer?.kind === 'defenses' && (
 				<Drawer title="Defenses" onClose={() => setDrawer(null)}>
+					<DamageTypeChoiceSelects offered={damageTypeChoices} chosen={character.play?.damageTypeChoices} onChange={onEditDamageTypeChoice} />
 					<DamageResponsesSection
 						responses={damageResponses}
 						conditionImmunities={conditionImmunities}

@@ -18,7 +18,7 @@ function App() {
 	return (
 		<>
 			<FlameBackground />
-			<AppHeader navigate={navigate} rollsSlotRef={setRollsSlot} />
+			<AppHeader route={route} navigate={navigate} rollsSlotRef={setRollsSlot} />
 
 			<RollsNavSlot.Provider value={rollsSlot}>
 				{route.view === 'markup-demo' ? (

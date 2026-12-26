@@ -1450,6 +1450,42 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		})
 	})
 
+	describe('picked damage types (D473)', () => {
+		const sorcerer = { className: 'Sorcerer', classSource: 'XPHB', subclass: 'Draconic Sorcery', level: 6 }
+
+		it('sets, replaces and clears one, and a Long Rest keeps it', () => {
+			const backing = new MemoryStorage()
+			const store = new CharacterStore(backing)
+			const { id } = store.create({ name: 'Aria', classes: [sorcerer] })
+			store.setDamageTypeChoice(id, 'Elemental Affinity', 'Fire')
+			store.setDamageTypeChoice(id, 'Elemental Affinity', 'Cold')
+			store.applyRest(id, { currentHp: 30, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {}, concentratingOn: null })
+			expect(new CharacterStore(backing).list()[0].play?.damageTypeChoices).toEqual({ 'Elemental Affinity': 'Cold' })
+			store.setDamageTypeChoice(id, 'Elemental Affinity', null)
+			expect(new CharacterStore(backing).list()[0].play?.damageTypeChoices).toBeUndefined()
+		})
+
+		it('stores nothing for a feature the character lacks or a type it does not offer; an update to another subclass drops it', () => {
+			const store = new CharacterStore(new MemoryStorage())
+			const { id } = store.create({ name: 'Aria', classes: [sorcerer] })
+			store.setDamageTypeChoice(id, 'Fiendish Resilience', 'Fire')
+			store.setDamageTypeChoice(id, 'Elemental Affinity', 'Thunder')
+			expect(store.list()[0].play).toBeUndefined()
+			store.setDamageTypeChoice(id, 'Elemental Affinity', 'Fire')
+			store.update(id, { name: 'Aria', classes: [{ ...sorcerer, subclass: 'Wild Magic Sorcery' }], play: store.list()[0].play })
+			expect(store.list()[0].play).toBeUndefined()
+		})
+
+		it('rejects an unknown choice in stored data', () => {
+			const backing = new MemoryStorage()
+			const stored = (option: string) => JSON.stringify([{ schemaVersion: CURRENT_SCHEMA_VERSION, id: '1', name: 'Aria', classes: [sorcerer], play: { damageTypeChoices: { 'Elemental Affinity': option } } }])
+			backing.setItem(STORAGE_KEY, stored('Force'))
+			expectUnreadable(new CharacterStore(backing))
+			backing.setItem(STORAGE_KEY, stored('Acid'))
+			expect(new CharacterStore(backing).list()[0].play?.damageTypeChoices).toEqual({ 'Elemental Affinity': 'Acid' })
+		})
+	})
+
 	/* R4b (D167): a manual boolean; off is absence, so a character that never turned it on is byte-for-byte what it was. */
 	it('turns Heroic Inspiration on and off, surviving a reload and every other play write', () => {
 		const backing = new MemoryStorage()

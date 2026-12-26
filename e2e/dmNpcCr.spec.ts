@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /* NPC-3 (D439). Mira = Fighter 3 (XPHB), STR 15 DEX 14 CON 13, a held Greatsword: HP 25, AC 12 → defence CR 1/8 (hp 7-35, AC 13);
-   2d6 + 2 = 9 × 1 attack, +4 → offence CR 1 (dpr 9-14, atk 3); (0.125 + 1) / 2 → CR 1/2 from the sheet; level 3 counts as CR 1 = 200 XP, the higher one (D473). Wolf (XMM) 50 XP.
+   2d6 + 2 = 9 × 1 attack, +4 → offence CR 1 (dpr 9-14, atk 3); (0.125 + 1) / 2 → CR 1/2 from the sheet; level 3 counts as CR 1 = 200 XP, the higher one (D475). Wolf (XMM) 50 XP.
    Party 4 × level 2: Low 400, Moderate 600, High 800; without the wolf's 50 XP: CR 1 (level 3), CR 2 (level 4), CR 3 (level 5). */
 
 const CHARACTERS = 'familliar:characters'
@@ -64,7 +64,7 @@ test('NPC-3 b, c: Add NPC prefills the estimate; clearing it leaves the NPC unco
   const cr = page.getByRole('combobox', { name: 'Mira CR' })
   await expect(cr).toHaveValue('1')
   await expect(total).toHaveText('250 XP')
-  // D473: the NPC's own XP does not count against its suggested level.
+  // D475: the NPC's own XP does not count against its suggested level.
   await expect(page.getByRole('region', { name: 'Mira NPC' })).toContainText('Level that makes this fight: Low 3 · Moderate 4 · High 5')
 
   await cr.selectOption('')

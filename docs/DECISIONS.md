@@ -6461,7 +6461,36 @@ počty z D467 a zlato (5–10: 500 + 1d10 × 25, 11–16: 5 000 + 1d10 × 250, 1
 použití na plno, což by rozehrané postavě uškodilo. Změna úrovně připočte nebo odečte zlato z tabulky, utracené zůstane utracené.
 (f) Podtřída vybraná pod úrovní 3 se zapamatuje, dokud se stránka nenačte znovu, a použije se při změně na vyšší úroveň.
 
-## D473 — Úroveň NPC podle party a obtížnosti, CR podle úrovně
+## D472 — Online uložení ve Firebase
+
+Rozhodl Daniel 25. 12. 2026: (a) Firebase, bezplatný tarif Spark, ne Google Drive (přihlášení brzy vyprší) ani Supabase
+(po týdnu bez hraní se uspí). (b) Když se stejná postava změní na dvou zařízeních, zůstanou obě verze: novější platí, starší se
+uloží vedle jako „<jméno> (older copy)“.
+
+Navrhl Claude, Daniel může změnit. Mění D1 (postavy jen v jednom prohlížeči), localStorage ale zůstává jediným zdrojem dat appky:
+(c) Přihlášení je dobrovolné, bez něj appka funguje jako dřív. Odhlášení nechá data v prohlížeči.
+(d) Ukládají se postavy, NPC, souboje, vlastní monstra a nastavení. Klíč k AI prohlížeč nikdy neopustí (D448).
+(e) První přihlášení přidá do účtu vše z prohlížeče a nic nesmaže. Data jiného účtu se přidají až po potvrzení.
+(f) Úprava vyhrává nad smazáním. Nastavení kopie nemá, platí novější; při prvním přihlášení platí to z účtu.
+(g) Prázdný prohlížeč nikdy neznamená „smaž vše“: chybějící klíč v localStorage se obnoví z účtu.
+(h) Otevřený souboj, průvodce a level up drží vlastní kopii, takže změna odjinud počká, až se zavřou.
+(i) „Novější“ se měří hodinami zařízení ve chvíli, kdy si appka změny všimla.
+(j) Dokud je `firebaseConfig` null, není v appce nic vidět a knihovna Firebase se nestahuje.
+
+## D473 — Volba typu poškození u odolností
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Vzor D455, navazuje na D70 a D76.
+(a) Elemental Affinity (Draconic 6), Fiendish Resilience (Fiend 10), Aura of Elemental Shielding (Noble Genies 7), Dread
+Allegiance (Scion of the Three 3) a Elemental Epitome (Elements 17) mají výběr v draweru Defenses. Uloží se hned do
+`play.damageTypeChoices`, schéma 79. Appka jen napíše, kdy pravidla změnu dovolují, a nehlídá to (jako krajina).
+(b) Bez volby karta Defenses píše „Choose a type: …“ a odolnost se nepočítá. Staré postavy začínají bez volby.
+(c) Aura a Elemental Epitome platí jen za podmínky, takže jsou jen v draweru, ne na kartě (D76).
+(d) Bonus Elemental Affinity (+CHA k jednomu hodu na poškození) je poznámka u kouzel zvoleného typu, do kostek se
+nepřičítá: platí pro jeden hod, ne pro každý paprsek nebo další tah.
+(e) Bůh u Dread Allegiance dává i svůj cantrip (Bane Minor Illusion, Bhaal Blade Ward, Myrkul Chill Touch).
+(f) NPC a postava z jedné věty si typ, boha i krajinu Circle of the Land vyberou při vytvoření.
+
+## D475 — Úroveň NPC podle party a obtížnosti, CR podle úrovně
 
 Rozhodl Daniel 26. 12. 2026: úroveň NPC má appka volit podle obtížnosti a zapsaných úrovní hráčů, s ekvivalentem CR.
 Uzavírá SCL-4. Mění D439 a D466 c. Podrobnosti zvolil Claude.

@@ -77,7 +77,7 @@ describe('estimateCr (DMG 2014, D439)', () => {
 		)
 	})
 
-	it('the higher of the sheet and the level counts (D473)', () => {
+	it('the higher of the sheet and the level counts (D475)', () => {
 		const sheet = { cr: '9', defence: '9', offence: '9' }
 		expect(withLevelCr(rows, sheet, 5)).toMatchObject({ cr: '9', sheetCr: '9', levelCr: '3' })
 		expect(withLevelCr(rows, { ...sheet, cr: '1/8' }, 1)).toMatchObject({ cr: '1/4' })

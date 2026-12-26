@@ -50,7 +50,7 @@ export interface NpcChange {
 
 const string: ResponseSchema = { type: 'STRING' }
 
-/** `withParty`: a new NPC's description can name the party it will fight (D473). */
+/** `withParty`: a new NPC's description can name the party it will fight (D475). */
 export function conceptSchema(lists: NpcLists, withParty = false): ResponseSchema {
 	const properties: Record<string, ResponseSchema> = {
 		name: string,

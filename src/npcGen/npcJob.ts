@@ -38,7 +38,7 @@ export interface NpcResult {
 	id: string
 	/** The sentence named no level: the AI guessed an NPC's, a player character got level 1. */
 	levelGuessed: boolean
-	/** D473: the level the app chose for the party instead of the AI's guess. */
+	/** D475: the level the app chose for the party instead of the AI's guess. */
 	fittedLevel: FittedLevel | null
 	magicItems: string[]
 	/** What the AI asked for and the rules or the lists refused. */
@@ -172,7 +172,7 @@ async function correctTexts(texts: NpcTexts | null, refused: string[], ask: Retu
 	return ask(textsPrompt(texts, concept, lists, mentioned, has), textsSchema(concept.forPlayer), validateTexts).catch(() => texts)
 }
 
-/** D473: a party in the description wins over the one in the form; null = no whole party is known. */
+/** D475: a party in the description wins over the one in the form; null = no whole party is known. */
 async function fitLevel(fight: NpcFight, stated: ValidConcept['party']): Promise<FittedLevel | null> {
 	const size = stated.size ?? fight.party?.size
 	const level = stated.level ?? fight.party?.level

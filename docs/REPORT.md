@@ -1,4 +1,4 @@
-# Report: NPC level from the party and the difficulty (26. 12. 2026, D473)
+# Report: NPC level from the party and the difficulty (26. 12. 2026, D475)
 
 - `src/encounters/npcLevel.ts`: CR per class level, level for an XP budget, texts
 - `npcCr.ts`: `loadNpcCr` returns the higher of the sheet estimate (D439) and the level's CR; tooltip names both
@@ -9,7 +9,7 @@
 
 No schema change. Encounters already saved keep their CR.
 
-Verified: typecheck, validate-data, unit tests, full e2e. Both widths looked at in screenshots. Not verified: a real Gemini answer.
+Verified: typecheck, validate-data, unit tests, full e2e; after merging D474 typecheck, unit and the DM and touched e2e again. Both widths looked at in screenshots. Not verified: a real Gemini answer.
 
 Rozhodnutí v kódu:
 - A party in the sentence wins over the form; a stated NPC level wins over both

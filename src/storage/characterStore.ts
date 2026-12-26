@@ -48,6 +48,8 @@ import {
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
 import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { hasLand } from '../land/land'
+import { damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
+import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from './syncItems'
 import { isPortentValue, portentDiceWithin } from '../portent/portent'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { deathSavesAfterHitPointChange } from '../hitPoints/deathSaves'
@@ -217,6 +219,12 @@ function readEntryOrDescribe(raw: unknown, index: number): { stored: StoredChara
 	} catch (error) {
 		return { kind: 'damaged', message: error instanceof Error ? error.message : String(error) }
 	}
+}
+
+/** The entry migrated to the current schema, or null when this app cannot read it. */
+export function storedCharacterOrNull(raw: unknown): StoredCharacter | null {
+	const result = readEntryOrDescribe(raw, 0)
+	return 'stored' in result ? result.stored : null
 }
 
 function storedName(raw: unknown): string | null {
@@ -394,6 +402,7 @@ function storedPlayState(currentHp: number | undefined, play: CharacterPlayState
 		...(play?.conditions && play.conditions.length > 0 ? { conditions: [...new Set(play.conditions)] } : {}),
 		...(play?.exhaustion ? { exhaustion: play.exhaustion } : {}),
 		...(play?.circleLand ? { circleLand: play.circleLand } : {}),
+		...(play?.damageTypeChoices && Object.keys(play.damageTypeChoices).length > 0 ? { damageTypeChoices: play.damageTypeChoices } : {}),
 		...(play?.portentDice?.some((die) => die !== null) ? { portentDice: play.portentDice } : {}),
 	}
 	return Object.keys(stored).length > 0 ? stored : undefined
@@ -482,7 +491,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 	// D459: the Portent rolls go with the Diviner, the third with level 14.
 	const storedPlay = storedPlayState(
 		storedCurrentHp,
-		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, portentDice: portentDiceWithin(play.portentDice, classes) },
+		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, damageTypeChoices: damageTypeChoicesWithin(play.damageTypeChoices, classes), portentDice: portentDiceWithin(play.portentDice, classes) },
 	)
 	// D408: a mark left behind by a lost Pact of the Blade would silently return with the invocation.
 	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
@@ -635,6 +644,18 @@ export class CharacterStore {
 			if (isQuotaExceeded(error)) throw new StorageFullError()
 			throw new StorageUnavailableError()
 		}
+		notifyStored()
+	}
+
+	/** Cloud sync (D472); throws like `list()` when the whole key is unreadable. */
+	readForSync(): SyncRead {
+		const entries = this.readRawEntries()
+		if (entries.length === 0 && this.storage.getItem(STORAGE_KEY) === null) return { present: false, items: [], unreadable: [] }
+		return syncReadOf(entries, storedCharacterOrNull)
+	}
+
+	applySync(change: SyncWrite): void {
+		this.writePayload(JSON.stringify(applyToEntries(this.readRawEntries(), change)))
 	}
 
 	/** D320, D353: no write path may store what list() would reject (W20), so the changed or new character is validated first. */
@@ -1265,6 +1286,14 @@ export class CharacterStore {
 			...(storedPlay ? { play: storedPlay } : {}),
 		}
 		this.writeChanged(updated, index)
+	}
+
+	/** D473: picks or clears the damage type of one feature; a feature the classes do not give stores nothing. */
+	setDamageTypeChoice(id: string, feature: string, option: string | null): void {
+		const character = this.list().find((entry) => entry.id === id)
+		if (!character) throw new CharacterNotFoundError(id)
+		const { [feature]: _previous, ...others } = character.play?.damageTypeChoices ?? {}
+		this.writePlay(id, { damageTypeChoices: damageTypeChoicesWithin(option === null ? others : { ...others, [feature]: option }, character.classes) })
 	}
 
 	/** D459: replaces the Diviner's Portent rolls; all empty clears the field. */

@@ -102,7 +102,7 @@ describe('NPC from a sentence', () => {
 		expect(enchanted).toEqual([expect.objectContaining({ magicBonus: 1, equipped: 'held', quantity: 1 })])
 	})
 
-	it('takes the level from the party and the difficulty unless the sentence states one (D473)', { timeout: 60_000 }, async () => {
+	it('takes the level from the party and the difficulty unless the sentence states one (D475)', { timeout: 60_000 }, async () => {
 		const fight = { party: { size: 4, level: 8 }, difficulty: 'Moderate' as const, enemies: 2 }
 		const make = async (concept: object, given: Parameters<typeof createNpc>[3] = fight) => {
 			memory.clear()

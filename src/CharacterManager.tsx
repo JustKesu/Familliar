@@ -30,6 +30,7 @@ import { isMulticlass } from './calculation/characterLevel'
 import { editCharacterBlockedReason } from './levelUp/levelUpSteps'
 import type { CharacterRoute, DmRoute } from './navigation/route'
 import { NpcList } from './dm/NpcList'
+import { useCloudApplied } from './cloud/useCloudApplied'
 import { useNpcJob } from './npcGen/npcJob'
 import type { Navigate } from './navigation/useRoute'
 
@@ -82,6 +83,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 	/** D466: the AI saves the NPC on its own, whichever screen is open by then. */
 	const { result: npcResult } = useNpcJob()
 	useEffect(refresh, [store, npcResult])
+	useCloudApplied(refresh)
 
 	/* Unknown/invalid id, or one that stopped existing (the character whose sheet/wizard was open got deleted) — back to the list, replacing rather than pushing (build order brief, R1b table). */
 	useEffect(() => {
@@ -190,6 +192,11 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 	function handleEditCircleLand(id: string, land: CircleLand | null): void {
 		if (!store.store) return
 		withErrorHandling(() => store.store?.setCircleLand(id, land))
+	}
+
+	function handleEditDamageTypeChoice(id: string, feature: string, option: string | null): void {
+		if (!store.store) return
+		withErrorHandling(() => store.store?.setDamageTypeChoice(id, feature, option))
 	}
 
 	function handleEditPortentDice(id: string, dice: (CharacterPortentDie | null)[]): void {
@@ -428,6 +435,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditConcentration={(spell) => handleEditConcentration(character.id, spell)}
 					onEditHeroicInspiration={(on) => handleEditHeroicInspiration(character.id, on)}
 					onEditCircleLand={(land) => handleEditCircleLand(character.id, land)}
+					onEditDamageTypeChoice={(feature, option) => handleEditDamageTypeChoice(character.id, feature, option)}
 					onEditPortentDice={(dice) => handleEditPortentDice(character.id, dice)}
 						onEditConditions={(conditions) => handleEditConditions(character.id, conditions)}
 						onEditExhaustion={(level) => handleEditExhaustion(character.id, level)}

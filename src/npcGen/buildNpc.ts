@@ -28,6 +28,7 @@ import {
 	type WizardData,
 	type WizardStepConditions,
 } from '../creation/wizardState'
+import { damageTypeChoicesFor } from '../damageResponses/damageTypeChoices'
 import { AFFINITY_SPELLS, affinityEntryFor, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { loadExpertiseEligibility } from '../expertise/expertiseData'
 import { loadFeats } from '../featAsi/featAsiData'
@@ -36,6 +37,7 @@ import { backgroundOriginFeatFrom, featInstances, loadBackgroundOriginFeatLinks,
 import { loadSpeciesGrantsOriginFeat, originFeatsOf } from '../featAsi/speciesOriginFeat'
 import { fightingStyleOptions, loadFightingStyleGrantLevel } from '../fightingStyle/fightingStyleData'
 import { genieEntryFor, isGenieClass } from '../genie/genie'
+import { isLandClass, landEntryFor } from '../land/land'
 import { loadCharacterMaxHp } from '../hitPoints/hpDefault'
 import {
 	buildStartingInventory,
@@ -79,7 +81,7 @@ import { filterSpellsByLevel } from '../spells/spellLevelFilter'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, isSubclassSpellChoice, loadSubclassSpellChoiceOffers } from '../spells/subclassSpellChoiceData'
-import { DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import { loadSubclassLevelFor } from '../subclass/subclassData'
 import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
@@ -297,12 +299,14 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	if (isGenieClass(cls)) data.genieKind = picker.pick('Genie kind', GENIE_KINDS, 1)[0]!
 	if (isDivineSoulClass(cls)) data.divineSoulAffinity = picker.pick('Divine Soul affinity', DIVINE_SOUL_AFFINITIES, 1)[0]!
 
+	const land = isLandClass(cls) ? picker.pick('Land', CIRCLE_LANDS, 1)[0]! : null
+
 	// Spells the character has without choosing them
 	const [slotData, countData] = await Promise.all([loadSpellSlotsClassData(), loadSpellCountClassData()])
 	holdSpells(await loadClassAlwaysPreparedSpells(className, classSource, level))
 	if (data.subclass) {
 		const pactSlots = slotData.find((entry) => entry.className === className && entry.classSource === classSource)?.pactSlotsByLevel ?? undefined
-		const chosenEntry = genieEntryFor(cls, data.genieKind) ?? affinityEntryFor(cls, data.divineSoulAffinity)
+		const chosenEntry = genieEntryFor(cls, data.genieKind) ?? landEntryFor(cls, land) ?? affinityEntryFor(cls, data.divineSoulAffinity)
 		holdSpells(await loadSubclassAlwaysPreparedSpells(data.subclass.name, data.subclass.source, className, classSource, level, pactSlots, chosenEntry))
 		if (data.divineSoulAffinity) holdSpells([{ name: AFFINITY_SPELLS[data.divineSoulAffinity] }])
 	}
@@ -542,9 +546,15 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const store = new CharacterStore({ getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value), removeItem: (key) => void memory.delete(key) })
 	const saved = saveCharacter(store, data, background.skillProficiencies, conditions, starting, undefined, undefined, undefined, await loadPickSourceLookup())
 	const magic = await pickNpcMagicItems(saved, backgroundFeat, picker, plan.forPlayer ? playerItemCounts(level) : npcItemCounts(level))
+	// D455, D473: play state the wizard has no step for.
+	const damageTypeChoices = Object.fromEntries(
+		damageTypeChoicesFor([cls]).map(({ feature, options }) => [feature, picker.pick(`${feature} (resistance)`, Object.keys(options), 1, ['Fire'])[0]!]),
+	)
+	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}) }
 	const { items: keptItems = [], feats: keptFeats = [] } = plan.kept ?? {}
 	const carried: Character = {
 		...saved,
+		...(Object.keys(play).length > 0 ? { play } : {}),
 		...(plan.forPlayer ? { currencyCopper: (saved.currencyCopper ?? 0) + startingCopperAtLevel(level) } : {}),
 		inventory: [...(saved.inventory ?? []), ...magic.items.map(({ name, source }) => ({ name, source, quantity: 1 })), ...keptItems],
 		...(keptFeats.length > 0 ? { grantedFeats: [...(saved.grantedFeats ?? []), ...keptFeats] } : {}),
