@@ -7,7 +7,7 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 75 (`src/storage/character.ts`), souboje 8 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 75 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`
@@ -30,7 +30,7 @@ Data `data/monsters.json`, `data/legendary-groups.json`,
 (`DmPage` — historie hodů, toast, ADV přepínač, `Bestiary` (filtr My monsters), `EncounterList`, `EncounterSetup`
 (`PartySheetsField`, `FightEstimateLine`, CR select, Stat block, Save to my monsters, DM notes, Write with AI, Back to
 generator), `EncounterRun` (lišta „Not in initiative“, `saveWarning`, sbalené DM notes), `NpcList`, `EncounterGenerator`
-(AI, s `encounterId` režim nahrazení)), `src/encounters/` (`encounterStore.ts` klíč `familliar:encounters` schéma 8
+(AI, s `encounterId` režim nahrazení)), `src/encounters/` (`encounterStore.ts` klíč `familliar:encounters` schéma 9
 s `npcs[]`, `partySheets?`, `group.cr?`, `group.name?`, `group.libraryId?`, `group.aiTraits`, `notes`, `generator?`
 snímek (`GeneratorSnapshot`, `LENGTHS/DANGERS/SHAPES` přesunuty sem); `encounterDifficulty.ts`, `encounterEdit.ts`,
 `combat.ts`, `trackedUses.ts`, `npcStats.ts`, `npcCharacter.ts`, `npcCr.ts`, `fightEstimate.ts`, `generator.ts`,
@@ -176,4 +176,5 @@ v `NpcList`. Nový krok nebo volba ve wizardu patří i do `buildNpc.ts`; hlíd�
 ### AI generátor (Gemini)
 Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate i v NPCs) a zůstává jen v localStorage toho prohlížeče.
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
-čísla. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
+čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
+(`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.

@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_AI_MODEL, loadAiSettings } from '../ai/aiSettings'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { useAiNotesJob, writeAiNotes } from '../encounters/aiNotes'
+import { summonAction, withPossibleSummons } from '../encounters/aiSummon'
 import { keepDamageTaken, monsterMaxHp } from '../encounters/combat'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
 import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
-import { EncounterStore, groupName, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
+import { EncounterStore, groupName, withAiSummon, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
 import { loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
 import { classLine, loadNpcStats } from '../encounters/npcStats'
@@ -234,6 +235,7 @@ function GroupCard({
 	tables,
 	legendaryGroups,
 	unknown,
+	summonCr,
 	onChange,
 	onRemove,
 	onSaveToLibrary,
@@ -244,6 +246,8 @@ function GroupCard({
 	tables: ScalingTables | null
 	legendaryGroups: LegendaryGroup[]
 	unknown: boolean
+	/** CR of the creature the group can summon; undefined = none, or not in the bestiary. */
+	summonCr: string | undefined
 	onChange: (group: EncounterGroup) => void
 	onRemove: () => void
 	/** Absent while the group's own CR is not known. */
@@ -251,6 +255,7 @@ function GroupCard({
 }): ReactNode {
 	const name = groupName(group)
 	const count = group.members.length
+	const summon = group.aiSummon && summonAction(group.aiSummon, summonCr)
 	return (
 		<section className="encounter-group" aria-label={`${name} group`}>
 			<div className="encounter-group__head">
@@ -320,10 +325,23 @@ function GroupCard({
 					))}
 				</ul>
 			)}
+			{summon && (
+				<ul className="encounter-group__traits" aria-label={`${name} AI actions`}>
+					<li>
+						<span>
+							<strong>{summon.name}.</strong> {summon.text}
+						</span>
+						<span className="bestiary__badge">AI</span>
+						<button type="button" className="encounter-generator__remove" aria-label={`Remove AI action ${group.aiSummon!.name}`} onClick={() => onChange(withAiSummon(group, undefined))}>
+							×
+						</button>
+					</li>
+				</ul>
+			)}
 			{monster && (
 				<details className="encounter-group__stats">
 					<summary>Stat block</summary>
-					<MonsterStatBlock monster={monster} group={findLegendaryGroup(monster, legendaryGroups)} aiTraits={group.aiTraits} />
+					<MonsterStatBlock monster={monster} group={findLegendaryGroup(monster, legendaryGroups)} aiTraits={group.aiTraits} aiActions={summon ? [summon] : undefined} />
 				</details>
 			)}
 		</section>
@@ -390,7 +408,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		if (job === seenJob.current) return
 		seenJob.current = job
 		if (job?.status !== 'done') return
-		const merge = (current: Draft): Draft => ({ ...current, notes: job.notes, groups: current.groups.map((group) => withAiTraits(group, job.traits[group.id])) })
+		const merge = (current: Draft): Draft => ({ ...current, notes: job.notes, groups: current.groups.map((group) => withAiSummon(withAiTraits(group, job.traits[group.id]), job.summons[group.id])) })
 		setDraft(merge)
 		setSavedDraft(merge)
 	}, [job])
@@ -418,7 +436,9 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const dirty = JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(savedDraft))
 	const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
 	const setGroups = (change: (groups: EncounterGroup[]) => EncounterGroup[]) => setDraft((current) => ({ ...current, groups: change(current.groups) }))
-	const total = monsterOf ? encounterXp(draft.groups, monsterOf, draft.npcs, crs, exists) : 0
+	// D468: creatures a group can summon count from the start, so the fight does not turn harder than shown here.
+	const allGroups = withPossibleSummons(draft.groups)
+	const total = monsterOf ? encounterXp(allGroups, monsterOf, draft.npcs, crs, exists) : 0
 	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, partyFrom(draft)) : null
 	const note = rules.status === 'ready' ? uncountedNote(uncountedNpcs(draft.npcs, crs, exists)) : null
 	const addable = npcCharacters.filter((character) => !draft.npcs.some((npc) => npc.characterId === character.id))
@@ -445,7 +465,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 					// A sheet still loading is left out until its numbers arrive.
 					sheets: existingSheets.filter((sheetId) => sheetId in combatants).map((sheetId) => combatants[sheetId]!),
 					deletedSheets: draft.partySheets.length - existingSheets.length,
-					monsters: draft.groups.flatMap((group) => group.members.map(() => monsterOf(group))),
+					monsters: allGroups.flatMap((group) => group.members.map(() => monsterOf(group))),
 					npcs: draft.npcs.filter((npc) => exists(npc.characterId) && npc.characterId in combatants).map((npc) => combatants[npc.characterId]!),
 				})
 			: null
@@ -555,6 +575,11 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						{job.dropped} AI trait{job.dropped === 1 ? '' : 's'} dropped for breaking the trait rules.
 					</p>
 				)}
+				{job?.status === 'done' && job.summonDropped && (
+					<p className="encounter-difficulty__note" role="status">
+						The AI summoning action was left out: its creature or wording broke the rules.
+					</p>
+				)}
 				{(hasAiKey || stored?.generator) && (
 					<div className="encounter-generator__actions">
 						{hasAiKey && (
@@ -595,6 +620,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 							tables={tables}
 							legendaryGroups={monsters.status === 'ready' ? monsters.data.legendaryGroups : []}
 							unknown={monsterOf !== null && !monster}
+							summonCr={group.aiSummon && index?.get(monsterRefKey(group.aiSummon.monster))?.cr}
 							onChange={(next) => setGroups((groups) => groups.map((g) => (g.id === group.id ? next : g)))}
 							onRemove={() => setGroups((groups) => groups.filter((g) => g.id !== group.id))}
 						/>

@@ -41,7 +41,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3` |
 | tablet | `tabletSheet` |
 | DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
-| AI (mock) | `dmAiFill`, `dmAiNotes`, `dmBackToGenerator` |
+| AI (mock) | `dmAiFill`, `dmAiNotes`, `dmAiSummon`, `dmBackToGenerator` |
 
 ## Pasti v selektorech
 

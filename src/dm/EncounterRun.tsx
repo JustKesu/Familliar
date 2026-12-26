@@ -14,7 +14,9 @@ import {
 	type MissingEntry,
 	currentHp,
 	damageTaken,
+	dismissSummoned,
 	entryKey,
+	fightGroups,
 	removeEntry,
 	entryMemberIds,
 	flipSave,
@@ -29,6 +31,7 @@ import {
 	setUsed,
 	shownUsed,
 	startCombat,
+	summonIntoFight,
 	toggleAdv,
 	toggleLair,
 	toggleUseBox,
@@ -39,6 +42,7 @@ import {
 	type SaveResult,
 } from '../encounters/combat'
 import { useAiNotesJob } from '../encounters/aiNotes'
+import { AI_SUMMON_KEY, summonAction, summonedGroup, summonUse, withPossibleSummons } from '../encounters/aiSummon'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
@@ -233,7 +237,7 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 	const removeNpc = (npcId: string): Combat | null => {
 		try {
 			const { name, party, players, partySheets, groups } = encounter
-			const combat = encounter.combat && removeEntry(encounter.combat, `n:${npcId}`, groups, (id) => npcs.infos.get(id)?.down ?? true)
+			const combat = encounter.combat && removeEntry(encounter.combat, `n:${npcId}`, fightGroups(groups, encounter.combat), (id) => npcs.infos.get(id)?.down ?? true)
 			setEncounter(store.save(encounter.id, { name, party, players, partySheets, groups, npcs: encounter.npcs.filter((npc) => npc.id !== npcId), combat }))
 			setWriteError(null)
 			return combat ?? null
@@ -460,7 +464,10 @@ function SaveBonuses({ monster, saves, short }: { monster?: Monster; saves?: Rec
 	)
 }
 
-const usesOf = (info: MemberInfo, combat: Combat): TrackedUse[] => (info.monster ? trackedUses(info.monster, isInLair(combat, info.member.id)) : [])
+const usesOf = (info: MemberInfo, combat: Combat): TrackedUse[] => [
+	...(info.group.aiSummon ? [summonUse(info.group.aiSummon)] : []),
+	...(info.monster ? trackedUses(info.monster, isInLair(combat, info.member.id)) : []),
+]
 
 const usedOf = (combat: Combat, memberId: string, use: TrackedUse): number => shownUsed(combat, memberId, use.key, use.total)
 
@@ -476,7 +483,7 @@ function UseCounts({ info, combat }: { info: MemberInfo; combat: Combat }): Reac
 	return counts.length > 0 ? <span className="combat__use-counts">{counts.join(' · ')}</span> : null
 }
 
-function TrackedUses({ info, combat, update }: { info: MemberInfo; combat: Combat; update: (change: (combat: Combat) => Combat) => void }): ReactNode {
+function TrackedUses({ info, combat, update, onSummon }: { info: MemberInfo; combat: Combat; update: (change: (combat: Combat) => Combat) => void; onSummon: () => void }): ReactNode {
 	const { member, monster } = info
 	const uses = usesOf(info, combat)
 	if (!monster || uses.length === 0) return null
@@ -500,7 +507,7 @@ function TrackedUses({ info, combat, update }: { info: MemberInfo; combat: Comba
 								{use.name}
 								<span className="tracked-uses__note">{use.note}</span>
 							</span>
-							{use.recharge !== undefined ? (
+							{use.recharge !== undefined || use.key === AI_SUMMON_KEY ? (
 								used > 0 ? (
 									<button type="button" className="tracked-uses__spent" aria-label={`${use.name} spent, mark ready`} onClick={() => update((c) => setUsed(c, member.id, use.key, 0))}>
 										SPENT · {use.note}
@@ -508,9 +515,15 @@ function TrackedUses({ info, combat, update }: { info: MemberInfo; combat: Comba
 								) : (
 									<span className="tracked-uses__ready">
 										READY
-										<button type="button" className="tracked-uses__use" aria-label={`Use ${use.name}`} onClick={() => update((c) => setUsed(c, member.id, use.key, 1))}>
-											USE
-										</button>
+										{use.key === AI_SUMMON_KEY ? (
+											<button type="button" className="tracked-uses__use" aria-label={`Summon with ${use.name}`} onClick={onSummon}>
+												SUMMON
+											</button>
+										) : (
+											<button type="button" className="tracked-uses__use" aria-label={`Use ${use.name}`} onClick={() => update((c) => setUsed(c, member.id, use.key, 1))}>
+												USE
+											</button>
+										)}
 									</span>
 								)
 							) : (
@@ -561,6 +574,8 @@ interface Controls {
 	update: (change: (combat: Combat) => Combat) => void
 	openStats: (memberId: string) => void
 	mobile: boolean
+	/** null = the group was in the setup. */
+	summonedLine: (group: EncounterGroup) => ReactNode
 }
 
 function MemberRow({ info, initiative, current, showSubtitle, controls }: { info: MemberInfo; initiative: number | null; current: boolean; showSubtitle: boolean; controls: Controls }): ReactNode {
@@ -597,6 +612,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	)
 	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${groupName(group)} · CR ${crLabel(monster)}` : groupName(group)}</span>
 	const useCounts = <UseCounts info={info} combat={combat} />
+	const summonedLine = showSubtitle && controls.summonedLine(group)
 
 	if (mobile) {
 		return (
@@ -606,6 +622,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 					{name}
 					{subtitle}
 					{showSubtitle && <SaveBonuses monster={monster} short />}
+					{summonedLine}
 					{useCounts}
 					{chips}
 				</span>
@@ -626,6 +643,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 			<span className="combat__who">
 				{name}
 				{subtitle}
+				{summonedLine}
 				{useCounts}
 				{chips}
 			</span>
@@ -783,7 +801,7 @@ function CombatScreen({
 	onBack: () => void
 	onEnded: () => void
 }): ReactNode {
-	const groups = encounter.groups
+	const groups = useMemo(() => fightGroups(encounter.groups, combat), [encounter.groups, combat])
 	const { monsterOf, members } = useMonsterLookup(data, groups)
 	const rules = useLoaded(loadEncounterRules)
 	const mobile = useMobileLayout()
@@ -813,8 +831,36 @@ function CombatScreen({
 	const dcValue = parsePositive(dc)
 	// Newest card first, at most two side by side.
 	const openStats = (memberId: string) => setStats((current) => [memberId, ...current.filter((id) => id !== memberId)].slice(0, 2))
-	const controls: Controls = { selected, toggle, combat, update, openStats, mobile }
 	const npcDown = (npcId: string) => npcs.get(npcId)?.down ?? true
+	const dismiss = (group: EncounterGroup) => {
+		const acting = combat.order[combat.turn]
+		const after = dismissSummoned(combat, group.id, groups, npcDown)
+		// Like a removed NPC: dismissing the acting creature passes the turn on, with the next one's reminders.
+		if (commit(after) && acting && acting.kind !== 'player' && acting.kind !== 'npc' && acting.groupId === group.id) setReminders(rechargeReminders(after, groups, members))
+	}
+	const summonedLine = (group: EncounterGroup): ReactNode => {
+		if (group.summonedBy === undefined) return null
+		const summoner = members.get(group.summonedBy)?.member.name ?? 'a removed creature'
+		return (
+			<span className="combat__summoned">
+				<span className="combat__sub">
+					Summoned by {summoner}
+					{isDown(combat, group.summonedBy) && ' (down)'}
+				</span>
+				<button type="button" className="combat__dismiss" aria-label={`Dismiss ${groupLabel(group)} summoned by ${summoner}`} onClick={() => dismiss(group)}>
+					Dismiss
+				</button>
+			</span>
+		)
+	}
+	const summon = (info: MemberInfo) => {
+		if (!info.group.aiSummon) return
+		const summoned = summonedGroup(info.group.aiSummon, info.member.id, groups)
+		const done = update((c) => summonIntoFight(setUsed(c, info.member.id, AI_SUMMON_KEY, 1), summoned, groups, monsterMaxHp(monsterOf(summoned))))
+		// On a phone the card covers the fight, so it closes to show who appeared.
+		if (done && mobile) setStats([])
+	}
+	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine }
 	const npcControls: NpcControls = {
 		removeCondition: (info, name) => info.character && writeNpcs((store) => removeNpcCondition(store, info.character!, name)),
 		openSheet,
@@ -828,7 +874,7 @@ function CombatScreen({
 
 	const crs = rules.status === 'ready' ? rules.data.xpByCr : []
 	const exists = (characterId: string) => [...npcs.values()].some((info) => info.npc.characterId === characterId && info.character !== undefined)
-	const total = encounterXp(groups, monsterOf, encounter.npcs, crs, exists)
+	const total = encounterXp(withPossibleSummons(encounter.groups), monsterOf, encounter.npcs, crs, exists)
 	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, encounter.party) : null
 	const uncounted = rules.status === 'ready' ? uncountedNote(uncountedNpcs(encounter.npcs, crs, exists)) : null
 	const difficulty = [thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`, uncounted].filter(Boolean).join(' · ')
@@ -866,6 +912,7 @@ function CombatScreen({
 	const selectAlive = (group: EncounterGroup) =>
 		setSelected((currentSet) => new Set([...currentSet, ...group.members.filter((member) => !isDown(combat, member.id)).map((member) => member.id)]))
 
+	const summonActions = ({ aiSummon }: EncounterGroup) => aiSummon && [summonAction(aiSummon, monsterOf(summonedGroup(aiSummon, '', []))?.cr)]
 	const statCard = (memberId: string) => {
 		const info = members.get(memberId)
 		if (!info?.monster) return null
@@ -874,8 +921,8 @@ function CombatScreen({
 				<button type="button" className="combat__stats-close" onClick={() => setStats((current) => current.filter((id) => id !== memberId))}>
 					{mobile ? '← Back' : 'Close'}
 				</button>
-				<TrackedUses info={info} combat={combat} update={update} />
-				<MonsterStatBlock monster={info.monster} group={findLegendaryGroup(info.monster, data.legendaryGroups)} rollName={info.member.name} aiTraits={info.group.aiTraits} />
+				<TrackedUses info={info} combat={combat} update={update} onSummon={() => summon(info)} />
+				<MonsterStatBlock monster={info.monster} group={findLegendaryGroup(info.monster, data.legendaryGroups)} rollName={info.member.name} aiTraits={info.group.aiTraits} aiActions={summonActions(info.group)} />
 			</section>
 		)
 	}
@@ -1052,8 +1099,10 @@ function CombatScreen({
 								{entry.initiative}
 							</span>
 							<span className="combat-group__title">
-								<strong>{groupLabel(group)}</strong> · one initiative roll
+								<strong>{groupLabel(group)}</strong>
+								{group.summonedBy === undefined && ' · one initiative roll'}
 								{infos[0]?.monster && <span className="combat__sub">{mobile ? <SaveBonuses monster={infos[0].monster} short /> : ` · CR ${crLabel(infos[0].monster)}`}</span>}
+								{summonedLine(group)}
 							</span>
 							<button type="button" className="combat-group__select" onClick={() => selectAlive(group)}>
 								Select all alive

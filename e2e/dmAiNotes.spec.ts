@@ -275,6 +275,6 @@ test('AI-2b f: a schema 6 encounter loads unchanged', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.locator('.encounters__item')).toContainText('Beach')
   const saved = await stored(page)
-  expect(saved.schemaVersion).toBe(8)
+  expect(saved.schemaVersion).toBe(9)
   expect(saved.encounters[0]).toEqual({ ...old, notes: '', updatedAt: expect.any(String) })
 })

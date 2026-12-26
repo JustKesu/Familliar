@@ -6210,6 +6210,19 @@ details.beast > .beast__body {
   justify-self: end;
 }
 
+/* D468: who summoned the creature, with the way to send it off. */
+.combat__summoned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.combat__dismiss {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
 .npc-overlay {
   position: fixed;
   inset: 0;
