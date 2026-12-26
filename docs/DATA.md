@@ -2410,7 +2410,7 @@ Counted, in the hand tables of `featureModifierBonuses.ts`, `featureSpeed.ts`, `
 - Truesight 60 ft.: Sight Beyond Sight (Way of the Aether 17)
 - Potent Spellcasting (Cleric 7, Druid 7): +WIS to the damage of that class's cantrips; Magic Stone already carries the modifier
 
-Not counted: Roving's Climb and Swim Speeds (accepted in KNOWN-ACCEPTED), Infiltrator's 5 ft. (an armour
+Not counted: Infiltrator's 5 ft. (an armour
 model the app does not track), and bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).
 
 ## Standing effects, second scan (D477)
@@ -2422,7 +2422,7 @@ Prose only, now counted:
 - Initiative: Hare-Trigger (Harengon) and Aura of the Sentinel (Watchers 7) Proficiency Bonus
 - Proficiency: Medic (Grim Surgeon 3) Medicine with Expertise, Spelldrinker 3 Arcana, Eagle Eye (Steel Hawk 10) Perception,
   Iron Mind (Gloom Stalker 7) Wisdom saves, Assassin's Tools (Assassin 3), Primal Lore (College of the Moon 3) Druidic
-- Movement: Second-Story Work and Athlete climb, Aquatic Affinity and Gift of the Depths swim, Wind Soul fly 60
+- Movement: Roving (Ranger 6) climb and swim, also in heavy armour (D480), Second-Story Work and Athlete climb, Aquatic Affinity and Gift of the Depths swim, Wind Soul fly 60
 - Unarmed Strike dice: Unarmed Fighting, Tavern Brawler, Dragon Hide, Bardic Damage (College of Dance 3)
 - Spells: Channeler (College of Spirits 3) Guidance is missing from that subclass's `additionalSpells`; Potent Dragonmark
   prepares the mark's `expanded` list and gives one slot per Short or Long Rest

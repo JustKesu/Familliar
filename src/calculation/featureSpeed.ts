@@ -33,6 +33,9 @@ const SPEED_MODE_FEATURES: readonly GrantedSpeedMode[] = [
 	{ name: 'Athlete', mode: 'climb', range: 'walk' },
 	{ name: 'Aquatic Affinity', mode: 'swim', range: 'walk' },
 	{ name: 'Gift of the Depths', mode: 'swim', range: 'walk' },
+	// Heavy armor stops only Roving's +10 ft., not these two (XPHB).
+	{ name: 'Roving', mode: 'climb', range: 'walk' },
+	{ name: 'Roving', mode: 'swim', range: 'walk' },
 	// XGE Storm Sorcery 18: "a magical flying speed of 60 feet."
 	{ name: 'Wind Soul', mode: 'fly', range: 60 },
 ]
