@@ -5770,6 +5770,19 @@ details.beast > .beast__body {
   background: var(--surface);
 }
 
+.monster-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.monster-card__picture {
+  display: block;
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+
 .monster-card__name {
   margin: 0 0 4px;
   font: 600 20px/1.2 var(--font-heading);
@@ -6780,6 +6793,15 @@ details.beast > .beast__body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.combat__picture {
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  border-radius: 6px;
+  object-fit: contain;
+  vertical-align: middle;
 }
 
 .combat__name {

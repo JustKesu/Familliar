@@ -16,7 +16,8 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 ## Mapa kódu
 
 Review krok wizardu `src/creation/review/ReviewStep.tsx`, pool Expertise `src/creation/expertisePool.ts`, portrét
-s oknem pro ořez (D264).
+s oknem pro ořez (D264). Knihovna portrétů: obrázky, autoři a licence v `public/portraits/`, seznam `src/portrait/portraitLibrary.json`,
+okno `PortraitLibraryDialog.tsx`, výběr od AI `src/npcGen/aiPortrait.ts`, monstra `src/monsters/monsterPicture.ts` (ruční tabulka).
 
 ### DM rozhraní (D431–D452)
 Tlačítko DM v `src/app/AppHeader.tsx` (na mobilu skryté jen při otevřeném sheetu). Routy v `src/navigation/route.ts`:

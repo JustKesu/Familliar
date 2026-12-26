@@ -8,6 +8,7 @@ import { plainName } from '../encounters/trackedUses'
 import { Entries, Markup, MarkupRollContext } from '../markup'
 import { skillLabel } from '../calculation/skills'
 import { ABILITY_COLUMNS, formatModifier, formatSize } from '../sheet/BeastStatBlock'
+import { monsterPicture } from './monsterPicture'
 import { monsterInitiative, monsterSave, type LegendaryGroup, type Monster, type MonsterEntryBlock } from './monsterData'
 import { challengeText, defenceText, formatAc, formatAlignment, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
 
@@ -90,14 +91,24 @@ export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits, a
 	if (monster.passive !== undefined) senses.push(`Passive Perception ${monster.passive}`)
 	const initiative = formatModifier(monsterInitiative(monster)) + (monster.initiative?.advantageMode === 'adv' ? ' (advantage)' : '')
 	const kind = [`${formatSize(monster.size)} ${formatMonsterType(monster.type)}`, formatAlignment(monster.alignment)].filter(Boolean).join(', ')
+	const picture = monsterPicture(monster.name)
 	const legendary = [...(monster.legendary ?? []), ...spellcastingFor(monster, 'legendary')]
 
 	return (
 		<article className="monster-card" aria-label={`${monster.name} stat block`}>
-			<h2 className="monster-card__name">{monster.name}</h2>
-			{origin && <p className="monster-card__origin">{origin}</p>}
+			<div className="monster-card__head">
+				<div>
+					<h2 className="monster-card__name">{monster.name}</h2>
+					{origin && <p className="monster-card__origin">{origin}</p>}
+					<p className="beast__kind">{kind}</p>
+				</div>
+				{picture && (
+					<a href="/portraits/CREDITS.txt" target="_blank" rel="noreferrer" title="Art from The Battle for Wesnoth: artists and licenses">
+						<img className="monster-card__picture" src={picture} alt={`Picture of ${monster.name}`} />
+					</a>
+				)}
+			</div>
 			<div className="beast__body">
-				<p className="beast__kind">{kind}</p>
 				<p className="beast__vitals">
 					<span>
 						<strong>AC</strong> <Markup text={formatAc(monster.ac)} />
