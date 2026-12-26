@@ -71,6 +71,11 @@ předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Sp
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
 Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
 
+### Kouzla podle slotu a dosah (D485)
+`src/spells/spellAtSlot.ts`: ruční tabulky, co vyšší slot mění jen v próze (`detailAtSlot` trvání, Concentration a dosah;
+`diceAtSlot`, `hitsAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
+`spellRiders.ts`, útok zbraní `rollsSpellAttack` ve `spellActionRowData.ts`. e2e `spellAtSlot`.
+
 ### Volba typu poškození (D473, D474)
 `Character.play.damageTypeChoices` (rys → volba, „Fire“ / „Bane“), tabulka `src/damageResponses/damageTypeChoices.ts` (pět rysů),
 selecty `DamageTypeChoiceSelects` v draweru Defenses, `CharacterStore.setDamageTypeChoice`; řádky s `chosenType` ve

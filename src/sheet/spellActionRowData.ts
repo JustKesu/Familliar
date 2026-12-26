@@ -26,6 +26,7 @@
 import type { FeatSpellcastingEntry, SpeciesSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
 import type { Contribution } from '../calculation/types'
 import type { SpellDetail, SpellScalingLevelDiceEntry } from '../spells/spellDetailData'
+import { detailAtSlot, diceAtSlot, hitsAtSlot } from '../spells/spellAtSlot'
 import { findSpellDetail } from '../spells/spellDetailData'
 import { compareText } from '../text/compareText'
 import { spellEntryKey, type SheetSpellEntry, type SpellGrant } from './SpellList'
@@ -58,7 +59,7 @@ export interface SpellActionData {
 	unresolved: string | null
 	/** R14c2: the item a custom item's spell row comes from. */
 	origin?: string
-	/** Eldritch Blast's beam count (beamNote). */
+	/** Eldritch Blast's beam count (beamNote) and the other notes on the roll. */
 	notes?: string
 	/** D453: spells.json `time[0].unit` ("action", "bonus", "reaction", "minute", …), for the Actions filters. */
 	timeUnit?: string
@@ -267,6 +268,25 @@ export function beamNote(detail: Pick<SpellDetail, 'name' | 'source'>, character
 	return beams > 1 ? `${beams} beams` : null
 }
 
+/** D485: these cantrips "make a melee attack" with the weapon itself, so the spell attack bonus is not their to-hit; the data marks them like a spell attack. */
+const WEAPON_ATTACK_CANTRIPS = new Set(['Booming Blade', 'Green-Flame Blade'])
+
+export const WEAPON_ATTACK_NOTE = "uses your weapon's attack roll"
+
+export function attacksWithWeapon(detail: Pick<SpellDetail, 'name'>): boolean {
+	return WEAPON_ATTACK_CANTRIPS.has(detail.name)
+}
+
+/** Whether the spell is rolled with the caster's spell attack bonus. */
+export function rollsSpellAttack(detail: Pick<SpellDetail, 'name' | 'spellAttack'>): boolean {
+	return (detail.spellAttack?.length ?? 0) > 0 && !attacksWithWeapon(detail)
+}
+
+/** What one casting rolls more than once or with another bonus: beams, darts, rays, the weapon's attack. */
+export function rollNotes(detail: SpellDetail, characterLevel: number, castLevel: number): string[] {
+	return [beamNote(detail, characterLevel), hitsAtSlot(detail, castLevel), attacksWithWeapon(detail) ? WEAPON_ATTACK_NOTE : null].filter((note) => note !== null)
+}
+
 /** D473: Elemental Affinity's chosen type and the Sorcerer's Charisma modifier. */
 export interface SpellDamageAffinity {
 	damageType: string
@@ -309,6 +329,8 @@ const sameDice = (a: string, b: string) => a.replace(/\s+/g, '') === b.replace(/
  * each raised by the `{@scale…}` tags of entriesHigherLevel (DATA.md).
  */
 export function leveledSpellDice(detail: SpellDetail, slotLevel: number, abilityModifier: number | null = null): string[] {
+	const replaced = diceAtSlot(detail, slotLevel)
+	if (replaced !== null) return [replaced]
 	const scales = [...JSON.stringify(detail.entriesHigherLevel).matchAll(SCALE_TAG)].flatMap((match) => {
 		const [bases = '', range = '', increment = ''] = match[2]!.split('|')
 		const times = scaleLevels(range).filter((level) => level <= slotLevel).length - 1
@@ -377,6 +399,8 @@ export function spellActionRows(
 	agonizingBlast = false,
 	/** D479: what the character's features add to this spell, built by the caller. */
 	extraNotes: (entry: SheetSpellEntry, detail: SpellDetail) => string[] = () => [],
+	/** D485: the range with the character's features; undefined keeps the spell's own. */
+	rangeOf: (entry: SheetSpellEntry, detail: SpellDetail) => string | undefined = () => undefined,
 ): SpellActionData[] {
 	const rows: SpellActionData[] = [...extraRows]
 
@@ -386,6 +410,8 @@ export function spellActionRows(
 		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast, extraNotes(entry, detail))
 		// D325: with two casting classes a pick's row names its class, so a spell both chose reads as two rows.
 		if (row && entry.chosen && entry.chosenBy && classEntries.length > 1) row.origin = entry.chosenBy.className
+		const range = rangeOf(entry, detail)
+		if (row && range !== undefined) row.range = range
 		if (row) rows.push(row)
 	}
 
@@ -396,20 +422,21 @@ export function spellActionRows(
 export function spellActionData(
 	key: string,
 	name: string,
-	detail: SpellDetail,
+	baseDetail: SpellDetail,
 	casterOf: () => SpellCaster,
 	characterLevel: number,
-	castLevel = detail.level,
+	castLevel = baseDetail.level,
 	agonizingBlast = false,
 	extraNotes: string[] = [],
 ): SpellActionData | null {
-	const hasAttack = (detail.spellAttack?.length ?? 0) > 0
+	const detail = detailAtSlot(baseDetail, castLevel)
+	const hasAttack = rollsSpellAttack(detail)
 	const saveAbilities = detail.savingThrow ?? []
-	if (!hasAttack && saveAbilities.length === 0) return null
+	if (!hasAttack && saveAbilities.length === 0 && !attacksWithWeapon(detail)) return null
 
 	const caster = casterOf()
 	const resolved = 'reason' in caster ? null : caster
-	const notes = [beamNote(detail, characterLevel), ...extraNotes].filter((note) => note !== null).join(' · ')
+	const notes = [...rollNotes(detail, characterLevel, castLevel), ...extraNotes].join(' · ')
 	const timeUnit = detail.time[0]?.unit
 	return {
 		...(notes ? { notes } : {}),

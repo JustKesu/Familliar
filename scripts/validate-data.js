@@ -759,6 +759,18 @@ function validateSpells() {
 		.map((c) => ({ label: `"${c.name}|${c.source}"`, detail: `entriesHigherLevel lacks the corrected ${c.tag} (D206)` }));
 	recordCheck("spells: corrected scale tags present", scaleFailures);
 
+	// Kept in step with SPELL_ROLL_CORRECTIONS in extract-data.js (D485).
+	const rollFailures = [
+		{ name: "Conjure Fey", field: "spellAttack", expected: ["M"] },
+		{ name: "Banishing Smite", field: "savingThrow", expected: ["charisma"] },
+		{ name: "Earthquake", field: "savingThrow", expected: ["dexterity"] },
+		{ name: "Symbol", field: "savingThrow", expected: ["constitution", "wisdom"] },
+	]
+		.map((c) => ({ ...c, found: entries.find((e) => e.name === c.name && e.source === "XPHB")?.[c.field] ?? null }))
+		.filter((c) => JSON.stringify(c.found) !== JSON.stringify(c.expected))
+		.map((c) => ({ label: `"${c.name}|XPHB"`, detail: `${c.field} is ${JSON.stringify(c.found)}, its text says ${JSON.stringify(c.expected)} (D485)` }));
+	recordCheck("spells: corrected attack and save fields", rollFailures);
+
 	checkExpectedCounts(entries, "spells");
 }
 

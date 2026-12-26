@@ -117,7 +117,7 @@ import {
 } from './sheetData'
 import { preparedByOtherClass } from '../spells/heldPreparedSpells'
 import { loadOptionOwners, multiclassOptionOwner, type OptionOwner } from './optionOwners'
-import { combineSpellEntries, provenanceLabel, SpellDetailBody } from './SpellList'
+import { combineSpellEntries, provenanceLabel, SpellDetailBody, type SheetSpellEntry } from './SpellList'
 import { chosenSpellCap, classSpellLimits } from './classSpellLimits'
 import {
 	CAST_POOL_EMPTY,
@@ -138,11 +138,11 @@ import {
 	type SpellsTabFilter,
 } from './spellsTabData'
 import { featureActionRows, poolKeyFromText, type FeatureActionData } from './featureActionRowData'
-import { cantripAddsModifier, casterAbilityModifier, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellGroupData } from './spellActionRowData'
+import { cantripAddsModifier, casterAbilityModifier, casterFor, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellGroupData } from './spellActionRowData'
 import type { ActionType } from '../actions/actionTableFeatureData'
 import { holdsTwoLightWeapons, loadCombatActions, visibleCombatActions, type CombatAction } from '../actions/combatActions'
-import { NO_SPELL_RIDERS, riderNotes, spellRiders, type SpellRiders } from './spellRiders'
-import { formatRange, spellLevelLabel, spellRange } from './spellFormatting'
+import { NO_SPELL_RIDERS, riderDice, riderNotes, riderRange, spellRiders, type SpellRiders } from './spellRiders'
+import { formatRange, spellLevelLabel } from './spellFormatting'
 import { BREATH_WEAPON, BREATH_WEAPON_AREAS, type BreathWeapon, computeBreathWeapon } from '../calculation/breathWeapon'
 import { FeatureLanguageSlots } from '../languages/FeatureLanguageSlots'
 import { classFeatureLanguageGrantsFor } from '../languages/classFeatureLanguages'
@@ -1021,12 +1021,15 @@ function SpellTabRow({
 	const mobile = useMobileLayout()
 	const { entry, detail, action } = row
 	// D206: a CAST row is worked out at its section's slot level (a D189 pact row too), every other row at the spell's own.
+	const castLevel = row.item?.castLevel ?? (action.kind === 'cast' && typeof section.key === 'number' ? section.key : (detail?.level ?? 0))
 	const effect = detail
-		? spellEffect(detail, characterLevel, row.item?.castLevel ?? (action.kind === 'cast' && typeof section.key === 'number' ? section.key : detail.level), casterAbilityModifier(caster), cantripAddsModifier(caster, detail, agonizingBlast))
+		? spellEffect(detail, characterLevel, castLevel, casterAbilityModifier(caster), cantripAddsModifier(caster, detail, agonizingBlast))
 		: null
 	const hitDc = detail ? rowHitDc(detail, caster) : null
 	// D479: an item's spell takes none of the class riders beyond the damage affinity.
-	const extraNotes = detail ? riderNotes(entry, detail, row.item ? { ...NO_SPELL_RIDERS, affinity: riders.affinity } : riders, action.kind === 'cast' && typeof section.key === 'number' ? section.key : null) : []
+	const rowRiders = row.item ? { ...NO_SPELL_RIDERS, affinity: riders.affinity } : riders
+	const reach = detail ? riderRange(entry, detail, caster, rowRiders, characterLevel) : null
+	const extraNotes = detail && reach ? [...riderNotes(entry, detail, rowRiders, action.kind === 'cast' && typeof section.key === 'number' ? section.key : null), ...reach.notes] : []
 	let use: ReactNode = null
 	let counter: ReactNode = null
 	if (action.kind === 'cast') {
@@ -1120,7 +1123,7 @@ function SpellTabRow({
 			{detail ? (
 				<>
 					<div className="sheet__spell-cell">{shortCastingTime(detail)}</div>
-					<div className="sheet__spell-cell">{spellRange(detail, characterLevel)}</div>
+					<div className="sheet__spell-cell">{reach?.range}</div>
 					<div className="sheet__action-to-hit">
 						{hitDc?.unresolved ? (
 							<UnresolvedValue reason={hitDc.unresolved} />
@@ -1142,7 +1145,7 @@ function SpellTabRow({
 					<div className="sheet__spell-effect">
 						{effect && effect.dice.length > 0 && (
 							<span className="sheet__action-damage sheet__action-damage--lines">
-								{effect.dice.map((line, index) => (
+								{riderDice(detail, rowRiders, effect.dice).map((line, index) => (
 									<SpellDamageLine key={index} line={line} spellName={entry.name} healing={isScaledHealing(detail)} onRoll={onRoll} />
 								))}
 							</span>
@@ -1152,7 +1155,7 @@ function SpellTabRow({
 					<div className="sheet__spell-notes">
 						{counter}
 						{/* D429: on a phone the notes text lives in the open row only. */}
-						{!mobile && spellNotes(entry, detail, action.kind !== 'cast', characterLevel, extraNotes)}
+						{!mobile && spellNotes(entry, detail, action.kind !== 'cast', characterLevel, extraNotes, castLevel)}
 					</div>
 				</>
 			) : (
@@ -1162,7 +1165,7 @@ function SpellTabRow({
 			)}
 			{open && (
 				<div className="sheet__spell-row-text">
-					{mobile && detail && <p className="sheet__spell-row-notes">{spellNotes(entry, detail, action.kind !== 'cast', characterLevel, extraNotes)}</p>}
+					{mobile && detail && <p className="sheet__spell-row-notes">{spellNotes(entry, detail, action.kind !== 'cast', characterLevel, extraNotes, castLevel)}</p>}
 					{detail && <SpellDetailBody detail={detail} resolverData={resolverData} />}
 					<p className="sheet__spell-provenance">{provenanceLabel(entry, multiclass)}</p>
 					{detail?.concentration && onToggleConcentration && (
@@ -2619,7 +2622,13 @@ function CharacterSheetBody({
 	const affinityType = chosenDamageType('Elemental Affinity', character.play?.damageTypeChoices)
 	const sorcererModifier = spellcastingEntries.find((entry) => entry.className === 'Sorcerer')?.abilityModifier
 	const affinity = affinityType !== null && sorcererModifier !== undefined ? { damageType: affinityType, modifier: sorcererModifier } : null
-	const riders = spellRiders(grantedFeatures, spellcastingEntries, affinity)
+	const riders = spellRiders(grantedFeatures, spellcastingEntries, affinity, {
+		feats: chosenFeats,
+		invocations,
+		warlockLevel: character.classes.find((c) => c.className === 'Warlock')?.level ?? 0,
+	})
+	const actionRange = (entry: SheetSpellEntry, detail: SpellDetail) =>
+		riderRange(entry, detail, casterFor(entry, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, null, subclassSpellcastingEntries), riders, totalCharacterLevel(character.classes))
 	const saveAdvantages = [...traitSaveAdvantages, ...concentrationSaveAdvantageLines(invocations, chosenFeats)]
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
 	const spellActions = spellActionRows(
@@ -2632,7 +2641,8 @@ function CharacterSheetBody({
 		itemSpellActionRows(itemSpells, totalCharacterLevel(character.classes), agonizingBlast, affinity),
 		subclassSpellcastingEntries,
 		agonizingBlast,
-		(entry, detail) => riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null),
+		(entry, detail) => [...riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null), ...actionRange(entry, detail).notes],
+		(entry, detail) => actionRange(entry, detail).range,
 	)
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */
 	/*

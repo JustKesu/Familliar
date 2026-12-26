@@ -1,24 +1,28 @@
-# Report: level of a player character from one sentence (26. 12. 2026, D483)
+# Report: spells checked against their own text (26. 12. 2026, D485)
 
-Daniel's words after D471: without a level the app should say it is missing, or he describes what he expects of the character
-and how strong it is, and AI proposes a level.
+Bug hunt over spells on the sheet. A throwaway script compared all 489 spells (dice, increments, attack / save, damage types,
+durations, cantrip growth) with their entries; slots, counts and multiclass caster levels were read against the rules.
 
-- `src/npcGen/aiNpc.ts`: a player character's concept has `levelFrom` (`stated` / `described` / `missing`) and `levelReason`
-  instead of `levelStated`; rules in `PLAYER_LEVEL_RULES`. NPC prompts are unchanged (D466 c, D475)
-- `npcJob.ts`: `missing` ends the run after the first call with `NO_LEVEL`, nothing is saved; `levelReason` on the result
-- `CharacterGenerator.tsx`: hint, and "Level N, proposed by AI." with the reason
-- "Change it" reads the same: a request about strength may move the level, any other keeps it
-- DECISIONS: D483 added; D471 now names what Daniel chose
+Fixed:
+- A higher slot now changes duration and Concentration (`src/spells/spellAtSlot.ts`): Bestow Curse 5+ and Major Image 4+ used
+  to replace a running concentration when cast
+- Shadow Blade and Elemental Weapon kept their lowest dice in every slot; Vortex Warp kept its range
+- Booming Blade / Green-Flame Blade offered a spell attack roll; now a note says the weapon's attack is used
+- Conjure Fey had no attack roll, Banishing Smite no save, Earthquake and Symbol one save too many (extraction)
+- Range from Spell Sniper, Telekinetic, Improved Illusions, Improved Elemental Fury, Channeler, Eldritch Spear
+- Notes: number of darts / rays / blasts, Radiant Soul, Enhanced Bond; Foe Slayer's d10; Second Skin without Concentration
 
-Verified: typecheck, validate-data, unit tests, full e2e; after merging the portrait library (D481) and the magic items (D482)
-typecheck, unit tests and the touched e2e files again. New cases in `npcJob.test.ts` and `characterAi` (1280 and 390 px),
-both looked at in screenshots. Gemini is always mocked, so whether the real model sorts sentences well is not verified.
+No error found: ritual flags, slots and prepared counts, multiclass caster level (half casters round up), Pact Magic.
 
 Rozhodnutí v kódu:
-- A stated level outside 1-20 counts as missing
-- A party's level in the sentence is the character's level unless the text wants it stronger or weaker
+- Range is a changed number with a note naming the source; damage riders stay notes only (D479)
+- Eldritch Spear counts for Eldritch Blast only, because the chosen cantrip is not stored (D372)
+- Custom items' spells take none of the range features
+- The fight estimate still counts one ray of Scorching Ray and no Magic Missile (D476 c)
+
+Verified: typecheck, unit tests, validate-data, full e2e after merging main (D484). New: `spellAtSlot.test.ts`, cases in
+`spellRiders.test.ts`, e2e `spellAtSlot` (1280 and 390 px).
 
 For the user to decide: nothing.
 
-Manual browser check for the user: with the real key, "fire mage" (asks for a level), "fire mage, level 5", "fire mage who can
-fight a young dragon with three friends", "legendary paladin who has saved the world before".
+Manual browser check for the user: none needed.

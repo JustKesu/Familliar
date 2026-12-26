@@ -6605,3 +6605,18 @@ panel ji ukáže i s důvodem.
 (c) Věta bez obojího („ohnivý mág“): nic nevznikne, panel napíše, co doplnit, a popis zůstane v poli. Stojí to jedno volání AI.
 (d) Totéž čte „Change it“: „ať je silnější“ smí úroveň změnit, změna bez zmínky o síle ji nechá.
 (e) NPC zůstává podle D466 c a D475.
+
+## D485 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D206, D207 a D479.
+(a) Řádek kouzla z vyššího slotu ukazuje trvání a Concentration pro ten slot (Bestow Curse od 5, Major Image od 4 bez
+Concentration; Hex, Hunter's Mark, Dominate a další trvají déle). Cast bez Concentration nechá běžet tu dosavadní.
+(b) Shadow Blade a Elemental Weapon mají kostky podle slotu, Vortex Warp dosah. U Magic Missile, Scorching Ray a Spellfire Flare
+stojí počet střel; kostky zůstávají za jednu.
+(c) Booming Blade a Green-Flame Blade se házejí útokem zbraně. Místo bonusu kouzla je u nich poznámka „uses your weapon's attack
+roll“.
+(d) Dosah počítá Spell Sniper, Telekinetic, Improved Illusions, Improved Elemental Fury, Guidance od College of Spirits a Eldritch
+Spear (jen u Eldritch Blast, jako D372). Poznámka píše, odkud je.
+(e) Nové poznámky k hodu: Radiant Soul a Enhanced Bond. Hunter's Mark má s Foe Slayer (Ranger 20) d10.
+(f) Conjure Fey má hod na útok, Banishing Smite save na Charisma, Earthquake a Symbol jen savy ze svého textu. Oprava při extrakci.
+(g) Alter Self seslané zdarma přes Second Skin nepotřebuje Concentration.

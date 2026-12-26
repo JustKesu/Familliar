@@ -1,6 +1,7 @@
 import type { SpellDetail } from '../spells/spellDetailData'
 import type { SheetSpellEntry } from './SpellList'
-import { affinityNote, diceTags, isScaledHealing, type SpellDamageAffinity } from './spellActionRowData'
+import { affinityNote, agonizingBlastFor, diceTags, isScaledHealing, rollsSpellAttack, type SpellCaster, type SpellDamageAffinity } from './spellActionRowData'
+import { spellRange } from './spellFormatting'
 
 /*
  * D479: subclass features that change one roll of a spell, or the healing on the
@@ -20,16 +21,35 @@ export interface SpellRiders {
 	guidedPrecision: number | null
 	/** Artillerist 5. */
 	arcaneFirearm: boolean
+	/** Celestial Patron 6: the Warlock's Charisma modifier. */
+	radiantSoul: number | null
+	/** Circle of Wildfire 6. */
+	enhancedBond: boolean
+	/** Ranger 20: Hunter's Mark deals d10. */
+	foeSlayer: boolean
+	/** D485, what lengthens a spell's range. */
+	spellSniper: boolean
+	telekinetic: boolean
+	improvedIllusions: boolean
+	/** College of Spirits 3: Guidance reaches 60 feet. */
+	channeler: boolean
+	/** Druid 15 with Potent Spellcasting. */
+	improvedElementalFury: boolean
+	/** The Warlock level behind Eldritch Spear, null without the invocation. Counted for Eldritch Blast only, like Agonizing Blast (D372). */
+	eldritchSpear: number | null
 }
 
-export const NO_SPELL_RIDERS: SpellRiders = { affinity: null, discipleOfLife: false, supremeHealing: false, empoweredEvocation: null, alchemicalSavant: null, guidedPrecision: null, arcaneFirearm: false }
+export const NO_SPELL_RIDERS: SpellRiders = { affinity: null, discipleOfLife: false, supremeHealing: false, empoweredEvocation: null, alchemicalSavant: null, guidedPrecision: null, arcaneFirearm: false, radiantSoul: null, enhancedBond: false, foeSlayer: false, spellSniper: false, telekinetic: false, improvedIllusions: false, channeler: false, improvedElementalFury: false, eldritchSpear: null }
 
 export function spellRiders(
 	features: readonly { name: string; kind: string }[],
-	casters: readonly { className: string; abilityModifier?: number | undefined }[],
+	casters: readonly { className: string; abilityModifier?: number | undefined; potentSpellcasting?: true }[],
 	affinity: SpellDamageAffinity | null,
+	held: { feats: readonly { name: string }[]; invocations: readonly { name: string }[]; warlockLevel: number } = { feats: [], invocations: [], warlockLevel: 0 },
 ): SpellRiders {
 	const has = (name: string) => features.some((feature) => feature.kind === 'subclass' && feature.name === name)
+	const hasClassFeature = (name: string) => features.some((feature) => feature.kind === 'class' && feature.name === name)
+	const hasFeat = (name: string) => held.feats.some((feat) => feat.name === name)
 	const modifierOf = (className: string) => casters.find((entry) => entry.className === className)?.abilityModifier ?? null
 	const artificer = modifierOf('Artificer')
 	return {
@@ -40,6 +60,15 @@ export function spellRiders(
 		alchemicalSavant: has('Alchemical Savant') && artificer !== null ? Math.max(1, artificer) : null,
 		guidedPrecision: has('Guided Precision') ? artificer : null,
 		arcaneFirearm: has('Arcane Firearm'),
+		radiantSoul: has('Radiant Soul') ? modifierOf('Warlock') : null,
+		enhancedBond: has('Enhanced Bond'),
+		foeSlayer: hasClassFeature('Foe Slayer'),
+		spellSniper: hasFeat('Spell Sniper'),
+		telekinetic: hasFeat('Telekinetic'),
+		improvedIllusions: has('Improved Illusions'),
+		channeler: has('Channeler'),
+		improvedElementalFury: hasClassFeature('Improved Elemental Fury') && casters.some((entry) => entry.className === 'Druid' && entry.potentSpellcasting === true),
+		eldritchSpear: held.warlockLevel > 0 && held.invocations.some((invocation) => invocation.name === 'Eldritch Spear') ? held.warlockLevel : null,
 	}
 }
 
@@ -92,6 +121,12 @@ export function riderNotes(entry: SheetSpellEntry, detail: SpellDetail, riders: 
 	if (riders.empoweredEvocation !== null && riders.empoweredEvocation > 0 && damages && detail.school === 'V' && castWith(entry, 'Wizard')) {
 		notes.push(`+${riders.empoweredEvocation} to one damage roll (Empowered Evocation)`)
 	}
+	if (riders.radiantSoul !== null && riders.radiantSoul > 0 && damages && detail.damageInflict.some((type) => type === 'radiant' || type === 'fire')) {
+		notes.push(`+${riders.radiantSoul} Radiant or Fire damage to one target, once per turn (Radiant Soul)`)
+	}
+	if (riders.enhancedBond && (rollsHealing || (damages && detail.damageInflict.includes('fire')))) {
+		notes.push('+1d8 to one damage or healing roll while your wildfire spirit is summoned (Enhanced Bond)')
+	}
 	if (castWith(entry, 'Artificer')) {
 		if (riders.alchemicalSavant !== null) {
 			const types = detail.damageInflict.filter((type) => ALCHEMY_TYPES.includes(type)).map(capitalised)
@@ -102,4 +137,31 @@ export function riderNotes(entry: SheetSpellEntry, detail: SpellDetail, riders: 
 		if (riders.guidedPrecision !== null && riders.guidedPrecision > 0 && damages && entry.subclassOrigins.length > 0) notes.push(`+${riders.guidedPrecision} to one damage roll per turn (Guided Precision)`)
 	}
 	return notes
+}
+
+/** Ranger 20: "The damage die of your Hunter's Mark is a d10 rather than a d6." */
+export function riderDice(detail: Pick<SpellDetail, 'name'>, riders: SpellRiders, dice: string[]): string[] {
+	return riders.foeSlayer && detail.name === "Hunter's Mark" ? dice.map((line) => line.replace('d6', 'd10')) : dice
+}
+
+/** D485: the range with the features that always lengthen it, and where the extra comes from. */
+export function riderRange(entry: SheetSpellEntry, detail: SpellDetail, caster: SpellCaster, riders: SpellRiders, characterLevel: number): { range: string; notes: string[] } {
+	const range = spellRange(detail, characterLevel)
+	const base = detail.range?.type === 'point' ? (/^(\d+) feet$/.exec(range)?.[1] ?? null) : null
+	if (riders.channeler && detail.name === 'Guidance') return { range: '60 feet', notes: ['range 60 ft. (Channeler)'] }
+	if (base === null) return { range, notes: [] }
+
+	const extras: { feet: number; source: string }[] = []
+	if (riders.telekinetic && detail.name === 'Mage Hand') extras.push({ feet: 30, source: 'Telekinetic' })
+	// Every other source asks for a spell that already reaches 10 feet.
+	if (Number(base) >= 10) {
+		if (riders.spellSniper && rollsSpellAttack(detail)) extras.push({ feet: 60, source: 'Spell Sniper' })
+		if (riders.improvedIllusions && detail.school === 'I') extras.push({ feet: 60, source: 'Improved Illusions' })
+		if (riders.improvedElementalFury && detail.level === 0 && castWith(entry, 'Druid')) extras.push({ feet: 300, source: 'Improved Elemental Fury' })
+		if (riders.eldritchSpear !== null && detail.name === 'Eldritch Blast' && agonizingBlastFor(caster, true)) extras.push({ feet: 30 * riders.eldritchSpear, source: 'Eldritch Spear' })
+	}
+	return {
+		range: `${extras.reduce((feet, extra) => feet + extra.feet, Number(base))} feet`,
+		notes: extras.map((extra) => `range +${extra.feet} ft. (${extra.source})`),
+	}
 }

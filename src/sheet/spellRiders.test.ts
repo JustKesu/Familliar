@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { findSpellDetail, loadSpellDetails, type SpellDetail } from '../spells/spellDetailData'
 import type { SheetSpellEntry } from './SpellList'
-import { NO_SPELL_RIDERS, riderNotes, spellRiders, type SpellRiders } from './spellRiders'
+import { NO_SPELL_RIDERS, riderDice, riderNotes, riderRange, spellRiders, type SpellRiders } from './spellRiders'
 
 // D479, checked against the real spells.
 let details: SpellDetail[] = []
@@ -53,5 +53,53 @@ describe('riderNotes (D479)', () => {
 	it('reads the features held and the right class modifier', () => {
 		const features = [{ name: 'Empowered Evocation', kind: 'subclass' }, { name: 'Alchemical Savant', kind: 'subclass' }]
 		expect(spellRiders(features, [{ className: 'Wizard', abilityModifier: 3 }, { className: 'Artificer', abilityModifier: 0 }], null)).toMatchObject({ empoweredEvocation: 3, alchemicalSavant: 1, discipleOfLife: false })
+	})
+
+	it('Radiant Soul and Enhanced Bond (D485): only the damage types and healing they name', () => {
+		expect(notes('Fireball', { radiantSoul: 4 }, 3)).toHaveLength(1)
+		expect(notes('Sacred Flame', { radiantSoul: 4 })).toHaveLength(1)
+		expect(notes('Eldritch Blast', { radiantSoul: 4 })).toEqual([])
+		expect(notes('Cure Wounds', { enhancedBond: true }, 1)).toHaveLength(1)
+		expect(notes('Moonbeam', { enhancedBond: true }, 2)).toEqual([])
+	})
+
+	it('Foe Slayer turns only the die of Hunter\'s Mark into a d10', () => {
+		const riders = { ...NO_SPELL_RIDERS, foeSlayer: true }
+		expect(riderDice({ name: "Hunter's Mark" }, riders, ['1d6'])).toEqual(['1d10'])
+		expect(riderDice({ name: 'Hex' }, riders, ['1d6'])).toEqual(['1d6'])
+		expect(riderDice({ name: "Hunter's Mark" }, NO_SPELL_RIDERS, ['1d6'])).toEqual(['1d6'])
+	})
+})
+
+describe('riderRange (D485)', () => {
+	const casterOf = (className: string) => ({ attack: { bonus: 0, breakdown: [] }, save: { dc: 0, breakdown: [], abilities: [] }, abilityModifier: 0, className })
+	const range = (name: string, riders: Partial<SpellRiders>, className = 'Wizard', level = 5, source = 'XPHB') =>
+		riderRange(picked(className), findSpellDetail(details, name, source)!, casterOf(className), { ...NO_SPELL_RIDERS, ...riders }, level)
+
+	it('Spell Sniper: attack-roll spells that reach at least 10 feet', () => {
+		expect(range('Fire Bolt', { spellSniper: true })).toEqual({ range: '180 feet', notes: ['range +60 ft. (Spell Sniper)'] })
+		for (const [name, own] of [['Shocking Grasp', 'Touch'], ['Fireball', '150 feet'], ['Fire Bolt', '120 feet']] as const) {
+			expect(range(name, name === 'Fire Bolt' ? {} : { spellSniper: true })).toEqual({ range: own, notes: [] })
+		}
+		expect(range('Booming Blade', { spellSniper: true }, 'Wizard', 5, 'TCE').notes).toEqual([])
+	})
+
+	it('the other sources, each on its own spells', () => {
+		expect(range('Minor Illusion', { improvedIllusions: true }).range).toBe('90 feet')
+		expect(range('Invisibility', { improvedIllusions: true }).range).toBe('Touch')
+		expect(range('Mage Hand', { telekinetic: true }).range).toBe('60 feet')
+		expect(range('Guidance', { channeler: true }, 'Bard').range).toBe('60 feet')
+		expect(range('Starry Wisp', { improvedElementalFury: true }, 'Druid', 15).range).toBe('360 feet')
+		expect(range('Spare the Dying', { improvedElementalFury: true }, 'Druid', 17).range).toBe('420 feet')
+		expect(range('Starry Wisp', { improvedElementalFury: true }, 'Bard', 15).range).toBe('60 feet')
+		expect(range('Eldritch Blast', { eldritchSpear: 5, spellSniper: true }, 'Warlock').range).toBe('330 feet')
+		expect(range('Eldritch Blast', { eldritchSpear: 5 }, 'Sorcerer').range).toBe('120 feet')
+	})
+
+	it('reads them from the features, feats and invocations held', () => {
+		const held = { feats: [{ name: 'Spell Sniper' }], invocations: [{ name: 'Eldritch Spear' }], warlockLevel: 6 }
+		const features = [{ name: 'Radiant Soul', kind: 'subclass' }, { name: 'Improved Elemental Fury', kind: 'class' }]
+		expect(spellRiders(features, [{ className: 'Warlock', abilityModifier: 3 }, { className: 'Druid' }], null, held)).toMatchObject({ radiantSoul: 3, spellSniper: true, telekinetic: false, eldritchSpear: 6, improvedElementalFury: false })
+		expect(spellRiders(features, [{ className: 'Druid', potentSpellcasting: true }], null).improvedElementalFury).toBe(true)
 	})
 })
