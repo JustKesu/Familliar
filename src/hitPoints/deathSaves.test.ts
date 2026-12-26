@@ -100,6 +100,18 @@ describe('death saves against the hit points (D111)', () => {
 	})
 })
 
+describe('a bonus to every saving throw (D483)', () => {
+	it('counts toward 10 and shows in the text', () => {
+		const result = applyDeathSaveRoll({ successes: 0, failures: 0 }, 9, 1)
+		expect(result.progress).toEqual({ successes: 1, failures: 0 })
+		expect(describeDeathSaveRoll(result)).toBe('Rolled 9 + 1 = 10 — a success.')
+	})
+	it('never changes a natural 1 or 20', () => {
+		expect(applyDeathSaveRoll({ successes: 0, failures: 0 }, 1, 10).outcome).toBe('twoFailures')
+		expect(applyDeathSaveRoll({ successes: 0, failures: 0 }, 19, 1).outcome).toBe('success')
+	})
+})
+
 /* D117: the die moved to the shared roller (rollKeepOne), so it is covered by the dice tests and by SheetHeader's. */
 
 describe('damage at 0 hit points (D169)', () => {

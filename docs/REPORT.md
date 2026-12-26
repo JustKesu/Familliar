@@ -19,8 +19,11 @@ Rozhodnutí v kódu:
 - a copy of a real item (Copy item) carries the new steady effects and drops the conditional bonuses
 - proficiencies from real items now load with the item list (`loadWeaponAttackData`)
 
-For the user to decide:
-- should the app add item and aura bonuses to saving throws to the death save roll too (D117 says it has no modifier)?
+Death saves (D483, Daniel: follow the rules): the PHB says "Unlike other saving throws, this one isn't tied to an ability score", so bonuses
+to every saving throw from worn items count, no ability modifier. Held items are left out: an Unconscious character drops them. The
+Paladin's own Aura of Protection is left out: it is inactive while Incapacitated. Bless and another Paladin's aura are not tracked.
+
+For the user to decide: nothing.
 
 Known gaps left: Ioun Stone of Mastery raises no number (stated in the breakdown); charges of real items are not counted (D218);
 an attuned item works in the backpack too (D216); Sword of Kas's critical range is only in its text.

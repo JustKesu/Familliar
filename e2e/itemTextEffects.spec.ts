@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 const STORAGE_KEY = 'familliar:characters'
 const attuned = (name: string, source = 'XDMG', extra: Record<string, unknown> = {}) => ({ name, source, quantity: 1, attuned: true, ...extra })
 
-async function open(page: Page, inventory: Record<string, unknown>[]): Promise<void> {
+async function open(page: Page, inventory: Record<string, unknown>[], extra: Record<string, unknown> = {}): Promise<void> {
   const character = {
     schemaVersion: 66,
     id: 'items',
@@ -16,6 +16,7 @@ async function open(page: Page, inventory: Record<string, unknown>[]): Promise<v
     speciesSize: 'M',
     spellChoices: [],
     inventory,
+    ...extra,
   }
   await page.addInitScript(
     ({ key, payload }) => {
@@ -66,4 +67,20 @@ test('c: Wraps of Unarmed Power, a held Wooden Staff, save advantage and a langu
   await expect(unarmed).toContainText('+3')
   await expect(unarmed).toContainText('Force damage or the normal type')
   await expect(actions.locator('.sheet__action-row', { hasText: 'Wooden Staff' }).first()).toContainText('1d6')
+})
+
+test('d: at 390 px a death save adds the Cloak of Protection (D483)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    Math.random = () => 0.42 // d20 = 9
+  })
+  await open(page, [attuned('Cloak of Protection')], { currentHp: 0, maxHpOverride: 12 })
+  const roll = page.getByRole('button', { name: 'Roll death save' })
+  await expect(roll).toHaveText('d20+1')
+  await roll.click()
+  await expect(page.getByText('Rolled 9 + 1 = 10 — a success.').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Hit points details' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Added to the roll: Cloak of Protection +1')
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
 })

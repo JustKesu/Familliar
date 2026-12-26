@@ -8,7 +8,7 @@ import { computeWeaponAttacks } from '../calculation/weaponAttacks'
 import { buildEquippedGear } from '../sheet/armourClassData'
 import { buildItemGrants } from '../sheet/damageResponseData'
 import { armourPenaltyAfterItems, buildItemDarkvisionGrants, buildItemSpeedAdjustments, buildItemSpeedMinimums, buildItemSpeedModeGrants } from '../sheet/itemEffectData'
-import { buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
+import { buildDeathSaveBonuses, buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
 import { buildItemConditionGrants, conditionsGranted, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
 import { buildHeldWeapons } from '../sheet/weaponAttackData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
@@ -188,6 +188,10 @@ describe('defenses, checks and attacks', () => {
 		const lines = bonuses([attuned('Stone of Good Luck')])
 		const result = computeInitiative(hero, [], [...lines.abilityCheck, ...lines.initiative])
 		expect(result.status === 'known' && result.value).toBe(4)
+	})
+	it('a death save counts worn items and leaves out what an Unconscious character drops', () => {
+		expect(sum(buildDeathSaveBonuses([attuned('Cloak of Protection'), attuned('Staff of Power')], refs))).toBe(1)
+		expect(sum(buildDeathSaveBonuses([row('Cloak of Protection')], refs))).toBe(0)
 	})
 	it('Gloves of Thievery and the advantage notes land on their skill', () => {
 		expect(sum(bonuses([row('Gloves of Thievery')]).skillFor['sleight of hand'])).toBe(5)

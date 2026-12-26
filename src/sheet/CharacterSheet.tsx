@@ -84,7 +84,7 @@ import {
 import { ammoEntriesFor, autoSpendEntry, canSpendAmmo, spendAmmo, type AmmoEntry } from '../inventory/ammunition'
 import { loadItemEntryTemplates, type ItemEntryTemplate } from '../inventory/itemEntryResolver'
 import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from './armourClassData'
-import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants, buildUnarmedItemBonus } from './itemFlatBonusData'
+import { buildBracersOfArcheryBonus, buildDeathSaveBonuses, buildItemFlatBonusGrants, buildUnarmedItemBonus } from './itemFlatBonusData'
 import { buildItemAbilityGrants } from './itemAbilityScoreData'
 import { armourPenaltyAfterItems, buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedMinimums, buildItemSpeedModeGrants } from './itemEffectData'
 import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
@@ -3020,6 +3020,7 @@ function CharacterSheetBody({
 		maxHpOverride: character.maxHpOverride,
 		temporaryHitPoints: character.play?.temporaryHitPoints,
 		deathSaves: character.play?.deathSaves,
+		deathSaveBonuses: buildDeathSaveBonuses(character.inventory ?? [], itemRefs ?? []),
 		onEditHitPoints,
 		onDeathSaveRolled: recordDeathSaveRoll,
 	}
