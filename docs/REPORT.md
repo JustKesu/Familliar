@@ -1,28 +1,19 @@
-# Report: bug hunt over the features of 26. 12. 2026
+# Report: "Change it" keeps what was entered by hand (26. 12. 2026)
 
-Scope: online saving (D472), NPC and character from one sentence (D466, D467, D471), summoning (D468), damage type picks (D473,
-D474). One agent read the code, no multi-agent run. Skipped: how an NPC's level is chosen (another thread is changing it).
+Follow-up to the bug hunt of the same day (663a677). "Change it" (D466 e) rebuilds the character; three things typed by hand were lost:
+- a magic bonus set on a starting weapon, armour or shield when the character's level would not give it (`handBonuses`,
+  `withHandBonuses` in `npcGear.ts`). When the new build has no such item, the item itself stays too
+- hit points per level: rolled and manual dice stay for the levels they were rolled for, new levels get the average. A new class
+  starts from the average, its hit die differs
+- the background bonus (+1/+1/+1 or another +2/+1) stays while the background and the order of abilities stay
 
-Fixed, each with a test that failed before:
-- Sync, old version came back: with two tabs, a tab that slept through the other one's uploads wrote its old copy over the new one
-  and revived deleted items, until its next answer from the server. The record now keeps `version` and `changedAt`; an older
-  cloud item is ignored. Deletions are remembered too (`base.hash: null`).
-- Sync, endless copies: when a conflict was resolved but its record did not fit into the browser, every retry (30 s) added another
-  "(older copy)". A copy's id now follows from the conflict, so a retry finds it.
-- Sync, wrong "newer" version: an edit made before the account answered was dated by the answer. It is now dated when noticed.
-- Sync, two accounts: an upload that ended after signing out could mark the browser's data as the old account's.
-- NPC "Change it": items the DM attuned by hand came on top of three new ones, so four could be attuned.
-- NPC "Change it": Boon of Energy Resistance added by hand lost its two types.
-- Summoning: after Dismiss a new group could repeat the numbers of creatures still in the fight.
-
-Verified: typecheck, unit tests, validate-data, full e2e; after merging the NPC level change again types, units and the NPC and combat e2e. Not verified: sync against real Firebase, there is no project yet.
+Verified: typecheck, unit tests, validate-data, full e2e. New unit test in `npcJob.test.ts` covers all three on one level up.
 
 Rozhodnutí v kódu:
-- a cloud item with a lower version but a later date counts as an account emptied and started again, not as old news
+- a change that asks for other main abilities still deals the scores and the background bonus anew
+- a hand-made bonus does not count among the magic items of the level, and the AI's own "+1 Weapon" goes to another weapon
 
-Found, not fixed (rare, the DM can put it right by hand):
-- "Change it" drops a magic bonus the DM typed on a starting weapon when its rarity is above what the level gives
-- "Change it" on an NPC built by hand in the wizard replaces rolled HP by the average and a +1/+1/+1 background bonus by +2/+1
+Known limit: a quantity edited on a starting item goes back to what the package gives.
 
 For the user to decide: nothing.
 
