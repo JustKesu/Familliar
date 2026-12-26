@@ -364,7 +364,7 @@ export function levelRemovalCore(
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
-	// D483: the armor model goes with Armorer.
+	// D485: the armor model goes with Armorer.
 	const losesArmorModel = character.play?.armorModel !== undefined && !hasArmorModel(reducedClasses)
 	if (losesArmorModel) dropped.push(`Armor model: ${character.play?.armorModel}`)
 	// D473: a picked damage type goes with its feature.

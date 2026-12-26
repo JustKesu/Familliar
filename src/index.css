@@ -284,7 +284,7 @@ button:disabled {
   background: var(--surface);
 }
 
-/* D484: under the header, so it is seen on every tab. */
+/* D486: under the header, so it is seen on every tab. */
 .sheet__concentration-reminder {
   margin: 0.5rem 0;
 }

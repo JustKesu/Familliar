@@ -1037,7 +1037,7 @@ describe('the migration chain (D69)', () => {
 		})
 	})
 
-	/* D483: a version-80 Armorer has no armor model chosen. */
+	/* D485: a version-80 Armorer has no armor model chosen. */
 	describe('version 80 to 81', () => {
 		it('only tags', () => {
 			const before = { schemaVersion: 80, id: '1', name: 'Aria', classes: [{ className: 'Artificer', classSource: 'EFA', subclass: 'Armorer', level: 9 }], play: { heroicInspiration: true } }

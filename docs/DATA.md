@@ -2492,7 +2492,7 @@ Battle Ready (Battle Smith 3): Intelligence for attacks with a magic weapon, pro
 The Savant slots of the four Wizard subclasses are `level=0;1;2|class=Wizard|school=…`: level 0 is wrong there, the pick goes
 into the spellbook, so `subclassSpellChoiceData.ts` drops it. College of Lore's level 0 is right.
 The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only: hand table in
-`armorModel.ts` (D483), with Improved Arsenal (9) and Perfected Armor (15).
+`armorModel.ts` (D485), with Improved Arsenal (9) and Perfected Armor (15).
 Leveled spells whose one hit deals two rolls at once ("2d10 Bludgeoning damage and 4d6 Cold damage"): Destructive Wave, Flame
 Strike, Ice Storm, Jallarzi's Storm of Radiance, Meteor Swarm. The same sentence shape in Melf's Acid Arrow and Vitriolic
 Sphere means a later turn, in Fire Shield and Spirit Guardians an alternative, so the list is by hand (`npcCr.ts`).

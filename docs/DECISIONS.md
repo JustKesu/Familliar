@@ -6449,8 +6449,8 @@ Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
 
 ## D471 — Hráčská postava z jedné věty
 
-Zvolil Claude 26. 12. 2026 podle bodu 9 v AI-GEN-PLAN, bez Daniela. Body (b), (c) a (d) má Daniel na kartách a může je
-změnit. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
+Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D483, ostatní
+zvolil Claude podle bodu 9 v AI-GEN-PLAN. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
 (a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
 třídou, ne NPC.
 (b) Když věta úroveň neřekne, postava má úroveň 1 a obrazovka to napíše. AI úroveň hráčské postavy neodhaduje, určuje ji družina.
@@ -6595,7 +6595,26 @@ odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw 
 (e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
 (f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.
 
-## D483 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
+## D483 — Úroveň hráčské postavy z věty
+
+Mění D471 b. Rozhodl Daniel 26. 12. 2026 slovy: když úroveň neřekne, má mu appka napsat, že chybí a musí ji zadat, nebo může
+popsat, co od postavy čeká a jak má být silná, a AI podle toho postavu navrhne.
+(a) Věta s úrovní: platí ta úroveň.
+(b) Věta bez úrovně, která popisuje sílu, zkušenost, co má postava zvládnout, nebo jak silná je družina: AI úroveň navrhne a
+panel ji ukáže i s důvodem.
+(c) Věta bez obojího („ohnivý mág“): nic nevznikne, panel napíše, co doplnit, a popis zůstane v poli. Stojí to jedno volání AI.
+(d) Totéž čte „Change it“: „ať je silnější“ smí úroveň změnit, změna bez zmínky o síle ji nechá.
+(e) NPC zůstává podle D466 c a D475.
+
+## D484 — Death save počítá bonusy ke všem savům
+
+Mění D117. Daniel 26. 12. 2026: ať rozhodnou pravidla. PHB 2024: „Unlike other saving throws, this one isn't tied to an ability
+score.“ Je to tedy saving throw bez modifikátoru vlastnosti a přičte se jen bonus ke všem savům z předmětů (Cloak of Protection,
+Ring of Protection, Stone of Good Luck, custom předmět). Nepočítá se předmět držený v ruce, postava v bezvědomí ho upustí, ani
+vlastní Aura of Protection, ta je při Incapacitated neaktivní. Přirozená 1 a 20 se čtou z kostky. Bless a auru jiného Paladina
+appka nesleduje, hráč je dopočítá a použije tlačítka Success a Failure.
+
+## D485 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D83 a D455.
 (a) Model zbroje (Dreadnaught, Guardian, Infiltrator) je play state: `Character.play.armorModel`, schéma 81. Vybírá se selectem
@@ -6607,7 +6626,7 @@ rychlosti a ruší nevýhodu na Stealth. Změna subclass nebo odebrání úrovn�
 (d) Odhad souboje sčítá všechny hody jednoho zásahu u kouzel z ručního seznamu v `npcCr.ts` (Ice Storm, Flame Strike,
 Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál platí nejsilnější řádek. Mění D479 c.
 
-## D484 — Připomenutí hodu na Concentration
+## D486 — Připomenutí hodu na Concentration
 
 Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustředící se postavy ukáže Constitution save a jeho DC (10,
 nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla

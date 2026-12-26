@@ -11,7 +11,7 @@ export function concentrationDc(damage: number): number {
 	return Math.min(30, Math.max(10, Math.floor(damage / 2)))
 }
 
-/** D484: shown after Damage while concentrating. The roll and the end of the spell stay with the player. */
+/** D486: shown after Damage while concentrating. The roll and the end of the spell stay with the player. */
 export function ConcentrationReminder({
 	spell,
 	damage,

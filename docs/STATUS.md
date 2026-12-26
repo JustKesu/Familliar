@@ -64,9 +64,9 @@ sekce Spellbook (`ManageSpellsPanel.tsx` `ClassSpellsManager` prop `spellbook`).
 Upozornění na nepřipravená Savant kouzla na Spells tabu (D426, `unpreparedSavantSpells` v `manageSpellsData.ts`).
 Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST + upcast).
 
-Připomenutí Concentration po zranění (D484): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`.
+Připomenutí Concentration po zranění (D486): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`.
 
-### Armor model Armorera (D483)
+### Armor model Armorera (D485)
 `Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,
 rychlost, Stealth; select na Actions tabu (`CharacterStore.setArmorModel`). Bez oblečené zbroje nebo modelu poznámka.
 
@@ -140,7 +140,7 @@ Druhý styl Championa: `subclassStyleProgression` (fightingStyleData.ts), ulože
 Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `MysticArcanumPicker`), kouzla na sheet `loadArcanumGrants` (combinedSpells.ts, D463).
 
 ### Ruční tabulky bonusů a poolů
-Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478); stálé
+Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478, `buildDeathSaveBonuses` D484); stálé
 účinky známé jen z textu předmětu a opravy polí, která říkají víc než text: `src/inventory/itemTextEffects.ts` (D482); zbraně
 `weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402, Battle Ready D479; `abilityFor` s CHA u pakt zbraně D417,
 pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podle `magicBonus.applied`); HP

@@ -17,7 +17,7 @@ export function hasArmorModel(classes: readonly CharacterClass[]): boolean {
 
 const wearsArmor = (gear: EquippedGear): boolean => gear.armour !== null || gear.incompleteArmour.some((item) => item.kind === 'armour')
 
-/** The chosen model while armour is worn. The app takes the worn suit for the Arcane Armor once a model is chosen (D483). */
+/** The chosen model while armour is worn. The app takes the worn suit for the Arcane Armor once a model is chosen (D485). */
 export function activeArmorModel(character: Character, gear: EquippedGear): ArmorModel | null {
 	return hasArmorModel(character.classes) && wearsArmor(gear) ? (character.play?.armorModel ?? null) : null
 }

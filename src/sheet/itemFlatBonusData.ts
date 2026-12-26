@@ -9,11 +9,11 @@
  */
 
 import { isAttuned } from '../calculation/attunement'
-import { BROAD_FLAT_BONUS_TARGETS, type FlatBonusTarget, type ItemFlatBonusGrant } from '../calculation/itemFlatBonuses'
+import { BROAD_FLAT_BONUS_TARGETS, flatBonusContributions, type FlatBonusTarget, type ItemFlatBonusGrant } from '../calculation/itemFlatBonuses'
 import { magicItemLabel } from '../calculation/magicBonus'
 import type { Contribution } from '../calculation/types'
 import { BRACERS_OF_ARCHERY, type UnarmedItemBonus } from '../calculation/weaponAttacks'
-import { buildInventoryResolver, armourCategoryOf, customBonusKey, isFamiliarBonusTarget, isShield, repeatCopyDetector, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, armourCategoryOf, customBonusKey, equipSlotOf, isFamiliarBonusTarget, isShield, repeatCopyDetector, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 /** Which items.json field feeds which value. `bonusAc` is read through wornAcBonusOf so an armour's or shield's own bonus is not counted twice (slice e already applies it). */
@@ -107,6 +107,16 @@ export function buildUnarmedItemBonus(inventory: readonly CharacterInventoryItem
 		}
 	}
 	return bonus
+}
+
+/** D484: what still raises a saving throw at 0 Hit Points. Unconscious drops whatever is held, so a staff or a shield is out. */
+export function buildDeathSaveBonuses(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): Contribution[] {
+	const resolve = buildInventoryResolver(itemRefs)
+	const worn = inventory.filter((item) => {
+		const { ref } = resolve(item)
+		return !ref || equipSlotOf(ref) !== 'held'
+	})
+	return flatBonusContributions('savingThrow', buildItemFlatBonusGrants(worn, itemRefs))
 }
 
 export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): ItemFlatBonusGrant[] {

@@ -51,11 +51,13 @@ export interface NpcChange {
 const string: ResponseSchema = { type: 'STRING' }
 
 /** `withParty`: a new NPC's description can name the party it will fight (D475). */
-export function conceptSchema(lists: NpcLists, withParty = false): ResponseSchema {
+/** D483: where a player character's level comes from; its reason comes first so the model commits to one before the number. */
+const LEVEL_FROM = ['stated', 'described', 'missing']
+
+export function conceptSchema(lists: NpcLists, forPlayer: boolean | undefined, withParty = false): ResponseSchema {
 	const properties: Record<string, ResponseSchema> = {
 		name: string,
-		level: { type: 'INTEGER' },
-		levelStated: { type: 'BOOLEAN' },
+		...(forPlayer ? { levelFrom: { type: 'STRING', enum: LEVEL_FROM }, levelReason: string, level: { type: 'INTEGER' } } : { level: { type: 'INTEGER' }, levelStated: { type: 'BOOLEAN' } }),
 		className: { type: 'STRING', enum: lists.classes.map((cls) => cls.name) },
 		subclass: string,
 		species: string,
@@ -72,6 +74,12 @@ const speciesLabel = (lists: NpcLists, species: { name: string; source: string }
 /** Who the prompts talk about and to. */
 const wordsFor = (forPlayer: boolean | undefined) => (forPlayer ? { who: 'player character', reader: 'player' } : { who: 'NPC', reader: 'Dungeon Master' })
 
+const PLAYER_LEVEL_RULES = [
+	'- levelFrom: "stated" when the text gives the level of the character as a number. "described" when it gives no number but says how strong or experienced the character should be, what it should be able to do or defeat, or how strong its party is. "missing" when it says none of that. A class, species, theme, look or personality alone says nothing about strength: "fire mage" or "a grumpy dwarf who loves axes" is "missing".',
+	'- level: 1 to 20. For "stated" that number. For "described" the lowest level at which the character can really do what the text expects: 1 to 4 a beginner or local hero, 5 to 10 a hero of the realm (level 5 brings Extra Attack and level 3 spells), 11 to 16 a master known across the realm, 17 to 20 a legend with level 9 spells. A named spell or feature needs the level that grants it. A character that plays in a party has the level of that party, unless the text wants it stronger or weaker. For "missing" 1.',
+	'- levelReason: for "described" one short sentence saying which words of the text lead to that level. Otherwise empty.',
+]
+
 export function conceptPrompt(description: string, lists: NpcLists, change?: NpcChange, forPlayer = change?.current.forPlayer): string {
 	const { who, reader } = wordsFor(forPlayer)
 	return [
@@ -79,7 +87,9 @@ export function conceptPrompt(description: string, lists: NpcLists, change?: Npc
 		'Rules:',
 		'- Copy className, subclass, species and background exactly from the lists below.',
 		'- name: a fitting name. Keep a name the description gives, as written.',
-		`- level: 1 to 20. When the description states the level of the ${who}, use it and answer levelStated true. Otherwise ${forPlayer ? 'answer level 1' : 'pick a level that fits the description (and the party level, if one is given)'} and answer levelStated false.`,
+		...(forPlayer
+			? PLAYER_LEVEL_RULES
+			: ['- level: 1 to 20. When the description states the level of the NPC, use it and answer levelStated true. Otherwise pick a level that fits the description (and the party level, if one is given) and answer levelStated false.']),
 		...(change || forPlayer ? [] : ['- partySize, partyLevel: how many player characters the description says there are and their level; 0 for what it does not say. The level of the party is never the level of the NPC.']),
 		'- subclass: always one of the subclasses of the chosen class.',
 		'- abilityPriority: all six abilities, the most important first.',
@@ -101,7 +111,7 @@ export function conceptPrompt(description: string, lists: NpcLists, change?: Npc
 					`Background: ${change.current.background.name}`,
 					`Ability priority: ${change.current.abilityPriority.join(', ')}`,
 					'',
-					'Requested change (answer with every field again; repeat the present value of each field the request does not touch; levelStated is true only when the request states a level):',
+					`Requested change (answer with every field again; repeat the present value of each field the request does not touch; ${forPlayer ? 'levelFrom is about the request alone: "missing" when it does not touch how strong the character is' : 'levelStated is true only when the request states a level'}):`,
 					change.request.trim(),
 				]
 			: ['', 'Description:', description.trim()]),
@@ -119,6 +129,10 @@ const words = (value: unknown): string => text(value, 200).replace(/\s*\[[^\]]*\
 export interface ValidConcept {
 	concept: NpcConcept
 	levelStated: boolean
+	/** A player character only: nothing in the text says how strong it is. */
+	levelMissing: boolean
+	/** Why the AI proposes this level; empty when it did not have to. */
+	levelReason: string
 	/** What the description says about the party. */
 	party: Partial<EncounterParty>
 	/** One line per answer that is not on the lists. */
@@ -160,8 +174,9 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 	if (!background) replace(askedBackground, usedBackground.name)
 
 	const legalLevel = isUpTo20(raw.level) ? raw.level : null
-	// D471: the party sets a player character's level, so the AI never guesses it.
-	const level = forPlayer && raw.levelStated !== true ? null : legalLevel
+	// D483: the AI proposes a player character's level only from words about its strength.
+	const levelFrom = LEVEL_FROM.includes(raw.levelFrom as string) && legalLevel !== null ? raw.levelFrom : 'missing'
+	const level = forPlayer && levelFrom === 'missing' ? null : legalLevel
 	const keepsScores = current?.abilityScores && abilityPriority.every((ability, index) => index === 0 || current.abilityScores!.scores[abilityPriority[index - 1]!] >= current.abilityScores!.scores[ability])
 	return {
 		concept: {
@@ -178,7 +193,9 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 			...(keepsScores && usedBackground.name === current.background.name && usedBackground.source === current.background.source ? { abilityBonus: current.abilityBonus } : {}),
 			...(current?.className === cls.name ? { hitPointLevels: current.hitPointLevels } : {}),
 		},
-		levelStated: level !== null && raw.levelStated === true,
+		levelStated: level !== null && (forPlayer ? levelFrom === 'stated' : raw.levelStated === true),
+		levelMissing: forPlayer === true && levelFrom === 'missing',
+		levelReason: forPlayer && levelFrom === 'described' ? text(raw.levelReason, 300) : '',
 		party: { ...(isUpTo20(raw.partySize) ? { size: raw.partySize } : {}), ...(isUpTo20(raw.partyLevel) ? { level: raw.partyLevel } : {}) },
 		replaced,
 	}
