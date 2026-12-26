@@ -50,6 +50,8 @@ s pilulkami; řádky Actions / Spells / Extras jako dvouřádkové bloky; wizard
 `[aria-controls="wizard-step-panel"]` (`WizardMobileStepBar` v `WizardShell.tsx`) a „Step navigation“ jako pevná
 spodní lišta. Každá nová vizuální změna sheetu / wizardu / DM musí počítat i s mobilem — do promptu „desktop
 unchanged, check 390x844 too“ a e2e s `test.use({ viewport: { width: 390, height: 844 } })`.
+Tablet (761–1100 px) má desktopový sheet, jen levý sloupec je jeden (280 px, Skills pod Proficiencies); žádná záložka nesmí
+sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`).
 Na mobilu má Short Rest aria-label „Short rest“ (malé r), na desktopu „Short Rest“ — v zz specu `/^short rest$/i`.
 
 ### Kniha kouzel Wizarda (D422–D426, D454)

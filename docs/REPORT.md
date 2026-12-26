@@ -13,6 +13,7 @@ Tests: one unit test in `scaleMonster.test.ts`; e2e scenarios "BUGS-dm2" in `dmB
 `dmGenerator.spec.ts` (the party sheet note at 390 px).
 
 Verified: typecheck, validate-data, unit 3900, full e2e 990, all passed.
+Merged after that with the tablet sheet fix (its report is `git show 60bf104:docs/REPORT.md`); then typecheck, the DM and tablet e2e files again.
 
 Rozhodnutí v kódu:
 - The note about a left out sheet has the same wording as in the encounter setup
