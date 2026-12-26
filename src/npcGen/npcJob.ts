@@ -27,6 +27,7 @@ import {
 	type NpcTexts,
 	type ValidConcept,
 } from './aiNpc'
+import { drawPortrait, portraitsFor } from './aiPortrait'
 import { buildNpc, heldEquipmentText } from './buildNpc'
 import { nameKey, type NpcOffer } from './namePicker'
 import { handBonuses, heldEnchantments } from './npcGear'
@@ -38,7 +39,7 @@ export interface NpcResult {
 	id: string
 	/** The sentence named no level: the AI chose it. */
 	levelGuessed: boolean
-	/** D481: the words that led to a player character's level; empty when the AI gave none. */
+	/** D482: the words that led to a player character's level; empty when the AI gave none. */
 	levelReason: string
 	/** D475: the level the app chose for the party instead of the AI's guess. */
 	fittedLevel: FittedLevel | null
@@ -192,7 +193,7 @@ async function fitLevel(fight: NpcFight, stated: ValidConcept['party']): Promise
 	return thresholds && { ...levelForXp(budgetOf(thresholds, difficulty) / enemies, rules.xpByCr), party, difficulty, enemies }
 }
 
-/** D481: nothing is made and the description stays in its field. */
+/** D482: nothing is made and the description stays in its field. */
 const NO_LEVEL = 'The description names no level. Add it, for example “level 5”, or say how strong the character should be, for example “strong enough to fight a young dragon with three friends”.'
 
 async function create(description: string, settings: AiSettings, kind: CreatedKind, fight: NpcFight | null): Promise<NpcResult> {
@@ -206,15 +207,17 @@ async function create(description: string, settings: AiSettings, kind: CreatedKi
 	const concept = fittedLevel ? { ...answered.concept, level: fittedLevel.level } : answered.concept
 	setJob({ step: 'Choosing spells, feats and gear…' })
 	const { offers } = await buildNpc({ ...concept, wanted: [] })
-	const answer = await ask(picksPrompt(description, concept, lists, offers), picksSchema(forPlayer), (value) => {
+	const pictures = await portraitsFor(concept.species.name)
+	const answer = await ask(picksPrompt(description, concept, lists, offers, undefined, pictures.map(({ name }) => name)), picksSchema(forPlayer, pictures.length > 0), (value) => {
 		const picks = validatePicks(value, offers)
-		return picks && { picks, texts: validateTexts(value) }
+		return picks && { picks, texts: validateTexts(value), raw: value }
 	})
 	const build = await buildNpc({ ...concept, wanted: answer.picks.wanted })
 	const refused = [...answer.picks.invalid, ...build.unused]
 	const texts = await correctTexts(answer.texts, refused, ask, concept, lists, heldLines(build.offers, keysOf({ ...build.input, id: '' } as Character)))
+	const portrait = await drawPortrait(answer.raw, pictures)
 	const store = new CharacterStore()
-	const { id } = store.create({ ...build.input, ...(texts ? { notes: notesText(texts, forPlayer), appearance: texts.appearance, ...(texts.backstory ? { backstory: texts.backstory } : {}) } : {}) })
+	const { id } = store.create({ ...build.input, ...(portrait ? { portrait } : {}), ...(texts ? { notes: notesText(texts, forPlayer), appearance: texts.appearance, ...(texts.backstory ? { backstory: texts.backstory } : {}) } : {}) })
 	if (!forPlayer) store.markNpc(id)
 	return { id, levelGuessed: !levelStated, levelReason: answered.levelReason, fittedLevel, magicItems: build.magicItems, replaced: [...replaced, ...refused], textsMissing: !texts, plannedSubclass: concept.subclass, fallbackModel: used.fallbackModel, previous: null }
 }

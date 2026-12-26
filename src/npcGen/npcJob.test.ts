@@ -217,7 +217,7 @@ describe('a player character from a sentence (D471)', () => {
 		expect(grown.currencyCopper).toBe(made.currencyCopper! - 100 + 63_750)
 	})
 
-	it('makes nothing and asks for a level when the sentence says nothing about strength (D481)', async () => {
+	it('makes nothing and asks for a level when the sentence says nothing about strength (D482)', async () => {
 		const failed = async (concept: object) => {
 			answers.push({ ...ZARA, ...concept })
 			expect(await createNpc('ohnivá čarodějka', SETTINGS, 'character')).toBe(false)
@@ -230,7 +230,7 @@ describe('a player character from a sentence (D471)', () => {
 		expect(new CharacterStore().list()).toEqual([])
 	})
 
-	it('takes a level the AI proposes from the described strength, with its reason (D481)', () => {
+	it('takes a level the AI proposes from the described strength, with its reason (D482)', () => {
 		const read = (over: object) => validateConcept({ ...ZARA, ...over }, lists, undefined, true)!
 		expect(read({ levelFrom: 'described', levelReason: 'It should beat a dragon alone.' })).toMatchObject({ levelStated: false, levelMissing: false, levelReason: 'It should beat a dragon alone.', concept: { level: 10 } })
 		expect(read({ levelFrom: 'stated', levelReason: 'x' })).toMatchObject({ levelStated: true, levelReason: '' })

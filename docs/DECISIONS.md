@@ -6449,7 +6449,7 @@ Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
 
 ## D471 — Hráčská postava z jedné věty
 
-Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D481, ostatní
+Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D482, ostatní
 zvolil Claude podle bodu 9 v AI-GEN-PLAN. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
 (a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
 třídou, ne NPC.
@@ -6570,7 +6570,19 @@ spellbooku a tam cantripy nepatří.
 Mění D477 e. Ranger od úrovně 6 má na sheetu Climb a Swim Speed rovné výsledné rychlosti chůze, i v těžké zbroji (ta ruší
 jen +10 stop). Rozhodl Daniel 26. 12. 2026.
 
-## D481 — Úroveň hráčské postavy z věty
+## D481 — Knihovna portrétů a obrázky monster
+
+Rozhodl Daniel 26. 12. 2026: knihovna 260 portrétů ze hry The Battle for Wesnoth a obrázky u monster jen tam, kde sedí.
+Podrobnosti zvolil Claude. Doplňuje D264–D267.
+(a) Obrázky jsou v `public/portraits/`, licence GPL v2+ nebo CC BY-SA 4.0. Každý má v `CREDITS.txt` autora a licenci a okno
+knihovny na něj odkazuje. Obrázek bez známého autora se nepřidává.
+(b) Vybraný obrázek jde do okna ořezu a uloží se stejně jako nahraný portrét.
+(c) NPC i postava z jedné věty dostanou obrázek podle AI, jen z obrázků své rasy. Rasa, kterou knihovna nemá (Tiefling,
+Halfling, Gnome, Drow…), zůstane s písmenem. Změna přes AI portrét nemění.
+(d) Obrázek monstra je v kartě a v souboji, ne v seznamu bestiáře. Přejmenované monstrum ho nemá, může vypadat jinak.
+NPC v souboji ukazuje svůj portrét.
+
+## D482 — Úroveň hráčské postavy z věty
 
 Mění D471 b. Rozhodl Daniel 26. 12. 2026 slovy: když úroveň neřekne, má mu appka napsat, že chybí a musí ji zadat, nebo může
 popsat, co od postavy čeká a jak má být silná, a AI podle toho postavu navrhne.
