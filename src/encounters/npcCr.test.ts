@@ -138,6 +138,17 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect((await loadNpcTurns(wizard)).spells.map((turn) => turn.dpr)).toEqual([140])
 	}, 30000)
 
+	it.each([
+		['Ice Storm', 7, 25],
+		['Flame Strike', 9, 35],
+		['Vitriolic Sphere', 7, 25],
+	])('D481: %s counts what one hit deals at once', async (name, level, dpr) => {
+		const wizard = seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level }], { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 }, {
+			spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name, source: 'XPHB' }] }],
+		})
+		expect((await loadNpcTurns(wizard)).spells.map((turn) => turn.dpr)).toEqual([dpr])
+	}, 30000)
+
 	it('reads the dice lines of leveled spells', () => {
 		expect(['8d6', '10d6 + 40', '1d8 − 1', '1d8 + mod', '2d8 + 2×1d6'].map(diceLineAverage)).toEqual([28, 75, 3.5, 4.5, 16])
 		expect(diceLineAverage('half the damage')).toBeNull()

@@ -97,6 +97,7 @@ import { formatSpeciesName } from '../species/speciesData'
 import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
 import { classSaveAdvantageLines } from './classSaveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
+import { activeArmorModel, ARMOR_MODEL_NOT_CHOSEN, ARMOR_NOT_WORN, armorModelSpeed, armorModelWeapon, gearInArmorModel, hasArmorModel } from '../armorer/armorModel'
 import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
 import { AFFINITY_NOT_CHOSEN, AFFINITY_SWAP_LEVEL, affinitySwapFor, hasDivineSoul, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
@@ -149,10 +150,12 @@ import { classFeatureLanguageGrantsFor } from '../languages/classFeatureLanguage
 import { ClassToolSlots } from '../toolProficiencies/ClassToolSlots'
 import { classToolGrantsFor, subclassToolGrantsForAll } from '../toolProficiencies/classToolChoices'
 import {
+	ARMOR_MODELS,
 	CIRCLE_LANDS,
 	type AbilityIncreaseMap,
 	type Character,
 	type CharacterPortentDie,
+	type ArmorModel,
 	type CircleLand,
 	type CharacterFamiliar,
 	type CharacterInventoryItem,
@@ -1800,6 +1803,7 @@ function CharacterSheetBody({
 	onEditConcentration,
 	onEditHeroicInspiration,
 	onEditCircleLand,
+	onEditArmorModel,
 	onEditDamageTypeChoice,
 	onEditEnergyResistances,
 	onEditPortentDice,
@@ -1847,6 +1851,8 @@ function CharacterSheetBody({
 	onEditHeroicInspiration?: (on: boolean) => void
 	/** D455: sets or, with null, clears the Circle of the Land's land. Absent leaves the select disabled. */
 	onEditCircleLand?: (land: CircleLand | null) => void
+	/** D481: null clears the armor model. */
+	onEditArmorModel?: (model: ArmorModel | null) => void
 	onEditDamageTypeChoice?: (feature: string, option: string | null) => void
 	onEditEnergyResistances?: (types: string[]) => void
 	/** D459: replaces the Diviner's Portent rolls. Absent leaves them read-only. */
@@ -2511,10 +2517,12 @@ function CharacterSheetBody({
 	const passiveInsight = computePassiveInsight(character, feats, itemFlatBonuses.abilityCheck, itemFlatBonuses.skillFor, itemFlatBonuses.passiveFor.insight, itemProficiencyGrants, itemAbilityGrants)
 	/* Step 7 slice b: what the character has in use. itemRefs is null only while the item list is still loading — the AC section says so rather than reporting an unarmoured number it would then have to correct. */
 	const equippedGear = buildEquippedGear(character.inventory ?? [], itemRefs ?? [])
-	const armourClass = computeArmourClass(character, equippedGear, acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
+	const armourClass = computeArmourClass(character, gearInArmorModel(character, equippedGear), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
 	/* Step 7 slice e2b: an item's own speed adjustment arrives through the same `adjustments` parameter slice b's heavy-armour penalty does. */
 	const speed = computeSpeed(character, speciesTraitsData, [
-		...armourSpeedPenalty(character, equippedGear.armour, feats, itemAbilityGrants),
+		/* D481, Arcane Armor: "If the armor normally has a Strength requirement, the Arcane Armor lacks this requirement for you." */
+		...(activeArmorModel(character, equippedGear) ? [] : armourSpeedPenalty(character, equippedGear.armour, feats, itemAbilityGrants)),
+		...armorModelSpeed(character, equippedGear),
 		/* A4: class features and the Speedy feat, gated on the same worn gear the AC formulas read. */
 		...featureSpeedAdjustments(
 			[...(weaponAttackData?.featureNames ?? []), ...characterFeats(character, feats).map((choice) => choice.name)],
@@ -2530,7 +2538,8 @@ function CharacterSheetBody({
 	/* Step 7 slice c: only the weapons in hand become attack lines; everything else stays in the inventory. */
 	const heldWeapons = buildHeldWeapons(character.inventory ?? [], itemRefs ?? [])
 	const pactInvocations = pactWeaponInvocations(character)
-	const weaponAttacks = computeWeaponAttacks(character, heldWeapons, weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
+	const modelWeapon = armorModelWeapon(character, equippedGear)
+	const weaponAttacks = computeWeaponAttacks(character, modelWeapon ? [modelWeapon, ...heldWeapons] : heldWeapons, weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
 	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear))
@@ -3625,6 +3634,31 @@ function CharacterSheetBody({
 				aria-labelledby="sheet-tab-actions"
 				className={activeTab === 'actions' ? 'sheet__panel sheet__panel--active' : 'sheet__panel'}
 			>
+			{/* D481: the model is play state (D83), changed here after a rest, no rest check. */}
+			{hasArmorModel(character.classes) && (
+				<div className="sheet__armor-model">
+					<label>
+						Armor model{' '}
+						<select
+							value={character.play?.armorModel ?? ''}
+							disabled={!onEditArmorModel}
+							onChange={(event) => onEditArmorModel?.(ARMOR_MODELS.find((model) => model === event.target.value) ?? null)}
+						>
+							<option value="">—</option>
+							{ARMOR_MODELS.map((model) => (
+								<option key={model} value={model}>
+									{model}
+								</option>
+							))}
+						</select>
+					</label>
+					{(character.play?.armorModel === undefined || (itemRefs !== null && modelWeapon === null)) && (
+						<p className="sheet__spells-note">
+							<UnresolvedValue reason={character.play?.armorModel === undefined ? ARMOR_MODEL_NOT_CHOSEN : ARMOR_NOT_WORN} />
+						</p>
+					)}
+				</div>
+			)}
 			<ActionsSection
 				multiclass={multiclassed}
 				attacks={weaponAttacks}

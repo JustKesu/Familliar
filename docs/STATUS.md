@@ -63,6 +63,10 @@ sekce Spellbook (`ManageSpellsPanel.tsx` `ClassSpellsManager` prop `spellbook`).
 Upozornění na nepřipravená Savant kouzla na Spells tabu (D426, `unpreparedSavantSpells` v `manageSpellsData.ts`).
 Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST + upcast).
 
+### Armor model Armorera (D481)
+`Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,
+rychlost, Stealth; select na Actions tabu (`CharacterStore.setArmorModel`). Bez oblečené zbroje nebo modelu poznámka.
+
 ### Circle of the Land (D455)
 `Character.play.circleLand` (`CIRCLE_LANDS` „Arid Land“… = jména entries v datech), `src/land/land.ts` (`isLandClass`,
 `landEntryFor`, `LAND_NOT_CHOSEN`); grant v `extractSubclassAlwaysPreparedSpells` jen pro zvolenou krajinu (volající

@@ -81,6 +81,10 @@ export interface HeldWeapon {
 	pactWeapon?: boolean
 	/** D479: a magic item of the data, or a row the player gave a bonus. */
 	magic?: boolean
+	/** D481: the feature that lets this weapon use Intelligence in place of Strength or Dexterity. */
+	intelligenceFrom?: string
+	/** D481: lines shown after the weapon's own notes. */
+	notes?: readonly string[]
 }
 
 /** D479, Battle Smith 3 (Battle Ready): "When you attack with a magic weapon, you can use your Intelligence modifier, instead of your Strength or Dexterity modifier, for the attack and damage rolls." */
@@ -398,7 +402,7 @@ export function computeWeaponAttacks(
 	modifiers.charisma = charisma.status === 'known' ? charisma.value.modifier : 0
 	const intelligence = computeAbilityScore('intelligence', character, feats, itemAbilityGrants)
 	modifiers.intelligence = intelligence.status === 'known' ? intelligence.value.modifier : 0
-	const arcaneEmpowerment = intelligence.status === 'known' && hasArcaneEmpowerment(character)
+	const arcaneEmpowerment = hasArcaneEmpowerment(character)
 	const proficiencyBonus = computeProficiencyBonus(character.classes)
 	// Same signal slice c reads for the die: a non-null die means at least one Monk level, so the ability clause and the die never disagree (D77).
 	const hasMartialArts = martialArtsDie !== null
@@ -426,8 +430,9 @@ export function computeWeaponAttacks(
 		const monkWeapon = hasMartialArts && isMonkWeapon(weapon, kenseiWeapons)
 		const usual = abilityFor(weapon, modifiers, row.chosenAbility, monkWeapon, pactWeapon && charisma.status === 'known')
 		// D479: taken only when higher, so there is nothing to choose and nothing to store.
-		const empowered = row.magic === true && arcaneEmpowerment && modifiers.intelligence > modifiers[usual.using]
-		const { using, choice, reason } = empowered ? { using: 'intelligence' as const, choice: null, reason: ARCANE_EMPOWERMENT_REASON } : usual
+		const intelligenceReason = row.intelligenceFrom ?? (row.magic === true && arcaneEmpowerment ? ARCANE_EMPOWERMENT_REASON : null)
+		const empowered = intelligenceReason !== null && intelligence.status === 'known' && modifiers.intelligence > modifiers[usual.using]
+		const { using, choice, reason } = empowered ? { using: 'intelligence' as const, choice: null, reason: intelligenceReason } : usual
 		/*
 		 * Every weapon in items.json carries `dmg1`; only a custom one can be a
 		 * weapon with no dice on it (slice e2b). The attack line is still worth
@@ -469,7 +474,7 @@ export function computeWeaponAttacks(
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),
 			damage: scoresUnknown ? unknown(scoresUnknown) : noDice ? unknown(noDice) : known(damage, damage.breakdown),
-			notes: noDice ? [...notesFor(weapon, proficient, masteredKinds), noDice] : notesFor(weapon, proficient, masteredKinds),
+			notes: [...notesFor(weapon, proficient, masteredKinds), ...(row.notes ?? []), ...(noDice ? [noDice] : [])],
 			abilityChoice: choice,
 			...(weapon.ammoType !== undefined ? { ammoType: weapon.ammoType } : {}),
 		}

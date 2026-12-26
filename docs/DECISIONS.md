@@ -6564,3 +6564,15 @@ neberou místo mezi připravenými.
 je zbraň, kterou tak vedou data, nebo ta, které hráč dal bonus.
 (e) Savant (Abjurer, Diviner, Evoker, Illusionist) nenabízí cantripy, i když je data dovolují: kouzlo se zapisuje do
 spellbooku a tam cantripy nepatří.
+
+## D481 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D83 a D455.
+(a) Model zbroje (Dreadnaught, Guardian, Infiltrator) je play state: `Character.play.armorModel`, schéma 81. Vybírá se selectem
+„Armor model“ na záložce Actions, uloží se hned, bez kontroly odpočinku. Starší postavy model nemají a sheet vyzve k výběru.
+(b) S modelem a oblečenou zbrojí má Actions řádek zbraně modelu (Force Demolisher, Thunder Pulse, Lightning Launcher):
+Intelligence, když je vyšší než obvyklá vlastnost, +1 od úrovně 9, větší kostka od úrovně 15.
+(c) Oblečená zbroj se po výběru modelu bere jako Arcane Armor: požadavek na Strength nezpomaluje. Infiltrator přidá 5 stop
+rychlosti a ruší nevýhodu na Stealth. Změna subclass nebo odebrání úrovně pod 3 model smaže.
+(d) Odhad souboje sčítá všechny hody jednoho zásahu u kouzel z ručního seznamu v `npcCr.ts` (Ice Storm, Flame Strike,
+Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál platí nejsilnější řádek. Mění D479 c.

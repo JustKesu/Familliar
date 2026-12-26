@@ -1,5 +1,6 @@
 import { ABILITIES } from '../abilities/abilityScores'
 import { ABILITY_ABBREVIATIONS } from '../calculation/abilityAbbreviations'
+import { armorModelWeapon } from '../armorer/armorModel'
 import { totalCharacterLevel } from '../calculation/characterLevel'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting } from '../calculation/spellcasting'
@@ -116,6 +117,9 @@ function weaponAverage(damage: AttackDamage): number {
 	return damage.dice === null ? Math.max(0, 1 + damage.modifier) : averageOf(damage.dice) + damage.modifier
 }
 
+/** Hand list: "takes 2d10 Bludgeoning damage and 4d6 Cold damage", one hit that deals every roll at once (DATA.md). */
+const ALL_ROLLS_IN_ONE_HIT = ['Destructive Wave', 'Flame Strike', 'Ice Storm', "Jallarzi's Storm of Radiance", 'Meteor Swarm']
+
 /** "2d10 Fire damage", "1d10 + 3 Force"; "+ mod" (no known modifier) counts the dice only. */
 function cantripAverage(spell: SpellActionData): number | null {
 	const match = /^(\d+)d(\d+)(?:\s*([+−])\s*(\d+))?/.exec(spell.damage[0] ?? '')
@@ -160,8 +164,10 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const bonuses = flatBonusesByTarget(buildItemFlatBonusGrants(inventory, itemRefs), level)
 	const options: NpcOffence[] = []
 
-	const held = buildHeldWeapons(inventory, itemRefs)
-	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, buildEquippedGear(inventory, itemRefs)))
+	const gear = buildEquippedGear(inventory, itemRefs)
+	const modelWeapon = armorModelWeapon(character, gear)
+	const held = [...(modelWeapon ? [modelWeapon] : []), ...buildHeldWeapons(inventory, itemRefs)]
+	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear))
 	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
 	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
 	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))
@@ -212,7 +218,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 
 	const atWill = options.reduce<NpcOffence | null>((best, option) => (best === null || option.dpr > best.dpr ? option : best), null)
 
-	/** Several dice lines can be alternatives or later turns, so only the largest one counts; the same line twice is one hit with two rolls (D478). */
+	/** Several dice lines can be alternatives or later turns, so only the largest one counts, unless one hit rolls them all (D481). */
 	const strongestAt = (slotLevel: number): SpellTurn | null => {
 		let best: SpellTurn | null = null
 		for (const entry of spells.entries) {
@@ -221,7 +227,8 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 			const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), level, slotLevel)
 			const roll = row?.attack ? { bonus: row.attack.bonus, kind: 'attack' as const } : row?.save ? { bonus: row.save.dc, kind: 'save' as const } : null
 			if (!row || !roll) continue
-			const dpr = Math.max(0, ...row.damage.map((line) => (diceLineAverage(line) ?? 0) * row.damage.filter((other) => other === line).length))
+			const averages = row.damage.map((line) => diceLineAverage(line) ?? 0)
+			const dpr = ALL_ROLLS_IN_ONE_HIT.includes(entry.name) ? averages.reduce((sum, average) => sum + average, 0) : Math.max(0, ...averages)
 			const area = (detail.areaTags ?? []).some((tag) => tag !== 'ST' && tag !== 'MT')
 			if (dpr > 0 && (best === null || dpr * (area ? 2 : 1) > best.dpr * (best.area ? 2 : 1))) best = { dpr, ...roll, area }
 		}
