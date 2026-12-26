@@ -112,7 +112,7 @@ describe('a bonus to every saving throw (D484)', () => {
 	})
 })
 
-describe('Survivor, Champion 18 (D491)', () => {
+describe('Survivor, Champion 18 (D492)', () => {
 	it('an 18 counts as a 20 only with the lowered limit, and a bonus never reaches it', () => {
 		const result = applyDeathSaveRoll({ successes: 1, failures: 2 }, 18, 0, 18)
 		expect(result.regainsHitPoint).toBe(true)

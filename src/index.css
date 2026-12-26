@@ -1046,7 +1046,7 @@ label.wizard__field {
   font-size: 12px;
 }
 
-/* On its own line, so the button stays as narrow as without it (D491). */
+/* On its own line, so the button stays as narrow as without it (D492). */
 .sheet__death-save-mode {
 	display: block;
 	font-size: 9px;

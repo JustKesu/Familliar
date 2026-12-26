@@ -6675,7 +6675,7 @@ modelu: Dreadnaught (Giant Stature) od úrovně 3, Perfected Armor od úrovně 1
 modifikátor Intelligence, nejméně 1, zpět po Long Restu. Bez modelu není žádné. Utracená použití zůstanou při změně modelu
 uložená. Klíče „Perfected Armor (Guardian)“ a „Perfected Armor (Infiltrator)“, schéma beze změny.
 
-## D491 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
+## D492 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D484 (ať rozhodnou pravidla) a D485.
 (a) Monk od úrovně 14 přičte k death savu Proficiency Bonus: Disciplined Survivor dává zdatnost ve všech saving throws.

@@ -205,7 +205,7 @@ describe('D321: multiclass saves come from the first class only', () => {
 	})
 })
 
-describe('death saves (D491)', () => {
+describe('death saves (D492)', () => {
 	const cls = (className: string, level: number, subclass: string | null = null) => ({ className, classSource: 'XPHB', subclass, level })
 	it('Disciplined Survivor adds the Proficiency Bonus of the total level, from Monk 14 on', () => {
 		expect(deathSaveProficiency([cls('Monk', 13)])).toEqual([])

@@ -32,9 +32,9 @@ export interface HitPointProps {
 	deathSaves: CharacterDeathSaves | undefined
 	/** D484: bonuses to every saving throw from what the character still wears; a death save has no ability modifier. */
 	deathSaveBonuses?: readonly Contribution[]
-	/** D491: the lowest die that counts as a 20; 20 when absent. */
+	/** D492: the lowest die that counts as a 20; 20 when absent. */
 	deathSaveRegainsFrom?: number
-	/** D491: Advantage or Disadvantage the character always has; normal when absent. */
+	/** D492: Advantage or Disadvantage the character always has; normal when absent. */
 	deathSaveMode?: RollMode
 	onEditHitPoints?: (hitPoints: HitPointFields) => void
 	/** D117: the rolled number goes up to the sheet, which logs it and keeps it readable after a natural 20 ends the dying. */
@@ -178,7 +178,7 @@ function DeathSaveMarks({ label, count, className }: { label: string; count: num
 	)
 }
 
-/** D111 inside the HP card: the marks and the app's own d20 (no ability modifier, D117; bonuses to every saving throw count, D484; so does an Advantage that always holds, D491). */
+/** D111 inside the HP card: the marks and the app's own d20 (no ability modifier, D117; bonuses to every saving throw count, D484; so does an Advantage that always holds, D492). */
 function DeathSaveCard({ hp, onOpen }: { hp: HitPointProps; onOpen?: () => void }): ReactNode {
 	const progress = hp.deathSaves ?? NO_DEATH_SAVES
 	const state = deathSaveState(progress)

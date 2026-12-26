@@ -1,7 +1,7 @@
 # Report: bug hunt in the evening features (26. 12. 2026)
 
 Read: everything pushed to main on 26. 12. from about 17:30 UTC (D477 to D485): portrait library and monster pictures, condition
-rounds, 22 standing effects, Roving, magic item texts, death saves, the level of an AI character. Fixes are D491.
+rounds, 22 standing effects, Roving, magic item texts, death saves, the level of an AI character. Fixes are D492.
 
 Fixed:
 - Death save of a Monk 14+ left out the Proficiency Bonus (`deathSaveProficiency` in `savingThrows.ts`).
