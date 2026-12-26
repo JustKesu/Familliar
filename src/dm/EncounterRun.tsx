@@ -8,6 +8,7 @@ import {
 	COMBAT_CONDITIONS,
 	missingFromOrder,
 	missingKey,
+	monsterMaxHp,
 	rollD20,
 	saveWarning,
 	type MissingEntry,
@@ -71,8 +72,7 @@ interface MemberInfo {
 	max: number
 }
 
-/** D434: a monster missing from the bestiary (renamed in the data) gets 1 max HP and +0 bonuses rather than blocking the fight. */
-const maxHpOf = (monster: Monster | undefined): number => Math.max(1, monster?.hp.average ?? 1)
+/** D434: a monster missing from the bestiary gets +0 bonuses rather than blocking the fight. */
 const saveBonus = (monster: Monster | undefined, ability: AbilityKey): number => (monster ? monsterSave(monster, ability).bonus : 0)
 
 function groupLabel(group: EncounterGroup): string {
@@ -293,7 +293,7 @@ function useMonsterLookup(data: ScaledMonsterData, groups: EncounterGroup[]) {
 		const members = new Map<string, MemberInfo>()
 		for (const group of groups) {
 			const monster = monsterOf(group)
-			for (const member of group.members) members.set(member.id, { member, group, monster, max: maxHpOf(monster) })
+			for (const member of group.members) members.set(member.id, { member, group, monster, max: monsterMaxHp(monster) })
 		}
 		return { monsterOf, members }
 	}, [index, groups, data])
@@ -342,7 +342,7 @@ function InitiativeStep({
 			if (entry.kind === 'player') return { ...entry, initiative: typed }
 			return { ...entry, initiative: typed ?? entry.initiative }
 		})
-		commit(startCombat(order, encounter.groups, (group) => maxHpOf(monsterOf(group))))
+		commit(startCombat(order, encounter.groups, (group) => monsterMaxHp(monsterOf(group))))
 	}
 
 	return (

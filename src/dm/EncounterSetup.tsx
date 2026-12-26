@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_AI_MODEL, loadAiSettings } from '../ai/aiSettings'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { useAiNotesJob, writeAiNotes } from '../encounters/aiNotes'
+import { keepDamageTaken, monsterMaxHp } from '../encounters/combat'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
 import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
 import { EncounterStore, groupName, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
@@ -462,7 +463,10 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	/** null = the write was refused; the error shows on the screen. */
 	const persist = (): string | null => {
 		try {
-			const saved = store.save(id, toInput(draft))
+			// Read again: the fight may have moved on in another tab.
+			const current = id === null ? undefined : store.get(id)
+			const combat = current?.combat && monsterOf ? keepDamageTaken(current.combat, current.groups, draft.groups, (group) => monsterMaxHp(monsterOf(group))) : undefined
+			const saved = store.save(id, { ...toInput(draft), ...(combat ? { combat } : {}) })
 			setSavedDraft(draft)
 			setSaveError(null)
 			return saved.id

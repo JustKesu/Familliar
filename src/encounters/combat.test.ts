@@ -10,6 +10,7 @@ import {
 	flipSave,
 	initiativeEntries,
 	isCombat,
+	keepDamageTaken,
 	nextTurn,
 	removeCondition,
 	rollSaves,
@@ -27,6 +28,21 @@ const wolves: EncounterGroup = {
 	oneInitiative: true,
 	members: [1, 2, 3].map((n) => ({ id: `w${n}`, name: `Wolf ${n}` })),
 }
+describe('keepDamageTaken (D464)', () => {
+	const combat = (hp: Record<string, number>): Combat => ({ round: 1, turn: 0, order: [], hp, conditions: {}, adv: {}, saveResults: {} })
+	const maxOf = (group: EncounterGroup): number => (group.cr === '3' ? 27 : 11)
+	const big = { ...wolves, cr: '3' }
+
+	it('moves HP by the change of the maximum, both ways, and leaves a down member down', () => {
+		expect(keepDamageTaken(combat({ w1: 11, w2: 4, w3: 0 }), [wolves], [big], maxOf).hp).toEqual({ w1: 27, w2: 20, w3: 0 })
+		expect(keepDamageTaken(combat({ w1: 27, w2: 20, w3: 5 }), [big], [wolves], maxOf).hp).toEqual({ w1: 11, w2: 4, w3: 0 })
+	})
+
+	it('changes nothing for a group with the same CR', () => {
+		expect(keepDamageTaken(combat({ w1: 7 }), [wolves], [wolves], maxOf).hp).toEqual({ w1: 7 })
+	})
+})
+
 const alpha: EncounterGroup = { id: 'gd', monster: { name: 'Dire Wolf', source: 'XMM' }, oneInitiative: false, members: [{ id: 'd1', name: 'Alpha' }] }
 const groups = [wolves, alpha]
 const sequence = (...values: number[]) => () => values.shift() ?? 10

@@ -6368,3 +6368,14 @@ vyměnit jedno arcanum za jiné téže úrovně. Uloženo v `classFeatureChoices
 při dalších levelech se nemění, výměna D345 platí jen pro styl z Fighter 1.
 (d) Starší postava, která volbu ještě nemá, vidí ve Features „Not chosen yet“ (a, b); doplní ji další level up nebo Edit Character.
 (e) Podmínka „Fighting Style feature“ je u stylů z podtřídy splněná; od D461 blokovala i College of Swords.
+
+## D464 — Změna CR za boje, hráči po nahrazení souboje, poškození monster CR 0 (BUGS-dm2)
+
+Body (a) a (b) rozhodl Daniel 26. 12. 2026 na kartách, bod (c) zvolil Claude bez něj a Daniel ho může vrátit.
+(a) Když DM změní CR skupiny během běžícího boje, každý člen si nechá utržené zranění: zdravý má plné nové maximum,
+zraněnému chybí stejně HP jako předtím. Kdo má 0 HP, zůstane na 0; kdo utržil aspoň nové maximum, klesne na 0.
+Doplňuje D434 a D445.
+(b) „Replace“ z generátoru odebere z Players postavy, jejichž deník v novém návrhu není; ručně napsaná jména zůstanou.
+Upřesňuje D452 d.
+(c) Monstru CR 0 se poškození škáluje poměrem poškození cílového CR k tomu, co samo vypisuje, ne ke středu řádku CR 0
+(0,5), a nikdy neklesne při zvětšení. Škáluje se i pevné číslo bez kostek („1 Piercing damage“). Mění D445 krok 4 jen pro CR 0.
