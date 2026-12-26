@@ -1,24 +1,24 @@
-# Report: conditional condition immunities in the Defenses drawer (26. 12. 2026)
+# Report: NPC level from the party and the difficulty (26. 12. 2026, D473)
 
-"Only in certain conditions" in the Defenses drawer now also lists condition immunities with their condition: Aura of Courage,
-Aura of Devotion, Mindless Rage, Form of Dread, Djinni's Escape, Frozen Haunt. They never reach the card or the Conditions
-drawer note. Code: `onlyWhile` on `FEATURE_CONDITION_IMMUNITIES` and `ItemConditionGrant`; `conditionsGranted` skips it.
+- `src/encounters/npcLevel.ts`: CR per class level, level for an XP budget, texts
+- `npcCr.ts`: `loadNpcCr` returns the higher of the sheet estimate (D439) and the level's CR; tooltip names both
+- `npcGen/`: `createNpc` takes an `NpcFight`; the concept call also asks for a party named in the sentence; `fittedLevel` in
+  the result. `CharacterGenerator.tsx`: fields Fight, Players, Their level, Enemies this strong (NPCs only)
+- `EncounterSetup.tsx`: the NPC card names the level that makes the fight Low, Moderate and High
+- DATA.md: how level and CR relate in the older books
 
-Damage table gaps found by the same scan and fixed:
-- always on: Frigid Explorer (Winter Walker 3, Cold), Necrotic Husk (Undead 10, Necrotic; immunity in Form of Dread)
-- conditional: Superior Dread, Djinni's Escape, Invincible Conqueror, Emissary of Redemption, Spell Resistance (Abjurer),
-  Arcane Conduit
+No schema change. Encounters already saved keep their CR.
 
-No schema change. Verified: typecheck, unit tests, validate-data, full e2e; after merging D471 typecheck, unit and touched e2e files again. `conditionImmunities` e2e extended (1280, 390 px).
+Verified: typecheck, validate-data, unit tests, full e2e. Both widths looked at in screenshots. Not verified: a real Gemini answer.
 
 Rozhodnutí v kódu:
-- "Resistance to the damage of spells" is listed as every type with the condition "against damage from spells"
-- The damage rows (eight features) were not in the task; same table, unambiguous text
+- A party in the sentence wins over the form; a stated NPC level wins over both
+- The default is Moderate, one enemy, party of the last saved encounter that has one
+- Levels sharing a CR: the lowest is taken
 
-Left out: features whose damage type is a choice nothing stores (Elemental Affinity, Fiendish Resilience, Aura of Elemental
-Shielding, Dread Allegiance). Storing the choice changes saved data, so it needs its own task.
+Known and left: the fight estimate (rounds, danger) still reads an NPC's damage from weapons and cantrips only, so it stays
+mild for spellcasters.
 
-The user's files that are out of date, not edited: QUESTIONS.md still lists Nature's Ward as open, and the last
-sentence of D455 says the sheet does not show it.
+For the user to decide: nothing new.
 
-Manual browser check for the user: nothing.
+Manual browser check for the user: create a few NPCs with the real key and judge whether the level fits the table.

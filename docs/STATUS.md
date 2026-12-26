@@ -176,7 +176,8 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
 `src/npcGen/`: `npcJob.ts` (průběh volání, změna, undo; stav mimo React, `kind` = `npc` / `character`), `aiNpc.ts` (prompty,
 schémata, validace), `buildNpc.ts` (kroky wizardu bez obrazovek, `forPlayer`), `namePicker.ts`, `npcFeats.ts`, `npcGear.ts`. UI
 `CharacterGenerator.tsx` v `NpcList` a v `CharacterList` (Create with AI). Nový krok nebo volba ve wizardu patří i do
-`buildNpc.ts`; hlídá to test přes všechny podtřídy. e2e `dmNpcAi`, `characterAi`.
+`buildNpc.ts`; hlídá to test přes všechny podtřídy. Úroveň NPC podle party a obtížnosti a CR podle úrovně (D473):
+`src/encounters/npcLevel.ts`, řádek i na kartě NPC v `EncounterSetup`. e2e `dmNpcAi`, `dmNpcCr`, `characterAi`.
 
 ### AI generátor (Gemini)
 Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate, v NPCs i na úvodní obrazovce) a zůstává jen v localStorage toho prohlížeče.

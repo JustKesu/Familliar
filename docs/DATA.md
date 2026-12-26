@@ -2428,3 +2428,10 @@ Feats carry a structured lowercase `conditionImmune`, today on two only: Boon of
 A later scan for "you have / gain resistance or immunity to" found eight features the damage table lacked, now added. Still out,
 because the type is a choice nothing stores: Aura of Elemental Shielding (Noble Genies 7), Elemental Affinity (Draconic 6),
 Fiendish Resilience (Fiend 10), Dread Allegiance (Scion of the Three 3). Wild Magic Surge is a random one-minute result.
+
+## Úroveň sesilatele a CR (D473)
+
+Pravidlo, jaké CR odpovídá úrovni postavy, v datech není. Starší knihy ale u humanoidů se sesíláním píšou obojí
+(„9th-level spellcaster“ a CR). Bestiáře v `data-source` mají 164 takových jmen. Medián CR podle úrovně: 1 → 1/4, 3 → 1,
+4 → 2, 5 → 2, 7 → 4, 9 → 5, 10 → 8, 12 → 9, 18 → 12; průměry leží kolem dvou třetin úrovně. Od úrovně 13 jsou jen 1–4 jména
+na úroveň (18 má 7). Knihy 2024 úroveň sesilatele nepíšou.

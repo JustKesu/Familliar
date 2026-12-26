@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_AI_MODEL, loadAiSettings } from '../ai/aiSettings'
 import { characterSummary } from '../characters/characterSummary'
 import { AiSettingsPanel } from '../dm/AiSettingsPanel'
+import { EncounterStore } from '../encounters/encounterStore'
+import { FIGHT_DIFFICULTIES, fittedLevelText, type FightDifficulty, type NpcFight } from '../encounters/npcLevel'
 import type { Character } from '../storage/character'
 import { changeNpc, createNpc, undoNpcChange, useNpcJob, type CreatedKind } from './npcJob'
 
@@ -26,6 +28,69 @@ const TEXTS = {
 	},
 } satisfies Record<CreatedKind, unknown>
 
+/** D473: the form starts with the party of the encounter saved last; an unreadable store just leaves it empty. */
+function lastParty(): { size: string; level: string } {
+	try {
+		const withParty = new EncounterStore().list().filter((encounter) => encounter.party)
+		const { party } = withParty.reduce((last, encounter) => (encounter.updatedAt > last.updatedAt ? encounter : last))
+		return { size: String(party!.size), level: String(party!.level) }
+	} catch {
+		return { size: '', level: '' }
+	}
+}
+
+interface FightForm {
+	size: string
+	level: string
+	enemies: string
+	/** '' = not made for a fight. */
+	difficulty: FightDifficulty | ''
+}
+
+const upTo20 = (typed: string): number | null => (/^\d+$/.test(typed.trim()) && Number(typed) >= 1 && Number(typed) <= 20 ? Number(typed) : null)
+
+function fightOf({ size, level, enemies, difficulty }: FightForm): NpcFight | null {
+	if (difficulty === '') return null
+	const [players, partyLevel] = [upTo20(size), upTo20(level)]
+	return { difficulty, enemies: upTo20(enemies) ?? 1, party: players !== null && partyLevel !== null ? { size: players, level: partyLevel } : null }
+}
+
+function FightFields({ form, onChange }: { form: FightForm; onChange: (form: FightForm) => void }): ReactNode {
+	const number = (field: 'size' | 'level' | 'enemies', label: string) => (
+		<label>
+			{label}
+			<input type="number" inputMode="numeric" min={1} max={20} value={form[field]} onChange={(event) => onChange({ ...form, [field]: event.target.value })} />
+		</label>
+	)
+	const fight = fightOf(form)
+	return (
+		<fieldset className="npc-generator__fight">
+			<legend>Level by the party</legend>
+			<div className="encounter-setup__fields">
+				<label>
+					Fight
+					<select value={form.difficulty} onChange={(event) => onChange({ ...form, difficulty: event.target.value as FightForm['difficulty'] })}>
+						{FIGHT_DIFFICULTIES.map((difficulty) => (
+							<option key={difficulty}>{difficulty}</option>
+						))}
+						<option value="">No fight</option>
+					</select>
+				</label>
+				{fight && (
+					<>
+						{number('size', 'Players')}
+						{number('level', 'Their level')}
+						{number('enemies', 'Enemies this strong')}
+					</>
+				)}
+			</div>
+			<p className="encounter-difficulty__note">
+				{!fight ? 'AI picks the level.' : fight.party ? 'The app picks the level for this fight. A level or a party in the description wins.' : 'Fill in the players and their level, or name them in the description. Otherwise AI picks the level.'}
+			</p>
+		</fieldset>
+	)
+}
+
 /** D466, D471: one sentence in, a finished NPC or player character out; the same panel then changes it. */
 export function CharacterGenerator({ kind, characters, onOpen }: { kind: CreatedKind; characters: Character[]; onOpen: (id: string) => void }): ReactNode {
 	const job = useNpcJob()
@@ -36,6 +101,7 @@ export function CharacterGenerator({ kind, characters, onOpen }: { kind: Created
 	const [settings, setSettings] = useState(() => loadAiSettings())
 	const [description, setDescription] = useState('')
 	const [request, setRequest] = useState('')
+	const [fightForm, setFightForm] = useState<FightForm>(() => ({ ...(kind === 'npc' ? lastParty() : { size: '', level: '' }), enemies: '1', difficulty: 'Moderate' }))
 	const resultRef = useRef<HTMLDivElement>(null)
 	const npc = result && characters.find((entry) => entry.id === result.id)
 	const hasKey = settings.apiKey !== ''
@@ -70,13 +136,14 @@ export function CharacterGenerator({ kind, characters, onOpen }: { kind: Created
 			<form
 				onSubmit={(event) => {
 					event.preventDefault()
-					void createNpc(description, settings, kind).then((saved) => saved && setDescription(''))
+					void createNpc(description, settings, kind, kind === 'npc' ? fightOf(fightForm) : null).then((saved) => saved && setDescription(''))
 				}}
 			>
 				<label className="encounter-generator__vibe">
 					{texts.describe}
 					<textarea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
 				</label>
+				{kind === 'npc' && <FightFields form={fightForm} onChange={setFightForm} />}
 				<div className="encounter-generator__actions">
 					<button type="submit" disabled={!hasKey || busy || description.trim() === ''} aria-describedby={hasKey ? undefined : 'npc-ai-hint'}>
 						{step && asked === 'create' ? 'Creating…' : texts.create}
@@ -103,7 +170,7 @@ export function CharacterGenerator({ kind, characters, onOpen }: { kind: Created
 						{characterSummary(npc)}
 						{npc.classes[0]?.subclass && ` (${npc.classes[0].subclass})`}
 					</p>
-					{result.levelGuessed && <p>{texts.noLevel(npc.classes[0]?.level ?? 1)}</p>}
+					{result.levelGuessed && <p>{result.fittedLevel ? fittedLevelText(result.fittedLevel) : texts.noLevel(npc.classes[0]?.level ?? 1)}</p>}
 					{result.magicItems.length > 0 && <p>Magic items: {result.magicItems.join(', ')}</p>}
 					{result.replaced.length > 0 && <p className="encounter-difficulty__note">Not possible here, so something else was used: {result.replaced.join('; ')}.</p>}
 					{result.textsMissing && <p className="encounter-difficulty__note">AI wrote no usable notes this time.</p>}

@@ -9,6 +9,7 @@ import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '.
 import { EncounterStore, groupName, withAiSummon, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
 import { loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
+import { levelsForFight } from '../encounters/npcLevel'
 import { classLine, loadNpcStats } from '../encounters/npcStats'
 import { groupMonster, loadScalingTables, type ScalingTables } from '../encounters/scaleMonster'
 import { findLegendaryGroup, loadMonsterData, type LegendaryGroup, type Monster } from '../monsters/monsterData'
@@ -132,7 +133,7 @@ export const uncountedNote = (count: number): string | null => (count === 0 ? nu
 
 const NO_CRS: CrXpRow[] = []
 
-function NpcCard({ npc, character, crs, onChange, onRemove }: { npc: EncounterNpc; character: Character | undefined; crs: CrXpRow[]; onChange: (npc: EncounterNpc) => void; onRemove: () => void }): ReactNode {
+function NpcCard({ npc, character, crs, levels, onChange, onRemove }: { npc: EncounterNpc; character: Character | undefined; crs: CrXpRow[]; levels: string | null; onChange: (npc: EncounterNpc) => void; onRemove: () => void }): ReactNode {
 	const label = character ? character.name : `${npc.name} (NPC deleted)`
 	return (
 		<section className="encounter-group encounter-npc" aria-label={`${label} NPC`}>
@@ -158,6 +159,7 @@ function NpcCard({ npc, character, crs, onChange, onRemove }: { npc: EncounterNp
 					</select>
 				</label>
 			)}
+			{character && levels && <p className="encounter-difficulty__note">Level that makes this fight: {levels}</p>}
 		</section>
 	)
 }
@@ -634,6 +636,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 						npc={npc}
 						character={npcCharacters.find((character) => character.id === npc.characterId)}
 						crs={crs}
+						levels={thresholds && monsterOf ? levelsForFight(thresholds, total - encounterXp([], monsterOf, [npc], crs, exists), crs) : null}
 						onChange={(next) => update({ npcs: draft.npcs.map((n) => (n.id === npc.id ? next : n)) })}
 						onRemove={() => update({ npcs: draft.npcs.filter((n) => n.id !== npc.id) })}
 					/>

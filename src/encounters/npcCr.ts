@@ -17,6 +17,7 @@ import { hasAgonizingBlast, spellActionRows, toCaster, type SpellActionData } fr
 import { loadFeatEffectEntries, loadSpellcastingAbilityClassData } from '../sheet/sheetData'
 import { buildHeldWeapons, loadWeaponAttackData } from '../sheet/weaponAttackData'
 import type { Character } from '../storage/character'
+import { crForLevel } from './npcLevel'
 import { loadNpcStats } from './npcStats'
 
 /** One row of DMG 2014 "Monster Statistics by Challenge Rating" (data/cr-statistics.json, D439). */
@@ -85,8 +86,21 @@ export function estimateCr(rows: CrStatRow[], maxHp: number | null, ac: number |
 	return { cr: nearest.cr, defence: defence.cr, offence: attack.cr }
 }
 
-export const crTitle = (estimate: CrEstimate): string =>
-	`Estimate (DMG 2014 method): defence CR ${estimate.defence}, offence CR ${estimate.offence}. Spells of level 1+ and other features are not counted.`
+/** D473: the sheet method misses leveled spells and features, so the level sets the lowest CR. */
+export interface NpcCrEstimate extends CrEstimate {
+	level: number
+	sheetCr: string
+	levelCr: string
+}
+
+export const crTitle = (estimate: NpcCrEstimate): string =>
+	`Estimate, the higher of two: level ${estimate.level} counts as CR ${estimate.levelCr}; the sheet gives CR ${estimate.sheetCr} (DMG 2014 method: defence CR ${estimate.defence}, offence CR ${estimate.offence}, without spells of level 1+ and other features).`
+
+export function withLevelCr(rows: CrStatRow[], estimate: CrEstimate, level: number): NpcCrEstimate {
+	const levelCr = crForLevel(level)
+	const numberOf = (cr: string) => rows.find((row) => row.cr === cr)?.crNumber ?? 0
+	return { ...estimate, cr: numberOf(levelCr) > numberOf(estimate.cr) ? levelCr : estimate.cr, level, sheetCr: estimate.cr, levelCr }
+}
 
 function weaponAverage(damage: AttackDamage): number {
 	return damage.dice === null ? Math.max(0, 1 + damage.modifier) : averageOf(damage.dice) + damage.modifier
@@ -168,10 +182,11 @@ export async function loadNpcOffence(character: Character): Promise<NpcOffence |
 }
 
 /** null when the sheet cannot give max HP, AC or any damage option, or a data file fails to load. */
-export async function loadNpcCr(character: Character): Promise<CrEstimate | null> {
+export async function loadNpcCr(character: Character): Promise<NpcCrEstimate | null> {
 	try {
 		const [rows, stats, offence] = await Promise.all([loadCrStatistics(), loadNpcStats(character), loadNpcOffence(character)])
-		return estimateCr(rows, stats.maxHp, stats.ac, offence)
+		const estimate = estimateCr(rows, stats.maxHp, stats.ac, offence)
+		return estimate && withLevelCr(rows, estimate, totalCharacterLevel(character.classes))
 	} catch {
 		return null
 	}

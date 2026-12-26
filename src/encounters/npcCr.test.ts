@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Character } from '../storage/character'
 import { CharacterStore, type KeyValueStorage } from '../storage/characterStore'
-import { crTitle, estimateCr, extractCrStatistics, loadNpcCr, loadNpcOffence } from './npcCr'
+import { crTitle, estimateCr, extractCrStatistics, loadNpcCr, loadNpcOffence, withLevelCr } from './npcCr'
 import { loadNpcStats } from './npcStats'
 
 class MemoryStorage implements KeyValueStorage {
@@ -72,19 +72,27 @@ describe('estimateCr (DMG 2014, D439)', () => {
 	})
 
 	it('tooltip text', () => {
-		expect(crTitle({ cr: '1', defence: '1/8', offence: '2' })).toBe('Estimate (DMG 2014 method): defence CR 1/8, offence CR 2. Spells of level 1+ and other features are not counted.')
+		expect(crTitle(withLevelCr(rows, { cr: '1', defence: '1/8', offence: '2' }, 5))).toBe(
+			'Estimate, the higher of two: level 5 counts as CR 3; the sheet gives CR 1 (DMG 2014 method: defence CR 1/8, offence CR 2, without spells of level 1+ and other features).',
+		)
+	})
+
+	it('the higher of the sheet and the level counts (D473)', () => {
+		const sheet = { cr: '9', defence: '9', offence: '9' }
+		expect(withLevelCr(rows, sheet, 5)).toMatchObject({ cr: '9', sheetCr: '9', levelCr: '3' })
+		expect(withLevelCr(rows, { ...sheet, cr: '1/8' }, 1)).toMatchObject({ cr: '1/4' })
 	})
 })
 
 describe('NPC numbers for the estimate from the sheet calculations (D439)', () => {
-	it('Fighter 5 with a held Greatsword: 2d6 + 2 = 9 × 2 attacks, +5 to hit; HP 39, AC 12 → CR 2', async () => {
+	it('Fighter 5 with a held Greatsword: 2d6 + 2 = 9 × 2 attacks, +5 to hit; HP 39, AC 12 → CR 2, level 5 → CR 3', async () => {
 		const fighter = seed([{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 5 }], { strength: 15, dexterity: 14, constitution: 13, intelligence: 8, wisdom: 12, charisma: 10 }, {
 			inventory: [{ name: 'Greatsword', source: 'XPHB', quantity: 1, equipped: 'held' }],
 		})
 		expect(await loadNpcOffence(fighter)).toEqual({ dpr: 18, bonus: 5, kind: 'attack' })
 		const stats = await loadNpcStats(fighter)
 		expect([stats.maxHp, stats.ac]).toEqual([39, 12])
-		expect(await loadNpcCr(fighter)).toEqual({ cr: '2', defence: '1/4', offence: '3' })
+		expect(await loadNpcCr(fighter)).toMatchObject({ cr: '3', sheetCr: '2', levelCr: '3', defence: '1/4', offence: '3' })
 	}, 30000)
 
 	it('H: Thirsting Blade doubles only the weapon marked as the pact weapon', async () => {
@@ -100,13 +108,13 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect(await loadNpcOffence(warlock(false))).toEqual({ dpr: 9, bonus: 2, kind: 'attack' })
 	}, 30000)
 
-	it('Wizard 5 with Fire Bolt: 2d10 = 11, spell attack +5 beats the 0-damage Unarmed Strike; HP 27, AC 12 → CR 1', async () => {
+	it('Wizard 5 with Fire Bolt: 2d10 = 11, spell attack +5 beats the 0-damage Unarmed Strike; HP 27, AC 12 → CR 1, level 5 → CR 3', async () => {
 		const wizard = seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 5 }], { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 }, {
 			spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name: 'Fire Bolt', source: 'XPHB' }] }],
 		})
 		expect(await loadNpcOffence(wizard)).toEqual({ dpr: 11, bonus: 5, kind: 'attack' })
 		const stats = await loadNpcStats(wizard)
 		expect([stats.maxHp, stats.ac]).toEqual([27, 12])
-		expect(await loadNpcCr(wizard)).toEqual({ cr: '1', defence: '1/8', offence: '2' })
+		expect(await loadNpcCr(wizard)).toMatchObject({ cr: '3', sheetCr: '1', levelCr: '3', defence: '1/8', offence: '2' })
 	}, 30000)
 })

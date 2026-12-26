@@ -1,12 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /* NPC-3 (D439). Mira = Fighter 3 (XPHB), STR 15 DEX 14 CON 13, a held Greatsword: HP 25, AC 12 → defence CR 1/8 (hp 7-35, AC 13);
-   2d6 + 2 = 9 × 1 attack, +4 → offence CR 1 (dpr 9-14, atk 3); (0.125 + 1) / 2 → CR 1/2 = 100 XP. Wolf (XMM) 50 XP. */
+   2d6 + 2 = 9 × 1 attack, +4 → offence CR 1 (dpr 9-14, atk 3); (0.125 + 1) / 2 → CR 1/2 from the sheet; level 3 counts as CR 1 = 200 XP, the higher one (D473). Wolf (XMM) 50 XP.
+   Party 4 × level 2: Low 400, Moderate 600, High 800; without the wolf's 50 XP: CR 1 (level 3), CR 2 (level 4), CR 3 (level 5). */
 
 const CHARACTERS = 'familliar:characters'
 const ENCOUNTERS = 'familliar:encounters'
 const ID = 'enc-cr'
-const TITLE = 'Estimate (DMG 2014 method): defence CR 1/8, offence CR 1. Spells of level 1+ and other features are not counted.'
+const TITLE = 
+  'Estimate, the higher of two: level 3 counts as CR 1; the sheet gives CR 1/2 (DMG 2014 method: defence CR 1/8, offence CR 1, without spells of level 1+ and other features).'
 
 const mira = {
   schemaVersion: 73,
@@ -49,7 +51,7 @@ const badge = (page: Page) => page.locator('.char-card', { hasText: 'Mira' }).lo
 test('NPC-3 a: the NPCs tab card shows the estimate and its tooltip', async ({ page }) => {
   await seed(page)
   await page.goto('/#/dm/npcs')
-  await expect(badge(page)).toHaveText('≈ CR 1/2')
+  await expect(badge(page)).toHaveText('≈ CR 1')
   await expect(badge(page)).toHaveAttribute('title', TITLE)
 })
 
@@ -60,12 +62,14 @@ test('NPC-3 b, c: Add NPC prefills the estimate; clearing it leaves the NPC unco
   await expect(total).toHaveText('50 XP')
   await page.getByRole('combobox', { name: 'Add NPC' }).selectOption('n-mira')
   const cr = page.getByRole('combobox', { name: 'Mira CR' })
-  await expect(cr).toHaveValue('1/2')
-  await expect(total).toHaveText('150 XP')
+  await expect(cr).toHaveValue('1')
+  await expect(total).toHaveText('250 XP')
+  // D473: the NPC's own XP does not count against its suggested level.
+  await expect(page.getByRole('region', { name: 'Mira NPC' })).toContainText('Level that makes this fight: Low 3 · Moderate 4 · High 5')
 
   await cr.selectOption('')
   await expect(total).toHaveText('50 XP')
-  await expect(page.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
+  await expect(page.getByText('1 NPC without CR not counted', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).encounters[0].npcs, ENCOUNTERS)
   expect(saved).toMatchObject([{ characterId: 'n-mira', cr: null }])
@@ -76,10 +80,10 @@ test('NPC-3 d: an NPC stored with no CR keeps it empty', async ({ page }) => {
   await page.goto(`/#/dm/encounter/${ID}`)
   // The estimate is visible elsewhere, so it has had time to load.
   await page.goto('/#/dm/npcs')
-  await expect(badge(page)).toHaveText('≈ CR 1/2')
+  await expect(badge(page)).toHaveText('≈ CR 1')
   await page.goto(`/#/dm/encounter/${ID}`)
   await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('')
-  await expect(page.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
+  await expect(page.getByText('1 NPC without CR not counted', { exact: true })).toBeVisible()
   await expect(page.locator('.encounter-difficulty__total')).toHaveText('50 XP')
 })
 
@@ -89,7 +93,7 @@ test.describe('phone', () => {
   test('NPC-3 e: the card label stays inside the card at 390px', async ({ page }) => {
     await seed(page)
     await page.goto('/#/dm/npcs')
-    await expect(badge(page)).toHaveText('≈ CR 1/2')
+    await expect(badge(page)).toHaveText('≈ CR 1')
     const card = page.locator('.char-card', { hasText: 'Mira' })
     const [cardBox, badgeBox] = await Promise.all([card.boundingBox(), badge(page).boundingBox()])
     expect(badgeBox!.x + badgeBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width)
