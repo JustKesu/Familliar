@@ -86,7 +86,7 @@ import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
 import { loadToolCategoryOptions } from '../toolProficiencies/toolProficiencyData'
 import { NamePicker, nameKey, type NpcOffer } from './namePicker'
 import { CANTRIP_DEFAULTS, npcFeatAsiChoices, npcFeatDetails, SPELL_DEFAULTS, withoutHeld, type NpcHeld } from './npcFeats'
-import { enchantGear, equipNpc, pickNpcMagicItems } from './npcGear'
+import { enchantGear, equipNpc, npcItemCounts, pickNpcMagicItems, playerItemCounts, startingCopperAtLevel } from './npcGear'
 
 export interface NpcPlan {
 	name: string
@@ -101,6 +101,8 @@ export interface NpcPlan {
 	abilityPriority: readonly Ability[]
 	/** Set by a change that keeps the priority, so hand-edited scores survive it. */
 	abilityScores?: CharacterAbilityScores
+	/** D471: a player character gets the book's starting items and gold for its level, an NPC the D467 counts. */
+	forPlayer?: boolean
 	/** Every name the NPC should have, whatever kind it is, in order of preference. */
 	wanted: readonly string[]
 	/** A change: what the DM added on the sheet by hand and no choice of the build covers. */
@@ -533,16 +535,17 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		spellbookMode: hasSpellbook(className, classSource) ? 'create' : null,
 	}
 	const unfinished = visibleSteps(conditions).filter((step) => !isStepComplete(step, data, conditions))
-	if (unfinished.length > 0) throw new Error(`The NPC could not be finished: ${unfinished.join(', ')}.`)
+	if (unfinished.length > 0) throw new Error(`The character could not be finished: ${unfinished.join(', ')}.`)
 
 	// The store checks and shapes the record; this one lives in memory so nothing is written before the whole NPC is ready.
 	const memory = new Map<string, string>()
 	const store = new CharacterStore({ getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value), removeItem: (key) => void memory.delete(key) })
 	const saved = saveCharacter(store, data, background.skillProficiencies, conditions, starting, undefined, undefined, undefined, await loadPickSourceLookup())
-	const magic = await pickNpcMagicItems(saved, backgroundFeat, picker, level)
+	const magic = await pickNpcMagicItems(saved, backgroundFeat, picker, plan.forPlayer ? playerItemCounts(level) : npcItemCounts(level))
 	const { items: keptItems = [], feats: keptFeats = [] } = plan.kept ?? {}
 	const carried: Character = {
 		...saved,
+		...(plan.forPlayer ? { currencyCopper: (saved.currencyCopper ?? 0) + startingCopperAtLevel(level) } : {}),
 		inventory: [...(saved.inventory ?? []), ...magic.items.map(({ name, source }) => ({ name, source, quantity: 1 })), ...keptItems],
 		...(keptFeats.length > 0 ? { grantedFeats: [...(saved.grantedFeats ?? []), ...keptFeats] } : {}),
 	}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
+import { CharacterGenerator } from '../npcGen/CharacterGenerator'
+import { useNpcJob } from '../npcGen/npcJob'
 import type { Character } from '../storage/character'
 import type { UnreadableCharacter } from '../storage/characterStore'
 import { CharacterCard } from './CharacterCard'
@@ -33,6 +35,9 @@ export function CharacterList({
 	onImportFile: (file: File) => void
 }): ReactNode {
 	const [deletingId, setDeletingId] = useState<string | null>(null)
+	const job = useNpcJob()
+	// Back from the sheet of a character AI has just made, its change field is still there.
+	const [aiOpen, setAiOpen] = useState(() => job.kind === 'character' && (job.step !== null || job.error !== null || characters.some((character) => character.id === job.result?.id)))
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const newRef = useRef<HTMLButtonElement>(null)
 	const focusNewAfterRender = useRef(false)
@@ -51,9 +56,14 @@ export function CharacterList({
 		<main className="char-list-page">
 			<div className="char-list-head">
 				<h2>Your characters</h2>
-				<button type="button" className="char-import-btn" onClick={() => fileInputRef.current?.click()}>
-					Import character
-				</button>
+				<div className="char-list-head__actions">
+					<button type="button" className="char-import-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+						Create with AI
+					</button>
+					<button type="button" className="char-import-btn" onClick={() => fileInputRef.current?.click()}>
+						Import character
+					</button>
+				</div>
 				<input
 					ref={fileInputRef}
 					type="file"
@@ -75,6 +85,8 @@ export function CharacterList({
 				</p>
 			)}
 			{actionError && <p className="error">{actionError}</p>}
+
+			{aiOpen && <CharacterGenerator kind="character" characters={characters} onOpen={onOpen} />}
 
 			<ul className="char-grid">
 				<li>

@@ -10,6 +10,7 @@ import { nameKey, type NpcOffer } from './namePicker'
 
 const MAX_NAME = 60
 const MAX_APPEARANCE = 1000
+const MAX_BACKSTORY = 5000
 const MAX_NOTES = 5000
 
 /** Everything the AI may choose the concept from. */
@@ -65,13 +66,17 @@ export function conceptSchema(lists: NpcLists): ResponseSchema {
 const speciesLabel = (lists: NpcLists, species: { name: string; source: string }): string =>
 	lists.species.find((entry) => entry.name === species.name && entry.source === species.source)?.label ?? species.name
 
-export function conceptPrompt(description: string, lists: NpcLists, change?: NpcChange): string {
+/** Who the prompts talk about and to. */
+const wordsFor = (forPlayer: boolean | undefined) => (forPlayer ? { who: 'player character', reader: 'player' } : { who: 'NPC', reader: 'Dungeon Master' })
+
+export function conceptPrompt(description: string, lists: NpcLists, change?: NpcChange, forPlayer = change?.current.forPlayer): string {
+	const { who, reader } = wordsFor(forPlayer)
 	return [
-		'You design one NPC for a D&D 5e (2024 rules) game from the Dungeon Master\'s description. The NPC is built like a player character with one class. The description can be in any language, Czech included; answer in English.',
+		`You design one ${who} for a D&D 5e (2024 rules) game from the ${reader}'s description. ${forPlayer ? 'It has' : 'The NPC is built like a player character with'} one class. The description can be in any language, Czech included; answer in English.`,
 		'Rules:',
 		'- Copy className, subclass, species and background exactly from the lists below.',
 		'- name: a fitting name. Keep a name the description gives, as written.',
-		'- level: 1 to 20. When the description states the level of the NPC, use it and answer levelStated true. Otherwise pick a level that fits the description (and the party level, if one is given) and answer levelStated false.',
+		`- level: 1 to 20. When the description states the level of the ${who}, use it and answer levelStated true. Otherwise ${forPlayer ? 'answer level 1' : 'pick a level that fits the description (and the party level, if one is given)'} and answer levelStated false.`,
 		'- subclass: always one of the subclasses of the chosen class.',
 		'- abilityPriority: all six abilities, the most important first.',
 		'- background: one that raises the most important ability; its three abilities are in brackets.',
@@ -83,7 +88,7 @@ export function conceptPrompt(description: string, lists: NpcLists, change?: Npc
 		...(change
 			? [
 					'',
-					'The NPC now:',
+					`The ${who} now:`,
 					`Name: ${change.current.name}`,
 					`Level: ${change.current.level}`,
 					`Class: ${change.current.className}`,
@@ -113,7 +118,7 @@ export interface ValidConcept {
 }
 
 /** null = no usable class, so there is nothing to build. Every other answer off the lists is replaced and named. */
-export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConcept): ValidConcept | null {
+export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConcept, forPlayer = current?.forPlayer): ValidConcept | null {
 	if (!isRecord(raw)) return null
 	const cls = lists.classes.find((entry) => nameKey(entry.name) === nameKey(words(raw.className)))
 	if (!cls) return null
@@ -146,18 +151,21 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 	const usedBackground = background ?? current?.background ?? [...lists.backgrounds].sort((a, b) => fit(b) - fit(a))[0]!
 	if (!background) replace(askedBackground, usedBackground.name)
 
-	const level = typeof raw.level === 'number' && Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 20 ? raw.level : null
+	const legalLevel = typeof raw.level === 'number' && Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 20 ? raw.level : null
+	// D471: the party sets a player character's level, so the AI never guesses it.
+	const level = forPlayer && raw.levelStated !== true ? null : legalLevel
 	const keepsScores = current?.abilityScores && abilityPriority.every((ability, index) => index === 0 || current.abilityScores!.scores[abilityPriority[index - 1]!] >= current.abilityScores!.scores[ability])
 	return {
 		concept: {
 			name: text(raw.name, MAX_NAME).replace(/\s+/g, ' ') || current?.name || cls.name,
-			level: level ?? current?.level ?? 5,
+			level: level ?? current?.level ?? (forPlayer ? 1 : 5),
 			className: cls.name,
 			classSource: cls.source,
 			subclass,
 			species: { name: usedSpecies.name, source: usedSpecies.source },
 			background: { name: usedBackground.name, source: usedBackground.source },
 			abilityPriority,
+			...(forPlayer ? { forPlayer } : {}),
 			...(keepsScores ? { abilityScores: current.abilityScores } : {}),
 		},
 		levelStated: level !== null && raw.levelStated === true,
@@ -174,24 +182,46 @@ const TEXT_PROPERTIES: Record<string, ResponseSchema> = {
 
 const pickProperties: Record<string, ResponseSchema> = { choice: { type: 'INTEGER' }, names: { type: 'ARRAY', items: string } }
 
-export const TEXTS_SCHEMA: ResponseSchema = { type: 'OBJECT', properties: TEXT_PROPERTIES, required: Object.keys(TEXT_PROPERTIES) }
-
-export const PICKS_SCHEMA: ResponseSchema = {
-	type: 'OBJECT',
-	properties: { picks: { type: 'ARRAY', items: { type: 'OBJECT', properties: pickProperties, required: ['choice', 'names'] } }, ...TEXT_PROPERTIES },
-	required: ['picks', ...Object.keys(TEXT_PROPERTIES)],
+export function textsSchema(forPlayer: boolean | undefined): ResponseSchema {
+	const properties = forPlayer ? { ...TEXT_PROPERTIES, backstory: string } : TEXT_PROPERTIES
+	return { type: 'OBJECT', properties, required: Object.keys(properties) }
 }
 
-const TEXT_RULES = [
+export function picksSchema(forPlayer: boolean | undefined): ResponseSchema {
+	const texts = textsSchema(forPlayer)
+	return {
+		type: 'OBJECT',
+		properties: { picks: { type: 'ARRAY', items: { type: 'OBJECT', properties: pickProperties, required: ['choice', 'names'] } }, ...texts.properties },
+		required: ['picks', ...texts.required!],
+	}
+}
+
+const textRules = (forPlayer: boolean | undefined): string[] => [...(forPlayer ? PLAYER_TEXT_RULES : NPC_TEXT_RULES), ...SHARED_TEXT_RULES]
+
+const NPC_TEXT_RULES = [
 	'- appearance: how the NPC looks, two or three sentences.',
 	'- personality: how the NPC behaves, what it wants and how to play it, three to five sentences.',
 	'- tactics: how the NPC fights, turn by turn, using what it has.',
 	'- remember: three to six short reminders of abilities, spells and items the Dungeon Master must not forget.',
-	'- The texts are plain English without markdown and name only what the NPC has. They never state a hit point total, Armor Class, attack bonus, damage or save DC: the sheet computes those.',
 ]
 
+const PLAYER_TEXT_RULES = [
+	'- appearance: how the character looks, two or three sentences.',
+	'- personality: how the character behaves, what it wants and how to roleplay it, three to five sentences.',
+	'- backstory: where the character comes from and why it adventures, four to six sentences that fit its species and background and name no published setting unless the description does.',
+	'- tactics: advice to a player who is new to this character: what to do in a fight, turn by turn, and what it is good at outside one, using what it has.',
+	'- remember: three to six short reminders of abilities, spells and items the player must not forget.',
+]
+
+const SHARED_TEXT_RULES = [
+	'- The texts are plain English without markdown and name only what the character has. They never state a hit point total, Armor Class, attack bonus, damage or save DC: the sheet computes those.',
+]
+
+/** Every 2024 class; below it the texts must not promise subclass features. */
+export const SUBCLASS_LEVEL = 3
+
 const conceptLine = (concept: NpcConcept, lists: NpcLists): string =>
-	`${concept.name}, level ${concept.level} ${concept.className}${concept.subclass ? ` (${concept.subclass.name})` : ''}, ${speciesLabel(lists, concept.species)}, ${concept.background.name}, best abilities ${concept.abilityPriority.slice(0, 3).join(', ')}`
+	`${concept.name}, level ${concept.level} ${concept.className}${concept.subclass && concept.level >= SUBCLASS_LEVEL ? ` (${concept.subclass.name})` : ''}, ${speciesLabel(lists, concept.species)}, ${concept.background.name}, best abilities ${concept.abilityPriority.slice(0, 3).join(', ')}`
 
 /** What of an offer the NPC has at the moment. */
 export const heldOf = (offer: NpcOffer, held: ReadonlySet<string>): string[] => offer.options.filter((option) => held.has(nameKey(withoutCondition(option))))
@@ -199,22 +229,24 @@ export const heldOf = (offer: NpcOffer, held: ReadonlySet<string>): string[] => 
 /** The options list says who may attune; an answer copies that along. */
 const withoutCondition = (name: string): string => name.replace(/\s*\(attunement .*\)$/i, '')
 
-export function picksPrompt(description: string, concept: NpcConcept, lists: NpcLists, offers: readonly NpcOffer[], change?: { request: string; held: ReadonlySet<string>; notes: string; appearance: string }): string {
+export function picksPrompt(description: string, concept: NpcConcept, lists: NpcLists, offers: readonly NpcOffer[], change?: { request: string; held: ReadonlySet<string>; notes: string; appearance: string; backstory: string }): string {
+	const { who } = wordsFor(concept.forPlayer)
 	return [
-		'You finish one NPC for a D&D 5e (2024 rules) game: you make its choices and write its texts. The input can be in any language, Czech included; answer in English.',
+		`You finish one ${who} for a D&D 5e (2024 rules) game: you make its choices and write its texts. The input can be in any language, Czech included; answer in English.`,
 		'Rules:',
 		'- picks: one entry for every numbered choice below, with its number and exactly as many names as it says, the best first. Copy the names exactly from its options, without the bracket after a name.',
-		'- Pick what fits the description and works well together in a fight. Do not name the same spell or skill in two choices, except for Expertise, which takes skills the NPC has.',
-		...TEXT_RULES,
+		'- Pick what fits the description and works well together in a fight. Do not name the same spell or skill in two choices, except for Expertise, which takes skills it already has.',
+		...textRules(concept.forPlayer),
 		'',
-		`NPC: ${conceptLine(concept, lists)}`,
+		`The ${who}: ${conceptLine(concept, lists)}`,
 		`Description: ${description.trim() || '(none)'}`,
 		...(change
 			? [
 					'',
-					'This NPC already exists. "now" lists what it has. Change only what the request asks for and what follows from it; repeat everything else, in the picks and in the texts.',
+					'It already exists. "now" lists what it has. Change only what the request asks for and what follows from it; repeat everything else, in the picks and in the texts.',
 					`Requested change: ${change.request.trim()}`,
 					`Appearance now: ${change.appearance.trim() || '(none)'}`,
+					...(concept.forPlayer ? [`Backstory now: ${change.backstory.trim() || '(none)'}`] : []),
 					'Notes now:',
 					change.notes.trim() || '(none)',
 				]
@@ -230,13 +262,14 @@ export function picksPrompt(description: string, concept: NpcConcept, lists: Npc
 
 /** Asked for only when an answer named something the NPC could not get. */
 export function textsPrompt(texts: NpcTexts, concept: NpcConcept, lists: NpcLists, missing: readonly string[], has: readonly string[]): string {
+	const { who } = wordsFor(concept.forPlayer)
 	return [
-		'You correct the texts of one NPC for a D&D 5e (2024 rules) game. Answer in English.',
+		`You correct the texts of one ${who} for a D&D 5e (2024 rules) game. Answer in English.`,
 		'Rules:',
-		'- Remove every mention of what the NPC does not have and use what it has instead. Keep the rest as it is.',
-		...TEXT_RULES,
+		'- Remove every mention of what it does not have and use what it has instead. Keep the rest as it is.',
+		...textRules(concept.forPlayer),
 		'',
-		`NPC: ${conceptLine(concept, lists)}`,
+		`The ${who}: ${conceptLine(concept, lists)}`,
 		`Does not have: ${missing.join(', ')}`,
 		'Has:',
 		...has,
@@ -248,16 +281,19 @@ export function textsPrompt(texts: NpcTexts, concept: NpcConcept, lists: NpcList
 
 export interface NpcTexts {
 	appearance: string
+	/** Player characters only; an NPC's Backstory stays the DM's own. */
+	backstory?: string
 	personality: string
 	tactics: string
 	remember: string[]
 }
 
-/** null = nothing the DM could use. */
+/** null = nothing worth saving. */
 export function validateTexts(raw: unknown): NpcTexts | null {
 	if (!isRecord(raw)) return null
 	const texts: NpcTexts = {
 		appearance: text(raw.appearance, MAX_APPEARANCE),
+		...(text(raw.backstory, MAX_BACKSTORY) ? { backstory: text(raw.backstory, MAX_BACKSTORY) } : {}),
 		personality: text(raw.personality, MAX_NOTES / 2),
 		tactics: text(raw.tactics, MAX_NOTES / 2),
 		remember: (Array.isArray(raw.remember) ? raw.remember : []).map((line) => text(line, 300).replace(/^[-•*]\s*/, '')).filter((line) => line !== ''),
@@ -265,10 +301,10 @@ export function validateTexts(raw: unknown): NpcTexts | null {
 	return texts.personality === '' && texts.tactics === '' && texts.remember.length === 0 ? null : texts
 }
 
-export function notesText({ personality, tactics, remember }: NpcTexts): string {
+export function notesText({ personality, tactics, remember }: NpcTexts, forPlayer?: boolean): string {
 	return [
 		...(personality ? [`Personality:\n${personality}`] : []),
-		...(tactics ? [`Tactics:\n${tactics}`] : []),
+		...(tactics ? [`${forPlayer ? 'How to play' : 'Tactics'}:\n${tactics}`] : []),
 		...(remember.length > 0 ? [`Remember:\n${remember.map((line) => `- ${line}`).join('\n')}`] : []),
 	]
 		.join('\n\n')
