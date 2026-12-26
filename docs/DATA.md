@@ -2417,3 +2417,10 @@ model the app does not track), and bonuses tied to an active state or one cast (
 
 One printing, prose plus a prose table, no structured field: Arid fire, Polar cold, Temperate lightning, Tropical poison, and
 immunity to the Poisoned condition whatever the land. The name uses a straight apostrophe. Held by hand in `featureDamageResponses.ts`.
+
+## Condition immunities of classes and feats
+
+Class and subclass features state them only in prose. Always on: Nature's Ward (Druid Land 10), Beguiling Defenses (Archfey 10),
+Chemical Mastery (Alchemist 15), Inspiring Commander (Banneret 18), Ancient Might (Hollow Warden 15). Tied to a state: Aura of
+Courage, Aura of Devotion, Mindless Rage, Form of Dread, Djinni's Escape, Frozen Haunt (its cold immunity too).
+Feats carry a structured lowercase `conditionImmune`, today on two only: Boon of Poison Mastery and Boon of Terror (FRHoF).

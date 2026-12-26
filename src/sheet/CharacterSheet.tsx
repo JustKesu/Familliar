@@ -89,7 +89,7 @@ import { buildItemAbilityGrants } from './itemAbilityScoreData'
 import { buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustments, buildItemSpeedModeGrants } from './itemEffectData'
 import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
-import { buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
+import { buildFeatConditionGrants, buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
 import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
 import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
@@ -2468,7 +2468,10 @@ function CharacterSheetBody({
 	/* R14b (D217): the list-shaped grants of a custom item — proficiencies and condition immunity / save advantage, gated on attunement like every item effect. */
 	const itemProficiencyGrants = buildItemProficiencyGrants(character.inventory ?? [], itemRefs ?? [])
 	const itemConditionGrants = buildItemConditionGrants(character.inventory ?? [], itemRefs ?? [])
-	const conditionImmunities = conditionsGranted([...itemConditionGrants, ...buildFeatureConditionGrants(weaponAttackData?.featureNames ?? [])], 'immune')
+	const conditionImmunities = conditionsGranted(
+		[...itemConditionGrants, ...buildFeatureConditionGrants(weaponAttackData?.featureNames ?? []), ...buildFeatConditionGrants(characterFeats(character, feats), feats)],
+		'immune',
+	)
 	const traitSaveAdvantages = [...conditionAdvantageLines(itemConditionGrants), ...speciesSaveAdvantageLines(character.species), ...classSaveAdvantageLines(character.classes)]
 	const savingThrows = computeSavingThrows(character, savingThrowClassData, feats, itemFlatBonuses.savingThrow, itemFlatBonuses.savingThrowFor, itemProficiencyGrants, itemAbilityGrants)
 	const startingClass = firstClass(character)

@@ -10,7 +10,8 @@ Step 9 of AI-GEN-PLAN. The home screen has "Create with AI": one sentence makes 
   longer falls back to the first subclass in the list
 - No schema change
 
-Verified after merging Nature's Ward: typecheck, validate-data, unit tests, full e2e. New e2e `characterAi` (1280 and 390 px),
+Verified after merging Nature's Ward: typecheck, validate-data, unit tests, full e2e. After merging the condition immunities
+(d0cd2bf): typecheck, unit tests and the e2e files of both changes. New e2e `characterAi` (1280 and 390 px),
 new cases in `npcJob.test.ts` and `buildNpc.test.ts`. Both widths looked at in screenshots. Gemini is always mocked; no run
 with a real key was made.
 
