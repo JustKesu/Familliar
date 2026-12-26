@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { ABILITIES, type Ability } from '../../abilities/abilityScores'
 import { AbilityScoreTable } from '../../abilities/AbilityScoreTable'
 import { ABILITY_ABBREVIATIONS } from '../../calculation/abilityAbbreviations'
@@ -15,7 +15,7 @@ import { UnresolvedValue } from '../../sheet/ValueBreakdown'
 import { countedNames, lostCopies } from '../../optionalFeatures/optionSwap'
 import { bookPickFeatureNote } from '../../spells/wizardBookPicks'
 import { choiceNames, type AbilityIncreaseMap, type Character, type CharacterInventoryItem, type FeatAsiChoice } from '../../storage/character'
-import type { UnfinishedClass, WizardData, WizardStep } from '../wizardState'
+import type { ClassFields, UnfinishedClass, WizardData, WizardStep } from '../wizardState'
 
 /** W-9 (D295–D300): the Review step — a portrait header, then one card per part of the character. Display only; every value is computed by CharacterWizard. */
 export interface ReviewProficiencies {
@@ -25,6 +25,35 @@ export interface ReviewProficiencies {
 	weapons: string[]
 	tools: string[]
 	languages: string[]
+}
+
+/** One class's own spell picks, as the Spells card lists them. */
+export type ReviewSpellClass = Pick<ClassFields, 'spellChoices' | 'subclassSpellChoices' | 'classOptionalFeatureChoices' | 'fightingStyleSpells'> & { className: string }
+
+/** Every spell one class's options and Fighting Style teach; `level` 1 stands for any leveled pick. */
+function pickedOutsideTheList(cls: Omit<ReviewSpellClass, 'className'>): { option: { name: string; source: string; level: number }[]; style: { name: string; source: string; level: number }[] } {
+	const leveled = (pick: { cantrips: readonly { name: string; source: string }[]; spells: readonly { name: string; source: string }[] }) => [
+		...pick.cantrips.map((spell) => ({ ...spell, level: 0 })),
+		...pick.spells.map((spell) => ({ ...spell, level: 1 })),
+	]
+	return {
+		option: cls.classOptionalFeatureChoices.flatMap((entry) => (entry.spellChoices ?? []).flatMap(leveled)),
+		style: cls.fightingStyleSpells ? leveled(cls.fightingStyleSpells) : [],
+	}
+}
+
+function spellRows(cls: ReviewSpellClass, speciesCantrip: string | null): { label: string; names: string[] }[] {
+	const { option, style } = pickedOutsideTheList(cls)
+	const levels = [...new Set(cls.spellChoices.filter((pick) => pick.level > 0).map((pick) => pick.level))].sort((a, b) => a - b)
+	return [
+		{
+			label: 'Cantrips',
+			names: [...[...cls.spellChoices, ...option, ...style].filter((pick) => pick.level === 0).map((pick) => pick.name), ...(speciesCantrip ? [speciesCantrip] : [])],
+		},
+		...levels.map((level) => ({ label: `Level ${level}`, names: cls.spellChoices.filter((pick) => pick.level === level).map((pick) => pick.name) })),
+		{ label: 'From class options', names: option.filter((pick) => pick.level > 0).map((pick) => pick.name) },
+		{ label: 'Subclass', names: cls.subclassSpellChoices.map((pick) => pick.name) },
+	].filter((row) => row.names.length > 0)
 }
 
 function signed(value: number): string {
@@ -159,7 +188,10 @@ export function ReviewStep({
 	unfinishedClasses = [],
 	loadErrors = [],
 	classOptionLabels = {},
+	otherSpellClasses = null,
 }: {
+	/** The other classes of a multiclass character with their spell picks; null shows the one class without a heading. */
+	otherSpellClasses?: readonly ReviewSpellClass[] | null
 	/** D378: the option step's title per featureType ("Eldritch Invocations"); a type missing here or without a name reads "Class options". */
 	classOptionLabels?: Readonly<Record<string, string | null>>
 	/** D337: data a multiclass Edit could not load; any blocks the save. */
@@ -216,21 +248,21 @@ export function ReviewStep({
 	const identity = [speciesLabel, classLine ?? classLabel, data.backgroundChoice?.name ?? ''].filter((part) => part !== '')
 
 	const pickKey = (pick: { name: string; source: string }) => `${pick.name}|${pick.source}`
-	const optionSpells = data.classOptionalFeatureChoices.flatMap((entry) => (entry.spellChoices ?? []).flatMap((choice) => [...choice.cantrips.map((spell) => ({ ...spell, level: 0 })), ...choice.spells.map((spell) => ({ ...spell, level: 1 }))]))
-	const cantrips = [
-		...data.spellChoices.filter((pick) => pick.level === 0).map((pick) => pick.name),
-		...optionSpells.filter((spell) => spell.level === 0).map((spell) => spell.name),
-		...(data.speciesCantrip ? [`${data.speciesCantrip.name} (${speciesLabel || 'species'})`] : []),
-	]
-	const spellLevels = [...new Set(data.spellChoices.filter((pick) => pick.level > 0).map((pick) => pick.level))].sort((a, b) => a - b)
-	const subclassSpells = data.subclassSpellChoices.map((pick) => pick.name)
-	const optionLeveled = optionSpells.filter((spell) => spell.level > 0).map((spell) => spell.name)
-	const hasSpells = cantrips.length > 0 || spellLevels.length > 0 || subclassSpells.length > 0 || optionLeveled.length > 0
+	const speciesCantrip = data.speciesCantrip ? `${data.speciesCantrip.name} (${speciesLabel || 'species'})` : null
+	// A multiclass character lists every class under its own name; the species cantrip, no class's own, gets its own block there.
+	const spellGroups = [
+		{ heading: otherSpellClasses ? (classChoice?.className ?? null) : null, rows: spellRows({ ...data, className: classChoice?.className ?? '' }, otherSpellClasses ? null : speciesCantrip) },
+		...(otherSpellClasses ?? []).map((cls) => ({ heading: cls.className, rows: spellRows(cls, null) })),
+		...(otherSpellClasses && speciesCantrip ? [{ heading: 'Species', rows: [{ label: 'Cantrips', names: [speciesCantrip] }] }] : []),
+	].filter((group) => group.rows.length > 0)
 
-	// D306: spells from class options taken at this level count too.
-	const optionSpellsOf = (source: WizardData) => source.classOptionalFeatureChoices.flatMap((entry) => (entry.spellChoices ?? []).flatMap((choice) => [...choice.cantrips, ...choice.spells]))
-	const knownBefore = new Set([...baseline.spellChoices, ...baseline.subclassSpellChoices, ...optionSpellsOf(baseline)].map(pickKey))
-	const spellsAdded = [...data.spellChoices, ...data.subclassSpellChoices, ...optionSpellsOf(data)].filter((pick) => !knownBefore.has(pickKey(pick))).map((pick) => pick.name)
+	// D306: spells from class options and the Fighting Style (D419) taken at this level count too.
+	const chosenSpells = (source: WizardData) => {
+		const { option, style } = pickedOutsideTheList(source)
+		return [...source.spellChoices, ...source.subclassSpellChoices, ...option, ...style]
+	}
+	const knownBefore = new Set(chosenSpells(baseline).map(pickKey))
+	const spellsAdded = chosenSpells(data).filter((pick) => !knownBefore.has(pickKey(pick))).map((pick) => pick.name)
 
 	const classOptions = data.classOptionalFeatureChoices
 		.filter((entry) => entry.choices.length > 0)
@@ -346,17 +378,19 @@ export function ReviewStep({
 				<Row label="Languages">{listOf(proficiencies.languages)}</Row>
 			</section>
 
-			{hasSpells && (
+			{spellGroups.length > 0 && (
 				<section className="review__card" aria-label="Spells">
 					<CardHeading title="Spells" step="spells" steps={steps} onGoTo={onGoTo} />
-					{cantrips.length > 0 && <Row label="Cantrips">{cantrips.join(', ')}</Row>}
-					{spellLevels.map((level) => (
-						<Row key={level} label={`Level ${level}`}>
-							{data.spellChoices.filter((pick) => pick.level === level).map((pick) => pick.name).join(', ')}
-						</Row>
+					{spellGroups.map((group) => (
+						<Fragment key={group.heading ?? ''}>
+							{group.heading && <h4 className="review__class">{group.heading}</h4>}
+							{group.rows.map((row) => (
+								<Row key={row.label} label={row.label}>
+									{row.names.join(', ')}
+								</Row>
+							))}
+						</Fragment>
 					))}
-					{optionLeveled.length > 0 && <Row label="From class options">{optionLeveled.join(', ')}</Row>}
-					{subclassSpells.length > 0 && <Row label="Subclass">{subclassSpells.join(', ')}</Row>}
 				</section>
 			)}
 

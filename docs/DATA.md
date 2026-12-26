@@ -2367,3 +2367,9 @@ Counted over data/monsters.json (648):
   `{@damage}` in traits (scaled since D446), e.g. Dust Mephit XMM (CR 1/2) Death Burst "{@dc 10} … 5 ({@damage 2d4})". Mage Apprentice XMM (CR 2) header: "spell save {@dc 13},
   {@hit 5} to hit with spell attacks"; Cultist Fanatic (CR 2) "{@dc 12}, {@hit 4}"; Druid (CR 2) DC only. cr-statistics
   saveDc: 1/2 = 13, 2 = 13, 3 = 13, 5 = 15; attackBonus 2 = 3, 5 = 6.
+
+## Podmínky u options podtříd (D461)
+
+Z options, které dávají podtřídy, mají strukturovanou podmínku úrovně jen runy `RN`: 2 ze 6 (Hill Rune, Storm Rune),
+tvar `prerequisite[].level` se třídou Fighter, podtřídou Rune Knight a úrovní 7. Manévry `MV:B` a Arcane Shot `AS`
+podmínku nemají žádnou.

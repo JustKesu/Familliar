@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import {
 	ABILITIES,
 	POINT_BUY_BUDGET,
@@ -44,20 +44,57 @@ function perAbility<T>(make: (ability: Ability) => T): Record<Ability, T> {
 	return Object.fromEntries(ABILITIES.map((ability) => [ability, make(ability)])) as Record<Ability, T>
 }
 
-interface MethodProps {
-	value: CharacterAbilityScores | null
-	onResult: (result: CharacterAbilityScores | null) => void
+interface RollDraft {
+	sets: RolledSet[] | null
+	/** Which rolled set each ability holds. */
+	setFor: Nullable
+	/** What is typed or assigned per ability, unfinished input included. */
+	values: Record<Ability, string>
+}
+
+/** D461: every method's input, finished or not. The caller keeps it, so neither another method nor another step throws a roll away. */
+export interface AbilityScoreDraft {
+	method: AbilityScoreMethod
+	standardArray: Nullable
+	pointBuy: AbilityScores
+	roll: RollDraft
+}
+
+function draftFrom(value: CharacterAbilityScores | null): AbilityScoreDraft {
+	const rolled = value?.method === 'roll' ? value : null
+	return {
+		method: value?.method ?? 'standardArray',
+		standardArray: perAbility((a) => (value?.method === 'standardArray' ? value.scores[a] : null)),
+		pointBuy: value?.method === 'pointBuy' ? value.scores : perAbility(() => POINT_BUY_MIN),
+		roll: {
+			sets: rolled?.rolledSets ?? null,
+			setFor: reconstructSets(rolled?.rolledSets, rolled?.scores),
+			values: perAbility((a) => (rolled ? String(rolled.scores[a]) : '')),
+		},
+	}
+}
+
+/** The scores of the draft's selected method; null while they are incomplete. */
+function resultOf({ method, standardArray, pointBuy, roll }: AbilityScoreDraft): CharacterAbilityScores | null {
+	if (method === 'pointBuy') return { method, scores: { ...pointBuy } }
+	if (method === 'standardArray') {
+		const complete = ABILITIES.every((a) => standardArray[a] !== null) && usesStandardArrayExactly(standardArray as AbilityScores)
+		return complete ? { method, scores: standardArray as AbilityScores } : null
+	}
+	const parsed = perAbility((a) => (roll.values[a].trim() === '' ? NaN : Number(roll.values[a])))
+	const valid = ABILITIES.every((a) => Number.isInteger(parsed[a]) && parsed[a] >= MIN_ROLLED && parsed[a] <= MAX_ROLLED)
+	return valid ? { method, scores: parsed, ...(roll.sets ? { rolledSets: roll.sets } : {}) } : null
+}
+
+interface MethodProps<T> {
+	input: T
+	onInput: (input: T) => void
 	background: AbilityBonusMap | undefined
 }
 
-function StandardArrayMethod({ value, onResult, background }: MethodProps): ReactNode {
-	const [scores, setScores] = useState<Nullable>(() => perAbility((a) => (value?.method === 'standardArray' ? value.scores[a] : null)))
-
+function StandardArrayMethod({ input: scores, onInput, background }: MethodProps<Nullable>): ReactNode {
 	function choose(ability: Ability, score: number | null): void {
-		const next = assignWithSwap(scores, ability, score)
-		setScores(next)
-		const complete = ABILITIES.every((a) => next[a] !== null) && usesStandardArrayExactly(next as AbilityScores)
-		onResult(complete ? { method: 'standardArray', scores: next as AbilityScores } : null)
+		onInput(assignWithSwap(scores, ability, score))
 	}
 
 	const inputs = perAbility((ability) => (
@@ -79,21 +116,13 @@ function StandardArrayMethod({ value, onResult, background }: MethodProps): Reac
 	return <AbilityScoreTable base={scores} background={background} inputs={inputs} />
 }
 
-function PointBuyMethod({ value, onResult, background }: MethodProps): ReactNode {
-	const [scores, setScores] = useState<AbilityScores>(value?.method === 'pointBuy' ? value.scores : perAbility(() => POINT_BUY_MIN))
+function PointBuyMethod({ input: scores, onInput, background }: MethodProps<AbilityScores>): ReactNode {
 	const remaining = POINT_BUY_BUDGET - pointBuyTotal(scores)
-
-	// Report the initial (all-8) state once so the parent has a value even before any change.
-	useEffect(() => {
-		onResult({ method: 'pointBuy', scores: { ...scores } })
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [])
 
 	function choose(ability: Ability, score: number): void {
 		const next = { ...scores, [ability]: score }
 		if (pointBuyTotal(next) > POINT_BUY_BUDGET) return
-		setScores(next)
-		onResult({ method: 'pointBuy', scores: next })
+		onInput(next)
 	}
 
 	const options = Array.from({ length: POINT_BUY_MAX - POINT_BUY_MIN + 1 }, (_, i) => POINT_BUY_MIN + i)
@@ -176,23 +205,11 @@ function RollResultCard({
 	)
 }
 
-function ManualRolledMethod({ value, onResult, background }: MethodProps): ReactNode {
-	const prior = value?.method === 'roll' ? value : null
-	const [sets, setSets] = useState<RolledSet[] | null>(prior?.rolledSets ?? null)
-	const [setFor, setSetFor] = useState<Nullable>(() => reconstructSets(prior?.rolledSets, prior?.scores))
-	const [values, setValues] = useState<Record<Ability, string>>(() => perAbility((a) => (prior ? String(prior.scores[a]) : '')))
-
-	function report(nextValues: Record<Ability, string>, nextSets: RolledSet[] | null): void {
-		const parsed = perAbility((a) => (nextValues[a].trim() === '' ? NaN : Number(nextValues[a])))
-		const valid = ABILITIES.every((a) => Number.isInteger(parsed[a]) && parsed[a] >= MIN_ROLLED && parsed[a] <= MAX_ROLLED)
-		onResult(valid ? { method: 'roll', scores: parsed, ...(nextSets ? { rolledSets: nextSets } : {}) } : null)
-	}
+function ManualRolledMethod({ input, onInput, background }: MethodProps<RollDraft>): ReactNode {
+	const { sets, setFor, values } = input
 
 	function update(nextValues: Record<Ability, string>, nextSetFor: Nullable, nextSets: RolledSet[] | null): void {
-		setValues(nextValues)
-		setSetFor(nextSetFor)
-		setSets(nextSets)
-		report(nextValues, nextSets)
+		onInput({ values: nextValues, setFor: nextSetFor, sets: nextSets })
 	}
 
 	function roll(): void {
@@ -258,27 +275,31 @@ function ManualRolledMethod({ value, onResult, background }: MethodProps): React
 }
 
 /**
- * Displays `value` — the result as the caller currently has it — and reports every change upward via
- * `onChange` (null while incomplete), so the choice survives this component remounting.
+ * CONTROLLED COMPONENT (D8): `value` is the finished result and `draft` the input behind it (null = derive it from `value`);
+ * both are reported upward, `onChange` with null while the selected method is incomplete.
  */
 export function AbilityScorePicker({
 	value,
 	onChange,
+	draft: storedDraft,
+	onDraftChange,
 	background,
 }: {
 	value: CharacterAbilityScores | null
 	onChange: (result: CharacterAbilityScores | null) => void
+	draft: AbilityScoreDraft | null
+	onDraftChange: (draft: AbilityScoreDraft) => void
 	background?: AbilityBonusMap
 }): ReactNode {
-	const [method, setMethod] = useState<AbilityScoreMethod>(value?.method ?? 'standardArray')
+	const draft = storedDraft ?? draftFrom(value)
+	const { method } = draft
 
-	function selectMethod(next: AbilityScoreMethod): void {
-		if (next === method) return
-		setMethod(next)
-		onChange(null)
+	function change(patch: Partial<AbilityScoreDraft>): void {
+		const next = { ...draft, ...patch }
+		onDraftChange(next)
+		onChange(resultOf(next))
 	}
 
-	const props = { value, onResult: onChange, background }
 	return (
 		<div className="ability-picker">
 			<div className="roll-mode ability-picker__methods" role="group" aria-label="Ability score method">
@@ -288,15 +309,15 @@ export function AbilityScorePicker({
 						type="button"
 						className={option === method ? 'roll-mode__option roll-mode__option--active' : 'roll-mode__option'}
 						aria-pressed={option === method}
-						onClick={() => selectMethod(option)}
+						onClick={() => option !== method && change({ method: option })}
 					>
 						{METHOD_LABELS[option]}
 					</button>
 				))}
 			</div>
-			{method === 'standardArray' && <StandardArrayMethod {...props} />}
-			{method === 'pointBuy' && <PointBuyMethod {...props} />}
-			{method === 'roll' && <ManualRolledMethod {...props} />}
+			{method === 'standardArray' && <StandardArrayMethod input={draft.standardArray} onInput={(standardArray) => change({ standardArray })} background={background} />}
+			{method === 'pointBuy' && <PointBuyMethod input={draft.pointBuy} onInput={(pointBuy) => change({ pointBuy })} background={background} />}
+			{method === 'roll' && <ManualRolledMethod input={draft.roll} onInput={(roll) => change({ roll })} background={background} />}
 		</div>
 	)
 }

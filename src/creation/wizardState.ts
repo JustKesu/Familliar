@@ -28,6 +28,7 @@ import type {
 	CharacterMastery,
 	CharacterMulticlassPick,
 	CharacterOptionalFeatureChoice,
+	CharacterOptionalFeaturePick,
 	CharacterSpellbook,
 	CharacterSpellChoice,
 	CharacterSubclassSpellChoice,
@@ -56,7 +57,7 @@ import type { BackgroundChoice } from '../backgrounds/BackgroundPicker'
 import type { LanguageChoice } from '../languages/LanguagePicker'
 import { AUTOMATIC_LANGUAGE, CHOSEN_LANGUAGE_COUNT } from '../languages/languageData'
 import { classFeatureLanguageGrantsFor, CLASS_FEATURE_LANGUAGE_GRANTS, featureLanguageSlotCount, keepHeldFeatureLanguages, otherFeatureLanguageNames } from '../languages/classFeatureLanguages'
-import { classToolGrantsFor, keepHeldToolChoices, toolGrantsForHeldClasses, type ClassToolChoiceGrant, type ToolSlotGrant } from '../toolProficiencies/classToolChoices'
+import { CLASS_TOOL_CHOICE_GRANTS, classToolGrantsFor, keepHeldToolChoices, toolGrantsForHeldClasses, type ClassToolChoiceGrant, type ToolSlotGrant } from '../toolProficiencies/classToolChoices'
 import { isKhoravar, isSpeciesToolChoice, keepHeldSpeciesToolChoices, speciesToolGrantsFor } from '../toolProficiencies/speciesToolChoices'
 import {
 	classSubclassGrantSources,
@@ -75,6 +76,7 @@ import { filterChoiceRequiredCounts, filterChoiceRequiredCountsByName, isFilterC
 import { overwrittenHeldPicks } from '../levelUp/heldPicks'
 import { heldPickOwners, ownedPicks, withOwnedPicks, type HeldPickGrantData, type HeldPickOwners } from './heldClassPicks'
 import { checkNoClassRaised, checkOneClassRaised, classesAfterLevelUp, isClass, levelOrderBeforeLevelUp, otherClassRecords, otherFightingStyles, otherOptionalFeatureChoices } from '../levelUp/multiclassLevelUp'
+import { stampFromSlots, type ClassGrantSlots } from './grantSlots'
 import { wildShapeLimits } from '../beasts/wildShapeData'
 import { compareText } from '../text/compareText'
 import { hasSpellbook, savantLossUnprepares, savantSpellsOf, spellbookSpellsOf, withSpellbookSpells } from '../sheet/manageSpellsData'
@@ -162,6 +164,8 @@ export interface WizardStepConditions {
 	speciesCantripComplete?: boolean
 	/** Wild Shape forms the class step must collect (wildShapeData.ts's Beast Shapes table); 0 for a character without Wild Shape. */
 	wildShapeFormCount?: number
+	/** D461: false while a chosen Wild Shape form is outside the pool of this level and subclass (or the pool is still loading). */
+	wildShapeFormsLegal?: boolean
 	/** D-class-gate: what the class step's pickers ask for at this class, level and subclass; `null` while that is still loading, which keeps the step incomplete. Omitted means the picks are not checked at all (no class chosen yet, or a caller that has no loaded data). */
 	classPickRequirements?: ClassPickRequirements | null
 	/** Whether every category element inside the two chosen starting-equipment options has an item picked. Which elements those are is only known from the loaded offers, so the caller computes it (missingCategoryPicks). */
@@ -236,10 +240,14 @@ export interface ClassPickRequirements {
 	fightingStyle: boolean | null
 	masteryCount: number | null
 	optionalFeatureCount: number | null
+	/** D461: subclass options whose prerequisite this level does not meet (a rune asking for Fighter 7). A level up leaves out the ones already held. */
+	ineligibleOptionalFeatures?: readonly string[]
 	/** ClassSkillPicker's count; `null` also when a level up already holds the class skills (D108 hides the picker). */
 	skillCount: number | null
 	/** The D21 class-feature choices (Divine Order, Elemental Fury…) this level grants. */
 	classFeatureNames: readonly string[] | null
+	/** The class's own Expertise count at this level. Only 0 is read (pruneClassPicks): the Expertise step is gone and its picks with it. Absent = unknown. */
+	expertiseCount?: number | null
 }
 
 /** D419: a style that teaches cantrips (Blessed/Druidic Warrior) needs exactly its count picked; every other style, or none, is complete. */
@@ -259,6 +267,7 @@ export function classPicksComplete(data: WizardData, required: ClassPickRequirem
 		fightingStyleSpellsComplete(data.fightingStyle, data.fightingStyleSpells) &&
 		(required.masteryCount === null || activeClassPicks(data, 'masteries').length === required.masteryCount) &&
 		(required.optionalFeatureCount === null || data.optionalFeatureChoices.length === required.optionalFeatureCount) &&
+		!data.optionalFeatureChoices.some((name) => required.ineligibleOptionalFeatures?.includes(name)) &&
 		(featureNames === null || data.classFeatureChoices.every((choice) => featureNames.includes(choice.featureName)))
 	)
 }
@@ -273,7 +282,7 @@ function pruneClassPicks(state: WizardControllerState, required: ClassPickRequir
 	const data = unsubclassed.data
 	const featureNames = required.classFeatureNames
 	const fightingStyle = required.fightingStyle === false ? null : data.fightingStyle
-	const optionalFeatureChoices = required.optionalFeatureCount === 0 ? [] : data.optionalFeatureChoices
+	const optionalFeatureChoices = required.optionalFeatureCount === 0 ? [] : data.optionalFeatureChoices.filter((name) => !required.ineligibleOptionalFeatures?.includes(name))
 	const classFeatureChoices = featureNames === null ? data.classFeatureChoices : data.classFeatureChoices.filter((choice) => featureNames.includes(choice.featureName))
 	const wildShapeForms = data.classChoice && wildShapeLimits(data.classChoice.className, data.classChoice.level, data.subclass?.name ?? null) ? data.wildShapeForms : []
 	// D256: outside the Class step too — ASI levels and Proficiencies-step picks above the chosen level.
@@ -284,7 +293,11 @@ function pruneClassPicks(state: WizardControllerState, required: ClassPickRequir
 	const featureLanguages = data.featureLanguages.filter((language) => !above.languages.has(language.grantedBy))
 	const toolChoices = data.toolChoices.filter((choice) => !above.tools.has(choice.grantedBy))
 	const subclassSkills = data.subclassSkills.filter((pick) => !above.skills.has(pick.grantedBy))
+	const expertiseSkills = required.expertiseCount === 0 ? [] : data.expertiseSkills
+	const subclassSpellChoices = data.subclassSpellChoices.filter((pick) => pick.grantedAtLevel <= (data.classChoice?.level ?? 0))
 	if (
+		expertiseSkills.length === data.expertiseSkills.length &&
+		subclassSpellChoices.length === data.subclassSpellChoices.length &&
 		fightingStyle === data.fightingStyle &&
 		optionalFeatureChoices.length === data.optionalFeatureChoices.length &&
 		classFeatureChoices.length === data.classFeatureChoices.length &&
@@ -311,8 +324,21 @@ function pruneClassPicks(state: WizardControllerState, required: ClassPickRequir
 			featureLanguages,
 			toolChoices,
 			subclassSkills,
+			expertiseSkills,
+			subclassSpellChoices,
+			// D424: a Savant pick that goes is unprepared too.
+			spellChoices: withoutLostSavantPicks(data, subclassSpellChoices),
 		},
 	}
+}
+
+/** D461: a new character's spells above the highest level its class has slots for, left over from a higher class level. */
+function pruneSpellsAboveLevel(state: WizardControllerState, maxSpellLevel: number): WizardControllerState {
+	const { data } = state
+	const spellChoices = data.spellChoices.filter((pick) => pick.level <= maxSpellLevel)
+	const spellbook = data.spellbook?.filter((entry) => entry.origin !== null || entry.level === null || entry.level <= maxSpellLevel)
+	if (spellChoices.length === data.spellChoices.length && spellbook?.length === data.spellbook?.length) return state
+	return { ...state, data: { ...data, spellChoices, ...(spellbook ? { spellbook } : {}) } }
 }
 
 /** The `grantedBy` of every language, tool and skill pick the class and subclass grant only above the chosen level. */
@@ -357,6 +383,7 @@ function resolveConditions(
 		speciesSpellcastingAbilityComplete: conditions.speciesSpellcastingAbilityComplete ?? true,
 		speciesCantripComplete: conditions.speciesCantripComplete ?? true,
 		wildShapeFormCount: conditions.wildShapeFormCount ?? 0,
+		wildShapeFormsLegal: conditions.wildShapeFormsLegal ?? true,
 		classPickRequirements: conditions.classPickRequirements,
 		startingEquipmentCategoryPicksComplete: conditions.startingEquipmentCategoryPicksComplete ?? true,
 		backgroundOriginFeatComplete: conditions.backgroundOriginFeatComplete ?? true,
@@ -979,6 +1006,7 @@ export function isStepComplete(step: WizardStep, data: WizardData, conditions: W
 		speciesSpellcastingAbilityComplete,
 		speciesCantripComplete,
 		wildShapeFormCount,
+		wildShapeFormsLegal,
 		classPickRequirements,
 		startingEquipmentCategoryPicksComplete,
 		backgroundOriginFeatComplete,
@@ -1009,6 +1037,7 @@ export function isStepComplete(step: WizardStep, data: WizardData, conditions: W
 				data.classChoice !== null &&
 				classFeatureChoicesComplete &&
 				data.wildShapeForms.length === wildShapeFormCount &&
+				wildShapeFormsLegal &&
 				classPickRequirements !== null &&
 				(classPickRequirements === undefined || classPicksComplete(data, classPickRequirements))
 			)
@@ -1226,6 +1255,7 @@ export interface HeldClassConditions {
 	classPickRequirements?: ClassPickRequirements | null
 	classFeatureChoicesComplete?: boolean
 	wildShapeFormCount?: number
+	wildShapeFormsLegal?: boolean
 	spellRequirement?: SpellRequirement | null
 	subclassSpellChoiceSlotCount?: number
 	classOptionalFeaturesComplete?: boolean
@@ -1325,11 +1355,13 @@ function missingClassPicks(cls: ClassStash, conditions: HeldClassConditions): st
 		if (required.fightingStyle === false && cls.fightingStyle !== null) missing.push('remove the fighting style')
 		if (!fightingStyleSpellsComplete(cls.fightingStyle, cls.fightingStyleSpells)) missing.push('choose the fighting style cantrips')
 		if (required.optionalFeatureCount !== null) missing.push(...count(cls.optionalFeatureChoices.length, required.optionalFeatureCount, 'subclass option', 'subclass options'))
+		if (cls.optionalFeatureChoices.some((name) => required.ineligibleOptionalFeatures?.includes(name))) missing.push('replace a subclass option its level does not allow yet')
 		const featureNames = required.classFeatureNames
 		if (featureNames !== null && !cls.classFeatureChoices.every((choice) => featureNames.includes(choice.featureName))) missing.push('remove a class feature choice')
 	}
 	if (conditions.classFeatureChoicesComplete === false) missing.push('finish the class feature choices')
 	missing.push(...count(cls.wildShapeForms.length, conditions.wildShapeFormCount ?? 0, 'Wild Shape form', 'Wild Shape forms'))
+	if (conditions.wildShapeFormsLegal === false) missing.push('replace a Wild Shape form it no longer allows')
 	const spells = conditions.spellRequirement ?? null
 	if (spells) {
 		missing.push(...count(cls.spellChoices.filter((pick) => pick.level === 0).length, spells.cantripCount, 'cantrip', 'cantrips'))
@@ -1349,6 +1381,8 @@ export type WizardAction =
 	/** D251: dispatched once the class step's requirements have loaded for the current class, level and subclass. */
 	| { type: 'pruneClassPicks'; requirements: ClassPickRequirements }
 	| { type: 'pruneClassOptionalFeatures'; featureTypes: readonly string[] }
+	/** D461: dispatched for a new character only, once its spell slots are known. */
+	| { type: 'pruneSpellsAboveLevel'; maxSpellLevel: number }
 	| { type: 'setName'; name: string }
 	| { type: 'setPortrait'; portrait: string | null }
 	| { type: 'setClassChoice'; choice: ClassLevelChoice | null }
@@ -1432,6 +1466,8 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 			return pruneClassPicks(state, action.requirements)
 		case 'pruneClassOptionalFeatures':
 			return pruneClassOptionalFeatures(state, action.featureTypes)
+		case 'pruneSpellsAboveLevel':
+			return pruneSpellsAboveLevel(state, action.maxSpellLevel)
 		case 'setName':
 			return { ...state, data: { ...state.data, name: action.name } }
 		case 'setPortrait': {
@@ -1598,6 +1634,10 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 			// Subclass language grants (Hellborn, Mastermind, Banneret) go with the subclass; Primal Knowledge has none and stays.
 			for (const grant of CLASS_FEATURE_LANGUAGE_GRANTS)
 				if (grant.subclass && grant.choice && grant.className === state.data.classChoice?.className) ownSources.add(grant.choice.grantedBy)
+			// The Artificer subclasses share one grantedBy, so without this a replacement pick would carry over to the next subclass.
+			const ownToolSources = new Set(
+				CLASS_TOOL_CHOICE_GRANTS.filter((grant) => grant.subclass !== undefined && grant.className === state.data.classChoice?.className).map((grant) => grant.grantedBy),
+			)
 			// D338/D341: class spell picks and Wild Shape forms go only when the loaded character already had a subclass (Edit), not on a switch A -> B within one run.
 			const { classChoice } = state.data
 			const nothingHeld = state.data.subclass === null
@@ -1616,6 +1656,7 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 					wildShapeForms: hadSubclass ? [] : state.data.wildShapeForms,
 					subclassSkills: state.data.subclassSkills.filter((pick) => !ownSources.has(pick.grantedBy)),
 					featureLanguages: state.data.featureLanguages.filter((language) => !ownSources.has(language.grantedBy)),
+					toolChoices: state.data.toolChoices.filter((choice) => !ownToolSources.has(choice.grantedBy)),
 					genieKind: classChoice?.className === 'Warlock' && action.subclass?.name !== GENIE_SUBCLASS ? null : state.data.genieKind,
 					divineSoulAffinity: classChoice?.className === 'Sorcerer' && action.subclass?.name !== DIVINE_SOUL_SUBCLASS ? null : state.data.divineSoulAffinity,
 				},
@@ -1762,6 +1803,8 @@ export function saveCharacter(
 	pickSources?: PickSourceLookup,
 	/** D336: a level up's spent resource counts after a pool split (resourceUsesAfterLevelUp); absent keeps `existing`'s. */
 	levelUpResourceUses?: Record<string, number>,
+	/** D461: the grant slots of every class that is new in this Edit or has a new subclass progression, by class key; without them its new picks record no level. */
+	grantSlots: Readonly<Record<string, ClassGrantSlots>> = {},
 ): Character {
 	if (!isReadyToSave(data, conditions)) {
 		throw new Error('Cannot save a character before every step is complete.')
@@ -1869,7 +1912,9 @@ export function saveCharacter(
 
 	const withPickSource = pickSourceResolver(pickSources)
 	const heldStyle = existing && !entering ? fightingStyleFor(existing.fightingStyles, activeClass ?? existing.classes[0]) : undefined
-	const own = classRecordsFor(data, heldStyle, existing, levelUpTo, withPickSource)
+	const own = classRecordsFor(data, heldStyle, existing, levelUpTo, withPickSource, grantSlots)
+	// D461: the old class's stamps say nothing about another class's grants.
+	const changedClassSlots = classChangedInEdit(existing, data.classChoice, levelUpTo) ? (grantSlots[classKey(data.classChoice!.className, data.classChoice!.classSource)] ?? null) : undefined
 
 	/**
 	 * No level is recorded (D97): the wizard picks every mastery in one step,
@@ -1878,11 +1923,15 @@ export function saveCharacter(
 	 * is a name-based control; the shape is put on here, at the storage edge.
 	 */
 	const masteries: CharacterMastery[] =
-		multiclassEdit && data.pickOwners ? keepHeldClassLevels(data.masteries, existing.masteries, data.pickOwners.masteries) : keepRecordedLevels(data.masteries, existing?.masteries, levelUpTo)
+		changedClassSlots !== undefined
+			? stampFromSlots(data.masteries.map((name) => ({ name })), changedClassSlots?.masteries, existing?.createdAtLevel)
+			: multiclassEdit && data.pickOwners ? keepHeldClassLevels(data.masteries, existing.masteries, data.pickOwners.masteries) : keepRecordedLevels(data.masteries, existing?.masteries, levelUpTo)
 
 	/** No level is recorded, for exactly the reason masteries records none (D98 following D97). */
 	const expertiseSkills: CharacterExpertiseSkill[] =
-		multiclassEdit && data.pickOwners
+		changedClassSlots !== undefined
+			? stampFromSlots(data.expertiseSkills.map((name) => ({ name })), changedClassSlots?.expertise, existing?.createdAtLevel)
+			: multiclassEdit && data.pickOwners
 			? keepHeldClassLevels(data.expertiseSkills, existing.expertiseSkills, data.pickOwners.expertiseSkills)
 			: keepRecordedLevels(data.expertiseSkills, existing?.expertiseSkills, levelUpTo)
 
@@ -1905,6 +1954,7 @@ export function saveCharacter(
 			existing,
 			undefined,
 			withPickSource,
+			grantSlots,
 		),
 	)
 	// D334: a class that had no tagged style and now writes one adopted the pre-58 untagged style; that record is replaced, not duplicated.
@@ -1942,7 +1992,8 @@ export function saveCharacter(
 		classes,
 		abilityScores: data.abilityScores ?? undefined,
 		species: data.speciesChoice ?? undefined,
-		background,
+		// D337: a level up never passes the Background step, so a background whose data failed to load must not cost the stored one.
+		background: levelUpTo !== undefined ? existing?.background : background,
 		abilityBonus,
 		languages,
 		classSkills: data.classSkills,
@@ -2046,7 +2097,10 @@ function classRecordsFor(
 	existing: Character | undefined,
 	levelUpTo: number | undefined,
 	withPickSource: WithPickSource,
+	grantSlots: Readonly<Record<string, ClassGrantSlots>>,
 ): ClassRecords {
+	const newSlots = cls.classChoice ? grantSlots[classKey(cls.classChoice.className, cls.classChoice.classSource)]?.options : undefined
+	const inEdit = existing !== undefined && levelUpTo === undefined
 	const classTag = cls.classChoice ? { className: cls.classChoice.className, classSource: cls.classChoice.classSource } : null
 	const fightingStyles: CharacterFightingStyle[] =
 		cls.fightingStyle === null
@@ -2077,7 +2131,9 @@ function classRecordsFor(
 					{
 						featureType: subclassFeatureType,
 						// D345 rule 5 (F-20b): a replaced rune or maneuver hands its stamp to the new one.
-						choices: (levelUpTo === undefined
+						choices: (inEdit && storedSubclassPicks === undefined
+							? stampFromSlots(cls.optionalFeatureChoices.map((name) => ({ name })), newSlots?.[subclassFeatureType], existing.createdAtLevel)
+							: levelUpTo === undefined
 							? keepRecordedLevels(cls.optionalFeatureChoices, storedSubclassPicks, levelUpTo)
 							: inheritSwapStamp(keepRecordedLevels(cls.optionalFeatureChoices, storedSubclassPicks, levelUpTo), storedSubclassPicks).choices
 						).map((choice) => withPickSource(subclassFeatureType, choice)),
@@ -2089,8 +2145,13 @@ function classRecordsFor(
 		.filter((entry) => entry.choices.length > 0)
 		.map((entry) => {
 			const sourced = { ...entry, choices: entry.choices.map((choice) => withPickSource(entry.featureType, choice)) }
-			if (levelUpTo === undefined) return sourced
 			const stored = existing?.optionalFeatureChoices?.find((candidate) => candidate.featureType === entry.featureType)?.choices
+			if (inEdit)
+				return {
+					...sourced,
+					choices: stored === undefined ? stampFromSlots(sourced.choices, newSlots?.[entry.featureType], existing.createdAtLevel) : keepRecordedCopies(sourced.choices, stored),
+				}
+			if (levelUpTo === undefined) return sourced
 			// D382: matched per copy, so a second copy of a held invocation is new to this walk and gets stamped.
 			const unmatched = choiceNames(stored)
 			const swapped = inheritSwapStamp(sourced.choices, stored)
@@ -2152,6 +2213,35 @@ function keepRecordedLevels(names: readonly string[], previous: readonly Leveled
 		const slot = replaced[nextReplaced++]
 		return slot?.level === undefined ? { name } : { name, level: slot.level }
 	})
+}
+
+/** keepRecordedLevels for class options, matched per copy (D382): an unchecked and rechecked copy gets its stamp back, a new one takes the stamp of the copy it replaced (D334). */
+function keepRecordedCopies(choices: readonly CharacterOptionalFeaturePick[], stored: readonly CharacterOptionalFeaturePick[]): CharacterOptionalFeaturePick[] {
+	const withLevel = ({ level: _old, ...pick }: CharacterOptionalFeaturePick, level: number | undefined): CharacterOptionalFeaturePick => (level === undefined ? pick : { ...pick, level })
+	const left = [...stored]
+	const take = (matches: (candidate: CharacterOptionalFeaturePick) => boolean): CharacterOptionalFeaturePick | undefined => {
+		const index = left.findIndex(matches)
+		return index === -1 ? undefined : left.splice(index, 1)[0]
+	}
+	const exact = choices.map((choice) => take((candidate) => candidate.name === choice.name && candidate.level === choice.level))
+	const matched = choices.map((choice, index) => exact[index] ?? take((candidate) => candidate.name === choice.name))
+	return choices.map((choice, index) => withLevel(choice, (matched[index] ?? left.shift())?.level))
+}
+
+/** D461: a single-class Edit that swapped the class itself; its level cannot change (D105). */
+export function classChangedInEdit(existing: Character | undefined, choice: ClassLevelChoice | null, levelUpTo: number | undefined): boolean {
+	return existing !== undefined && levelUpTo === undefined && existing.classes.length === 1 && choice !== null && !isClass(existing.classes[0], choice)
+}
+
+/** D461: the classes of an Edit whose picks need fresh stamps: a changed class, or a subclass bringing options the character never had. */
+export function classesNeedingGrantSlots(existing: Character, data: WizardData): Pick<ClassStash, 'classChoice' | 'subclass'>[] {
+	if (!data.classChoice) return []
+	const held = [{ classChoice: data.classChoice, subclass: data.subclass }, ...(data.otherClasses ?? [])]
+	return held.filter(
+		({ classChoice, subclass }) =>
+			classChangedInEdit(existing, classChoice, undefined) ||
+			(subclass?.featureType != null && !(existing.optionalFeatureChoices ?? []).some((entry) => entry.featureType === subclass.featureType)),
+	)
 }
 
 /**

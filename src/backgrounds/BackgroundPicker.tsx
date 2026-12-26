@@ -107,7 +107,7 @@ function CustomBackgroundFields({
 									<input
 										type="checkbox"
 										checked={checked}
-										disabled={Boolean(disabled) || (!checked && picks.skills.length >= 2)}
+										disabled={!checked && (Boolean(disabled) || picks.skills.length >= 2)}
 										onChange={() => onChange({ ...value, custom: { ...picks, skills: toggled(picks.skills, skill) } })}
 									/>
 									{skillLabel(skill)}

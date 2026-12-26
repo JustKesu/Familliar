@@ -6324,3 +6324,18 @@ kouzla) je ve wizardu v kroku Proficiencies, při level upu na úrovni, kde podt
 uložená bez volby nemá žádné z pěti kouzel, na záložce Spells má poznámku a volbu dostane při každém dalším level upu.
 Změna podtřídy Sorcerera pryč a Remove level pod úroveň podtřídy pole maže; okno Remove level ho vypíše. Rozšíření
 nabídky o kouzla Clerica se nemění. Rozhodl Daniel 25. 12. 2026 (volba „Vybrat jednu“).
+
+## D461 — Opravy wizardu podle REPORT-BUGS-wizard.md
+
+Rozhodl Daniel 25. 12. 2026 (volba „Opravit všech 22“, čtyři otázky reportu podle doporučení agenta).
+(a) Snížení úrovně nové postavy odebere i Expertise, kouzla podtřídy z vyšší úrovně, nezapsaná kouzla a zápisy v knize
+nad nejvyšší slot a runy nad úroveň; rozšiřuje D251 a D256. Edit dál nemaže a jen označuje (D106).
+(b) Nepovolená forma Wild Shape (úroveň nebo podtřída) zůstává v seznamu jako „no longer allowed“ a drží Next; D341 platí.
+(c) Options podtřídy s podmínkou úrovně (Hill Rune, Storm Rune: Fighter 7) jsou do té doby nedostupné s důvodem.
+(d) Stampy v Editu: nová class option dědí úroveň té, kterou nahradila, po kopiích (rozšiřuje D334, D382). Po změně třídy,
+nebo když podtřída přinese nový druh options, dostanou volby úrovně, na kterých je nová třída dává, v pořadí výběru;
+co spadá do `createdAtLevel`, je bez úrovně (D97), a `createdAtLevel` se nemění (D104). Neúspěšné načtení = bez úrovně.
+(e) Remove level, které odebere celou třídu nebo podtřídu, vezme všechny jejich options bez ohledu na úroveň.
+(f) Review multiclassu ukazuje kouzla všech tříd. Edit multiclassu se na druh Genie, spřízněnost Divine Soul a save
+Elegant Courtier ptá, ať je aktivní kterákoli třída.
+(g) Hody a rozdělané vlastnosti přežijí přepnutí metody i odchod z kroku; neukládají se.

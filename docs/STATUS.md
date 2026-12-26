@@ -160,7 +160,8 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
   Channel Divinity (`calculation/classPools.ts`), „From Wizard 4“ v Manage Feats.
 - Level up: okno výběru třídy, „+ New class…“ (s důvody zakázaných tříd). Remove level: `levelUp/levelRemoval.ts`
   (kaskáda D347–D352).
-- Edit: `ClassSwitcher.tsx`, Expertise a Mastery per třída (`creation/heldClassPicks.ts`).
+- Edit: `ClassSwitcher.tsx`, Expertise a Mastery per třída (`creation/heldClassPicks.ts`). Úrovně voleb po změně
+  třídy nebo podtřídy v Editu: `creation/grantSlots.ts` (D461).
 - M11 end-to-end e2e `e2e/multiclassEndToEnd.spec.ts`.
 
 ### AI generátor (Gemini)

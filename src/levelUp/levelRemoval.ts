@@ -8,7 +8,7 @@ import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat, type FeatRef } from '../featAsi/featInstances'
 import { loadResolverData, type ResolverData } from '../featureResolver'
 import { grantsFightingStyleAt } from '../fightingStyle/fightingStyleData'
-import { chosenOptionalFeatureOptions, classOptionalFeatureGroupsFor, type ClassOptionalFeatureContextBase } from '../optionalFeatures/optionalFeatureData'
+import { chosenOptionalFeatureOptions, classOptionalFeatureGrantsFor, classOptionalFeatureGroupsFor, type ClassOptionalFeatureContextBase } from '../optionalFeatures/optionalFeatureData'
 import { cascadePrerequisiteLoss, familiarAfterOptionChange } from '../optionalFeatures/optionSwap'
 import { grantedClassFeaturesFrom } from '../sheet/grantedClassFeatures'
 import { extractFeatTextEntries } from '../sheet/sheetData'
@@ -27,7 +27,7 @@ import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
 import type { CharacterCreateInput } from '../storage/characterStore'
 import { matchesConcentration } from '../storage/choiceMatch'
-import { subclassLevelFor } from '../subclass/subclassData'
+import { subclassFeatureTypesFor, subclassLevelFor } from '../subclass/subclassData'
 import { firstClass, totalCharacterLevel } from '../calculation/characterLevel'
 import { NO_LEVEL_HISTORY_REASON } from './levelUpSteps'
 
@@ -169,8 +169,13 @@ export function levelRemovalCore(
 	dropped.push(...expertiseSkills.dropped.map((choice) => `Expertise: ${skillLabel(choice.name)}`))
 
 	const droppedSpells: { name: string; source: string }[] = []
+	// D461: with the whole class or the subclass gone, its options go whatever their stamp: none may outlive what granted them.
+	const lostOptionTypes = new Set([
+		...(classRemoved ? classOptionalFeatureGrantsFor(parsedClasses, className, classSource, 20).map((grant) => grant.featureType) : []),
+		...(characterClass.subclass !== null && subclass === null ? subclassFeatureTypesFor(parsedClasses, className, classSource, characterClass.subclass) : []),
+	])
 	const optionalFeatureChoicesByStamp = (character.optionalFeatureChoices ?? []).flatMap((entry) => {
-		const choices = withoutLevel(entry.choices, level)
+		const choices = lostOptionTypes.has(entry.featureType) ? { kept: [], dropped: entry.choices } : withoutLevel(entry.choices, level)
 		dropped.push(...choices.dropped.map((choice) => `${entry.featureType} option: ${choice.name}`))
 		// D351: an option removed by its stamp takes its nested spell picks with it, as the D347 cascade does.
 		let spellChoices = entry.spellChoices

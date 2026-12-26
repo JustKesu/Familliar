@@ -65,6 +65,11 @@ describe('D253: ability scores below a card', () => {
 		expect(abilityScoresBelowLevel(character, feats, 8).strength).toBe(15)
 	})
 
+	it('D461: a level-20 class feature raises no score below an earlier level', () => {
+		const barbarian = { ...draft(17), classes: [{ className: 'Barbarian', classSource: 'XPHB', subclass: null, level: 20 }] }
+		expect(abilityScoresBelowLevel(barbarian, feats, 4).strength).toBe(17)
+	})
+
 	it('at a level above every choice equals the scores the sheet shows without items', () => {
 		const character = draft(11, {
 			abilityBonus: { strength: 1, dexterity: 2 },

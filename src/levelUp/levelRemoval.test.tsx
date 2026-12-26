@@ -292,6 +292,39 @@ describe('removing the last level of a class (D332)', () => {
 		)
 	})
 
+	it('D461: a removed class takes its options and a dropped subclass its runes, whatever their stamp; the kept class keeps its own', () => {
+		const WARLOCK = { className: 'Warlock', classSource: 'XPHB' }
+		const classes = [
+			{ entryType: 'class', name: 'Fighter', source: 'XPHB' },
+			{ entryType: 'class', name: 'Warlock', source: 'XPHB', optionalfeatureProgression: [{ name: 'Eldritch Invocations', featureType: ['EI'], progression: [1, 3] }] },
+			{ entryType: 'subclass', name: 'Rune Knight', shortName: 'Rune Knight', source: 'TCE', className: 'Fighter', classSource: 'XPHB', optionalfeatureProgression: [{ name: 'Runes', featureType: ['RN'], progression: { 3: 2 } }] },
+			...(CLASSES as unknown[]),
+		]
+		const character: Character = {
+			id: 'fw',
+			name: 'Runed',
+			createdAtLevel: 1,
+			classes: [{ ...FIGHTER, subclass: 'Rune Knight', level: 1 }, { ...WARLOCK, subclass: null, level: 1 }],
+			levelOrder: [FIGHTER, WARLOCK],
+			optionalFeatureChoices: [
+				{ featureType: 'EI', choices: [{ name: 'Armor of Shadows' }] },
+				{ featureType: 'RN', choices: [{ name: 'Cloud Rune' }] },
+			],
+		}
+		const removed = (subject: Character): LevelRemovalPlan => {
+			const result = levelRemovalPlan(subject, classes, RESOLVER, null)
+			if ('reason' in result) throw new Error(result.reason)
+			return result
+		}
+		const warlockGone = removed(character)
+		expect(warlockGone.result.optionalFeatureChoices).toEqual([{ featureType: 'RN', choices: [{ name: 'Cloud Rune' }] }])
+		expect(warlockGone.dropped).toContain('EI option: Armor of Shadows')
+
+		const runesGone = removed({ ...character, classes: [character.classes[1]!, character.classes[0]!], levelOrder: [WARLOCK, FIGHTER] })
+		expect(runesGone.result.optionalFeatureChoices).toEqual([{ featureType: 'EI', choices: [{ name: 'Armor of Shadows' }] }])
+		expect(runesGone.dropped).toContain('RN option: Cloud Rune')
+	})
+
 	it('the saved result passes the write check and is an ordinary single-class character', () => {
 		const store = new CharacterStore(memoryStorage())
 		const { id: _id, ...input } = fighterRogue
