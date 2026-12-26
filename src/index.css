@@ -3359,6 +3359,12 @@ label.wizard__field {
     padding: 2px 0;
     font-size: 13px;
   }
+
+  /* The native arrow covered the second digit of the score. */
+  .ability-table select.ability-picker__control {
+    appearance: none;
+    text-align-last: center;
+  }
 }
 
 /* W6: species traits card — stats row, then each trait's full text. */
@@ -5141,7 +5147,8 @@ details.beast > .beast__body {
 
   .sheet__mobile-numbers {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
+    /* max-content: three-digit hit points push TEMP out of a 360 px card otherwise. */
+    grid-template-columns: minmax(max-content, 2fr) 1fr 1fr;
     gap: 8px;
   }
 
@@ -5496,6 +5503,60 @@ details.beast > .beast__body {
     order: 5;
   }
 
+  /* The shared 50% cap is narrower than HP text plus Transform at 360 px, which ran them together. */
+  .extras-tab__row > :nth-child(3) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: none;
+  }
+
+  .inventory-tab__row {
+    grid-template-columns: 48px minmax(0, 1fr) 28px minmax(0, 84px);
+    column-gap: 8px;
+    padding: 8px;
+  }
+
+  /* The base rule keeps labels on one line, which widened the page with long option names. */
+  .wizard__content label,
+  .drawer label {
+    white-space: normal;
+  }
+
+  /* A select is as wide as its longest option otherwise, spell names included. */
+  .wizard__content select,
+  .drawer select {
+    max-width: 100%;
+  }
+
+  /* Two buttons beside a spell left its name one letter per line. */
+  .manage-spells__line:has(> .manage-spells__button ~ .manage-spells__button) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .manage-spells__line:has(> .manage-spells__button ~ .manage-spells__button) > .manage-spells__name-cell {
+    flex: 1 1 calc(100% - 44px);
+  }
+
+  .manage-spells__line > .manage-spells__button ~ .manage-spells__button,
+  .manage-spells__line:has(> .manage-spells__button ~ .manage-spells__button) > .manage-spells__button {
+    order: 1;
+  }
+
+  .drawer-section__summary {
+    min-width: 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .char-card__more {
+    top: 0;
+    right: 0;
+    min-width: 44px;
+    min-height: 40px;
+  }
+
   .drawer {
     left: 0;
     width: auto;
@@ -5644,6 +5705,11 @@ details.beast > .beast__body {
     min-height: 44px;
   }
 
+  .roll-toast__close {
+    margin: -12px -16px 0 0;
+    padding: 12px 16px;
+  }
+
   .roll-toast {
     left: 12px;
     right: 12px;
@@ -5766,6 +5832,7 @@ details.beast > .beast__body {
 
 .bestiary__row {
   display: grid;
+  box-sizing: border-box;
   grid-template-columns: 1fr 64px 120px;
   gap: 8px;
   width: 100%;
@@ -6600,6 +6667,7 @@ details.beast > .beast__body {
   .bestiary__filters select {
     flex: 1 1 auto;
     width: 100%;
+    min-width: 0;
   }
 
   .encounter-setup__main,
@@ -7288,6 +7356,7 @@ details.beast > .beast__body {
 
   .combat-row > input[type='checkbox'] {
     flex: 0 0 24px;
+    height: 24px;
   }
 
   .combat-row .combat__who {

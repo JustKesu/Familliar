@@ -53,6 +53,7 @@ spodní lišta. Každá nová vizuální změna sheetu / wizardu / DM musí poč
 unchanged, check 390x844 too“ a e2e s `test.use({ viewport: { width: 390, height: 844 } })`.
 Tablet (761–1100 px) má desktopový sheet, jen levý sloupec je jeden (280 px, Skills pod Proficiencies); žádná záložka nesmí
 sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`).
+Nejužší hlídaná šířka je 360 px (e2e `mobileNarrow`): popisky voleb a selecty ve wizardu a v drawerech se tam zalamují a nesmí stránku roztáhnout.
 Na mobilu má Short Rest aria-label „Short rest“ (malé r), na desktopu „Short Rest“ — v zz specu `/^short rest$/i`.
 
 ### Kniha kouzel Wizarda (D422–D426, D454)
@@ -101,8 +102,7 @@ v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.se
 `PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features místo políček použití.
 
 ### Zbroj, štít a zbraně (D494)
-`EquippedGear.training` (chybí = neznámé) a `untrained` v `armourClass.ts`; `martialArtsBlockedBy`, `heavyNote` v `weaponAttacks.ts`;
-`flightBlockedBy` v `computeSpeed`. e2e `sheetCalculations`.
+`EquippedGear.training` (chybí = neznámé), `martialArtsBlockedBy`, `heavyNote`, `flightBlockedBy`. e2e `sheetCalculations`.
 
 ### Inventář (D456, D457)
 Klíč stohu custom předmětu `customDefinitionKey` (rekurzivně seřazené klíče). `splitOneOff` nekopíruje `pactWeapon`
@@ -210,7 +210,7 @@ Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v 
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
-v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
+v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`. Klíč nemá agent ani e2e: odpověď se mockuje přes `page.route`.
 
 ### Online uložení (D472), skryté, dokud `src/cloud/firebaseConfig.ts` je null
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis

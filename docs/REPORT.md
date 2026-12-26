@@ -15,13 +15,14 @@ Checked, no bug found: dice, properties, ranges and masteries of all 49 plain we
 Finesse, Versatile, hands, Two-Weapon Fighting row, weapon proficiency of every class and feat, mastery counts and pools, Dexterity
 caps, heavy armour speed penalty, ammunition and packs, coins, starting equipment. Carrying capacity is not computed (D10).
 
-Verified: typecheck, 4255 unit tests, validate-data (198 checks) and the full e2e (1133) passed before the merge with main.
+Verified: typecheck, 4255 unit tests, validate-data (198 checks) and the full e2e (1133) passed; after merging main (CSS only) typecheck and the phone and sheetCalculations specs (41).
 
 Rozhodnutí v kódu: a Shield without training loses its magic bonus too; the wording of the notes; before the proficiency data load
 the Shield counts for a moment; a held item missing from the item data does not stop Martial Arts.
 
-Open (the first waits on the user):
+Open (the first two wait on the user):
+- From MN-1 (phone layout, same day): use boxes on phones are 16 px, proposed 26 px. Card and picture are in that thread.
 - Dueling: +2 is named but not counted (D76). The app knows what is in both hands, so it could count it. Recommended: count it.
 - Weapon Master feat: its mastery pick cannot be made anywhere. Claude decided to build it next as its own task.
 
-Manual browser check for the user: nothing.
+Manual browser check for the user: from MN-1, the bigger checkboxes in a fight on a real phone.

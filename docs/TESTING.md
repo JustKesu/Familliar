@@ -39,7 +39,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | volba typu odolnosti | `damageTypeChoice` |
 | předměty | `fixesFSI`, `bracersOfArchery`, `itemSpellBonusClass`, `itemCostWeight` |
 | custom background | `customBackgroundCB1` |
-| mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3` |
+| mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3`; šířka 360: `mobileNarrow` |
 | tablet | `tabletSheet` |
 | DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
 | druhá záložka, odmítnutý zápis (plné úložiště) | `twoTabs` (`otherTab`, `refuseWrites`) |
@@ -64,7 +64,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 Dělá ji ten, kdo má v zadání vizuální kontrolu, po každé změně vzhledu. Změna jen v číslech ji nepotřebuje.
 
 1. Napiš dočasný `e2e/zzA.spec.ts` se seedem z hotového specu a s fotkami. Musí projít typecheckem.
-2. Foť na 1366×1000 a na 390×844 (`deviceScaleFactor: 2`), spusť `npm run e2e -- e2e/zzA.spec.ts`.
+2. Foť na 1366×1000, na 390×844 a na 360×640 (`deviceScaleFactor: 2`), spusť `npm run e2e -- e2e/zzA.spec.ts`.
 3. Přetečení neměř jen na dokumentu: projdi i vnitřní kontejnery (`scrollWidth > clientWidth`) a prvky s pravým okrajem
    za šířkou obrazovky. Překrývání v řádku měř bounding boxy.
 4. Zkontroluj i obsah: prázdné buňky, „unresolved“, skupinu řádku, stav přepínačů, nejširší řádek, extrémní volby a na
