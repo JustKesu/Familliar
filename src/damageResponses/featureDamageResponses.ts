@@ -15,9 +15,9 @@
  *
  *  - The damage type depends on a choice nothing stores — Storm Herald's
  *    Desert/Sea/Tundra (aura environment), The Genie's Elemental Gift (patron
- *    kind), Four Elements' Elemental Epitome, Circle of the Land's Nature's
- *    Ward (a land-type table). Listing all of a feature's branches would claim
- *    resistances the character does not have.
+ *    kind), Four Elements' Elemental Epitome. Listing all of a feature's
+ *    branches would claim resistances the character does not have. Nature's
+ *    Ward left this group once the land was stored (D455): see damageTypesByLand.
  *  - The text describes an OBJECT's immunity, not the character's — Eldritch
  *    Cannon, Genie's Vessel, and the 11 items whose prose is a summoned
  *    object's statblock.
@@ -35,6 +35,7 @@
  */
 
 import { DAMAGE_TYPES, type DamageResponseKind } from '../calculation/damageResponses'
+import type { CircleLand } from '../storage/character'
 
 /** "All damage except X" as the explicit list the grant model needs. */
 export function allDamageExcept(...excluded: string[]): string[] {
@@ -48,6 +49,8 @@ export interface FeatureDamageResponse {
 	origin: string
 	kind: DamageResponseKind
 	damageTypes: string[]
+	/** Read instead of `damageTypes` when the type follows the Circle of the Land's current land (D455). */
+	damageTypesByLand?: Record<CircleLand, string[]>
 	/** Set only for a response the app cannot see the state of; shown, never counted (D76). */
 	condition?: string
 	/** The feature's own sentence, PHB 2024 — the authority for the row above it. */
@@ -138,6 +141,14 @@ export const FEATURE_DAMAGE_RESPONSES: readonly FeatureDamageResponse[] = [
 		damageTypes: ['cold', 'lightning', 'thunder'],
 		quote: 'Resistance. You have Resistance to Cold, Lightning, and Thunder damage.',
 		condition: 'while your Wrath of the Sea is active',
+	},
+	{
+		feature: "Nature's Ward",
+		origin: 'Druid (Circle of the Land)',
+		kind: 'resistance',
+		damageTypes: [],
+		damageTypesByLand: { 'Arid Land': ['fire'], 'Polar Land': ['cold'], 'Temperate Land': ['lightning'], 'Tropical Land': ['poison'] },
+		quote: "you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature's Ward table.",
 	},
 	{
 		feature: 'Guarded Mind',
@@ -235,3 +246,8 @@ export function featureDamageResponsesAmong(featureNames: readonly string[]): Fe
 	const reached = new Set(featureNames)
 	return FEATURE_DAMAGE_RESPONSES.filter((entry) => reached.has(entry.feature))
 }
+
+/** Condition immunities a feature states only in prose, matched by feature name like the table above. Conditions are spelled as CUSTOM_CONDITION_NAMES has them. */
+export const FEATURE_CONDITION_IMMUNITIES: readonly { feature: string; origin: string; condition: string; quote: string }[] = [
+	{ feature: "Nature's Ward", origin: 'Druid (Circle of the Land)', condition: 'Poisoned', quote: 'You are immune to the Poisoned condition' },
+]

@@ -4,12 +4,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const STORAGE_KEY = 'familliar:characters'
 const XPHB = 'XPHB'
 
-const druid = (id: string) => ({
+const druid = (id: string, level = 6) => ({
   schemaVersion: 73,
   id,
   name: id,
-  classes: [{ className: 'Druid', classSource: XPHB, subclass: 'Circle of the Land', level: 6 }],
-  levelOrder: Array.from({ length: 6 }, () => ({ className: 'Druid', classSource: XPHB })),
+  classes: [{ className: 'Druid', classSource: XPHB, subclass: 'Circle of the Land', level }],
+  levelOrder: Array.from({ length: level }, () => ({ className: 'Druid', classSource: XPHB })),
   createdAtLevel: 1,
   abilityScores: { method: 'roll', scores: { strength: 10, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 15, charisma: 8 } },
   species: { name: 'Human', source: XPHB },
@@ -78,4 +78,46 @@ test('LAND-1 d: at 390x844 the select is visible and the page does not overflow 
   await expect(spell(page, 'Sleet Storm').first()).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
+})
+
+for (const width of [1280, 390]) {
+  test(`LAND-1 e: at ${width} px Nature's Ward follows the land on Defenses`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openSpells(page, druid('land-e', 10))
+    const defenses = page.locator('.sheet__defenses')
+    // On a phone the Defenses card is on the Stats view, the land select on Spells.
+    const show = async (tab: 'Stats' | 'Spells') => {
+      if (width < 700) await page.getByRole('tab', { name: tab }).click()
+    }
+    await show('Stats')
+    await expect(defenses).toBeVisible()
+    await expect(defenses).toContainText('Immune: Poisoned')
+    await expect(defenses).not.toContainText('Resistant')
+    await defenses.getByRole('button', { name: 'Defenses details' }).click()
+    const drawer = page.getByRole('dialog', { name: 'Defenses' })
+    await expect(drawer.locator('.sheet__damage-response-notes')).toContainText('choose your land on the Spells tab')
+    await page.keyboard.press('Escape')
+    await expect(drawer).toHaveCount(0)
+
+    await show('Spells')
+    await land(page).selectOption('Arid Land')
+    await show('Stats')
+    await expect(defenses).toBeVisible()
+    await expect(defenses).toContainText('Resistant: Fire')
+    await show('Spells')
+    await land(page).selectOption('Tropical Land')
+    await show('Stats')
+    await expect(defenses).toBeVisible()
+    await expect(defenses).toContainText('Resistant: Poison · Immune: Poisoned')
+    await expect(defenses).not.toContainText('Fire')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}
+
+test("LAND-1 f: Druid 9 has no Nature's Ward yet", async ({ page }) => {
+  await openSpells(page, druid('land-f', 9))
+  await land(page).selectOption('Arid Land')
+  await expect(spell(page, 'Fireball').first()).toBeVisible()
+  await expect(page.locator('.sheet__defenses')).not.toContainText(/Resistant|Immune/)
 })

@@ -25,12 +25,14 @@
 
 import { isAttuned } from '../calculation/attunement'
 import type { DamageResponseGrant } from '../calculation/damageResponses'
-import { FEAT_DAMAGE_RESPONSES, featureDamageResponsesAmong } from '../damageResponses/featureDamageResponses'
+import { FEAT_DAMAGE_RESPONSES, FEATURE_CONDITION_IMMUNITIES, featureDamageResponsesAmong } from '../damageResponses/featureDamageResponses'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat, type FeatRef } from '../featAsi/featInstances'
 import { buildInventoryResolver, isConsumable, type ItemRef } from '../inventory/inventoryData'
 import { magicItemLabel } from '../calculation/magicBonus'
-import type { Character, CharacterInventoryItem } from '../storage/character'
+import { LAND_NOT_CHOSEN_RESISTANCE } from '../land/land'
+import type { Character, CharacterInventoryItem, CircleLand } from '../storage/character'
+import type { ItemConditionGrant } from './itemProficiencyData'
 import { featureNamesFor } from './weaponAttackData'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -185,12 +187,22 @@ export function buildFeatGrants(character: Character, parsedFeats: unknown, back
 }
 
 /** The D70 table's grants, for the class and subclass features the character has reached. */
-export function buildFeatureGrants(featureNames: readonly string[]): DamageResponseGrant[] {
+export function buildFeatureGrants(featureNames: readonly string[], land?: CircleLand): DamageResponseGrant[] {
 	return featureDamageResponsesAmong(featureNames).map((entry) => ({
 		kind: entry.kind,
 		sourceName: `${entry.feature} (${entry.origin})`,
-		damageTypes: entry.damageTypes,
+		damageTypes: entry.damageTypesByLand ? (land ? entry.damageTypesByLand[land] : []) : entry.damageTypes,
 		...(entry.condition !== undefined ? { condition: entry.condition } : {}),
+		...(entry.damageTypesByLand && !land ? { withheldReason: LAND_NOT_CHOSEN_RESISTANCE } : {}),
+	}))
+}
+
+/** The condition immunities of the reached features, in the shape the items' own grants have. */
+export function buildFeatureConditionGrants(featureNames: readonly string[]): ItemConditionGrant[] {
+	return FEATURE_CONDITION_IMMUNITIES.filter((entry) => featureNames.includes(entry.feature)).map((entry) => ({
+		sourceName: `${entry.feature} (${entry.origin})`,
+		kind: 'immune',
+		condition: entry.condition,
 	}))
 }
 
@@ -213,6 +225,6 @@ export async function loadDamageResponseData(character: Character): Promise<Dama
 	return {
 		speciesGrants: buildSpeciesGrants(character, species),
 		featGrants: buildFeatGrants(character, feats, backgroundOriginFeat),
-		featureGrants: buildFeatureGrants(featureNamesFor(character, classFeatures, subclassFeatures, classes)),
+		featureGrants: buildFeatureGrants(featureNamesFor(character, classFeatures, subclassFeatures, classes), character.play?.circleLand),
 	}
 }

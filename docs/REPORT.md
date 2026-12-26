@@ -1,30 +1,24 @@
-# Report: bug hunt in the unhunted parts of the sheet (26. 12. 2026, D469)
+# Report: Nature's Ward follows the land (26. 12. 2026)
 
-Read: hit points, death saves, rests, conditions, extras, Wild Shape, senses, species traits, features tab, Manage Feats,
-header, dice, and the new Mystic Arcanum, Blessed Strikes, Champion 7, Divine Soul swap and Portent. Then every class,
-subclass and feat text was scanned for always-on bonuses and compared with the code (DATA.md, last section).
+Circle of the Land Druid 10. The Defenses card and drawer show the resistance of the current land (Arid fire, Polar cold,
+Temperate lightning, Tropical poison) and immunity to Poisoned. With no land chosen the drawer notes that the land is
+missing; the Poisoned immunity shows anyway. The Conditions drawer uses the same immunity.
 
-Fixed:
-- Thaumaturge, Magician, Otherworldly Glamour, Elegant Courtier: +WIS to their skills, passives included
-- Potent Spellcasting (Cleric and Druid 7): +WIS to that class's cantrip damage on Actions, Spells and in the NPC CR
-- Rakish Audacity, Tactical Wit (initiative); Hungering Might (CON save); Soul of the Forge (AC)
-- Speed: Boon of Speed, Mark of Passage, Squat Nimbleness, Aura of Alacrity, Superior Mobility, Windswept
-- Senses: Blind Fighting picked as a class or subclass style; Sight Beyond Sight (Monk 17)
-- Long Rest ends temporary hit points (XPHB); the old code comment and test said the opposite
-- Manage Feats lists the subclass's extra Fighting Style
-- D469 (Daniel's choice): 0 HP ends Concentration, leftover damage of at least the HP maximum is death
+Code: `damageTypesByLand` row and `FEATURE_CONDITION_IMMUNITIES` in `featureDamageResponses.ts`, `buildFeatureGrants(names, land)`
+and `buildFeatureConditionGrants` in `damageResponseData.ts`. No schema change, `play.circleLand` (D455) already existed.
 
-Verified: typecheck, validate-data, all unit tests, full e2e; after merging D468 typecheck, unit and the DM and new e2e again. New `featureModifierBonuses.test.ts`, e2e `sheetHuntFixes` a-d.
-No schema change.
+Verified: typecheck, unit tests, validate-data, full e2e. New e2e `circleLand` e (1280 and 390 px) and f.
 
 Rozhodnutí v kódu:
-- Bonuses worded "you can" (Rakish Audacity, Tactical Wit) never go below 0; Elegant Courtier keeps a negative modifier
-- Instant death is stored as three failed death saves; healing or a typed HP value undoes it
-- A style from a subclass has the chip "From subclass"
+- Shown without a separate yes from Daniel: it was in his queue and the rules leave nothing to choose
+- Condition immunity from a class feature is new on the sheet; the table has this one row
 
-Known and left: a raw ability check has no modifier line for Otherworldly Glamour, only the four skills; feature Climb,
-Swim and Fly Speeds; Infiltrator's 5 ft.
+The user's files that are now out of date, not edited: QUESTIONS.md still lists Nature's Ward as open, and the last
+sentence of D455 says the sheet does not show it.
 
-For the user to decide: nothing new.
+Found, not done: other always-on condition immunities the sheet still omits, one row each in the same table: Beguiling Defenses
+(Archfey 10, Charmed), Chemical Mastery (Alchemist 15, Poisoned), Inspiring Commander (Banneret 18, Charmed and Frightened),
+Ancient Might (Hollow Warden 15, Exhaustion), Frozen Haunt (Winter Walker 15, check its condition). Aura of Courage, Aura of
+Devotion, Mindless Rage, Form of Dread and Djinni's Escape depend on a state.
 
 Manual browser check for the user: nothing.

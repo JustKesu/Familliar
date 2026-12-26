@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFeatGrants, buildFeatureGrants, buildItemGrants, buildSpeciesGrants } from './damageResponseData'
+import { buildFeatGrants, buildFeatureConditionGrants, buildFeatureGrants, buildItemGrants, buildSpeciesGrants } from './damageResponseData'
 import { featureNamesFor } from './weaponAttackData'
 import type { ItemRef } from '../inventory/inventoryData'
 import { CUSTOM_ITEM_SOURCE, type Character, type CharacterInventoryItem } from '../storage/character'
@@ -228,7 +228,24 @@ describe('buildFeatureGrants', () => {
 	})
 
 	it('grants nothing for a feature the table does not record', () => {
-		expect(buildFeatureGrants(['Second Wind', 'Nature’s Ward'])).toEqual([])
+		expect(buildFeatureGrants(['Second Wind'])).toEqual([])
+		expect(buildFeatureConditionGrants(['Second Wind'])).toEqual([])
+	})
+
+	it.each([
+		['Arid Land', 'fire'],
+		['Polar Land', 'cold'],
+		['Temperate Land', 'lightning'],
+		['Tropical Land', 'poison'],
+	] as const)("Nature's Ward in the %s resists %s only", (land, type) => {
+		expect(buildFeatureGrants(["Nature's Ward"], land)).toEqual([{ kind: 'resistance', sourceName: "Nature's Ward (Druid (Circle of the Land))", damageTypes: [type] }])
+	})
+
+	it("Nature's Ward with no land withholds the resistance and says why; Poisoned immunity needs no land", () => {
+		const [grant] = buildFeatureGrants(["Nature's Ward"])
+		expect(grant.damageTypes).toEqual([])
+		expect(grant.withheldReason).toContain('choose your land')
+		expect(buildFeatureConditionGrants(["Nature's Ward"])).toEqual([{ sourceName: "Nature's Ward (Druid (Circle of the Land))", kind: 'immune', condition: 'Poisoned' }])
 	})
 
 	/* D369: two TGS2 subclass features, reached through the same level/subclass join the sheet uses. */

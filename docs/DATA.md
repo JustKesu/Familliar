@@ -2412,3 +2412,8 @@ Counted, in the hand tables of `featureModifierBonuses.ts`, `featureSpeed.ts`, `
 
 Not counted: Climb, Swim and Fly Speeds from features (Roving is accepted in KNOWN-ACCEPTED), Infiltrator's 5 ft. (an armour
 model the app does not track), and bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).
+
+## Nature's Ward (Circle of the Land 10, XPHB)
+
+One printing, prose plus a prose table, no structured field: Arid fire, Polar cold, Temperate lightning, Tropical poison, and
+immunity to the Poisoned condition whatever the land. The name uses a straight apostrophe. Held by hand in `featureDamageResponses.ts`.

@@ -67,6 +67,8 @@ Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST +
 `Character.play.circleLand` (`CIRCLE_LANDS` „Arid Land“… = jména entries v datech), `src/land/land.ts` (`isLandClass`,
 `landEntryFor`, `LAND_NOT_CHOSEN`); grant v `extractSubclassAlwaysPreparedSpells` jen pro zvolenou krajinu (volající
 předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Spells tabu (`CharacterStore.setCircleLand`).
+Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` a imunita na Poisoned `FEATURE_CONDITION_IMMUNITIES`, obojí ve
+`featureDamageResponses.ts`, na kartě Defenses; bez krajiny poznámka v draweru.
 
 ### Divine Soul (D460, D465)
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,
