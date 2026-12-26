@@ -27,7 +27,7 @@ import { computeProficiencies, extractFeatProficiencyEntries, type Proficiencies
 import type { HeldWeapon, ResolvedWeapon } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat } from '../featAsi/featInstances'
-import { buildInventoryResolver, inventoryRowKey, isMagicItem, isWeapon, itemMagicBonusOf, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, inventoryRowKey, isMagicItem, isWeapon, itemMagicBonusOf, loadItemRefs, type ItemRef } from '../inventory/inventoryData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
 import {
 	extractFeatWeaponProficiencyEntries,
@@ -92,7 +92,8 @@ function toResolvedWeapon(ref: ItemRef): ResolvedWeapon {
 	return {
 		name: ref.name,
 		source: ref.source,
-		...(ref.typeCode !== undefined ? { typeCode: ref.typeCode } : {}),
+		// A staff filed as a focus and a wand wielded as a mace (isWeapon) are melee weapons.
+		...(ref.typeCode !== undefined ? { typeCode: ref.typeCode === 'R' ? 'R' : 'M' } : {}),
 		...(ref.weaponCategory !== undefined ? { weaponCategory: ref.weaponCategory } : {}),
 		...(ref.dmg1 !== undefined ? { dmg1: ref.dmg1 } : {}),
 		...(ref.dmg2 !== undefined ? { dmg2: ref.dmg2 } : {}),
@@ -232,8 +233,7 @@ export async function loadWeaponAttackData(character: Character): Promise<Weapon
 		loadDataFile('data/subclass-features.json'),
 		loadBackgroundOriginFeat(character.background),
 	])
-	/* R14b: custom items carry their own definition, so no item list is needed to resolve them. */
-	const itemGrants = buildItemProficiencyGrants(character.inventory ?? [], [])
+	const itemGrants = buildItemProficiencyGrants(character.inventory ?? [], character.inventory?.length ? await loadItemRefs() : [])
 	return {
 		grants: [...weaponProficiencyGrantsFor(character, classes, extractFeatWeaponProficiencyEntries(feats), backgroundOriginFeat), ...itemWeaponGrants(itemGrants)],
 		martialArtsDie: martialArtsDieFrom(character, classes),

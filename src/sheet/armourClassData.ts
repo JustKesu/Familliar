@@ -195,6 +195,11 @@ export function buildEquippedGear(inventory: CharacterInventoryItem[], itemRefs:
 			continue
 		}
 
+		if (ref.baseArmourClass) {
+			const withheld = ref.requiresAttunement === true && !isAttuned(item)
+			;(gear.itemBases ??= []).push({ name: ref.name, ...ref.baseArmourClass, ...(withheld ? { withheldReason: 'requires attunement and you are not attuned to it' } : {}) })
+		}
+
 		const category = armourCategoryOf(ref)
 		const magicBonus = resolveMagicBonus({
 			name: ref.name,

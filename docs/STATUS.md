@@ -134,7 +134,8 @@ Druhý styl Championa: `subclassStyleProgression` (fightingStyleData.ts), ulože
 Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `MysticArcanumPicker`), kouzla na sheet `loadArcanumGrants` (combinedSpells.ts, D463).
 
 ### Ruční tabulky bonusů a poolů
-Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478); zbraně
+Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478, `buildDeathSaveBonuses` D484); stálé
+účinky známé jen z textu předmětu a opravy polí, která říkají víc než text: `src/inventory/itemTextEffects.ts` (D482); zbraně
 `weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402, Battle Ready D479; `abilityFor` s CHA u pakt zbraně D417,
 pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podle `magicBonus.applied`); HP
 `maxHitPoints.ts` `HIT_POINT_BONUS_RULES` (4 řádky, D404); dva limity `resources.ts` `TWO_LIMIT_FEATURES` (D405); aliasy
@@ -194,7 +195,7 @@ Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v 
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
-v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D482): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
+v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
 
 ### Online uložení (D472), skryté, dokud `src/cloud/firebaseConfig.ts` je null
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis

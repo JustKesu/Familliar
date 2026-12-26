@@ -187,7 +187,7 @@ describe('saves, damage and healing', () => {
 	})
 })
 
-describe('D482 condition rounds', () => {
+describe('D485 condition rounds', () => {
 	const order: InitiativeEntry[] = [
 		{ kind: 'group', groupId: 'gw', initiative: 15, bonus: 2 },
 		{ kind: 'npc', npcId: 'n1', initiative: 10, bonus: 0 },

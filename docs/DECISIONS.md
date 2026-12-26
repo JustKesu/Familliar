@@ -6449,8 +6449,8 @@ Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
 
 ## D471 — Hráčská postava z jedné věty
 
-Zvolil Claude 26. 12. 2026 podle bodu 9 v AI-GEN-PLAN, bez Daniela. Body (b), (c) a (d) má Daniel na kartách a může je
-změnit. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
+Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D483, ostatní
+zvolil Claude podle bodu 9 v AI-GEN-PLAN. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
 (a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
 třídou, ne NPC.
 (b) Když věta úroveň neřekne, postava má úroveň 1 a obrazovka to napíše. AI úroveň hráčské postavy neodhaduje, určuje ji družina.
@@ -6582,7 +6582,39 @@ Halfling, Gnome, Drow…), zůstane s písmenem. Změna přes AI portrét neměn
 (d) Obrázek monstra je v kartě a v souboji, ne v seznamu bestiáře. Přejmenované monstrum ho nemá, může vypadat jinak.
 NPC v souboji ukazuje svůj portrét.
 
-## D482 — Stavy s počtem kol jen připomínají, boss na dvě sezení zůstává
+## D482 — Magické předměty podle svého textu
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Brána se nemění (D216): předmět s naladěním platí jen naladěný.
+(a) Bonus, který podle textu platí jen někdy, se nepřičítá a rozpis řekne kdy: Arrow-Catching Shield, Quarterstaff of the Acrobat,
+Rod of Alertness, Teeth of Dahlver-Nar.
+(b) Nově se počítají stálé účinky, které data neměla jako číslo: základ AC (Robe of the Archmagi, Barrier Tattoo), rychlosti, smysly,
+odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw Tattoo u Unarmed Strike, Gloves of Thievery.
+Účinek, který se musí zapnout (Winged Boots, Boots of Speed), se dál nepočítá (D76).
+(c) Výhoda na hod se jen píše: u iniciativy a dovednosti v rozpisu, u záchran pod Saving Throws.
+(d) Bonus ke všem ability checks platí i pro iniciativu, je to Dexterity check. Platí i pro custom předmět.
+(e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
+(f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.
+
+## D483 — Úroveň hráčské postavy z věty
+
+Mění D471 b. Rozhodl Daniel 26. 12. 2026 slovy: když úroveň neřekne, má mu appka napsat, že chybí a musí ji zadat, nebo může
+popsat, co od postavy čeká a jak má být silná, a AI podle toho postavu navrhne.
+(a) Věta s úrovní: platí ta úroveň.
+(b) Věta bez úrovně, která popisuje sílu, zkušenost, co má postava zvládnout, nebo jak silná je družina: AI úroveň navrhne a
+panel ji ukáže i s důvodem.
+(c) Věta bez obojího („ohnivý mág“): nic nevznikne, panel napíše, co doplnit, a popis zůstane v poli. Stojí to jedno volání AI.
+(d) Totéž čte „Change it“: „ať je silnější“ smí úroveň změnit, změna bez zmínky o síle ji nechá.
+(e) NPC zůstává podle D466 c a D475.
+
+## D484 — Death save počítá bonusy ke všem savům
+
+Mění D117. Daniel 26. 12. 2026: ať rozhodnou pravidla. PHB 2024: „Unlike other saving throws, this one isn't tied to an ability
+score.“ Je to tedy saving throw bez modifikátoru vlastnosti a přičte se jen bonus ke všem savům z předmětů (Cloak of Protection,
+Ring of Protection, Stone of Good Luck, custom předmět). Nepočítá se předmět držený v ruce, postava v bezvědomí ho upustí, ani
+vlastní Aura of Protection, ta je při Incapacitated neaktivní. Přirozená 1 a 20 se čtou z kostky. Bless a auru jiného Paladina
+appka nesleduje, hráč je dopočítá a použije tlačítka Success a Failure.
+
+## D485 — Stavy s počtem kol jen připomínají, boss na dvě sezení zůstává
 
 Rozhodl Daniel 26. 12. 2026.
 (a) Stav v souboji může dostat počet kol. Odečítá se na konci tahu tvora, který stav má. Na nule stav nezmizí, jen se

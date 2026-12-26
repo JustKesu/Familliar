@@ -37,8 +37,10 @@ export type CreatedKind = 'npc' | 'character'
 
 export interface NpcResult {
 	id: string
-	/** The sentence named no level: the AI guessed an NPC's, a player character got level 1. */
+	/** The sentence named no level: the AI chose it. */
 	levelGuessed: boolean
+	/** D483: the words that led to a player character's level; empty when the AI gave none. */
+	levelReason: string
 	/** D475: the level the app chose for the party instead of the AI's guess. */
 	fittedLevel: FittedLevel | null
 	magicItems: string[]
@@ -83,7 +85,7 @@ export function useNpcJob(): NpcJob {
 /** Opens the change field for an NPC the last answer was not about. */
 export function selectNpc(id: string): void {
 	if (job.step !== null || job.result?.id === id) return
-	setJob({ asked: 'change', kind: 'npc', error: null, result: { id, levelGuessed: false, fittedLevel: null, magicItems: [], replaced: [], textsMissing: false, plannedSubclass: null, fallbackModel: null, previous: null } })
+	setJob({ asked: 'change', kind: 'npc', error: null, result: { id, levelGuessed: false, levelReason: '', fittedLevel: null, magicItems: [], replaced: [], textsMissing: false, plannedSubclass: null, fallbackModel: null, previous: null } })
 }
 
 class AiFailure extends Error {
@@ -191,12 +193,16 @@ async function fitLevel(fight: NpcFight, stated: ValidConcept['party']): Promise
 	return thresholds && { ...levelForXp(budgetOf(thresholds, difficulty) / enemies, rules.xpByCr), party, difficulty, enemies }
 }
 
+/** D483: nothing is made and the description stays in its field. */
+const NO_LEVEL = 'The description names no level. Add it, for example “level 5”, or say how strong the character should be, for example “strong enough to fight a young dragon with three friends”.'
+
 async function create(description: string, settings: AiSettings, kind: CreatedKind, fight: NpcFight | null): Promise<NpcResult> {
 	const { ask, used } = asker(settings)
 	const forPlayer = kind === 'character'
 	const lists = await loadNpcLists()
-	const answered = await ask<ValidConcept>(conceptPrompt(description, lists, undefined, forPlayer), conceptSchema(lists, !forPlayer), (value) => validateConcept(value, lists, undefined, forPlayer))
+	const answered = await ask<ValidConcept>(conceptPrompt(description, lists, undefined, forPlayer), conceptSchema(lists, forPlayer, !forPlayer), (value) => validateConcept(value, lists, undefined, forPlayer))
 	const { levelStated, replaced } = answered
+	if (answered.levelMissing) throw new Error(NO_LEVEL)
 	const fittedLevel = fight && !forPlayer && !levelStated ? await fitLevel(fight, answered.party) : null
 	const concept = fittedLevel ? { ...answered.concept, level: fittedLevel.level } : answered.concept
 	setJob({ step: 'Choosing spells, feats and gear…' })
@@ -213,7 +219,7 @@ async function create(description: string, settings: AiSettings, kind: CreatedKi
 	const store = new CharacterStore()
 	const { id } = store.create({ ...build.input, ...(portrait ? { portrait } : {}), ...(texts ? { notes: notesText(texts, forPlayer), appearance: texts.appearance, ...(texts.backstory ? { backstory: texts.backstory } : {}) } : {}) })
 	if (!forPlayer) store.markNpc(id)
-	return { id, levelGuessed: !levelStated, fittedLevel, magicItems: build.magicItems, replaced: [...replaced, ...refused], textsMissing: !texts, plannedSubclass: concept.subclass, fallbackModel: used.fallbackModel, previous: null }
+	return { id, levelGuessed: !levelStated, levelReason: answered.levelReason, fittedLevel, magicItems: build.magicItems, replaced: [...replaced, ...refused], textsMissing: !texts, plannedSubclass: concept.subclass, fallbackModel: used.fallbackModel, previous: null }
 }
 
 async function change(id: string, request: string, settings: AiSettings, last: NpcResult | null): Promise<NpcResult> {
@@ -224,7 +230,7 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 	if (!character) throw new Error('The character no longer exists.')
 	const current = conceptOf(character, lists, last?.plannedSubclass)
 	if (typeof current === 'string') throw new Error(current)
-	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt('', lists, { current, request }), conceptSchema(lists), (value) => validateConcept(value, lists, current))
+	const { concept, levelStated, levelReason, replaced } = await ask<ValidConcept>(conceptPrompt('', lists, { current, request }), conceptSchema(lists, current.forPlayer), (value) => validateConcept(value, lists, current))
 	setJob({ step: 'Choosing what to change…' })
 
 	const heldBy = async (owner: Character) => [...storedNames(owner), ...(await heldEnchantments(owner)), ...(await heldEquipmentText(owner))]
@@ -271,11 +277,13 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 		...(sameLevel && latest.maxHpOverride !== undefined ? { maxHpOverride: latest.maxHpOverride, currentHp: latest.maxHpOverride } : {}),
 	}
 	new CharacterStore().update(id, input)
-	const levelGuessed = last?.levelGuessed === true && !levelStated && concept.level === current.level
+	const levelKept = last?.levelGuessed === true && !levelStated && concept.level === current.level
+	const levelGuessed = levelReason !== '' || levelKept
 	return {
 		id,
 		levelGuessed,
-		fittedLevel: levelGuessed ? last.fittedLevel : null,
+		levelReason: levelReason || (levelKept ? last.levelReason : ''),
+		fittedLevel: levelKept ? last.fittedLevel : null,
 		magicItems: build.magicItems,
 		replaced: [...replaced, ...refused],
 		textsMissing: !texts,
@@ -310,7 +318,7 @@ export function undoNpcChange(): void {
 	if (job.step !== null || !result?.previous) return
 	try {
 		new CharacterStore().update(result.id, characterUpdateInput(result.previous))
-		setJob({ error: null, result: { ...result, magicItems: [], replaced: [], textsMissing: false, levelGuessed: false, fittedLevel: null, previous: null } })
+		setJob({ error: null, result: { ...result, magicItems: [], replaced: [], textsMissing: false, levelGuessed: false, levelReason: '', fittedLevel: null, previous: null } })
 	} catch (error) {
 		setJob({ asked: 'change', error: { kind: 'server', message: error instanceof Error ? error.message : String(error) } })
 	}

@@ -22,9 +22,9 @@ const TEXTS = {
 		result: 'Character from AI',
 		describe: 'Describe your character',
 		create: 'Create character',
-		hint: 'One sentence is enough, for example “fire mage, level 5”. The character gets one class. AI picks the species, spells, gear and notes; the app computes the numbers.',
+		hint: 'One sentence is enough, for example “fire mage, level 5”. Instead of a level you can say how strong it should be or what it should manage, and AI proposes one. The character gets one class. AI picks the species, spells, gear and notes; the app computes the numbers.',
 		noKey: 'Save a Gemini key in AI settings to create a character from a description.',
-		noLevel: (level: number) => `Level ${level}, because the description names no level. To change it, write for example “level 5” below.`,
+		noLevel: (level: number, reason: string) => `Level ${level}, proposed by AI.${reason && ` ${reason}`} To change it, write for example “level 5” below.`,
 	},
 } satisfies Record<CreatedKind, unknown>
 
@@ -170,7 +170,7 @@ export function CharacterGenerator({ kind, characters, onOpen }: { kind: Created
 						{characterSummary(npc)}
 						{npc.classes[0]?.subclass && ` (${npc.classes[0].subclass})`}
 					</p>
-					{result.levelGuessed && <p>{result.fittedLevel ? fittedLevelText(result.fittedLevel) : texts.noLevel(npc.classes[0]?.level ?? 1)}</p>}
+					{result.levelGuessed && <p>{result.fittedLevel ? fittedLevelText(result.fittedLevel) : texts.noLevel(npc.classes[0]?.level ?? 1, result.levelReason)}</p>}
 					{result.magicItems.length > 0 && <p>Magic items: {result.magicItems.join(', ')}</p>}
 					{result.replaced.length > 0 && <p className="encounter-difficulty__note">Not possible here, so something else was used: {result.replaced.join('; ')}.</p>}
 					{result.textsMissing && <p className="encounter-difficulty__note">AI wrote no usable notes this time.</p>}

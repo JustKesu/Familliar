@@ -31,7 +31,7 @@ export interface Combat {
 	order: InitiativeEntry[]
 	hp: Record<string, number>
 	conditions: Record<string, string[]>
-	/** D482: rounds left per member or NPC id per condition; no number = no countdown. 0 only reminds, the DM removes the condition. */
+	/** D485: rounds left per member or NPC id per condition; no number = no countdown. 0 only reminds, the DM removes the condition. */
 	conditionRounds?: Record<string, Record<string, number>>
 	adv: Record<string, boolean>
 	saveResults: Record<string, SaveResult>
@@ -435,7 +435,7 @@ export function setConditionRounds(combat: Combat, ids: string[], condition: str
 	return Object.keys(conditionRounds).length === 0 ? rest : { ...rest, conditionRounds }
 }
 
-/** D482: the end of the acting creature's turn. Not part of nextTurn, which also runs when a creature is taken out of the fight. */
+/** D485: the end of the acting creature's turn. Not part of nextTurn, which also runs when a creature is taken out of the fight. */
 export function tickConditions(combat: Combat, groups: EncounterGroup[]): Combat {
 	const acting = combat.order[combat.turn]
 	if (!acting || !combat.conditionRounds) return combat

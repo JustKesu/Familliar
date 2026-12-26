@@ -1,6 +1,6 @@
 # Report: conditions with a number of rounds (26. 12. 2026)
 
-Daniel's two card answers, recorded as D482 and removed from QUESTIONS.md. "Boss for two sessions" stays as it is, no code.
+Daniel's two card answers, recorded as D485 and removed from QUESTIONS.md. "Boss for two sessions" stays as it is, no code.
 
 - `Combat.conditionRounds` (optional, member or NPC id, then condition; no schema change), checked in `isCombat`.
 - `setConditionRounds`, `tickConditions` in `combat.ts`. The countdown runs only from the Next turn button, not from

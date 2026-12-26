@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/* D482: a condition with a number of rounds counts down at the end of its creature's turn; at 0 it is only highlighted.
+/* D485: a condition with a number of rounds counts down at the end of its creature's turn; at 0 it is only highlighted.
    Order: Mira (NPC) 20, Wolf 1 15, Wolf 2 10. */
 
 const CHARACTERS = 'familliar:characters'
@@ -56,7 +56,7 @@ async function add(page: Page, names: string[], condition: string, rounds: strin
   for (const name of names) await page.getByRole('checkbox', { name: `Select ${name}` }).uncheck()
 }
 
-test('D482: rounds count down per creature, survive a reload and end as a highlighted reminder', async ({ page }) => {
+test('D485: rounds count down per creature, survive a reload and end as a highlighted reminder', async ({ page }) => {
   await begin(page)
   await add(page, ['Mira', 'Wolf 1'], 'Frightened', '2')
   await add(page, ['Wolf 1'], 'Prone', '')
@@ -95,7 +95,7 @@ test('D482: rounds count down per creature, survive a reload and end as a highli
 test.describe('at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('D482: the rounds field fits the bottom bar and the chips fit the row', async ({ page }) => {
+  test('D485: the rounds field fits the bottom bar and the chips fit the row', async ({ page }) => {
     await begin(page)
     await page.getByRole('checkbox', { name: 'Select Wolf 1' }).check()
     const bar = page.getByRole('toolbar', { name: 'Selected creatures' })
