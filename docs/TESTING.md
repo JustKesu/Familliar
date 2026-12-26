@@ -38,6 +38,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | předměty | `fixesFSI`, `bracersOfArchery`, `itemSpellBonusClass`, `itemCostWeight` |
 | custom background | `customBackgroundCB1` |
 | mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3` |
+| tablet | `tabletSheet` |
 | DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
 | AI (mock) | `dmAiFill`, `dmAiNotes`, `dmBackToGenerator` |
 
