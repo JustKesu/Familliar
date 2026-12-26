@@ -139,7 +139,7 @@ Když se bod opraví, smaž ho. Nový bod přidávej jen se souhlasem uživatele
   wizard; F-16 test (f) vynechán; `setSubclass` na `null` maže class kouzla.
 - **Review M10 + F-12, M8–M9 + F-11, M5–M7 (nechané):** netagované fighting styly; optional-feature řádky bez
   per-class poolu; koncentrace na kouzlo featu i odebrané třídy končí; překonané věty D333–D335.
-- **Po review sheetu (nechané):** Short Rest při 0 HP (Daniel: nechat); Roving climb/swim; minimum 0 u kostek;
+- **Po review sheetu (nechané):** Short Rest při 0 HP (Daniel: nechat); minimum 0 u kostek;
   sloty jazyků Deft Explorer. (Defense u neúplné custom zbroje — vyřešeno D449.)
 - **S3/S4:** Breath Weapon neukazuje poloviční damage; Kobold štítek „Defiance“.
 - **Úvodní obrazovka:** při chybě načtení jen karta New; uhlíky ~15 s.
