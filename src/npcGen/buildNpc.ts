@@ -552,11 +552,11 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	)
 	// A type its subclass already resists would waste a pick.
 	const resisted = Object.keys(damageTypeChoices).map((feature) => chosenDamageType(feature, damageTypeChoices))
-	const energyResistances = featInstances(saved, backgroundFeat).some(isEnergyBoon)
+	const { items: keptItems = [], feats: keptFeats = [] } = plan.kept ?? {}
+	const energyResistances = [...featInstances(saved, backgroundFeat), ...keptFeats].some(isEnergyBoon)
 		? picker.pick(ENERGY_BOON, ENERGY_BOON_TYPES.filter((type) => !resisted.includes(type)), ENERGY_BOON_COUNT, ['fire', 'cold'])
 		: []
 	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}), ...(energyResistances.length > 0 ? { energyResistances } : {}) }
-	const { items: keptItems = [], feats: keptFeats = [] } = plan.kept ?? {}
 	const carried: Character = {
 		...saved,
 		...(Object.keys(play).length > 0 ? { play } : {}),

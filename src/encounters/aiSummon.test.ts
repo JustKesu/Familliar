@@ -98,6 +98,12 @@ describe('in the fight', () => {
 		return { summoned, combat: summonIntoFight(combat, summoned, present, 13) }
 	}
 
+	it('never repeats a number that is still in the fight after a Dismiss', () => {
+		const first = summonedGroup(SUMMON, 'c1', [])
+		const second = summonedGroup(SUMMON, 'c1', [first])
+		expect(summonedGroup(SUMMON, 'c1', [second]).members.map((member) => member.name)).toEqual(['Skeleton 7', 'Skeleton 8', 'Skeleton 9'])
+	})
+
 	it('puts them right after the summoner with full HP and leaves the acting creature acting', () => {
 		const { combat, summoned } = summon(start(0))
 		expect(combat.order[1]).toEqual({ kind: 'group', groupId: summoned.id, initiative: 15, bonus: 2 })

@@ -216,11 +216,11 @@ export async function equipNpc(character: Character, originFeat: FeatRef | null,
 	const { refs, canUse } = await loadGearRules(character, originFeat)
 	const resolve = buildInventoryResolver(refs)
 	const className = character.classes[0]!.className
-	let attuned = 0
+	// Items the DM attuned by hand come last in the list but keep their place under the limit.
+	let attuned = (character.inventory ?? []).filter((row) => row.attuned).length
 	const base = (character.inventory ?? []).map((row): CharacterInventoryItem => {
 		const { equipped: _equipped, ...carried } = row
 		const item = resolve(row).ref
-		if (row.attuned) attuned++
 		if (row.attuned || !item?.requiresAttunement || attuned >= MAX_ATTUNED) return carried
 		attuned++
 		return { ...carried, attuned: true }

@@ -1,19 +1,29 @@
-# Report: Boon of Energy Resistance stores its two types (26. 12. 2026)
+# Report: bug hunt over the features of 26. 12. 2026
 
-The feat's two damage types are picked in the Defenses drawer, next to the D473 selects, and reach the Defenses card. Before, the
-drawer only said the choice was not recorded. Stored as `play.energyResistances`, schema 80; the 79 to 80 step only tags.
-Recorded as D474, chosen without Daniel.
+Scope: online saving (D472), NPC and character from one sentence (D466, D467, D471), summoning (D468), damage type picks (D473,
+D474). One agent read the code, no multi-agent run. Skipped: how an NPC's level is chosen (another thread is changing it).
 
-- Works for the feat from any origin (level 19, added by hand, custom item)
-- NPC and one-sentence characters pick two types in `buildNpc`, not the one their subclass already resists
-- List and count are guarded by a test against `feats.json`
+Fixed, each with a test that failed before:
+- Sync, old version came back: with two tabs, a tab that slept through the other one's uploads wrote its old copy over the new one
+  and revived deleted items, until its next answer from the server. The record now keeps `version` and `changedAt`; an older
+  cloud item is ignored. Deletions are remembered too (`base.hash: null`).
+- Sync, endless copies: when a conflict was resolved but its record did not fit into the browser, every retry (30 s) added another
+  "(older copy)". A copy's id now follows from the conflict, so a retry finds it.
+- Sync, wrong "newer" version: an edit made before the account answered was dated by the answer. It is now dated when noticed.
+- Sync, two accounts: an upload that ended after signing out could mark the browser's data as the old account's.
+- NPC "Change it": items the DM attuned by hand came on top of three new ones, so four could be attuned.
+- NPC "Change it": Boon of Energy Resistance added by hand lost its two types.
+- Summoning: after Dismiss a new group could repeat the numbers of creatures still in the fight.
 
-Verified: typecheck, unit tests, validate-data, full e2e. `damageTypeChoice` e2e extended (1280 and 390 px).
+Verified: typecheck, unit tests, validate-data, full e2e. Not verified: sync against real Firebase, there is no project yet.
 
 Rozhodnutí v kódu:
-- the picks stay stored when the feat is lost (an unattuned item would otherwise wipe them); they show only with the feat
-- Energy Redirection (the feat's reaction) stays text only
+- a cloud item with a lower version but a later date counts as an account emptied and started again, not as old news
 
-Known limit from D473: the "Already prepared by" notice in Manage Spells does not know the Dread Allegiance cantrip.
+Found, not fixed (rare, the DM can put it right by hand):
+- "Change it" drops a magic bonus the DM typed on a starting weapon when its rarity is above what the level gives
+- "Change it" on an NPC built by hand in the wizard replaces rolled HP by the average and a +1/+1/+1 background bonus by +2/+1
+
+For the user to decide: nothing.
 
 Manual browser check for the user: nothing.

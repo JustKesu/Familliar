@@ -17,9 +17,14 @@ export interface CloudItem {
 }
 
 export interface Synced {
-	hash: string
+	/** null = both sides agreed the item is deleted. */
+	hash: string | null
 	rev: string
+	version: number
+	changedAt: number
 }
+
+const syncedWith = ({ rev, version, changedAt }: CloudItem, hash: string | null): Synced => ({ hash, rev, version, changedAt })
 
 /** What this browser remembers per item, stored beside the data. */
 export interface ItemMeta {
@@ -86,6 +91,24 @@ export const itemKey = (kind: SyncKind, id: string): string => `${kind}_${encode
 
 const COPY_SUFFIX = ' (older copy)'
 
+/** When the present local content was first noticed; undefined while it is what both sides agreed on. */
+function seenOf(mine: LocalItem | undefined, base: Synced | undefined, known: ItemMeta, now: number): ItemMeta['seen'] {
+	if (!mine || mine.hash === base?.hash) return undefined
+	return known.seen?.hash === mine.hash ? known.seen : { hash: mine.hash, at: now }
+}
+
+/** Dates edits made before the account answered; dated only by the answer, an old edit would pass for the newest one. */
+export function noticeEdits(local: LocalState, meta: SyncMeta, now: number): SyncMeta {
+	const next = { ...meta }
+	for (const [key, mine] of local.items) {
+		const known = meta[key]
+		if (!known?.base || mine.rawHash === known.base.hash) continue
+		const seen = seenOf(mine, known.base, known, now)
+		if (seen) next[key] = { ...known, seen }
+	}
+	return next
+}
+
 function asCopy(data: unknown, id: string): unknown {
 	const { name, ...rest } = data as { name: string }
 	return { ...rest, id, name: name.endsWith(COPY_SUFFIX) ? name : `${name}${COPY_SUFFIX}` }
@@ -120,13 +143,13 @@ export function mergeItems({ local, cloud, meta, readCloud, isHeld, now, newId }
 
 		let { base, pending } = known
 		if (theirs && pending && theirs.rev === pending.rev) {
-			base = pending.hash === null ? undefined : { hash: pending.hash, rev: pending.rev }
+			base = syncedWith(theirs, pending.hash)
 			pending = undefined
 		}
 		if (local.absentKinds.has(kind)) base = undefined
 		if (mine && base && mine.rawHash === base.hash) base = { ...base, hash: mine.hash }
 
-		const seen = mine && mine.hash !== base?.hash ? (known.seen?.hash === mine.hash ? known.seen : { hash: mine.hash, at: now }) : undefined
+		const seen = seenOf(mine, base, known, now)
 		const remember = (next: ItemMeta): void => {
 			if (next.base || next.pending || next.seen) result.meta[key] = next
 		}
@@ -135,13 +158,19 @@ export function mergeItems({ local, cloud, meta, readCloud, isHeld, now, newId }
 			result.uploads.push({ key, kind, id, item, changedAt: seen?.at ?? now, replaces: theirs ?? null })
 		}
 
+		// Another tab synced past what this one has heard of. The date tells that from an account emptied and started again.
+		if (theirs && known.base && theirs.version < known.base.version && theirs.changedAt <= known.base.changedAt) {
+			remember({ base: known.base, pending, seen })
+			continue
+		}
+
 		// Never uploaded, or the account was emptied: the account has nothing to lose here.
 		if (!theirs) {
 			if (mine) upload(mine)
 			continue
 		}
 
-		const localChanged = mine ? mine.hash !== base?.hash : base !== undefined
+		const localChanged = (mine?.hash ?? null) !== (base?.hash ?? null)
 		const cloudChanged = theirs.rev !== base?.rev
 
 		if (!cloudChanged) {
@@ -150,13 +179,15 @@ export function mergeItems({ local, cloud, meta, readCloud, isHeld, now, newId }
 			continue
 		}
 		if (!remote) {
-			if (!mine) continue
-			if (localChanged) upload(mine)
-			else if (isHeld(key)) remember({ base, pending, seen })
-			else result.remove.push({ kind, id })
+			if (mine && localChanged) upload(mine)
+			else if (mine && isHeld(key)) remember({ base, pending, seen })
+			else {
+				if (mine) result.remove.push({ kind, id })
+				remember({ base: syncedWith(theirs, null) })
+			}
 			continue
 		}
-		const agreed: Synced = { hash: remote.hash, rev: theirs.rev }
+		const agreed = syncedWith(theirs, remote.hash)
 		if (mine?.hash === remote.hash) {
 			remember({ base: agreed })
 			continue
@@ -167,7 +198,18 @@ export function mergeItems({ local, cloud, meta, readCloud, isHeld, now, newId }
 		}
 		// Settings have no copies; without a common base the account's are the ones the user chose to share.
 		const localWins = mine !== undefined && localChanged && (seen?.at ?? now) > theirs.changedAt && !(kind === 'settings' && !base)
-		if (mine && localChanged && kind !== 'settings') result.put.push(copyOf(kind, localWins ? remote.data : mine.data, newId()))
+		if (mine && localChanged && kind !== 'settings') {
+			const older = localWins ? remote : mine
+			// The same conflict always gives the same id: when saving the result fails, the retry must not add another copy.
+			const copyId = `copy-${contentHash([id, older.hash])}`
+			const copy = { kind, id: copyId, data: asCopy(older.data, copyId) }
+			const present = local.items.get(itemKey(kind, copyId))
+			if (!present) result.put.push(copy)
+			else if (present.hash !== contentHash(copy.data)) {
+				const otherId = newId()
+				result.put.push({ kind, id: otherId, data: asCopy(older.data, otherId) })
+			}
+		}
 		if (localWins) remember({ base: agreed, seen })
 		else {
 			result.put.push({ kind, id, data: remote.data })
@@ -175,10 +217,6 @@ export function mergeItems({ local, cloud, meta, readCloud, isHeld, now, newId }
 		}
 	}
 	return result
-}
-
-function copyOf(kind: SyncKind, data: unknown, id: string): { kind: SyncKind; id: string; data: unknown } {
-	return { kind, id, data: asCopy(data, id) }
 }
 
 export function localItem(kind: SyncKind, { id, data, raw }: { id: string; data: unknown; raw: unknown }): LocalItem {
