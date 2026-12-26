@@ -6427,6 +6427,14 @@ se nikdy nezapíšou (`combat.summoned`, schéma soubojů 9).
 Vyšší počet appka sníží, příliš silného nebo neznámého tvora zahodí a napíše to. Do obtížnosti a odhadu boje se možní
 vyvolaní tvorové počítají už v přípravě.
 
+## D469 — Pád na 0 HP ukončí koncentraci a pozná okamžitou smrt
+
+Rozhodl Daniel 26. 12. 2026 (volba „Obojí automaticky“). Navazuje na D110, D111, D169.
+(a) Každý zápis životů, po kterém má postava 0 HP, ukončí koncentraci (bezvědomí = Incapacitated). Platí i pro NPC.
+(b) Když poškození zbylé po dočasných a současných životech dosáhne maxima HP, postava je rovnou mrtvá. Platí i pro
+poškození na 0 HP. Uloží se jako tři neúspěšné záchrany; léčení nebo ručně zapsané HP smrt zruší. Bez známého maxima se
+smrt nevyhodnotí (D43).
+
 ## D470 — Pomoc s neúspěšným savem v boji, sloty NPC v řádku
 
 Zvolil Claude 26. 12. 2026 bez Daniela (chtěl, aby se pokračovalo i bez něj), může je vrátit. Doplňuje D434, D435 a D438.

@@ -20,6 +20,7 @@ import type { Character } from '../storage/character'
 import { ABILITY_ABBREVIATIONS } from './abilityAbbreviations'
 import { computeAbilityScore } from './abilityScores'
 import type { FeatEffectEntry } from './featEffects'
+import { hasSubclass } from './featureGrants'
 import { hasFightingStyle } from './fightingStyles'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import type { MagicBonus } from './magicBonus'
@@ -293,6 +294,8 @@ export function computeArmourClass(
 	}
 	// D359: it follows the suit being worn, not the winning candidate - natural armour can win over a suit that is still worn.
 	if (wornArmourName && hasFightingStyle(character, feats, 'Defense')) breakdown.push({ source: 'Defense (Fighting Style)', amount: 1 })
+	// XGE Forge Domain 6: "While wearing heavy armor, you gain a +1 bonus to AC."
+	if (gear.armour?.category === 'heavy' && hasSubclass(character, 'Cleric', 'Forge Domain', 6)) breakdown.push({ source: 'Soul of the Forge', amount: 1 })
 	breakdown.push(...wornItemBonuses)
 
 	const value = breakdown.reduce((sum, row) => sum + row.amount, 0)

@@ -8,7 +8,8 @@ Checked SCL-PLAN, AI-GEN-PLAN, QUESTIONS and DECISIONS against the code. Built w
 - `EncounterRun.tsx`: `FailedSaveOptions` in the row, slot line in the NPC row
 - Mobile: the short save bonuses wrap instead of running under the save result
 
-Verified: typecheck, validate-data, unit tests, full e2e. New `saveHelp.test.ts` and e2e `dmSaveHelp` (1366 and 390 px).
+Verified: typecheck, validate-data, unit tests, full e2e; after merging the sheet bug fixes (D469) typecheck,
+unit tests and the DM e2e files again. New `saveHelp.test.ts` and e2e `dmSaveHelp` (1366 and 390 px).
 Both widths looked at in screenshots.
 
 Rozhodnutí v kódu:

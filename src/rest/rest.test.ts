@@ -75,8 +75,8 @@ describe('a Long Rest (slice 9b5)', () => {
 		expect(afterShortRest(11, PLAY, RESOURCES, 'all')).not.toHaveProperty('resetFamiliarHp')
 	})
 
-	it('reports no temporary hit points at all — neither rest is allowed to move them (D110)', () => {
-		expect(afterLongRest(11, PLAY, 44)).not.toHaveProperty('temporaryHitPoints')
+	it('ends temporary hit points on a Long Rest and leaves them on a Short Rest (XPHB)', () => {
+		expect(afterLongRest(11, PLAY, 44).temporaryHitPoints).toBe(0)
 		expect(afterShortRest(11, PLAY, RESOURCES, 'all')).not.toHaveProperty('temporaryHitPoints')
 	})
 

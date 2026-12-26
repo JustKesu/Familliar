@@ -340,14 +340,15 @@ export interface HitPointFields {
  * therefore passes the hit points and hit dice it does not touch back in
  * unchanged; `afterShortRest` (src/rest/rest.ts) is what assembles that.
  *
- * Temporary hit points and death saves are deliberately absent: they are not a
- * rest's business (D110), and riding through `play` untouched is what says so.
+ * Death saves are deliberately absent: the heal is what ends them (D111).
  */
 export interface RestFields {
 	currentHp?: number
 	resourceUses?: Record<string, number>
 	spentSpellSlots?: SpentSpellSlots
 	spentHitDice?: Record<string, number>
+	/** A Long Rest ends temporary hit points; absent (a Short Rest) leaves them. */
+	temporaryHitPoints?: 0
 	/** D213: a Long Rest brings the familiar back to full hit points (drops its stored current and temporary). */
 	resetFamiliarHp?: boolean
 	/** D214: a Long Rest lowers Exhaustion by 1; a Short Rest leaves it out, so the stored level rides through. */
@@ -862,7 +863,8 @@ export class CharacterStore {
 		// D110: clamped here too, so no writer of currentHp can leave a negative behind.
 		const storedCurrentHp = currentHp === undefined ? undefined : Math.max(0, currentHp)
 		// Slice 9b1: only the two hit-point piles are replaced from the input — resourceUses is nobody's business here and rides through.
-		const storedPlay = storedPlayState(storedCurrentHp, { ...play, temporaryHitPoints, deathSaves })
+		// D469: 0 hit points is Unconscious, so Incapacitated, which ends Concentration.
+		const storedPlay = storedPlayState(storedCurrentHp, { ...play, temporaryHitPoints, deathSaves, ...(storedCurrentHp === 0 ? { concentratingOn: undefined } : {}) })
 		const updated = [...characters]
 		updated[index] = {
 			...rest,
@@ -1306,8 +1308,7 @@ export class CharacterStore {
 
 	/**
 	 * Applies a finished rest (slice 9b5) — the first writer of `spentHitDice`, and
-	 * the only one that replaces all four spent piles together. Temporary hit points
-	 * ride through; death saves ride through storedPlayState, which drops them when
+	 * the only one that replaces all four spent piles together. Death saves ride through storedPlayState, which drops them when
 	 * the heal this write carries lifts the character off 0 (D111).
 	 */
 	applyRest(id: string, rest: RestFields): void {
@@ -1321,6 +1322,7 @@ export class CharacterStore {
 			resourceUses: rest.resourceUses,
 			spentSpellSlots: rest.spentSpellSlots,
 			spentHitDice: rest.spentHitDice,
+			...(rest.temporaryHitPoints !== undefined ? { temporaryHitPoints: rest.temporaryHitPoints } : {}),
 			...(rest.exhaustion !== undefined ? { exhaustion: rest.exhaustion } : {}),
 			...(rest.concentratingOn === null ? { concentratingOn: undefined } : {}),
 			...(rest.portentDice === null ? { portentDice: undefined } : {}),

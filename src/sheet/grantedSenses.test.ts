@@ -1,15 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import type { Character } from '../storage/character'
-import { extractClassFeatureGrantedSenses, extractFeatGrantedSenses, extractOptionalFeatureGrantedSenses } from './grantedSenses'
+import { extractClassFeatureGrantedSenses, extractFeatGrantedSenses, extractFightingStyleSenses, extractOptionalFeatureGrantedSenses } from './grantedSenses'
 
 describe('extractClassFeatureGrantedSenses (D195)', () => {
 	const sub = (className: string, name: string, source: string) => ({ entryType: 'subclass', className, classSource: 'XPHB', name, source })
-	const classesData = [sub('Sorcerer', 'Shadow Sorcery', 'RHW'), sub('Ranger', 'Gloom Stalker', 'XPHB'), sub('Cleric', 'Twilight Domain', 'TCE')]
+	const classesData = [sub('Sorcerer', 'Shadow Sorcery', 'RHW'), sub('Ranger', 'Gloom Stalker', 'XPHB'), sub('Cleric', 'Twilight Domain', 'TCE'), sub('Monk', 'Way of the Aether', 'GriffonsSaddlebag2')]
 	const withClass = (className: string, level: number, subclass?: string): Character => ({ id: '1', name: 'T', classes: [{ className, classSource: 'XPHB', level, subclass: subclass ?? null }] })
 
 	it('Feral Senses arrives at Ranger 18, not 17', () => {
 		expect(extractClassFeatureGrantedSenses(withClass('Ranger', 17), classesData)).toEqual([])
 		expect(extractClassFeatureGrantedSenses(withClass('Ranger', 18), classesData)).toEqual([{ senseType: 'blindsight', range: 30, origin: 'classFeature', name: 'Feral Senses' }])
+	})
+
+	it('Sight Beyond Sight arrives at Monk 17, not with the subclass', () => {
+		expect(extractClassFeatureGrantedSenses(withClass('Monk', 16, 'Way of the Aether'), classesData)).toEqual([])
+		expect(extractClassFeatureGrantedSenses(withClass('Monk', 17, 'Way of the Aether'), classesData)).toMatchObject([{ senseType: 'truesight', range: 60 }])
+	})
+
+	it('Blind Fighting counts as a class style and as a subclass style', () => {
+		const feats = [{ name: 'Blind Fighting', source: 'XPHB', senses: [{ blindsight: 10 }] }]
+		const pick = { name: 'Blind Fighting', source: 'XPHB' }
+		const expected = [{ senseType: 'blindsight', range: 10, origin: 'classFeature', name: 'Blind Fighting' }]
+		expect(extractFightingStyleSenses(feats, { ...withClass('Fighter', 1), fightingStyles: [pick] })).toEqual(expected)
+		expect(extractFightingStyleSenses(feats, { ...withClass('Fighter', 7, 'Champion'), optionalFeatureChoices: [{ featureType: 'FS:C', choices: [pick] }] })).toEqual(expected)
 	})
 
 	it('Eyes of the Dark grants darkvision and blindsight at once', () => {

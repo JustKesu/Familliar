@@ -53,6 +53,7 @@ import { findPicked } from '../storage/choiceMatch'
 import { isRecord } from '../spells/subclassPreparedSpells'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { hasSubclassBySource } from '../calculation/featureGrants'
+import { heldFightingStyles } from '../calculation/fightingStyles'
 import { itemInvocationGrants, type ItemInvocationGrant } from '../inventory/customItemGrants'
 import { ITEM_INVOCATION_FEATURE_TYPE } from '../optionalFeatures/optionalFeatureData'
 
@@ -73,7 +74,7 @@ export interface GrantedSense {
 
 interface ClassSenseGrant {
 	className: string
-	/** Base class features are keyed by class level; subclass ones go through hasSubclassBySource (level 3, D176). */
+	/** Class level; a subclass grant without one starts at level 3 (hasSubclassBySource, D176). */
 	level?: number
 	subclass?: { name: string; source: string }
 	name: string
@@ -95,14 +96,14 @@ const CLASS_SENSE_GRANTS: ClassSenseGrant[] = [
 	},
 	{ className: 'Monk', subclass: { name: 'Warrior of Shadow', source: 'XPHB' }, name: 'Shadow Arts', senses: [{ senseType: 'darkvision', range: 60, additive: true }] },
 	{ className: 'Ranger', subclass: { name: 'Gloom Stalker', source: 'XPHB' }, name: 'Umbral Sight', senses: [{ senseType: 'darkvision', range: 60, additive: true }] },
+	{ className: 'Monk', subclass: { name: 'Way of the Aether', source: 'GriffonsSaddlebag2' }, level: 17, name: 'Sight Beyond Sight', senses: [{ senseType: 'truesight', range: 60 }] },
 ]
 
 /** Pure filter (D38). The senses the character's class and subclass features grant (D195). */
 export function extractClassFeatureGrantedSenses(character: Character, parsedClasses: unknown): GrantedSense[] {
 	return CLASS_SENSE_GRANTS.filter((grant) =>
-		grant.subclass
-			? hasSubclassBySource(character, parsedClasses, grant.className, grant.subclass.name, grant.subclass.source)
-			: character.classes.some((cls) => cls.className === grant.className && cls.classSource === 'XPHB' && cls.level >= (grant.level ?? 1)),
+		character.classes.some((cls) => cls.className === grant.className && cls.classSource === 'XPHB' && cls.level >= (grant.level ?? 1)) &&
+		(!grant.subclass || hasSubclassBySource(character, parsedClasses, grant.className, grant.subclass.name, grant.subclass.source)),
 	).flatMap((grant) => grant.senses.map((sense) => ({ ...sense, origin: 'classFeature' as const, name: grant.name })))
 }
 
@@ -203,6 +204,16 @@ export function extractFeatGrantedSenses(parsedFeats: unknown, character: Charac
 	return result
 }
 
+/** A Fighting Style picked with the class or a subclass (D318, D463) is the same feats.json entry, stored outside featInstances. */
+export function extractFightingStyleSenses(parsedFeats: unknown, character: Character): GrantedSense[] {
+	if (!Array.isArray(parsedFeats)) throw new Error('feats.json: expected a top-level array.')
+	const entries = parsedFeats.filter(isRawFeatSenseEntry)
+	return heldFightingStyles(character).flatMap((style) => {
+		const feat = findPicked(entries, style)
+		return feat ? parseSenses(feat.senses).map((sense) => ({ ...sense, origin: 'classFeature' as const, name: feat.name })) : []
+	})
+}
+
 /** Fetches optional-features.json, feats.json and classes.json through the shared cache (D39) and returns every source's granted senses, unmerged — merging same-type grants into one row is SensesList.tsx's job, the same split combineSpellEntries/SpellList.tsx already has. */
 export async function loadGrantedSenses(character: Character): Promise<GrantedSense[]> {
 	const selection = character.optionalFeatureChoices ?? []
@@ -216,6 +227,7 @@ export async function loadGrantedSenses(character: Character): Promise<GrantedSe
 		...extractOptionalFeatureGrantedSenses(optionalFeatures, selection),
 		...extractItemInvocationSenses(optionalFeatures, itemInvocationGrants(character.inventory)),
 		...extractFeatGrantedSenses(feats, character, backgroundOriginFeat),
+		...extractFightingStyleSenses(feats, character),
 		...extractClassFeatureGrantedSenses(character, classes),
 	]
 }

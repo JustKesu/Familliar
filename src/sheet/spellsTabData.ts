@@ -353,10 +353,10 @@ export function spellEffect(
 	characterLevel: number,
 	castLevel = detail.level,
 	abilityModifier: number | null = null,
-	agonizingBlast = false,
+	addModifier = false,
 ): { dice: string[]; text: string | null } | null {
 	if (detail.level === 0) {
-		const dice = cantripDamage(detail, characterLevel, abilityModifier, agonizingBlast)
+		const dice = cantripDamage(detail, characterLevel, abilityModifier, addModifier)
 		if (dice.length > 0) return { dice, text: null }
 	}
 	const dice = detail.level === 0 ? [] : leveledSpellDice(detail, castLevel, abilityModifier)

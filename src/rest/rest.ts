@@ -15,9 +15,8 @@
  * returns every spent hit die, so the reset exists and is correct the moment
  * 9c ships the spend control.
  *
- * Temporary hit points are in neither function. The 2024 rules do not end them
- * on a rest — they are lost at 0 hit points or replaced by a new grant (D110) —
- * and leaving the field out of RestFields is what keeps a rest from touching it.
+ * A Long Rest ends temporary hit points (XPHB: they last "until they're depleted
+ * or you finish a Long Rest"); a Short Rest leaves them.
  */
 
 import type { RestRecovery } from '../calculation/resources'
@@ -100,6 +99,7 @@ export function afterLongRest(
 		resourceUses: {},
 		spentSpellSlots: {},
 		spentHitDice: {},
+		temporaryHitPoints: 0,
 		resetFamiliarHp: true,
 		exhaustion: Math.max(0, (play?.exhaustion ?? 0) - 1),
 		concentratingOn: null,

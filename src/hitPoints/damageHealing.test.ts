@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyDamage, applyHealing, grantTemporaryHitPoints } from './damageHealing'
+import { applyDamage, applyHealing, grantTemporaryHitPoints, isInstantDeath } from './damageHealing'
 
 describe('damage (D110)', () => {
 	it('comes off temporary hit points first and only the remainder off current', () => {
@@ -14,6 +14,15 @@ describe('damage (D110)', () => {
 	it('stops current hit points at 0, never below', () => {
 		expect(applyDamage({ currentHp: 4, temporaryHitPoints: 0 }, 99)).toEqual({ currentHp: 0, temporaryHitPoints: 0 })
 		expect(applyDamage({ currentHp: 4, temporaryHitPoints: 3 }, 99)).toEqual({ currentHp: 0, temporaryHitPoints: 0 })
+	})
+})
+
+describe('instant death (D469)', () => {
+	it('needs the damage left after both piles to reach the maximum', () => {
+		expect(isInstantDeath({ currentHp: 6, temporaryHitPoints: 0 }, 17, 12)).toBe(false)
+		expect(isInstantDeath({ currentHp: 6, temporaryHitPoints: 0 }, 18, 12)).toBe(true)
+		expect(isInstantDeath({ currentHp: 6, temporaryHitPoints: 5 }, 18, 12)).toBe(false)
+		expect(isInstantDeath({ currentHp: 0, temporaryHitPoints: 0 }, 12, 12)).toBe(true)
 	})
 })
 

@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { rollKeepOne } from '../dice/roll'
 import { type Calculated } from '../calculation/types'
-import { applyDamage, applyHealing, grantTemporaryHitPoints, type HitPointPools } from '../hitPoints/damageHealing'
+import { applyDamage, applyHealing, grantTemporaryHitPoints, isInstantDeath, type HitPointPools } from '../hitPoints/damageHealing'
 import {
 	applyDeathSaveRoll,
 	DEATH_SAVE_BOXES,
 	deathSavesAfterDamageAtZero,
 	deathSavesAfterHitPointChange,
 	deathSaveState,
+	INSTANT_DEATH,
 	NO_DEATH_SAVES,
 	recordFailures,
 	recordSuccesses,
@@ -65,6 +66,11 @@ function writePools(hp: HitPointProps, next: HitPointPools, deathSaves: DeathSav
 export function damageHitPoints(hp: HitPointProps, amount: number): void {
 	const before = pools(hp)
 	const next = applyDamage(before, amount)
+	const maximum = knownMax(hp.maxHitPoints)
+	if (hp.currentHp !== undefined && maximum !== null && isInstantDeath(before, amount, maximum)) {
+		writePools(hp, next, INSTANT_DEATH)
+		return
+	}
 	const reachedHitPoints = hp.currentHp === 0 && next.temporaryHitPoints === 0 && amount > before.temporaryHitPoints
 	writePools(hp, next, reachedHitPoints ? deathSavesAfterDamageAtZero(hp.deathSaves ?? NO_DEATH_SAVES) : hp.deathSaves)
 }
@@ -300,7 +306,7 @@ function DeathSaveRecord(hp: HitPointProps): ReactNode {
 			<p className="sheet__death-save-counts">
 				Successes: {progress.successes} / {DEATH_SAVE_BOXES} · Failures: {progress.failures} / {DEATH_SAVE_BOXES}
 			</p>
-			<p className="sheet__death-save-state">Damage at 0 HP adds one failure automatically. Critical hit: add one more with Failure.</p>
+			<p className="sheet__death-save-state">Damage at 0 HP adds one failure automatically. Critical hit: add one more with Failure. Damage left over at 0 HP that reaches the HP maximum kills outright.</p>
 			<p>
 				<button type="button" disabled={finished} onClick={() => writeDeathSaves(hp, { currentHp: 0, deathSaves: recordSuccesses(progress) })}>
 					Success

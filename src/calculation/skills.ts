@@ -32,6 +32,7 @@ import {
 	skillChoiceAwaitingNote,
 	type FeatEffectEntry,
 } from './featEffects'
+import { skillFeatureBonuses } from './featureModifierBonuses'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { itemSkillProficiency, type ItemProficiencyGrant } from './itemProficiencies'
 import { computeProficiencyBonus } from './proficiencyBonus'
@@ -180,6 +181,7 @@ export function computeSkill(
 		}
 	}
 
+	breakdown.push(...skillFeatureBonuses(skill, character, feats, itemAbilityGrants))
 	breakdown.push(...featSkillChoiceAwaitingNotes(skill, character, feats, isProficient))
 	breakdown.push(...subclassSkillChoiceAwaitingNotes(skill, character, isProficient))
 	breakdown.push(...fromItems.withheld)

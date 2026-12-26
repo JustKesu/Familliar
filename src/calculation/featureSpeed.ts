@@ -17,6 +17,13 @@ const SPEED_FEATURES: readonly { name: string; amount: number | 'table'; conditi
 	{ name: 'Roving', amount: 10, condition: 'notHeavyArmour' },
 	// Speedy feat: "Your Speed increases by 10 feet."
 	{ name: 'Speedy', amount: 10, condition: 'none' },
+	{ name: 'Boon of Speed', amount: 30, condition: 'none' },
+	{ name: 'Mark of Passage', amount: 5, condition: 'none' },
+	{ name: 'Squat Nimbleness', amount: 5, condition: 'none' },
+	// Paladin Oath of Glory 7, Rogue Scout 9, Ranger Rocborne 7.
+	{ name: 'Aura of Alacrity', amount: 10, condition: 'none' },
+	{ name: 'Superior Mobility', amount: 10, condition: 'none' },
+	{ name: 'Windswept', amount: 5, condition: 'none' },
 ]
 
 function blockedBy(condition: SpeedCondition, armour: EquippedArmour | null, shield: EquippedShield | null): string | null {

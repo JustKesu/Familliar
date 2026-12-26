@@ -1561,8 +1561,8 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		expect(new CharacterStore(wrongType).list()[0].play?.concentratingOn).toBeUndefined()
 	})
 
-	/* Slice 9b5: one write for all four spent piles, with temporary hit points riding through both rests. */
-	it('applies a rest as a single write, keeping temporary hit points and clearing death saves the heal ends', () => {
+	/* Slice 9b5: one write for all four spent piles, with temporary hit points riding through a Short Rest only. */
+	it('applies a rest as a single write, ending temporary hit points on a Long Rest and clearing death saves the heal ends', () => {
 		const backing = new MemoryStorage()
 		const store = new CharacterStore(backing)
 		const character = store.create({
@@ -1595,10 +1595,19 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		})
 
 		// A Long Rest: everything spent is gone, the heal lifts the character off 0 and takes the death saves with it (D111).
-		store.applyRest(character.id, { currentHp: 39, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {} })
+		store.applyRest(character.id, { currentHp: 39, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {}, temporaryHitPoints: 0 })
 		const long = new CharacterStore(backing).list()[0]
 		expect(long.currentHp).toBe(39)
-		expect(long.play).toEqual({ temporaryHitPoints: 6 })
+		expect(long.play).toBeUndefined()
+	})
+
+	it('ends Concentration when a hit-point write leaves the character at 0, and only then (D469)', () => {
+		const store = new CharacterStore(new MemoryStorage())
+		const { id } = store.create({ name: 'Kessa', currentHp: 9, play: { concentratingOn: { name: 'Bless', source: 'XPHB' }, conditions: ['Prone'] } })
+		store.setHitPoints(id, { currentHp: 1 })
+		expect(store.list()[0].play?.concentratingOn?.name).toBe('Bless')
+		store.setHitPoints(id, { currentHp: 0 })
+		expect(store.list()[0].play).toEqual({ conditions: ['Prone'] })
 	})
 
 	it('throws CharacterNotFoundError for an unknown id on a rest', () => {
