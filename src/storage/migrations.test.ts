@@ -1041,11 +1041,19 @@ describe('the migration chain (D69)', () => {
 	describe('version 80 to 81', () => {
 		it('only tags', () => {
 			const before = { schemaVersion: 80, id: '1', name: 'Aria', classes: [{ className: 'Artificer', classSource: 'EFA', subclass: 'Armorer', level: 9 }], play: { heroicInspiration: true } }
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 81 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D495: a version-81 Weapon Master has no weapon chosen. */
+	describe('version 81 to 82', () => {
+		it('only tags', () => {
+			const before = { schemaVersion: 81, id: '1', name: 'Aria', classes: [{ className: 'Monk', classSource: 'XPHB', subclass: null, level: 4 }], featAsiChoices: [{ level: 4, kind: 'feat', name: 'Weapon Master', source: 'XPHB', chosenAbility: 'dexterity' }] }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 82 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(81)
+			expect(CURRENT_SCHEMA_VERSION).toBe(82)
 		})
 	})
 

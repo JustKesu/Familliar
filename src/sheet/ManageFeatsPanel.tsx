@@ -33,6 +33,7 @@ import { FeatSubChoicePicker, magicInitiateListsOf, type FeatChoiceHeld } from '
 import { ResolvedEntries, type ResolverData } from '../featureResolver'
 import { isFilterChoiceFeat, isNamedBlockFeat } from '../spells/featSpellChoiceData'
 import type { KnownSpell } from '../spells/knownSpells'
+import { featMasteryWeapons } from '../masteries/weaponMaster'
 import { choiceNames, type AbilityIncreaseMap, type Character, type FeatChoiceDetails } from '../storage/character'
 import { findPicked } from '../storage/choiceMatch'
 import { DrawerSection } from './Drawer'
@@ -67,6 +68,7 @@ function choiceDetailsOf(instance: FeatInstance): FeatChoiceDetails {
 		...(instance.filterChoiceSpells !== undefined ? { filterChoiceSpells: instance.filterChoiceSpells } : {}),
 		...(instance.blockName !== undefined ? { blockName: instance.blockName } : {}),
 		...(instance.proficiencies !== undefined ? { proficiencies: instance.proficiencies } : {}),
+		...(instance.masteryWeapon !== undefined ? { masteryWeapon: instance.masteryWeapon } : {}),
 	}
 }
 
@@ -281,6 +283,7 @@ export function ManageFeatsPanel({
 			heldTools: proficiencies ? heldToolsOf(character, proficiencies.tools) : [],
 			knownLanguages: proficiencies ? proficiencies.languages.filter((item) => !item.pending).map((item) => item.label) : [],
 			magicInitiateLists: magicInitiateListsOf(others),
+			mastery: { character, chosen: [...choiceNames(character.masteries), ...featMasteryWeapons(others)] },
 		}
 	}
 

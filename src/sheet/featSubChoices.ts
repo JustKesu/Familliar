@@ -1,4 +1,5 @@
 import { featProficiencyChoiceShape, type FeatEffectEntry } from '../calculation/featEffects'
+import { isWeaponMasterFeat } from '../masteries/weaponMaster'
 import type { FeatInstance } from '../featAsi/featInstances'
 import { featSpellcastingAbilityOptions, isMagicInitiateFamily } from '../featAsi/featAsiData'
 import { isFilterChoiceFeat, isNamedBlockFeat } from '../spells/featSpellChoiceData'
@@ -18,6 +19,8 @@ export function missingFeatSubChoices(instance: FeatInstance, feats: readonly Fe
 	if (asksForAbility && instance.chosenAbility === undefined) missing.push('ability')
 	if (isMagicInitiateFamily(instance) && instance.magicInitiate === undefined) missing.push('spells')
 	if (isFilterChoiceFeat(instance) && instance.filterChoiceSpells === undefined) missing.push('spells')
+
+	if (isWeaponMasterFeat(instance) && instance.masteryWeapon === undefined) missing.push('weapon mastery')
 
 	if (entry) {
 		const shape = featProficiencyChoiceShape(entry)

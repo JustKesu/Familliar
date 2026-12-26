@@ -598,6 +598,7 @@ export function describeFeatChoiceDetailsError(entry: Record<string, unknown>): 
 	const filterChoiceSpellsError = describeFilterChoiceSpellsError(entry['filterChoiceSpells'])
 	if (filterChoiceSpellsError) return filterChoiceSpellsError
 	if (entry['blockName'] !== undefined && !isNonEmptyString(entry['blockName'])) return `blockName must be a non-empty string`
+	if (entry['masteryWeapon'] !== undefined && !isNonEmptyString(entry['masteryWeapon'])) return `masteryWeapon must be a non-empty string`
 	return describeFeatProficienciesError(entry['proficiencies'])
 }
 
@@ -1394,6 +1395,7 @@ function toFeatChoiceDetails(record: Record<string, unknown>): FeatChoiceDetails
 		...(isRecord(magicInitiate) ? { magicInitiate: toMagicInitiateChoice(magicInitiate) } : {}),
 		...(isRecord(filterChoiceSpells) ? { filterChoiceSpells: toFilterChoiceSpellsChoice(filterChoiceSpells) } : {}),
 		...(typeof record['blockName'] === 'string' ? { blockName: record['blockName'] } : {}),
+		...(typeof record['masteryWeapon'] === 'string' ? { masteryWeapon: record['masteryWeapon'] } : {}),
 		...(isRecord(proficiencies) ? { proficiencies: toFeatProficiencies(proficiencies) } : {}),
 	}
 }

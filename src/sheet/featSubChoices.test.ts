@@ -63,3 +63,8 @@ describe('missingFeatSubChoices — spellcasting ability inside additionalSpells
 		expect(missingFeatSubChoices(instance({ name: feat.name, source: feat.source, chosenAbility: 'wisdom' }), [feat])).toEqual([])
 	})
 })
+
+it('Weapon Master owes its weapon until one is stored (D495)', () => {
+	expect(missingFeatSubChoices(instance({ name: 'Weapon Master', chosenAbility: 'dexterity' }), [])).toEqual(['weapon mastery'])
+	expect(missingFeatSubChoices(instance({ name: 'Weapon Master', chosenAbility: 'dexterity', masteryWeapon: 'Dagger' }), [])).toEqual([])
+})

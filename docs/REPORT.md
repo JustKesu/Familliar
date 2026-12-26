@@ -1,28 +1,23 @@
-# Report: bug hunt in plain weapons, armour and gear (26. 12. 2026)
+# Report: Weapon Master feat, weapon pick (26. 12. 2026)
 
-Scope: non-magic weapons, armour, shields, ammunition, money, proficiency. Magic items had their own hunt. Fixes are D494.
+Follows the gear hunt of the same day (D494, commit "Plain weapons, armour and shields follow the rules on the sheet").
 
-Fixed:
-- Martial Arts (die, Dexterity) applied in armour, with a Shield and next to a non-Monk weapon. `martialArtsBlockedBy`.
-- A Shield without Armor Training gave its AC; armour without training was not mentioned at all. `EquippedGear.training`, also for NPCs.
-- Heavy weapons below Strength / Dexterity 13 did not mention the Disadvantage. The rule text is not in `data/`, checked on the web.
-- Great Weapon Fighting and Great Weapon Master were not mentioned anywhere on the attack.
-- Aarakocra and Fairy flew in medium and heavy armour. Steel Hawk 7 kept the Stealth Disadvantage.
-- Blowgun printed "1 + 3 piercing" and counted 0 for its die in the CR estimate.
-- An unfinished custom suit did not stop Unarmored Movement, although it stops Unarmored Defense (D449).
+Changed (D495, schema 82):
+- `FeatChoiceDetails.masteryWeapon`, tag-only migration, validation, carried by `featInstances` and `choiceDetailsOf` in Manage Feats.
+- `WeaponMasterSelect` in `FeatSubChoicePicker.tsx`, so the wizard and Manage Feats both have it. `held.mastery` brings the character
+  whose proficiencies decide the pool and the weapons mastered elsewhere.
+- `masteries/weaponMaster.ts` (pure) and `weaponMasterPool.ts` (data). `proficientMasteryWeapons` was split out of `masteryWeaponsFor`;
+  its rules did not change.
+- The attack line shows the mastery only while the character is proficient with the weapon. The feat row lists the pick or says it is missing.
+- Generated characters and NPCs get a weapon the class did not master; the AI is offered the choice.
 
-Checked, no bug found: dice, properties, ranges and masteries of all 49 plain weapons, AC / Strength / Stealth of all 13 plain suits;
-Finesse, Versatile, hands, Two-Weapon Fighting row, weapon proficiency of every class and feat, mastery counts and pools, Dexterity
-caps, heavy armour speed penalty, ammunition and packs, coins, starting equipment. Carrying capacity is not computed (D10).
+Verified: typecheck, 4259 unit tests, validate-data (198 checks), full e2e (1143) with the new `weaponMaster` spec, also at 390 px.
 
-Verified: typecheck, 4255 unit tests, validate-data (198 checks) and the full e2e (1133) passed; after merging main (CSS only) typecheck and the phone and sheetCalculations specs (41).
+Rozhodnutí v kódu: the wizard does not wait for the pick (D179); a weapon already mastered is disabled, not hidden; the change after a
+Long Rest is not policed.
 
-Rozhodnutí v kódu: a Shield without training loses its magic bonus too; the wording of the notes; before the proficiency data load
-the Shield counts for a moment; a held item missing from the item data does not stop Martial Arts.
-
-Open (the first two wait on the user):
-- From MN-1 (phone layout, same day): use boxes on phones are 16 px, proposed 26 px. Card and picture are in that thread.
+Open, waits on the user:
 - Dueling: +2 is named but not counted (D76). The app knows what is in both hands, so it could count it. Recommended: count it.
-- Weapon Master feat: its mastery pick cannot be made anywhere. Claude decided to build it next as its own task.
+- From MN-1 (phone layout, same day): use boxes on phones are 16 px, proposed 26 px. Card and picture are in that thread.
 
 Manual browser check for the user: from MN-1, the bigger checkboxes in a fight on a real phone.

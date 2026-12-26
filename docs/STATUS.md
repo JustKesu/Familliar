@@ -7,7 +7,7 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 81 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 82 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
@@ -101,8 +101,8 @@ v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.se
 `Character.play.portentDice` (místo → `{ value, used? }` nebo null), `src/portent/` (`portentDieCount`, `portentDiceWithin`,
 `PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features místo políček použití.
 
-### Zbroj, štít a zbraně (D494)
-`EquippedGear.training` (chybí = neznámé), `martialArtsBlockedBy`, `heavyNote`, `flightBlockedBy`. e2e `sheetCalculations`.
+### Zbroj, štít a zbraně (D494, D495)
+`EquippedGear.training`, `martialArtsBlockedBy`, e2e `sheetCalculations`; `masteries/weaponMaster*.ts`, e2e `weaponMaster`.
 
 ### Inventář (D456, D457)
 Klíč stohu custom předmětu `customDefinitionKey` (rekurzivně seřazené klíče). `splitOneOff` nekopíruje `pactWeapon`

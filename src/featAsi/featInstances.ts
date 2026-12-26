@@ -83,6 +83,7 @@ function choiceDetails(details: FeatChoiceDetails): FeatChoiceDetails {
 		...(details.filterChoiceSpells !== undefined ? { filterChoiceSpells: details.filterChoiceSpells } : {}),
 		...(details.blockName !== undefined ? { blockName: details.blockName } : {}),
 		...(details.proficiencies !== undefined ? { proficiencies: details.proficiencies } : {}),
+		...(details.masteryWeapon !== undefined ? { masteryWeapon: details.masteryWeapon } : {}),
 	}
 }
 

@@ -29,6 +29,7 @@ import {
 	weaponProficiencyGrantsForClass,
 	weaponProficiencyGrantsForFeats,
 	type FeatWeaponProficiencyEntry,
+	type WeaponProficiencyGrant,
 } from '../weapons/weaponProficiency'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -182,48 +183,39 @@ export function masteryWeaponsFor(
 	/** D329 / review M2-M4 finding 2: a multiclass character's classes; the class part of the pool is then classProficiencyGrants over all of them. */
 	character?: Pick<Character, 'classes' | 'levelOrder'>,
 ): MasteryWeapon[] {
-	if (!Array.isArray(parsedItems)) {
-		throw new Error('items.json: expected a top-level array.')
-	}
-	const masteryItems = parsedItems.filter(isRawItemWithMastery)
-
-	/*
-	 * Mastery is chosen for a KIND of weapon at character creation — a level-1
-	 * character does not own a Sun Blade — so the pool is ordinary weapons only.
-	 * items.json's resolved `rarity` (D34: already a plain word) is the clean
-	 * separator: of the 92 mastery-bearing items, the 49 with rarity "none" are
-	 * exactly the ordinary weapons, and none of those carry reqAttune / wondrous
-	 * / tier / baseItem / bonusWeapon (scripts/investigate-mastery-magic-marker.js).
-	 * The other 43 are magic items (Sun Blade, Scimitar of Speed, Blackrazor…).
-	 */
-	/*
-	 * D394: Staff / Wooden Staff are spellcasting focuses (type SCF) duplicating Quarterstaff; Psychic Blade's mastery
-	 * "doesn't count against the number" (its own note), so it is never a pick. XPHB Barbarian: "Simple or Martial Melee weapons".
-	 */
+	// XPHB Barbarian: "Simple or Martial Melee weapons" (D394).
 	const meleeOnly = MELEE_ONLY_MASTERY.has(`${className}|${classSource}`)
-	const ordinaryWeapons = masteryItems.filter(
-		(item) =>
-			item.rarity === 'none' &&
-			item.name !== 'Psychic Blade' &&
-			!String(item.type ?? '').startsWith('SCF') &&
-			(!meleeOnly || String(item.type ?? '').startsWith('M')),
-	)
-
 	const grants = [
 		...(character && character.classes.length > 1
 			? classProficiencyGrants(character, parsedClasses).weapons.map(({ grant }) => grant)
 			: weaponProficiencyGrantsForClass(parsedClasses, className, classSource)),
 		...weaponProficiencyGrantsForFeats(takenFeats, feats),
 	]
-	const filtered = ordinaryWeapons.filter((item) => isProficientWithWeapon(item, grants))
+	return proficientMasteryWeapons(parsedItems, grants, meleeOnly)
+}
 
-	const result: MasteryWeapon[] = []
-	for (const item of filtered) {
-		for (const masteryFull of item.masteryFull) {
-			result.push({ name: item.name, source: item.source, masteryFull })
-		}
+/** The ordinary mastery weapons the grants make the character proficient with. */
+export function proficientMasteryWeapons(parsedItems: unknown, grants: WeaponProficiencyGrant[], meleeOnly = false): MasteryWeapon[] {
+	if (!Array.isArray(parsedItems)) {
+		throw new Error('items.json: expected a top-level array.')
 	}
-	return result
+	/*
+	 * Mastery is chosen for a KIND of weapon, so the pool is ordinary weapons only: of the 92 mastery-bearing items the 49
+	 * with rarity "none" are exactly those (scripts/investigate-mastery-magic-marker.js), the other 43 are magic items.
+	 * D394: Staff / Wooden Staff are spellcasting focuses (type SCF) duplicating Quarterstaff; Psychic Blade's mastery
+	 * "doesn't count against the number" (its own note), so it is never a pick.
+	 */
+	return parsedItems
+		.filter(isRawItemWithMastery)
+		.filter(
+			(item) =>
+				item.rarity === 'none' &&
+				item.name !== 'Psychic Blade' &&
+				!String(item.type ?? '').startsWith('SCF') &&
+				(!meleeOnly || String(item.type ?? '').startsWith('M')) &&
+				isProficientWithWeapon(item, grants),
+		)
+		.flatMap((item) => item.masteryFull.map((masteryFull) => ({ name: item.name, source: item.source, masteryFull })))
 }
 
 /** Fetches classes.json and returns masteryCountFor's result for the given class/level. */

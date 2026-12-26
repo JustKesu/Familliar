@@ -159,6 +159,7 @@ function featSubChoiceItems(instance: FeatInstance): FeatureTabOption[] {
 		lines.push(['magic-initiate', `Spells (${instance.magicInitiate.className}): ${names(spells)}`])
 	}
 	if (instance.filterChoiceSpells) lines.push(['filter-spells', `Spells: ${names([...instance.filterChoiceSpells.cantrips, ...instance.filterChoiceSpells.spells])}`])
+	if (instance.masteryWeapon) lines.push(['mastery', `Weapon mastery: ${instance.masteryWeapon}`])
 	const proficiencies = instance.proficiencies
 	if (proficiencies?.skills?.length) lines.push(['skills', `Skills: ${proficiencies.skills.map(skillLabel).join(', ')}`])
 	if (proficiencies?.tools?.length) lines.push(['tools', `Tools: ${proficiencies.tools.map(titleCase).join(', ')}`])

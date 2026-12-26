@@ -6,7 +6,9 @@ import type { DisabledSkill } from '../classSkills/ClassSkillPicker'
 import { featureLanguageOptions } from '../languages/classFeatureLanguages'
 import { loadClassSpellList, type ClassSpellListSpell } from '../spells/classSpellListData'
 import { featSpellPickerKey, knownSpellNote, knownSpellReason, type KnownSpell } from '../spells/knownSpells'
-import type { FeatChoiceDetails, FeatChoiceProficiencies, MagicInitiateChoice } from '../storage/character'
+import { isWeaponMasterFeat } from '../masteries/weaponMaster'
+import { loadWeaponMasterPool, type WeaponMasterPool } from '../masteries/weaponMasterPool'
+import type { Character, FeatChoiceDetails, FeatChoiceProficiencies, MagicInitiateChoice } from '../storage/character'
 import { featOriginLabel, type FeatInstance } from './featInstances'
 import { toolChoiceOptions } from '../toolProficiencies/classToolChoices'
 import {
@@ -37,6 +39,8 @@ export interface FeatChoiceHeld {
 	knownLanguages: string[]
 	/** The class lists the character's other Magic Initiate instances use, by origin label (XPHB Repeatable: a different list each time). */
 	magicInitiateLists?: readonly { className: string; origin: string }[]
+	/** D495, Weapon Master: whose proficiencies decide the pool, and the weapon kinds mastered elsewhere. */
+	mastery?: { character: Character; chosen: readonly string[] }
 }
 
 const NOTHING_HELD: FeatChoiceHeld = { heldSkills: [], heldExpertise: [], heldTools: [], knownLanguages: [] }
@@ -112,9 +116,10 @@ export function FeatSubChoicePicker({
 	const hasProficiencyChoice = !!shape && (shape.skills !== null || shape.tools !== null || shape.skillsOrTools > 0 || shape.languages > 0 || shape.expertise > 0)
 	const magicInitiate = isMagicInitiateFamily(feat)
 	const spellAbilityOptions = choice?.spellcastingAbilityOptions ?? null
-	if (!magicInitiate && !hasProficiencyChoice && !spellAbilityOptions && loadError === null) return null
+	const weaponMaster = isWeaponMasterFeat(feat)
+	if (!magicInitiate && !weaponMaster && !hasProficiencyChoice && !spellAbilityOptions && loadError === null) return null
 
-	const showNote = laterNote && (hasProficiencyChoice || (magicInitiate && !magicInitiateRequired))
+	const showNote = laterNote && (hasProficiencyChoice || weaponMaster || (magicInitiate && !magicInitiateRequired))
 
 	return (
 		<fieldset className="feat-sub-choices">
@@ -150,7 +155,59 @@ export function FeatSubChoicePicker({
 			)}
 			{loadError !== null && <p className="error">Could not load this feat&rsquo;s choices: {loadError}</p>}
 			{choice && hasProficiencyChoice && <ProficiencySlots featName={feat.name} choice={choice} value={value} onChange={onChange} held={held} />}
+			{weaponMaster && <WeaponMasterSelect value={value} onChange={onChange} mastery={held.mastery} />}
 		</fieldset>
+	)
+}
+
+/** D495: one weapon kind; the feat lets the player change it after a Long Rest, so Manage Feats keeps it editable. */
+function WeaponMasterSelect({ value, onChange, mastery }: { value: FeatChoiceDetails; onChange: (details: FeatChoiceDetails) => void; mastery: FeatChoiceHeld['mastery'] }): ReactNode {
+	const [loaded, setLoaded] = useState<{ pool: WeaponMasterPool } | { error: string } | null>(null)
+	useEffect(() => {
+		let cancelled = false
+		loadWeaponMasterPool()
+			.then((pool) => {
+				if (!cancelled) setLoaded({ pool })
+			})
+			.catch((error: unknown) => {
+				if (!cancelled) setLoaded({ error: error instanceof Error ? error.message : String(error) })
+			})
+		return () => {
+			cancelled = true
+		}
+	}, [])
+
+	if (loaded && 'error' in loaded) return <p className="error">Could not load the weapons: {loaded.error}</p>
+	const own = value.masteryWeapon
+	const weapons = loaded && mastery ? loaded.pool(mastery.character) : []
+	return (
+		<label className="feat-asi-picker__feat-ability">
+			Weapon mastery
+			<select
+				value={own ?? ''}
+				onChange={(event) => {
+					const { masteryWeapon: _previous, ...rest } = value
+					onChange(event.target.value ? { ...rest, masteryWeapon: event.target.value } : rest)
+				}}
+			>
+				<option value="">— weapon not chosen —</option>
+				{own !== undefined && !weapons.some((weapon) => weapon.name === own) && (
+					<option value={own}>
+						{own}
+						{loaded ? ' (not proficient)' : ''}
+					</option>
+				)}
+				{weapons.map(({ name, masteryFull }) => {
+					const taken = name !== own && mastery!.chosen.includes(name)
+					return (
+						<option key={name} value={name} disabled={taken}>
+							{name} — {masteryFull}
+							{taken ? ' (already mastered)' : ''}
+						</option>
+					)
+				})}
+			</select>
+		</label>
 	)
 }
 

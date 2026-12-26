@@ -97,6 +97,16 @@ describe('buildNpc', () => {
 		expect(unused).not.toContain('Fireball')
 	})
 
+	it('gives Weapon Master a weapon its class did not master, the wanted one first (D495)', async () => {
+		const { input } = await buildNpc(plan({ level: 4, className: 'Fighter', subclass: await subclassOf('Fighter', 'XPHB', 'Champion'), wanted: ['Weapon Master', 'Whip'] }))
+		const feat = input.featAsiChoices!.find((choice) => choice.kind === 'feat' && choice.name === 'Weapon Master')
+		const mastered = (input.masteries ?? []).map((mastery) => (typeof mastery === 'string' ? mastery : mastery.name))
+		const weapon = feat?.kind === 'feat' ? feat.masteryWeapon : undefined
+		expect(weapon).toBeTruthy()
+		expect(mastered).not.toContain(weapon)
+		expect([weapon, ...mastered]).toContain('Whip')
+	})
+
 	it('picks the damage type or god of its subclass and a land, the wanted one first (D473)', async () => {
 		const play = async (className: string, name: string, level: number, wanted: string[] = []) =>
 			(await buildNpc(plan({ className, level, wanted, subclass: await subclassOf(className, 'XPHB', name) }))).input.play

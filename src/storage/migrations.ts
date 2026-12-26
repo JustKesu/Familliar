@@ -698,6 +698,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 81 adds Character.play.armorModel (D486). A version-80 Armorer has no model chosen — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 81 }),
 	},
+	{
+		from: 81,
+		to: 82,
+		/* 82 adds FeatChoiceDetails.masteryWeapon (D495). A version-81 Weapon Master has no weapon chosen — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 82 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

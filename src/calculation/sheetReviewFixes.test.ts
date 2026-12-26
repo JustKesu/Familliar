@@ -179,6 +179,14 @@ describe('D494 armour, shields and weapons against their own rules', () => {
 		expect(averageOf('1')).toBe(1)
 	})
 
+	it('Weapon Master shows the mastery of its weapon while the character is proficient with it (D495)', () => {
+		const wizard = character('Wizard', 4, {}, { featAsiChoices: [{ level: 4, kind: 'feat', name: 'Weapon Master', source: 'XPHB', masteryWeapon: 'Club' }] })
+		const row = held({ ...club, masteryFull: ['Slow'] })
+		const notes = (weapons: typeof grants) => named(computeWeaponAttacks(wizard, [row], weapons, []), 'Club').notes
+		expect(notes(grants)).toContain('Mastery: Slow')
+		expect(notes([])).not.toContain('Mastery: Slow')
+	})
+
 	it('an unfinished custom suit stops Unarmored Movement', () => {
 		expect(featureSpeedAdjustments(['Unarmored Movement'], 15, null, null, [{ name: 'Bark Plate', reason: '', kind: 'armour' }])[0]).toMatchObject({ amount: 0, note: 'considered (+15 ft.) — not applied: not while wearing Bark Plate' })
 	})

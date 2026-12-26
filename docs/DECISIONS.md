@@ -6717,3 +6717,13 @@ rozpis postih: Disadvantage na D20 Testy se Strength nebo Dexterity a žádné s
 (d) Great Weapon Fighting a Great Weapon Master jsou v rozpisu jako nezapočítané (D76); hod na zranění styl připomene.
 (e) Aarakocra a Fairy ve střední a těžké zbroji nelétají. Steel Hawk od úrovně 7 nemá ve zbroji nevýhodu na Stealth.
 (f) Zbraň s pevným zraněním (Blowgun) ukazuje součet („4 piercing“), ne „1 + 3“, a odhad CR ho počítá.
+
+## D495 — Feat Weapon Master: výběr zbraně (schéma 82)
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. XPHB: mastery jedné Simple nebo Martial zbraně, se kterou má postava zdatnost.
+(a) Volba je u featu samotného (`FeatChoiceDetails.masteryWeapon`, jméno zbraně jako v `masteries`), ne mezi mastery třídy, takže
+odejde s featem a nepočítá se do počtu třídy. Uložené postavy s featem ji mají prázdnou a sheet ukáže, že chybí.
+(b) Vybírá se v průvodci i v Manage Feats. Průvodce nečeká (D179). Změna po Long Restu je kdykoli v Manage Feats, appka ji nehlídá.
+(c) Nabídka jsou obyčejné zbraně, se kterými má postava zdatnost ze třídy, featů i předmětů. Zbraň, jejíž mastery už má, je zakázaná.
+(d) Když postava zdatnost ztratí, volba zůstane s popiskem „not proficient“ a útok mastery neukáže.
+(e) NPC a postava z AI dostanou zbraň, kterou jejich třída ještě nemá, přednostně tu, kterou nesou.
