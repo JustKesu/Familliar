@@ -44,7 +44,7 @@ import type {
 import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
 import { isPortentValue } from '../portent/portent'
 import { DAMAGE_TYPE_CHOICES, isEnergyBoonPick } from '../damageResponses/damageTypeChoices'
-import { CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
+import { ARMOR_MODELS, type ArmorModel, CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
 import { canMigrateToCurrent } from './migrations'
 import type { StoredCharacter } from './wireFormat'
 
@@ -1145,6 +1145,8 @@ export function describePlayError(value: unknown): string | null {
 		return 'play.exhaustion must be a whole number from 1 to 6'
 	}
 
+	const armorModel = value['armorModel']
+	if (armorModel !== undefined && !(ARMOR_MODELS as readonly unknown[]).includes(armorModel)) return `play.armorModel must be one of ${ARMOR_MODELS.join(', ')}`
 	const circleLand = value['circleLand']
 	if (circleLand !== undefined && !(CIRCLE_LANDS as readonly unknown[]).includes(circleLand)) return `play.circleLand must be one of ${CIRCLE_LANDS.join(', ')}`
 
@@ -1303,6 +1305,7 @@ function toCharacterPlayState(value: Record<string, unknown>): CharacterPlayStat
 		...(value['heroicInspiration'] === true ? { heroicInspiration: true } : {}),
 		...(Array.isArray(value['conditions']) ? { conditions: [...(value['conditions'] as string[])] } : {}),
 		...(typeof value['exhaustion'] === 'number' ? { exhaustion: value['exhaustion'] } : {}),
+		...(typeof value['armorModel'] === 'string' ? { armorModel: value['armorModel'] as ArmorModel } : {}),
 		...(typeof value['circleLand'] === 'string' ? { circleLand: value['circleLand'] as CircleLand } : {}),
 		...(isRecord(value['damageTypeChoices']) ? { damageTypeChoices: { ...(value['damageTypeChoices'] as Record<string, string>) } } : {}),
 		...(Array.isArray(value['energyResistances']) ? { energyResistances: [...(value['energyResistances'] as string[])] } : {}),

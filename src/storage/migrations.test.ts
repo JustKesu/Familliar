@@ -1033,11 +1033,19 @@ describe('the migration chain (D69)', () => {
 	describe('version 79 to 80', () => {
 		it('only tags', () => {
 			const before = { schemaVersion: 79, id: '1', name: 'Aria', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: 'Champion', level: 19 }], play: { heroicInspiration: true } }
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 80 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D486: a version-80 Armorer has no armor model chosen. */
+	describe('version 80 to 81', () => {
+		it('only tags', () => {
+			const before = { schemaVersion: 80, id: '1', name: 'Aria', classes: [{ className: 'Artificer', classSource: 'EFA', subclass: 'Armorer', level: 9 }], play: { heroicInspiration: true } }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 81 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(80)
+			expect(CURRENT_SCHEMA_VERSION).toBe(81)
 		})
 	})
 

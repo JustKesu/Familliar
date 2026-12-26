@@ -38,6 +38,7 @@ import { backgroundOriginFeatFrom, featInstances, loadBackgroundOriginFeatLinks,
 import { loadSpeciesGrantsOriginFeat, originFeatsOf } from '../featAsi/speciesOriginFeat'
 import { fightingStyleOptions, loadFightingStyleGrantLevel } from '../fightingStyle/fightingStyleData'
 import { genieEntryFor, isGenieClass } from '../genie/genie'
+import { isArmorerClass } from '../armorer/armorModel'
 import { isLandClass, landEntryFor } from '../land/land'
 import { loadCharacterMaxHp } from '../hitPoints/hpDefault'
 import { isValidHitPointEntry } from '../hitPoints/hitPointEntry'
@@ -84,7 +85,7 @@ import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, isSubclassSpellChoice, loadSubclassSpellChoiceOffers } from '../spells/subclassSpellChoiceData'
 import { bookPickKindFor, isBookPick, SPELL_MASTERY_LEVEL, withClassBookPicks, type BookPickKind, type BookPicks } from '../spells/wizardBookPicks'
-import { CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { ARMOR_MODELS, CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import { loadSubclassLevelFor } from '../subclass/subclassData'
 import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
@@ -312,6 +313,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	if (isDivineSoulClass(cls)) data.divineSoulAffinity = picker.pick('Divine Soul affinity', DIVINE_SOUL_AFFINITIES, 1)[0]!
 
 	const land = isLandClass(cls) ? picker.pick('Land', CIRCLE_LANDS, 1)[0]! : null
+	const armorModel = isArmorerClass(cls) ? picker.pick('Armor model', ARMOR_MODELS, 1)[0]! : null
 
 	// Spells the character has without choosing them
 	const [slotData, countData] = await Promise.all([loadSpellSlotsClassData(), loadSpellCountClassData()])
@@ -586,7 +588,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const energyResistances = [...featInstances(saved, backgroundFeat), ...keptFeats].some(isEnergyBoon)
 		? picker.pick(ENERGY_BOON, ENERGY_BOON_TYPES.filter((type) => !resisted.includes(type)), ENERGY_BOON_COUNT, ['fire', 'cold'])
 		: []
-	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}), ...(energyResistances.length > 0 ? { energyResistances } : {}) }
+	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(armorModel ? { armorModel } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}), ...(energyResistances.length > 0 ? { energyResistances } : {}) }
 	const found = withHandBonuses(magic.items.map(({ name, source }) => ({ name, source, quantity: 1 })), starter.left)
 	const carried: Character = {
 		...saved,

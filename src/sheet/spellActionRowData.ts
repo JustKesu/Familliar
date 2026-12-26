@@ -268,7 +268,7 @@ export function beamNote(detail: Pick<SpellDetail, 'name' | 'source'>, character
 	return beams > 1 ? `${beams} beams` : null
 }
 
-/** D486: these cantrips "make a melee attack" with the weapon itself, so the spell attack bonus is not their to-hit; the data marks them like a spell attack. */
+/** D488: these cantrips "make a melee attack" with the weapon itself, so the spell attack bonus is not their to-hit; the data marks them like a spell attack. */
 const WEAPON_ATTACK_CANTRIPS = new Set(['Booming Blade', 'Green-Flame Blade'])
 
 export const WEAPON_ATTACK_NOTE = "uses your weapon's attack roll"
@@ -399,7 +399,7 @@ export function spellActionRows(
 	agonizingBlast = false,
 	/** D479: what the character's features add to this spell, built by the caller. */
 	extraNotes: (entry: SheetSpellEntry, detail: SpellDetail) => string[] = () => [],
-	/** D486: the range with the character's features; undefined keeps the spell's own. */
+	/** D488: the range with the character's features; undefined keeps the spell's own. */
 	rangeOf: (entry: SheetSpellEntry, detail: SpellDetail) => string | undefined = () => undefined,
 ): SpellActionData[] {
 	const rows: SpellActionData[] = [...extraRows]

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/* D486: what a higher slot changes in prose only, weapon cantrips and range features. Seeded at schema 78. */
+/* D488: what a higher slot changes in prose only, weapon cantrips and range features. Seeded at schema 78. */
 const STORAGE_KEY = 'familliar:characters'
 
 const seeded = (className: string, subclass: string, level: number, spells: [string, string][], extra: object = {}) => ({

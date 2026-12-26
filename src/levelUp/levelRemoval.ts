@@ -21,6 +21,7 @@ import { CLASS_TOOL_CHOICE_GRANTS } from '../toolProficiencies/classToolChoices'
 import { ELEGANT_COURTIER_LEVEL } from '../kensei/kensei'
 import { isGenieClass } from '../genie/genie'
 import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
+import { hasArmorModel } from '../armorer/armorModel'
 import { isLandClass } from '../land/land'
 import { damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
 import { portentDiceWithin } from '../portent/portent'
@@ -363,6 +364,9 @@ export function levelRemovalCore(
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
+	// D486: the armor model goes with Armorer.
+	const losesArmorModel = character.play?.armorModel !== undefined && !hasArmorModel(reducedClasses)
+	if (losesArmorModel) dropped.push(`Armor model: ${character.play?.armorModel}`)
 	// D473: a picked damage type goes with its feature.
 	const damageTypeChoices = character.play?.damageTypeChoices
 	const keptDamageTypeChoices = damageTypeChoicesWithin(damageTypeChoices, reducedClasses)
@@ -383,6 +387,10 @@ export function levelRemovalCore(
 	let play = character.play
 	if (losesLand) {
 		const { circleLand: _land, ...restOfPlay } = play ?? {}
+		play = Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
+	}
+	if (losesArmorModel) {
+		const { armorModel: _model, ...restOfPlay } = play ?? {}
 		play = Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
 	}
 	if (damageTypeChoices !== undefined) {

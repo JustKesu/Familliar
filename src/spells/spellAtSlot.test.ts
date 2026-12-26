@@ -6,7 +6,7 @@ import { formatDuration, formatRange } from '../sheet/spellFormatting'
 import { CHANGED_BY_SLOT, detailAtSlot, detailOfFreeCast } from './spellAtSlot'
 import { findSpellDetail, loadSpellDetails, type SpellDetail } from './spellDetailData'
 
-// D486, checked against the real spells.
+// D488, checked against the real spells.
 let details: SpellDetail[] = []
 beforeAll(async () => {
 	vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync(join(process.cwd(), url.replace(/^\//, '')), 'utf8')))
@@ -18,7 +18,7 @@ const at = (name: string, slot: number, source = 'XPHB') => formatDuration(detai
 
 const plain = (entries: unknown) => JSON.stringify(entries).replace(/\{@\w+ ([^{}|]*)[^{}]*\}/g, '$1')
 
-describe('detailAtSlot (D486)', () => {
+describe('detailAtSlot (D488)', () => {
 	it('names every spell whose higher-slot text changes a duration, Concentration, a range, the number of hits or replaces the damage', () => {
 		// Its duration grows with the casters of a Circle spell, not with the slot; Modify Memory's days are how old a memory may be.
 		const elsewhere = ['Spellfire Storm', 'Modify Memory']
@@ -68,7 +68,7 @@ describe('detailAtSlot (D486)', () => {
 	})
 })
 
-describe('attack rolls the data gets wrong (D486)', () => {
+describe('attack rolls the data gets wrong (D488)', () => {
 	const caster = { attack: { bonus: 7, breakdown: [] }, save: { dc: 15, breakdown: [], abilities: [] }, abilityModifier: 4 }
 	const row = (name: string, source = 'XPHB') => spellActionData('k', name, spell(name, source), () => caster, 5)
 

@@ -27,7 +27,7 @@ export interface SpellRiders {
 	enhancedBond: boolean
 	/** Ranger 20: Hunter's Mark deals d10. */
 	foeSlayer: boolean
-	/** D486, what lengthens a spell's range. */
+	/** D488, what lengthens a spell's range. */
 	spellSniper: boolean
 	telekinetic: boolean
 	improvedIllusions: boolean
@@ -144,7 +144,7 @@ export function riderDice(detail: Pick<SpellDetail, 'name'>, riders: SpellRiders
 	return riders.foeSlayer && detail.name === "Hunter's Mark" ? dice.map((line) => line.replace('d6', 'd10')) : dice
 }
 
-/** D486: the range with the features that always lengthen it, and where the extra comes from. */
+/** D488: the range with the features that always lengthen it, and where the extra comes from. */
 export function riderRange(entry: SheetSpellEntry, detail: SpellDetail, caster: SpellCaster, riders: SpellRiders, characterLevel: number): { range: string; notes: string[] } {
 	const range = spellRange(detail, characterLevel)
 	const base = detail.range?.type === 'point' ? (/^(\d+) feet$/.exec(range)?.[1] ?? null) : null

@@ -1,4 +1,4 @@
-# Report: spells checked against their own text (26. 12. 2026, D486)
+# Report: spells checked against their own text (26. 12. 2026, D488)
 
 Bug hunt over spells on the sheet. A throwaway script compared all 489 spells (dice, increments, attack / save, damage types,
 durations, cantrip growth) with their entries; slots, counts and multiclass caster levels were read against the rules.
@@ -20,7 +20,7 @@ Rozhodnutí v kódu:
 - Custom items' spells take none of the range features
 - The fight estimate still counts one ray of Scorching Ray and no Magic Missile (D476 c)
 
-Verified: typecheck, unit tests, validate-data, full e2e before merging the condition rounds (D485); after it typecheck, unit tests and the touched e2e files. New: `spellAtSlot.test.ts`, cases in
+Verified: typecheck, unit tests, validate-data, full e2e before merging D485-D487; after it typecheck, unit tests and the touched e2e files. New: `spellAtSlot.test.ts`, cases in
 `spellRiders.test.ts`, e2e `spellAtSlot` (1280 and 390 px).
 
 For the user to decide: nothing.

@@ -1439,7 +1439,7 @@ const SPELL_SCALE_CORRECTIONS = [
 ];
 
 /*
- * D486: attack and save fields that contradict the spell's own entries. A
+ * D488: attack and save fields that contradict the spell's own entries. A
  * missing one hides the spell from Actions, an extra one shows a save nobody
  * makes.
  */
@@ -1499,7 +1499,7 @@ function extractSpells(featKeptKeys, optionalFeatureKeptKeys) {
 		const spell = kept.find((entry) => entry.name === name && entry.source === source);
 		const found = spell?.[field] ? [...spell[field]].sort() : null;
 		if (spell && JSON.stringify(found) === JSON.stringify(from)) spell[field] = to;
-		else if (JSON.stringify(found) !== JSON.stringify(to)) warnings.push(`[spells] "${name}|${source}" needs ${field} ${JSON.stringify(to)} (D486) but the source has ${JSON.stringify(found)}`);
+		else if (JSON.stringify(found) !== JSON.stringify(to)) warnings.push(`[spells] "${name}|${source}" needs ${field} ${JSON.stringify(to)} (D488) but the source has ${JSON.stringify(found)}`);
 	}
 
 	// Attach the class-availability information.

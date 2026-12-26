@@ -2410,8 +2410,7 @@ Counted, in the hand tables of `featureModifierBonuses.ts`, `featureSpeed.ts`, `
 - Truesight 60 ft.: Sight Beyond Sight (Way of the Aether 17)
 - Potent Spellcasting (Cleric 7, Druid 7): +WIS to the damage of that class's cantrips; Magic Stone already carries the modifier
 
-Not counted: Infiltrator's 5 ft. (an armour
-model the app does not track), and bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).
+Not counted: bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).
 
 ## Standing effects, second scan (D477)
 
@@ -2492,9 +2491,15 @@ dead. `damageInflict` also marks Alter Self, Animate Objects, Elemental Weapon a
 Battle Ready (Battle Smith 3): Intelligence for attacks with a magic weapon, prose only, counted in `weaponAttacks.ts`.
 The Savant slots of the four Wizard subclasses are `level=0;1;2|class=Wizard|school=…`: level 0 is wrong there, the pick goes
 into the spellbook, so `subclassSpellChoiceData.ts` drops it. College of Lore's level 0 is right.
+The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only: hand table in
+`armorModel.ts` (D486), with Improved Arsenal (9) and Perfected Armor (15).
+Leveled spells whose one hit deals two rolls at once ("2d10 Bludgeoning damage and 4d6 Cold damage"): Destructive Wave, Flame
+Strike, Ice Storm, Jallarzi's Storm of Radiance, Meteor Swarm. The same sentence shape in Melf's Acid Arrow and Vitriolic
+Sphere means a later turn, in Fire Shield and Spirit Guardians an alternative, so the list is by hand (`npcCr.ts`).
+
 The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only and have no attack line.
 
-## Spells against their own text (D486)
+## Spells against their own text (D488)
 
 All 489 spells were compared with their entries. Dice, increments, damage types, rituals and ranges agree except:
 - `spellAttack` / `savingThrow` wrong in the source: Conjure Fey (attack missing), Banishing Smite (Charisma save missing),

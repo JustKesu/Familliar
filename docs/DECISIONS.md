@@ -6622,7 +6622,25 @@ zvýrazní („time's up“) a DM ho odebere sám. Bez čísla funguje všechno 
 (b) Nové číslo u stavu, který tvor už má, odpočet přepíše. Stavy přidané na sheetu NPC počet nemají. Zvolil Claude.
 (c) Generátor na větu typu „boss na dvě sezení“ dál vytvoří jeden souboj.
 
-## D486 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
+## D486 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D83 a D455.
+(a) Model zbroje (Dreadnaught, Guardian, Infiltrator) je play state: `Character.play.armorModel`, schéma 81. Vybírá se selectem
+„Armor model“ na záložce Actions, uloží se hned, bez kontroly odpočinku. Starší postavy model nemají a sheet vyzve k výběru.
+(b) S modelem a oblečenou zbrojí má Actions řádek zbraně modelu (Force Demolisher, Thunder Pulse, Lightning Launcher):
+Intelligence, když je vyšší než obvyklá vlastnost, +1 od úrovně 9, větší kostka od úrovně 15.
+(c) Oblečená zbroj se po výběru modelu bere jako Arcane Armor: požadavek na Strength nezpomaluje. Infiltrator přidá 5 stop
+rychlosti a ruší nevýhodu na Stealth. Změna subclass nebo odebrání úrovně pod 3 model smaže.
+(d) Odhad souboje sčítá všechny hody jednoho zásahu u kouzel z ručního seznamu v `npcCr.ts` (Ice Storm, Flame Strike,
+Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál platí nejsilnější řádek. Mění D479 c.
+
+## D487 — Připomenutí hodu na Concentration
+
+Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustředící se postavy ukáže Constitution save a jeho DC (10,
+nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla
+zůstávají na hráči, připomínka na ně má tlačítka. Neukládá se a další zranění ji přepíše. Ruční přepis HP ji nevyvolá.
+
+## D488 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D206, D207 a D479.
 (a) Řádek kouzla z vyššího slotu ukazuje trvání a Concentration pro ten slot (Bestow Curse od 5, Major Image od 4 bez

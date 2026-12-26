@@ -15,6 +15,7 @@ import type {
 	CharacterWildShapeForms,
 	ConcentrationRef,
 	CharacterPortentDie,
+	ArmorModel,
 	CircleLand,
 	FeatChoiceDetails,
 	SpentSpellSlots,
@@ -192,6 +193,11 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 	function handleEditCircleLand(id: string, land: CircleLand | null): void {
 		if (!store.store) return
 		withErrorHandling(() => store.store?.setCircleLand(id, land))
+	}
+
+	function handleEditArmorModel(id: string, model: ArmorModel | null): void {
+		if (!store.store) return
+		withErrorHandling(() => store.store?.setArmorModel(id, model))
 	}
 
 	function handleEditDamageTypeChoice(id: string, feature: string, option: string | null): void {
@@ -435,6 +441,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditConcentration={(spell) => handleEditConcentration(character.id, spell)}
 					onEditHeroicInspiration={(on) => handleEditHeroicInspiration(character.id, on)}
 					onEditCircleLand={(land) => handleEditCircleLand(character.id, land)}
+					onEditArmorModel={(model) => handleEditArmorModel(character.id, model)}
 					onEditDamageTypeChoice={(feature, option) => handleEditDamageTypeChoice(character.id, feature, option)}
 					onEditEnergyResistances={(types) => store.store && withErrorHandling(() => store.store?.setEnergyResistances(character.id, types))}
 					onEditPortentDice={(dice) => handleEditPortentDice(character.id, dice)}

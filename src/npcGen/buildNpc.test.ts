@@ -103,6 +103,8 @@ describe('buildNpc', () => {
 		expect((await play('Sorcerer', 'Draconic Sorcery', 6))?.damageTypeChoices).toEqual({ 'Elemental Affinity': 'Fire' })
 		expect((await play('Rogue', 'Scion of the Three', 3, ['Myrkul']))?.damageTypeChoices).toEqual({ 'Dread Allegiance': 'Myrkul' })
 		expect((await play('Druid', 'Circle of the Land', 3, ['Polar Land']))?.circleLand).toBe('Polar Land')
+		const armorer = await buildNpc(plan({ className: 'Artificer', classSource: 'EFA', level: 3, wanted: ['Infiltrator'], subclass: await subclassOf('Artificer', 'EFA', 'Armorer') }))
+		expect(armorer.input.play?.armorModel).toBe('Infiltrator')
 	})
 
 	it('picks two types for Boon of Energy Resistance, never the one its subclass resists (D474)', async () => {

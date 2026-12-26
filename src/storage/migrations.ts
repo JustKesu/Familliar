@@ -692,6 +692,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 80 adds Character.play.energyResistances (D474). A version-79 character has nothing picked — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 80 }),
 	},
+	{
+		from: 80,
+		to: 81,
+		/* 81 adds Character.play.armorModel (D486). A version-80 Armorer has no model chosen — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 81 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

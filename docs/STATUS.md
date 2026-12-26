@@ -64,6 +64,12 @@ sekce Spellbook (`ManageSpellsPanel.tsx` `ClassSpellsManager` prop `spellbook`).
 Upozornění na nepřipravená Savant kouzla na Spells tabu (D426, `unpreparedSavantSpells` v `manageSpellsData.ts`).
 Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST + upcast).
 
+Připomenutí Concentration po zranění (D487): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`.
+
+### Armor model Armorera (D486)
+`Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,
+rychlost, Stealth; select na Actions tabu (`CharacterStore.setArmorModel`). Bez oblečené zbroje nebo modelu poznámka.
+
 ### Circle of the Land (D455)
 `Character.play.circleLand` (`CIRCLE_LANDS` „Arid Land“… = jména entries v datech), `src/land/land.ts` (`isLandClass`,
 `landEntryFor`, `LAND_NOT_CHOSEN`); grant v `extractSubclassAlwaysPreparedSpells` jen pro zvolenou krajinu (volající
@@ -71,7 +77,7 @@ předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Sp
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
 Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
 
-### Kouzla podle slotu a dosah (D486)
+### Kouzla podle slotu a dosah (D488)
 `src/spells/spellAtSlot.ts`: ruční tabulky, co vyšší slot mění jen v próze (`detailAtSlot` trvání, Concentration a dosah;
 `diceAtSlot`, `hitsAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
 `spellRiders.ts`, útok zbraní `rollsSpellAttack` ve `spellActionRowData.ts`. e2e `spellAtSlot`.

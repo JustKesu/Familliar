@@ -43,10 +43,12 @@ import {
 	type DivineSoulAffinity,
 	type GenieKind,
 	type CharacterPortentDie,
+	type ArmorModel,
 	type CircleLand,
 } from './character'
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
 import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
+import { hasArmorModel } from '../armorer/armorModel'
 import { hasLand } from '../land/land'
 import { damageTypeChoicesWithin, isEnergyBoonPick } from '../damageResponses/damageTypeChoices'
 import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from './syncItems'
@@ -402,6 +404,7 @@ function storedPlayState(currentHp: number | undefined, play: CharacterPlayState
 		...(play?.conditions && play.conditions.length > 0 ? { conditions: [...new Set(play.conditions)] } : {}),
 		...(play?.exhaustion ? { exhaustion: play.exhaustion } : {}),
 		...(play?.circleLand ? { circleLand: play.circleLand } : {}),
+		...(play?.armorModel ? { armorModel: play.armorModel } : {}),
 		...(play?.damageTypeChoices && Object.keys(play.damageTypeChoices).length > 0 ? { damageTypeChoices: play.damageTypeChoices } : {}),
 		...(play?.energyResistances && play.energyResistances.length > 0 ? { energyResistances: [...play.energyResistances] } : {}),
 		...(play?.portentDice?.some((die) => die !== null) ? { portentDice: play.portentDice } : {}),
@@ -492,7 +495,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 	// D459: the Portent rolls go with the Diviner, the third with level 14.
 	const storedPlay = storedPlayState(
 		storedCurrentHp,
-		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, damageTypeChoices: damageTypeChoicesWithin(play.damageTypeChoices, classes), portentDice: portentDiceWithin(play.portentDice, classes) },
+		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, armorModel: hasArmorModel(classes) ? play.armorModel : undefined, damageTypeChoices: damageTypeChoicesWithin(play.damageTypeChoices, classes), portentDice: portentDiceWithin(play.portentDice, classes) },
 	)
 	// D408: a mark left behind by a lost Pact of the Blade would silently return with the invocation.
 	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
@@ -1280,6 +1283,22 @@ export class CharacterStore {
 
 		const { currentHp, play, ...rest } = characters[index]
 		const storedPlay = storedPlayState(currentHp, { ...play, circleLand: land && hasLand(rest.classes) ? land : undefined })
+		const updated = [...characters]
+		updated[index] = {
+			...rest,
+			...(currentHp !== undefined ? { currentHp } : {}),
+			...(storedPlay ? { play: storedPlay } : {}),
+		}
+		this.writeChanged(updated, index)
+	}
+	/** D486: sets or clears the Armorer's armor model — a targeted write like setHeroicInspiration, no rest check. */
+	setArmorModel(id: string, model: ArmorModel | null): void {
+		const characters = this.list()
+		const index = characters.findIndex((character) => character.id === id)
+		if (index === -1) throw new CharacterNotFoundError(id)
+
+		const { currentHp, play, ...rest } = characters[index]
+		const storedPlay = storedPlayState(currentHp, { ...play, armorModel: model && hasArmorModel(rest.classes) ? model : undefined })
 		const updated = [...characters]
 		updated[index] = {
 			...rest,
