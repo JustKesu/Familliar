@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { extractMonsters, type Monster } from '../monsters/monsterData'
 import { isCombat, nextTurn, rollRecharge, startCombat, toggleLair, toggleUseBox, usedCount, type Combat, type InitiativeEntry } from './combat'
 import type { EncounterGroup } from './encounterStore'
-import { hasLairUses, LEGENDARY_ACTIONS_KEY, trackedUses } from './trackedUses'
+import { evasionTrait, hasLairUses, LEGENDARY_ACTIONS_KEY, trackedUses } from './trackedUses'
 
 const monsters = extractMonsters(JSON.parse(readFileSync(join(process.cwd(), 'data', 'monsters.json'), 'utf8')))
 const named = (name: string): Monster => {
@@ -53,6 +53,30 @@ describe('tracked uses parsed from data/monsters.json', () => {
 		const lines = summary(named('Green Hag'))
 		expect(lines.some((line) => line.includes('1/Long Rest'))).toBe(true)
 		expect(lines.some((line) => line.includes('Dancing Lights'))).toBe(false)
+	})
+
+	it('recharge and rest marks in a spellcasting name are tracked too (D489)', () => {
+		expect(summary(named('Vampire'))).toContain('Charm | Recharge 5-6 | 1')
+		expect(summary(named('Ice Devil'))).toContain('Ice Wall | Recharge 6 | 1')
+		expect(summary(named('Cloaker'))).toContain('Phantasms | 1/Short or Long Rest | 1')
+		expect(summary(named('Witherbloom Professor of Growth'))).toContain("Summon Nature's Avatar | 1/Short or Long Rest | 1")
+		// "(3/Day)" in the name and the `daily` list are one use, not two.
+		expect(summary(named('Mage')).filter((line) => line.includes('3/Day'))).toEqual(['Misty Step | 3/Day shared | 3', 'Counterspell, Shield | 3/Day shared | 3'])
+	})
+
+	it('every recharge or rest mark in a block name gives one tracked use', () => {
+		for (const monster of monsters) {
+			const names = [...(['trait', 'action', 'bonus', 'reaction', 'legendary'] as const).flatMap((kind) => monster[kind] ?? []), ...(monster.spellcasting ?? [])].map((block) => block.name ?? '')
+			const marked = names.filter((name) => /recharges? /i.test(name) || name.includes('{@recharge'))
+			expect(trackedUses(monster, false).filter((use) => /^[rh]:/.test(use.key)), monster.name).toHaveLength(marked.length)
+		}
+	})
+
+	it('Evasion works on DEX saves only, Avoidance on every save', () => {
+		expect(evasionTrait(named('Assassin'), 'dex')).toBe('Evasion')
+		expect(evasionTrait(named('Assassin'), 'con')).toBeNull()
+		expect(evasionTrait(named('Displacer Beast'), 'con')).toBe('Avoidance')
+		expect(evasionTrait(named('Wolf'), 'dex')).toBeNull()
 	})
 
 	it('bare {@recharge} means recharge 6 (Ankheg)', () => {

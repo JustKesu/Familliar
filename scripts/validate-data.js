@@ -1083,6 +1083,12 @@ function validateMonsters() {
 	});
 	recordCheck(`monsters: every entry has all ${REQUIRED_MONSTER_FIELDS.length} required fields`, fieldFailures);
 
+	const attackFailures = [];
+	monsters.forEach((entry, index) => {
+		if (/\{@atkr? [^}]*\} [+-]?\d/.test(JSON.stringify(entry))) attackFailures.push({ label: describeEntry(entry, index), detail: "attack bonus outside {@hit}" });
+	});
+	recordCheck("monsters: every attack bonus is a {@hit} tag (D489)", attackFailures);
+
 	const groupKeys = new Set(groups.map((group) => `${group.name}|${group.source}`));
 	const groupFailures = [];
 	monsters.forEach((entry, index) => {

@@ -98,11 +98,13 @@ export function initiativeEntries(
 	bonusOf: (group: EncounterGroup) => number,
 	roll: () => number = rollD20,
 	npcs: { id: string; bonus: number }[] = [],
+	advantageOf: (group: EncounterGroup) => boolean = () => false,
 ): InitiativeEntry[] {
 	const monsters = groups.flatMap((group): InitiativeEntry[] => {
 		const bonus = bonusOf(group)
-		if (group.oneInitiative && group.members.length > 1) return [{ kind: 'group', groupId: group.id, initiative: roll() + bonus, bonus }]
-		return group.members.map((member) => ({ kind: 'member', groupId: group.id, memberId: member.id, initiative: roll() + bonus, bonus }))
+		const total = (): number => (advantageOf(group) ? Math.max(roll(), roll()) : roll()) + bonus
+		if (group.oneInitiative && group.members.length > 1) return [{ kind: 'group', groupId: group.id, initiative: total(), bonus }]
+		return group.members.map((member) => ({ kind: 'member', groupId: group.id, memberId: member.id, initiative: total(), bonus }))
 	})
 	const npcEntries = npcs.map((npc): InitiativeEntry => ({ kind: 'npc', npcId: npc.id, initiative: roll() + npc.bonus, bonus: npc.bonus }))
 	return [...monsters, ...npcEntries, ...players.map((name): InitiativeEntry => ({ kind: 'player', name, initiative: null }))]
@@ -181,6 +183,9 @@ export function addToOrder(combat: Combat, missing: MissingEntry, initiative: nu
 }
 
 const AUTO_FAIL_CONDITIONS = ['Paralyzed', 'Petrified', 'Stunned', 'Unconscious']
+
+/** Paralyzed, Petrified, Stunned and Unconscious all include Incapacitated. */
+export const isIncapacitated = (conditions: string[]): boolean => conditions.includes('Incapacitated') || AUTO_FAIL_CONDITIONS.some((name) => conditions.includes(name))
 
 /** D444: a reminder next to a rolled save; the result itself is not changed. */
 export function saveWarning(ability: AbilityKey, conditions: string[]): string | null {
@@ -386,16 +391,19 @@ export function applyDamage(
 	onSuccess: OnSuccess,
 	maxOf: (memberId: string) => number,
 	npcIds: string[] = [],
+	evades: (memberId: string) => boolean = () => false,
 ): Combat {
 	const hp = { ...combat.hp }
 	const saveResults = { ...combat.saveResults }
-	for (const id of memberIds) hp[id] = Math.max(0, currentHp(combat, id, maxOf(id)) - damageTaken(combat, id, amount, saveChosen, onSuccess))
+	for (const id of memberIds) hp[id] = Math.max(0, currentHp(combat, id, maxOf(id)) - damageTaken(combat, id, amount, saveChosen, onSuccess, evades(id)))
 	for (const id of [...memberIds, ...npcIds]) delete saveResults[id]
 	return { ...combat, hp, saveResults }
 }
 
-export function damageTaken(combat: Combat, id: string, amount: number, saveChosen: boolean, onSuccess: OnSuccess): number {
+/** `evades` (D489): Evasion takes nothing on a success and half on a failure, but only where a success would halve the damage. */
+export function damageTaken(combat: Combat, id: string, amount: number, saveChosen: boolean, onSuccess: OnSuccess, evades = false): number {
 	const result = saveChosen ? combat.saveResults[id] : undefined
+	if (result && evades && onSuccess === 'half') return result.success ? 0 : Math.floor(amount / 2)
 	return result?.success ? (onSuccess === 'half' ? Math.floor(amount / 2) : 0) : amount
 }
 

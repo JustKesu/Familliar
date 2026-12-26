@@ -1,28 +1,27 @@
-# Report: spells checked against their own text (26. 12. 2026, D488)
+# Report: monsters checked against their own text (26. 12. 2026, D489)
 
-Bug hunt over spells on the sheet. A throwaway script compared all 489 spells (dice, increments, attack / save, damage types,
-durations, cantrip growth) with their entries; slots, counts and multiclass caster levels were read against the rules.
+Bug hunt over all 648 monsters. Throwaway scripts compared HP, saves, skills, attacks, DCs, printed averages, uses, recharge,
+Legendary Actions, Multiattack, spell blocks, defences and CR scaling (5 target CRs) with the entries and the raw 5etools files.
 
 Fixed:
-- A higher slot now changes duration and Concentration (`src/spells/spellAtSlot.ts`): Bestow Curse 5+ and Major Image 4+ used
-  to replace a running concentration when cast
-- Shadow Blade and Elemental Weapon kept their lowest dice in every slot; Vortex Warp kept its range
-- Booming Blade / Green-Flame Blade offered a spell attack roll; now a note says the weapon's attack is used
-- Conjure Fey had no attack roll, Banishing Smite no save, Earthquake and Symbol one save too many (extraction)
-- Range from Spell Sniper, Telekinetic, Improved Illusions, Improved Elemental Fury, Channeler, Eldritch Spear
-- Notes: number of darts / rays / blasts, Radiant Soul, Enhanced Bond; Foe Slayer's d10; Second Skin without Concentration
+- Recharge spells (12, e.g. Vampire Charm, Ice Devil Ice Wall) and "Recharge after a Short or Long Rest" (2) had no tracked use
+- Evasion (4 monsters) and Avoidance (Displacer Beast) took half on a success and full on a failure
+- A condition the monster is immune to went on without a word; the chip now says "immune"
+- First-Year Student's initiative ignored its advantage
+- Scaling: flat damage stayed 1 above CR 0 (Pixie, Sprite, Flying Snake, Cultist); Undead Fortitude's DC 5, Incorporeal Movement and
+  Water Susceptibility wrongly moved with CR
+- Relentless Nightmare's Haunter's Spear had no attack roll (extraction, guarded by validate-data)
+- Stat block: Gear line (105 monsters), "Typically", swarm plurals and tags ("Tiny Undeads")
 
-No error found: ritual flags, slots and prepared counts, multiclass caster level (half casters round up), Pact Magic.
+No error found: HP, saves, skills, initiative, legendary uses, lair uses, daily spells, Multiattack counts, defences.
 
 Rozhodnutí v kódu:
-- Range is a changed number with a note naming the source; damage riders stay notes only (D479)
-- Eldritch Spear counts for Eldritch Blast only, because the chosen cantrip is not stored (D372)
-- Custom items' spells take none of the range features
-- The fight estimate still counts one ray of Scorching Ray and no Magic Missile (D476 c)
+- Evasion is applied, not only announced, because the app knows the save, "half" and the conditions; NPC sheets are not covered
+- Conditional immunities ("with Mind Blank") are never flagged
 
-Verified: typecheck, unit tests, validate-data, full e2e before merging D485-D487; after it typecheck, unit tests and the touched e2e files. New: `spellAtSlot.test.ts`, cases in
-`spellRiders.test.ts`, e2e `spellAtSlot` (1280 and 390 px).
+Verified: typecheck, unit tests, validate-data, full e2e.
 
-For the user to decide: nothing.
+Left alone: 3 printed averages that contradict their dice in the source (DATA.md). The damage field has no damage type, so
+resistances stay with the DM. Undead Fortitude and Regeneration are only text; a reminder would be a new feature.
 
 Manual browser check for the user: none needed.
