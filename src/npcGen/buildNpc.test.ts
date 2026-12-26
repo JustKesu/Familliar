@@ -108,6 +108,19 @@ describe('buildNpc', () => {
 		expect(input.play?.energyResistances).toEqual(['thunder', 'cold'])
 	})
 
+	it('counts what the DM attuned by hand and picks types for a boon added by hand', async () => {
+		const byHand = { name: 'Ring of Mind Shielding', source: 'XDMG', quantity: 1, attuned: true as const }
+		const kept = { items: [byHand], feats: [{ origin: 'manual' as const, name: 'Boon of Energy Resistance', source: 'XPHB' }] }
+		const fighter = { className: 'Fighter', level: 17, subclass: await subclassOf('Fighter', 'XPHB', 'Champion') }
+		const wanted = ['Ring of Protection', 'Cloak of Displacement', 'Ring of Regeneration']
+		const attuned = (rows: { attuned?: boolean }[] = []) => rows.filter((row) => row.attuned).length
+		expect(attuned((await buildNpc(plan({ ...fighter, wanted }))).input.inventory)).toBe(3)
+		const { input } = await buildNpc(plan({ ...fighter, wanted: [...wanted, 'Thunder', 'Cold'], kept }))
+		expect(attuned(input.inventory)).toBe(3)
+		expect(input.inventory).toContainEqual(byHand)
+		expect(input.play?.energyResistances).toEqual(['thunder', 'cold'])
+	})
+
 	it('puts on the armour, shield and weapon and starts at full hit points', async () => {
 		const { input } = await buildNpc(plan({ className: 'Paladin', level: 6, subclass: await subclassOf('Paladin', 'XPHB', 'Oath of Devotion'), abilityPriority: ['strength', 'charisma', 'constitution', 'wisdom', 'dexterity', 'intelligence'] }))
 		const inUse = input.inventory!.filter((item) => item.equipped).map((item) => item.name)

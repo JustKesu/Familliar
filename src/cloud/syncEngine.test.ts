@@ -4,7 +4,7 @@ import { MonsterLibraryStore } from '../monsters/monsterLibrary'
 import { CharacterStore, type KeyValueStorage } from '../storage/characterStore'
 import { loadSettings, saveSettings } from '../storage/settingsStore'
 import { saveAiSettings } from '../ai/aiSettings'
-import { CloudError } from './backend'
+import { CloudError, type CloudBackend } from './backend'
 import { contentHash } from './contentHash'
 import { itemKey } from './merge'
 import { SyncEngine, type SyncStatus } from './syncEngine'
@@ -14,9 +14,11 @@ import { MemoryBackend } from './syncTestKit'
 class Device implements KeyValueStorage {
 	readonly data = new Map<string, string>()
 	full = false
+	/** No room for this one key, as when the data still fitted and the record of it did not. */
+	fullFor: string | null = null
 	getItem = (key: string): string | null => this.data.get(key) ?? null
 	setItem = (key: string, value: string): void => {
-		if (this.full && !key.startsWith('__')) throw new DOMException('quota exceeded', 'QuotaExceededError')
+		if ((this.full && !key.startsWith('__')) || key === this.fullFor) throw new DOMException('quota exceeded', 'QuotaExceededError')
 		this.data.set(key, value)
 	}
 	removeItem = (key: string): void => void this.data.delete(key)
@@ -33,10 +35,10 @@ function on<T>(device: Device, action: () => T): T {
 }
 
 /** Opens the app on the device, lets it sync until nothing moves and closes it. */
-async function sync(device: Device, isHeld: (key: string) => boolean = () => false, uid = 'u1'): Promise<SyncStatus> {
+async function sync(device: Device, isHeld: (key: string) => boolean = () => false, uid = 'u1', backend: CloudBackend = account): Promise<SyncStatus> {
 	vi.stubGlobal('localStorage', device)
 	let status: SyncStatus = { state: 'saving' }
-	const engine = new SyncEngine({ backend: account, uid, storage: device, isHeld, onStatus: (next) => (status = next) })
+	const engine = new SyncEngine({ backend, uid, storage: device, isHeld, onStatus: (next) => (status = next) })
 	engine.start()
 	await vi.waitFor(() => expect(status.state).not.toBe('saving'))
 	await new Promise((resolve) => setTimeout(resolve, 0))
@@ -284,5 +286,84 @@ describe('cloud sync when something goes wrong', () => {
 		expect(on(pc, () => new EncounterStore().get(id)?.name)).toBe('Ambush')
 		await sync(pc)
 		expect(on(pc, () => new EncounterStore().get(id)?.name)).toBe('Ambush at night')
+	})
+
+	it('never brings back an old version from a tab that missed what another tab saved', async () => {
+		const [aria, borin] = on(phone, () => [create('Aria'), create('Borin')])
+		await sync(phone)
+		// The sleeping tab heard the account once and nothing since.
+		const heard = [...account.items].map(([key, item]) => ({ key, item }))
+		const asleep: CloudBackend = {
+			onUser: () => () => {},
+			signIn: async () => {},
+			signOut: async () => {},
+			subscribe: (_uid, onChanges) => {
+				onChanges(heard)
+				return () => {}
+			},
+			write: (...args) => account.write(...args),
+		}
+		on(phone, () => {
+			new CharacterStore().rename(aria.id, 'Aria the Bold')
+			new CharacterStore().delete(borin.id)
+		})
+		await sync(phone)
+		await sync(phone, undefined, 'u1', asleep)
+		expect(names(phone)).toEqual(['Aria the Bold'])
+		expect(account.items.get(itemKey('character', aria.id))?.data).toContain('Aria the Bold')
+		await sync(phone)
+		expect(names(phone)).toEqual(['Aria the Bold'])
+	})
+
+	it('makes one copy of a conflict however many times saving its record fails', async () => {
+		const { id } = on(phone, () => create('Aria'))
+		await sync(phone)
+		await sync(pc)
+		on(pc, () => new CharacterStore().setText(id, 'notes', 'From PC'))
+		await sync(pc)
+		at(5)
+		on(phone, () => new CharacterStore().setText(id, 'notes', 'From phone'))
+		phone.fullFor = SYNC_KEY
+		for (let attempt = 0; attempt < 3; attempt++) expect(await sync(phone)).toEqual({ state: 'failed', problem: 'storage-full' })
+		phone.fullFor = null
+		await sync(phone)
+		expect(names(phone)).toEqual(['Aria', 'Aria (older copy)'])
+		expect(on(phone, () => new CharacterStore().list().find((character) => character.id === id)?.notes)).toBe('From phone')
+	})
+
+	it('dates an edit when it was made, also when the account had not answered yet', async () => {
+		const { id } = on(phone, () => create('Aria'))
+		await sync(phone)
+		await sync(pc)
+		at(5)
+		on(phone, () => {
+			new CharacterStore().setText(id, 'notes', 'From phone')
+			const silent = new SyncEngine({ backend: Object.assign(new MemoryBackend(), { subscribe: () => () => {} }), uid: 'u1', storage: phone, isHeld: () => false, onStatus: () => {} })
+			silent.start()
+			silent.syncNow()
+			silent.stop()
+		})
+		at(10)
+		on(pc, () => new CharacterStore().setText(id, 'notes', 'From PC'))
+		await sync(pc)
+		at(20)
+		await sync(phone)
+		const characters = on(phone, () => new CharacterStore().list())
+		expect(characters.find((character) => character.id === id)?.notes).toBe('From PC')
+		expect(characters.find((character) => character.id !== id)).toMatchObject({ name: 'Aria (older copy)', notes: 'From phone' })
+	})
+
+	it('leaves the record of the next account alone when an upload ends after signing out', async () => {
+		on(phone, () => create('Aria'))
+		const engine = new SyncEngine({ backend: account, uid: 'u1', storage: phone, isHeld: () => false, onStatus: () => {} })
+		const next = JSON.stringify({ uid: 'u2', items: {} })
+		account.beforeWrite = () => {
+			engine.stop()
+			phone.data.set(SYNC_KEY, next)
+		}
+		engine.start()
+		await vi.waitFor(() => expect(account.writes).toBe(1))
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(phone.data.get(SYNC_KEY)).toBe(next)
 	})
 })

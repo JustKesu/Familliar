@@ -33,7 +33,9 @@ export function summonUse(summon: AiSummon): TrackedUse {
 /** The creatures one use brings into the fight, numbered after any of the same name already there. */
 export function summonedGroup(summon: AiSummon, summonerId: string, present: EncounterGroup[]): EncounterGroup {
 	const name = summon.monster.name
-	const before = present.filter((group) => groupName(group) === name).reduce((sum, group) => sum + group.members.length, 0)
+	const members = present.filter((group) => groupName(group) === name).flatMap((group) => group.members)
+	// Past the highest number too: after a Dismiss the count alone would repeat a name still in the fight.
+	const before = Math.max(members.length, ...members.map((member) => Number(/ (\d+)$/.exec(member.name)?.[1] ?? 0)))
 	const numbered = before + summon.count > 1
 	return {
 		id: crypto.randomUUID(),

@@ -3,7 +3,7 @@ import { CLOUD_APPLIED_EVENT, STORED_EVENT, type SyncKind } from '../storage/syn
 import { CloudError, type CloudBackend, type CloudChange, type CloudProblem } from './backend'
 import { contentHash } from './contentHash'
 import { LOCAL_KINDS } from './localItems'
-import { itemKey, localItem, mergeItems, type CloudItem, type LocalState, type MergeResult, type SyncMeta, type Upload } from './merge'
+import { itemKey, localItem, mergeItems, noticeEdits, type CloudItem, type LocalState, type MergeResult, type SyncMeta, type Upload } from './merge'
 import { loadSync, saveSync } from './syncMeta'
 
 export type SyncStatus =
@@ -147,7 +147,8 @@ export class SyncEngine {
 
 	private async run(): Promise<void> {
 		this.again = true
-		if (this.running || !this.loaded) return
+		if (!this.loaded) return this.noticeBeforeAnswer()
+		if (this.running) return
 		this.running = true
 		clearTimeout(this.retryTimer)
 		try {
@@ -162,6 +163,16 @@ export class SyncEngine {
 			this.fail(error)
 		} finally {
 			this.running = false
+		}
+	}
+
+	private noticeBeforeAnswer(): void {
+		const meta = this.loadMeta()
+		if (Object.keys(meta).length === 0) return
+		try {
+			this.saveMeta(noticeEdits(readLocal(), meta, Date.now()))
+		} catch {
+			// A full browser: the first real pass reports it.
 		}
 	}
 
@@ -251,10 +262,12 @@ export class SyncEngine {
 		const sent: CloudItem = { kind, id, schema: LOCAL_KINDS[kind].schema, rev, version: (replaces?.version ?? 0) + 1, changedAt, deleted: item === null, data }
 		// 'stale': another device was faster, and its version is on the way in a snapshot.
 		if ((await answered(this.backend.write(this.uid, key, sent, replaces?.rev ?? null))) === 'stale') return true
+		// Signed out meanwhile: the record may belong to another account by now, and `pending` still recognises this upload.
+		if (this.stopped) return true
 		this.receive([{ key, item: sent }])
 		const { [key]: known, ...others } = this.loadMeta()
 		const seen = known?.seen?.hash === hash ? undefined : known?.seen
-		this.saveMeta(hash === null ? others : { ...others, [key]: { base: { hash, rev }, ...(seen ? { seen } : {}) } })
+		this.saveMeta({ ...others, [key]: { base: { hash, rev, version: sent.version, changedAt }, ...(seen ? { seen } : {}) } })
 		return true
 	}
 
