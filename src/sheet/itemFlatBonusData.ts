@@ -91,7 +91,7 @@ export function buildBracersOfArcheryBonus(inventory: readonly CharacterInventor
 	return []
 }
 
-/** D480: the Wraps of Unarmed Power and the Eldritch Claw Tattoo, for the Unarmed Strike's attack and damage rolls. */
+/** D481: the Wraps of Unarmed Power and the Eldritch Claw Tattoo, for the Unarmed Strike's attack and damage rolls. */
 export function buildUnarmedItemBonus(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): UnarmedItemBonus {
 	const resolve = buildInventoryResolver(itemRefs)
 	const isRepeatCopy = repeatCopyDetector()

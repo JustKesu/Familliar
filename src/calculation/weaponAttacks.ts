@@ -143,7 +143,7 @@ function criticalRangeNote(character: Character): string | null {
 	return hasSubclass(character, 'Fighter', 'Champion', 3) ? 'Critical Hit on 19–20 (Improved Critical)' : null
 }
 
-/** D480: what carried items add to every Unarmed Strike, a species' natural weapon included. */
+/** D481: what carried items add to every Unarmed Strike, a species' natural weapon included. */
 export interface UnarmedItemBonus {
 	contributions: Contribution[]
 	notes: string[]

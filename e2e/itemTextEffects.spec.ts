@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/* D480. DEX 13 (+1), WIS 12 (+1), STR 8 (-1); Human Fighter 2, PB +2. */
+/* D481. DEX 13 (+1), WIS 12 (+1), STR 8 (-1); Human Fighter 2, PB +2. */
 const STORAGE_KEY = 'familliar:characters'
 const attuned = (name: string, source = 'XDMG', extra: Record<string, unknown> = {}) => ({ name, source, quantity: 1, attuned: true, ...extra })
 

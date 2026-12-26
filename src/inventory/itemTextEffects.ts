@@ -22,7 +22,7 @@ const SPELLS_AND_MAGIC = 'spells and other magical effects'
 const CON_BY_2 = { ability: 'constitution' as const, effect: { kind: 'add' as const, amount: 2, max: 20 } }
 
 /**
- * D480, a D70 hand table: what the named items do all the time according to their own text, where items.json has no
+ * D481, a D70 hand table: what the named items do all the time according to their own text, where items.json has no
  * field, a field this app cannot read as it stands, or (`bonusConditions`, `resist: undefined`) a field that says more
  * than the text does. An effect that has to be switched on (Winged Boots, Boots of Speed) is not here (D76).
  * itemTextEffects.test.ts holds every row against the real item text.

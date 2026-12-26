@@ -60,7 +60,7 @@ export interface EquippedShield {
 export interface EquippedGear {
 	armour: EquippedArmour | null
 	shield: EquippedShield | null
-	/** D480: base Armour Classes items set while no armour is worn (Robe of the Archmagi, Barrier Tattoo). */
+	/** D481: base Armour Classes items set while no armour is worn (Robe of the Archmagi, Barrier Tattoo). */
 	itemBases?: { name: string; base: number; dexCap: number | null; withheldReason?: string }[]
 	/** Equipped items whose (name, source) matched nothing in items.json (D43). */
 	unresolved: { name: string; source: string }[]

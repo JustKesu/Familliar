@@ -197,7 +197,7 @@ export interface ItemRef {
 	 * for no item in items.json, so today only a custom definition fills it.
 	 */
 	speedBonus?: number
-	/** Darkvision in feet, reaching computeDarkvision through the same senses path a feat's grant uses (slice e2b). Set by a custom definition or by ITEM_TEXT_EFFECTS (D480), as are the fields below. */
+	/** Darkvision in feet, reaching computeDarkvision through the same senses path a feat's grant uses (slice e2b). Set by a custom definition or by ITEM_TEXT_EFFECTS (D481), as are the fields below. */
 	darkvision?: number
 	/** "If you already have Darkvision, its range increases by" the same number. */
 	darkvisionAdditive?: true
@@ -208,7 +208,7 @@ export interface ItemRef {
 	blindsight?: number
 	tremorsense?: number
 	truesight?: number
-	/** D480, set by ITEM_TEXT_EFFECTS only: movement modes "equal to your Speed", and a walking speed the item never lets drop below. */
+	/** D481, set by ITEM_TEXT_EFFECTS only: movement modes "equal to your Speed", and a walking speed the item never lets drop below. */
 	speedEqualToWalk?: ('fly' | 'swim' | 'climb')[]
 	minimumSpeed?: number
 	/** "Your Speed isn't reduced by you … wearing Heavy Armor." */
@@ -383,7 +383,7 @@ export function isShield(ref: ItemRef): boolean {
 
 export function isWeapon(ref: ItemRef): boolean {
 	if (ref.weapon === true || (ref.typeCode !== undefined && WEAPON_CODES.includes(ref.typeCode))) return true
-	// D480: Staff, Wooden Staff and the Wand of Orcus are filed as a focus or a wand, but carry a weapon's own numbers.
+	// D481: Staff, Wooden Staff and the Wand of Orcus are filed as a focus or a wand, but carry a weapon's own numbers.
 	return ref.customKind === undefined && ref.weaponCategory !== undefined && ref.dmg1 !== undefined
 }
 

@@ -6565,7 +6565,7 @@ je zbraň, kterou tak vedou data, nebo ta, které hráč dal bonus.
 (e) Savant (Abjurer, Diviner, Evoker, Illusionist) nenabízí cantripy, i když je data dovolují: kouzlo se zapisuje do
 spellbooku a tam cantripy nepatří.
 
-## D480 — Magické předměty podle svého textu
+## D481 — Magické předměty podle svého textu
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Brána se nemění (D216): předmět s naladěním platí jen naladěný.
 (a) Bonus, který podle textu platí jen někdy, se nepřičítá a rozpis řekne kdy: Arrow-Catching Shield, Quarterstaff of the Acrobat,
