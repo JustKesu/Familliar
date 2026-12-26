@@ -100,7 +100,7 @@ describe('death saves against the hit points (D111)', () => {
 	})
 })
 
-describe('a bonus to every saving throw (D483)', () => {
+describe('a bonus to every saving throw (D484)', () => {
 	it('counts toward 10 and shows in the text', () => {
 		const result = applyDeathSaveRoll({ successes: 0, failures: 0 }, 9, 1)
 		expect(result.progress).toEqual({ successes: 1, failures: 0 })

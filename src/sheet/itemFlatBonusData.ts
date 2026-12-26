@@ -109,7 +109,7 @@ export function buildUnarmedItemBonus(inventory: readonly CharacterInventoryItem
 	return bonus
 }
 
-/** D483: what still raises a saving throw at 0 Hit Points. Unconscious drops whatever is held, so a staff or a shield is out. */
+/** D484: what still raises a saving throw at 0 Hit Points. Unconscious drops whatever is held, so a staff or a shield is out. */
 export function buildDeathSaveBonuses(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): Contribution[] {
 	const resolve = buildInventoryResolver(itemRefs)
 	const worn = inventory.filter((item) => {

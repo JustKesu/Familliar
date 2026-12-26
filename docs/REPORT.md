@@ -19,7 +19,7 @@ Rozhodnutí v kódu:
 - a copy of a real item (Copy item) carries the new steady effects and drops the conditional bonuses
 - proficiencies from real items now load with the item list (`loadWeaponAttackData`)
 
-Death saves (D483, Daniel: follow the rules): the PHB says "Unlike other saving throws, this one isn't tied to an ability score", so bonuses
+Death saves (D484, Daniel: follow the rules): the PHB says "Unlike other saving throws, this one isn't tied to an ability score", so bonuses
 to every saving throw from worn items count, no ability modifier. Held items are left out: an Unconscious character drops them. The
 Paladin's own Aura of Protection is left out: it is inactive while Incapacitated. Bless and another Paladin's aura are not tracked.
 

@@ -69,7 +69,7 @@ test('c: Wraps of Unarmed Power, a held Wooden Staff, save advantage and a langu
   await expect(actions.locator('.sheet__action-row', { hasText: 'Wooden Staff' }).first()).toContainText('1d6')
 })
 
-test('d: at 390 px a death save adds the Cloak of Protection (D483)', async ({ page }) => {
+test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {
     Math.random = () => 0.42 // d20 = 9

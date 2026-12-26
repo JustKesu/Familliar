@@ -72,7 +72,7 @@ export const INSTANT_DEATH: DeathSaveProgress = { successes: 0, failures: DEATH_
 export interface DeathSaveRollResult {
 	/** The number on the die; a natural 1 or 20 is read from it whatever the bonus. */
 	readonly roll: number
-	/** D483: bonuses to every saving throw; the total decides 10 or higher. */
+	/** D484: bonuses to every saving throw; the total decides 10 or higher. */
 	readonly bonus: number
 	readonly outcome: DeathSaveRollOutcome
 	/** The boxes after the roll. Cleared on a natural 20 — the character is no longer dying. */

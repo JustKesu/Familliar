@@ -6595,7 +6595,7 @@ odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw 
 (e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
 (f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.
 
-## D483 — Death save počítá bonusy ke všem savům
+## D484 — Death save počítá bonusy ke všem savům
 
 Mění D117. Daniel 26. 12. 2026: ať rozhodnou pravidla. PHB 2024: „Unlike other saving throws, this one isn't tied to an ability
 score.“ Je to tedy saving throw bez modifikátoru vlastnosti a přičte se jen bonus ke všem savům z předmětů (Cloak of Protection,
