@@ -6446,3 +6446,17 @@ ADV nebo když save selhává sám kvůli stavu (Paralyzed, Petrified, Stunned, 
 (c) Ostatní traity s výhodou na save (aury spojenců, podmínky jako Bloodied) zůstávají na ručním ADV.
 (d) Řádek NPC ukazuje utracené sloty („Slots used: 1st 3/4 · Pact 3rd 1/2“), jen ke čtení; utrácejí se na jeho sheetu.
 Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
+
+## D471 — Hráčská postava z jedné věty
+
+Zvolil Claude 26. 12. 2026 podle bodu 9 v AI-GEN-PLAN, bez Daniela. Body (b), (c) a (d) má Daniel na kartách a může je
+změnit. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
+(a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
+třídou, ne NPC.
+(b) Když věta úroveň neřekne, postava má úroveň 1 a obrazovka to napíše. AI úroveň hráčské postavy neodhaduje, určuje ji družina.
+(c) Výbava přesně podle tabulky „Starting Equipment at Higher Levels“ (PHB 2024): úroveň 1 nic navíc, 2–4 jeden Common, dál
+počty z D467 a zlato (5–10: 500 + 1d10 × 25, 11–16: 5 000 + 1d10 × 250, 17–20: 20 000 + 1d10 × 250 GP). Místo hodu 1d10 se bere průměr 5,5.
+(d) AI napíše vzhled, krátkou Backstory a do Notes osobnost, „How to play“ a „Remember“.
+(e) „Change it“ je jen v panelu u právě vytvořené postavy, ne v menu karty: změna skládá postavu znovu a vrací životy a
+použití na plno, což by rozehrané postavě uškodilo. Změna úrovně připočte nebo odečte zlato z tabulky, utracené zůstane utracené.
+(f) Podtřída vybraná pod úrovní 3 se zapamatuje, dokud se stránka nenačte znovu, a použije se při změně na vyšší úroveň.

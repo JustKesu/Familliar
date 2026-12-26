@@ -1,24 +1,26 @@
-# Report: Nature's Ward follows the land (26. 12. 2026)
+# Report: player character from one sentence (26. 12. 2026, D471)
 
-Circle of the Land Druid 10. The Defenses card and drawer show the resistance of the current land (Arid fire, Polar cold,
-Temperate lightning, Tropical poison) and immunity to Poisoned. With no land chosen the drawer notes that the land is
-missing; the Poisoned immunity shows anyway. The Conditions drawer uses the same immunity.
+Step 9 of AI-GEN-PLAN. The home screen has "Create with AI": one sentence makes a finished one-class player character.
 
-Code: `damageTypesByLand` row and `FEATURE_CONDITION_IMMUNITIES` in `featureDamageResponses.ts`, `buildFeatureGrants(names, land)`
-and `buildFeatureConditionGrants` in `damageResponseData.ts`. No schema change, `play.circleLand` (D455) already existed.
+- `src/dm/NpcGenerator.tsx` moved to `src/npcGen/CharacterGenerator.tsx`, prop `kind` (`npc` / `character`)
+- `npcJob.ts`: `kind` on the job, `plannedSubclass` on the result; one AI run at a time across both screens
+- `aiNpc.ts`: prompts, `textsSchema` and `picksSchema` by `forPlayer`; a player character also gets `backstory`
+- `buildNpc.ts`, `npcGear.ts`: `playerItemCounts`, `startingCopperAtLevel` from the PHB table, checked in book-xphb.json
+- Also for NPCs: below level 3 the prompt no longer names a subclass the character does not have yet, and "Change it" no
+  longer falls back to the first subclass in the list
+- No schema change
 
-Verified: typecheck, unit tests, validate-data, full e2e; after merging D470 typecheck, unit and the touched e2e files again. New e2e `circleLand` e (1280, 390 px), f.
+Verified after merging Nature's Ward: typecheck, validate-data, unit tests, full e2e. New e2e `characterAi` (1280 and 390 px),
+new cases in `npcJob.test.ts` and `buildNpc.test.ts`. Both widths looked at in screenshots. Gemini is always mocked; no run
+with a real key was made.
 
 Rozhodnutí v kódu:
-- Shown without a separate yes from Daniel: it was in his queue and the rules leave nothing to choose
-- Condition immunity from a class feature is new on the sheet; the table has this one row
+- Standard Array and average HP, as for NPCs; the table's 1d10 gold is its average
+- "Change it" only for the character just made, not in the card menu, because it rebuilds the character and refills HP
 
-The user's files that are now out of date, not edited: QUESTIONS.md still lists Nature's Ward as open, and the last
-sentence of D455 says the sheet does not show it.
+For the user to decide (cards are in the project; built with the first option of each):
+- Level when the sentence names none: 1, or an AI guess
+- Extra gear above level 1: the book table, or normal equipment only
+- Backstory written by AI: yes, or left empty
 
-Found, not done: other always-on condition immunities the sheet still omits, one row each in the same table: Beguiling Defenses
-(Archfey 10, Charmed), Chemical Mastery (Alchemist 15, Poisoned), Inspiring Commander (Banneret 18, Charmed and Frightened),
-Ancient Might (Hollow Warden 15, Exhaustion), Frozen Haunt (Winter Walker 15, check its condition). Aura of Courage, Aura of
-Devotion, Mindless Rage, Form of Dread and Djinni's Escape depend on a state.
-
-Manual browser check for the user: nothing.
+Manual browser check for the user: with the real key, whether the AI's choices and texts fit the sentence.
