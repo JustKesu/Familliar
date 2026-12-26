@@ -201,7 +201,7 @@ export function buildFeatureGrants(featureNames: readonly string[], land?: Circl
 /** The condition immunities of the reached features, in the shape the items' own grants have. */
 export function buildFeatureConditionGrants(featureNames: readonly string[]): ItemConditionGrant[] {
 	return FEATURE_CONDITION_IMMUNITIES.filter((entry) => featureNames.includes(entry.feature)).flatMap((entry) =>
-		entry.conditions.map((condition) => ({ sourceName: `${entry.feature} (${entry.origin})`, kind: 'immune' as const, condition })),
+		entry.conditions.map((condition) => ({ sourceName: `${entry.feature} (${entry.origin})`, kind: 'immune' as const, condition, ...(entry.onlyWhile !== undefined ? { onlyWhile: entry.onlyWhile } : {}) })),
 	)
 }
 

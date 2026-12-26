@@ -49,7 +49,35 @@ test('Winter Walker 15: the Frozen Haunt cold immunity is only listed with its c
   await open(page, seeded('Ranger', 'XPHB', 'Winter Walker', 15))
   await page.getByRole('button', { name: 'Defenses details' }).click()
   await expect(page.getByRole('dialog').locator('.sheet__damage-response-conditional')).toContainText('Cold — immunity (Frozen Haunt')
+  await expect(page.locator('.sheet__defenses')).toContainText('Resistant: Cold')
   await expect(page.locator('.sheet__defenses')).not.toContainText('Immune')
+})
+
+const CONDITIONAL: { title: string; character: ReturnType<typeof seeded>; lines: string[] }[] = [
+  { title: 'Paladin 10 of Devotion', character: seeded('Paladin', 'XPHB', 'Oath of Devotion', 10), lines: ['Frightened — condition immunity (Aura of Courage', 'Charmed — condition immunity (Aura of Devotion', 'only while in your Aura of Protection'] },
+  { title: 'Berserker 6', character: seeded('Barbarian', 'XPHB', 'Path of the Berserker', 6), lines: ['Charmed — condition immunity (Mindless Rage', 'only while your Rage is active'] },
+  { title: 'Undead Warlock 14', character: seeded('Warlock', 'XPHB', 'Undead Patron', 14), lines: ['Frightened — condition immunity (Form of Dread', 'Necrotic — immunity (Necrotic Husk', 'Slashing — resistance (Superior Dread'] },
+  { title: 'Noble Genies Paladin 3', character: seeded('Paladin', 'XPHB', 'Oath of the Noble Genies', 3), lines: ["Grappled — condition immunity (Djinni's Escape", "Piercing — resistance (Djinni's Escape"] },
+]
+
+for (const { title, character, lines } of CONDITIONAL) {
+  test(`${title}: conditional immunities are in the drawer with their condition, not on the card`, async ({ page }) => {
+    await open(page, character)
+    await page.getByRole('button', { name: 'Defenses details' }).click()
+    const list = page.getByRole('dialog').locator('.sheet__damage-response-conditional')
+    for (const line of lines) await expect(list).toContainText(line)
+    await expect(page.locator('.sheet__defenses')).not.toContainText('Immune')
+  })
+}
+
+test('at 390 px the conditional immunities fit the Defenses drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, seeded('Ranger', 'XPHB', 'Winter Walker', 15))
+  await page.getByRole('button', { name: 'Defenses details' }).click()
+  const list = page.getByRole('dialog').locator('.sheet__damage-response-conditional')
+  await expect(list.getByText('Restrained')).toBeVisible()
+  expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })
 
 test('at 390 px the longest immunity line is visible and does not overflow sideways', async ({ page }) => {

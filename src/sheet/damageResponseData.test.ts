@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildFeatConditionGrants, buildFeatGrants, buildFeatureConditionGrants, buildFeatureGrants, buildItemGrants, buildSpeciesGrants } from './damageResponseData'
+import { conditionsGranted } from './itemProficiencyData'
 import { featureNamesFor } from './weaponAttackData'
 import type { ItemRef } from '../inventory/inventoryData'
 import { CUSTOM_ITEM_SOURCE, type Character, type CharacterInventoryItem } from '../storage/character'
@@ -237,10 +238,43 @@ describe('buildFeatureGrants', () => {
 		['Chemical Mastery', ['Poisoned']],
 		['Inspiring Commander', ['Charmed', 'Frightened']],
 		['Ancient Might', ['Exhaustion']],
-		['Frozen Haunt', []],
-		['Mindless Rage', []],
 	])('%s always grants immunity to %j', (feature, conditions) => {
-		expect(buildFeatureConditionGrants([feature]).map((grant) => grant.condition)).toEqual(conditions)
+		expect(conditionsGranted(buildFeatureConditionGrants([feature]), 'immune').map((entry) => entry.condition)).toEqual(conditions)
+	})
+
+	it.each([
+		['Aura of Courage', ['Frightened'], 'Aura of Protection'],
+		['Aura of Devotion', ['Charmed'], 'Aura of Protection'],
+		['Mindless Rage', ['Charmed', 'Frightened'], 'Rage is active'],
+		['Form of Dread', ['Frightened'], 'Form of Dread'],
+		["Djinni's Escape", ['Grappled', 'Prone', 'Restrained'], "Djinni's Escape"],
+		['Frozen Haunt', ['Grappled', 'Prone', 'Restrained'], 'Frozen Haunt form'],
+	])('%s names %j with its condition and never counts them', (feature, conditions, onlyWhile) => {
+		const grants = buildFeatureConditionGrants([feature])
+		expect(grants.map((grant) => grant.condition)).toEqual(conditions)
+		for (const grant of grants) expect(grant.onlyWhile).toContain(onlyWhile)
+		expect(conditionsGranted(grants, 'immune')).toEqual([])
+	})
+
+	it.each([
+		['Invincible Conqueror', 13, '1 minute'],
+		['Emissary of Redemption', 13, 'other creatures'],
+		['Spell Resistance', 13, 'spells'],
+		['Arcane Conduit', 13, 'spells'],
+		['Superior Dread', 3, 'Form of Dread'],
+		["Djinni's Escape", 3, "Djinni's Escape"],
+	])('%s is a conditional resistance to %i types', (feature, count, condition) => {
+		const [grant] = buildFeatureGrants([feature])
+		expect(grant.damageTypes).toHaveLength(count)
+		expect(grant.condition).toContain(condition)
+	})
+
+	it('Frigid Explorer always resists cold; Necrotic Husk always resists necrotic and is immune only in Form of Dread', () => {
+		expect(buildFeatureGrants(['Frigid Explorer'])).toEqual([{ kind: 'resistance', sourceName: 'Frigid Explorer (Ranger (Winter Walker))', damageTypes: ['cold'] }])
+		const [resistance, immunity] = buildFeatureGrants(['Necrotic Husk'])
+		expect(resistance).toMatchObject({ kind: 'resistance', damageTypes: ['necrotic'] })
+		expect(resistance.condition).toBeUndefined()
+		expect(immunity).toMatchObject({ kind: 'immunity', damageTypes: ['necrotic'], condition: 'while using your Form of Dread' })
 	})
 
 	it('Frozen Haunt is a cold immunity only while in its form', () => {

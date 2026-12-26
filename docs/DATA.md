@@ -2424,3 +2424,7 @@ Class and subclass features state them only in prose. Always on: Nature's Ward (
 Chemical Mastery (Alchemist 15), Inspiring Commander (Banneret 18), Ancient Might (Hollow Warden 15). Tied to a state: Aura of
 Courage, Aura of Devotion, Mindless Rage, Form of Dread, Djinni's Escape, Frozen Haunt (its cold immunity too).
 Feats carry a structured lowercase `conditionImmune`, today on two only: Boon of Poison Mastery and Boon of Terror (FRHoF).
+
+A later scan for "you have / gain resistance or immunity to" found eight features the damage table lacked, now added. Still out,
+because the type is a choice nothing stores: Aura of Elemental Shielding (Noble Genies 7), Elemental Affinity (Draconic 6),
+Fiendish Resilience (Fiend 10), Dread Allegiance (Scion of the Three 3). Wild Magic Surge is a random one-minute result.

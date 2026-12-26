@@ -9,8 +9,8 @@
  * transcribed by hand with the feature's own words quoted beside them.
  *
  * SCOPE, settled with Daniel this session: Rage plus the grants that apply
- * UNCONDITIONALLY. The survey found 35 prose entries; these 13 are the ones
- * that are unambiguous. Four groups are deliberately left out, because
+ * UNCONDITIONALLY. The survey found 35 prose entries; the ones here are
+ * unambiguous. Four groups are deliberately left out, because
  * transcribing them would state something the app cannot stand behind:
  *
  *  - The damage type depends on a choice nothing stores — Storm Herald's
@@ -207,6 +207,76 @@ export const FEATURE_DAMAGE_RESPONSES: readonly FeatureDamageResponse[] = [
 		condition: "while in your Frozen Haunt form (cast with Hunter's Mark)",
 		quote: 'while you are in this form, you gain the following benefits. [...] You have Immunity to Cold damage.',
 	},
+	{
+		feature: "Djinni's Escape",
+		origin: 'Paladin (Oath of the Noble Genies)',
+		kind: 'resistance',
+		damageTypes: ['bludgeoning', 'piercing', 'slashing'],
+		condition: "while in the form of Djinni's Escape (until the end of your next turn)",
+		quote: 'While in this form, you have Resistance to Bludgeoning, Piercing, and Slashing damage',
+	},
+	{
+		feature: 'Invincible Conqueror',
+		origin: 'Paladin (Oath of Conquest)',
+		kind: 'resistance',
+		damageTypes: allDamageExcept(),
+		condition: "while Invincible Conqueror is active (1 minute, 1/Long Rest)",
+		quote: 'You have resistance to all damage.',
+	},
+	{
+		feature: 'Emissary of Redemption',
+		origin: 'Paladin (Oath of Redemption)',
+		kind: 'resistance',
+		damageTypes: allDamageExcept(),
+		condition: "against damage dealt by other creatures",
+		quote: 'You have resistance to all damage dealt by other creatures (their attacks, spells, and other effects).',
+	},
+	{
+		feature: 'Frigid Explorer',
+		origin: 'Ranger (Winter Walker)',
+		kind: 'resistance',
+		damageTypes: ['cold'],
+		quote: 'You have Resistance to Cold damage.',
+	},
+	{
+		feature: 'Necrotic Husk',
+		origin: 'Warlock (Undead Patron)',
+		kind: 'resistance',
+		damageTypes: ['necrotic'],
+		quote: 'You have Resistance to Necrotic damage.',
+	},
+	{
+		feature: 'Necrotic Husk',
+		origin: 'Warlock (Undead Patron)',
+		kind: 'immunity',
+		damageTypes: ['necrotic'],
+		condition: "while using your Form of Dread",
+		quote: 'While using your Form of Dread, you have Immunity to Necrotic damage.',
+	},
+	{
+		feature: 'Superior Dread',
+		origin: 'Warlock (Undead Patron)',
+		kind: 'resistance',
+		damageTypes: ['bludgeoning', 'piercing', 'slashing'],
+		condition: "while using your Form of Dread",
+		quote: 'You have Resistance to Bludgeoning, Piercing, and Slashing damage.',
+	},
+	{
+		feature: 'Spell Resistance',
+		origin: 'Wizard (Abjurer)',
+		kind: 'resistance',
+		damageTypes: allDamageExcept(),
+		condition: "against damage from spells",
+		quote: 'you have Resistance to the damage of spells.',
+	},
+	{
+		feature: 'Arcane Conduit',
+		origin: 'Paladin (Oath of the Spelldrinker)',
+		kind: 'resistance',
+		damageTypes: allDamageExcept(),
+		condition: "against damage from spells, while Arcane Conduit is active (1 minute)",
+		quote: 'You have resistance to damage from spells',
+	},
 	// D369: homebrew TGS2, same unconditional rule as the rest of the table.
 	{
 		feature: 'Infernal Warrior',
@@ -255,11 +325,17 @@ export function featureDamageResponsesAmong(featureNames: readonly string[]): Fe
 	return FEATURE_DAMAGE_RESPONSES.filter((entry) => reached.has(entry.feature))
 }
 
-/** Condition immunities a feature states only in prose, matched by feature name like the table above. Only the ones that always hold: Rage, auras and temporary forms are left out, the sheet cannot see them. Conditions are spelled as CUSTOM_CONDITION_NAMES has them. */
-export const FEATURE_CONDITION_IMMUNITIES: readonly { feature: string; origin: string; conditions: string[]; quote: string }[] = [
+/** Condition immunities a feature states only in prose, matched by feature name like the table above. `onlyWhile` marks one the sheet cannot see the state of; shown, never counted (D76). Conditions are spelled as CUSTOM_CONDITION_NAMES has them. */
+export const FEATURE_CONDITION_IMMUNITIES: readonly { feature: string; origin: string; conditions: string[]; onlyWhile?: string; quote: string }[] = [
 	{ feature: "Nature's Ward", origin: 'Druid (Circle of the Land)', conditions: ['Poisoned'], quote: 'You are immune to the Poisoned condition' },
 	{ feature: 'Beguiling Defenses', origin: 'Warlock (Archfey Patron)', conditions: ['Charmed'], quote: 'You are immune to the Charmed condition.' },
 	{ feature: 'Chemical Mastery', origin: 'Artificer (Alchemist)', conditions: ['Poisoned'], quote: 'You also gain Immunity to the Poisoned condition.' },
 	{ feature: 'Inspiring Commander', origin: 'Fighter (Banneret)', conditions: ['Charmed', 'Frightened'], quote: 'You have Immunity to the Charmed and Frightened conditions.' },
 	{ feature: 'Ancient Might', origin: 'Ranger (Hollow Warden)', conditions: ['Exhaustion'], quote: 'You have Immunity to the Exhaustion condition.' },
+	{ feature: 'Aura of Courage', origin: 'Paladin', conditions: ['Frightened'], onlyWhile: 'while in your Aura of Protection', quote: 'You and your allies have Immunity to the Frightened condition while in your Aura of Protection.' },
+	{ feature: 'Aura of Devotion', origin: 'Paladin (Oath of Devotion)', conditions: ['Charmed'], onlyWhile: 'while in your Aura of Protection', quote: 'You and your allies have Immunity to the Charmed condition while in your Aura of Protection.' },
+	{ feature: 'Mindless Rage', origin: 'Barbarian (Path of the Berserker)', conditions: ['Charmed', 'Frightened'], onlyWhile: 'while your Rage is active', quote: 'You have Immunity to the Charmed and Frightened conditions while your Rage is active.' },
+	{ feature: 'Form of Dread', origin: 'Warlock (Undead Patron)', conditions: ['Frightened'], onlyWhile: 'while using your Form of Dread', quote: 'You have Immunity to the Frightened condition.' },
+	{ feature: "Djinni's Escape", origin: 'Paladin (Oath of the Noble Genies)', conditions: ['Grappled', 'Prone', 'Restrained'], onlyWhile: "while in the form of Djinni's Escape (until the end of your next turn)", quote: 'While in this form, [...] you have Immunity to the Grappled, Prone, and Restrained conditions.' },
+	{ feature: 'Frozen Haunt', origin: 'Ranger (Winter Walker)', conditions: ['Grappled', 'Prone', 'Restrained'], onlyWhile: "while in your Frozen Haunt form (cast with Hunter's Mark)", quote: 'You have Immunity to the Grappled, Prone, and Restrained conditions.' },
 ]
