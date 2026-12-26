@@ -106,7 +106,7 @@ test('GB-1 a+b: Use this saves the inputs; Back to generator reopens them and re
   await expect(notesField(page)).toHaveValue(NOTES_1)
   await expect(backButton(page)).toBeEnabled()
   const first = await stored(page)
-  expect(first.schemaVersion).toBe(8)
+  expect(first.schemaVersion).toBe(9)
   const id: string = first.encounters[0].id
   expect(first.encounters[0].generator).toMatchObject({ description: DESCRIPTION, players: '4', level: '1', shape: 'Horde', environment: 'coastal', preferred: ['Giant Crab'], lastAnswer: CRABS })
 

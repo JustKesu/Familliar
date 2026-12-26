@@ -4,9 +4,11 @@ import type { FightDanger, FightLength } from './fightEstimate'
 import type { EncounterShape } from './generator'
 
 export const ENCOUNTER_STORAGE_KEY = 'familliar:encounters'
-export const ENCOUNTER_SCHEMA_VERSION = 8
+export const ENCOUNTER_SCHEMA_VERSION = 9
 /** D451. */
 export const MAX_AI_TRAITS = 2
+/** D468. */
+export const MAX_SUMMON_COUNT = 6
 
 // Kept here, not in generator.ts, so validating a stored snapshot does not load the generator.
 export const LENGTHS: FightLength[] = ['Short', 'Medium', 'Long']
@@ -37,6 +39,15 @@ export interface AiTrait {
 	text: string
 }
 
+/** D468: a once-a-day action that brings bestiary creatures into the fight. The AI picks and names it; the app limits the count. */
+export interface AiSummon {
+	name: string
+	/** How it looks; the rules text is written by the app. */
+	text: string
+	monster: { name: string; source: string }
+	count: number
+}
+
 /** D438: a full-sheet NPC from the character store; `name` is kept so a deleted NPC can still be named. */
 export interface EncounterNpc {
 	id: string
@@ -64,6 +75,10 @@ export interface EncounterGroup {
 	libraryId?: string
 	/** D451: at most MAX_AI_TRAITS; absent = none. */
 	aiTraits?: AiTrait[]
+	/** D468: absent = none. */
+	aiSummon?: AiSummon
+	/** D468: the member that summoned it; only on groups in `Combat.summoned`. */
+	summonedBy?: string
 }
 
 export const groupName = (group: Pick<EncounterGroup, 'monster' | 'name'>): string => group.name ?? group.monster.name
@@ -73,6 +88,12 @@ export function withAiTraits(group: EncounterGroup, traits: AiTrait[] | undefine
 	if (traits === undefined) return group
 	const next: EncounterGroup = { ...group, aiTraits: traits }
 	if (traits.length === 0) delete next.aiTraits
+	return next
+}
+
+export function withAiSummon(group: EncounterGroup, summon: AiSummon | undefined): EncounterGroup {
+	const next: EncounterGroup = { ...group, aiSummon: summon }
+	if (summon === undefined) delete next.aiSummon
 	return next
 }
 
@@ -137,12 +158,18 @@ function isGroup(value: unknown): value is EncounterGroup {
 		(value.cr === undefined || isString(value.cr)) &&
 		(value.name === undefined || (isString(value.name) && value.name !== '')) &&
 		(value.libraryId === undefined || isString(value.libraryId)) &&
-		(value.aiTraits === undefined || (Array.isArray(value.aiTraits) && value.aiTraits.length <= MAX_AI_TRAITS && value.aiTraits.every(isAiTrait)))
+		(value.aiTraits === undefined || (Array.isArray(value.aiTraits) && value.aiTraits.length <= MAX_AI_TRAITS && value.aiTraits.every(isAiTrait))) &&
+		(value.aiSummon === undefined || isAiSummon(value.aiSummon)) &&
+		(value.summonedBy === undefined || isString(value.summonedBy))
 	)
 }
 
 function isAiTrait(value: unknown): value is AiTrait {
 	return isRecord(value) && isString(value.name) && value.name !== '' && isString(value.text) && value.text !== ''
+}
+
+function isAiSummon(value: unknown): value is AiSummon {
+	return isAiTrait(value) && 'monster' in value && isRecord(value.monster) && isString(value.monster.name) && isString(value.monster.source) && 'count' in value && isWhole(value.count, 1, MAX_SUMMON_COUNT)
 }
 
 function isNpc(value: unknown): value is EncounterNpc {
@@ -187,7 +214,7 @@ export function isEncounter(value: unknown): value is Encounter {
 		Array.isArray(value.npcs) &&
 		value.npcs.every(isNpc) &&
 		new Set(value.npcs.map((npc) => (npc as EncounterNpc).characterId)).size === value.npcs.length &&
-		(value.combat === null || isCombat(value.combat)) &&
+		(value.combat === null || (isCombat(value.combat) && (value.combat.summoned === undefined || (Array.isArray(value.combat.summoned) && value.combat.summoned.every(isGroup))))) &&
 		isString(value.notes) &&
 		(value.generator === undefined || isGeneratorSnapshot(value.generator))
 	)
@@ -228,8 +255,13 @@ function migrateV7(entry: unknown): unknown {
 	return entry
 }
 
+/** v8 had no summoning actions or summoned groups; absent already means none. */
+function migrateV8(entry: unknown): unknown {
+	return entry
+}
+
 /** Index n migrates version n + 1. */
-const MIGRATIONS = [migrateV1, migrateV2, migrateV3, migrateV4, migrateV5, migrateV6, migrateV7]
+const MIGRATIONS = [migrateV1, migrateV2, migrateV3, migrateV4, migrateV5, migrateV6, migrateV7, migrateV8]
 
 function browserStorage(): KeyValueStorage | null {
 	try {
@@ -341,9 +373,9 @@ export class EncounterStore {
 		return this.patch(id, (existing) => ({ ...existing, combat }))
 	}
 
-	/** D451: the AI answer replaces only the notes and the traits of the groups it was asked about. */
-	setAiNotes(id: string, notes: string, traits: Record<string, AiTrait[]>, now: Date = new Date()): Encounter {
-		return this.patch(id, (existing) => ({ ...existing, notes, groups: existing.groups.map((group) => withAiTraits(group, traits[group.id])), updatedAt: now.toISOString() }))
+	/** D451: the AI answer replaces only the notes and the traits of the groups it was asked about. D468: it also decides anew which group can summon. */
+	setAiNotes(id: string, notes: string, traits: Record<string, AiTrait[]>, summons: Record<string, AiSummon> = {}, now: Date = new Date()): Encounter {
+		return this.patch(id, (existing) => ({ ...existing, notes, groups: existing.groups.map((group) => withAiSummon(withAiTraits(group, traits[group.id]), summons[group.id])), updatedAt: now.toISOString() }))
 	}
 
 	delete(id: string): void {

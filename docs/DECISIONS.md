@@ -6412,6 +6412,21 @@ Rozhodl Daniel 26. 12. 2026 (volba „Vždy pár podle úrovně“). Počty jsou
 Uncommon, tři Rare, jeden Very Rare. Úrovně 1–4 mají jeden Common, i když kniha na 1. úrovni nedává nic. Attunement
 nejvýš tři. AI smí vybrat i „+1 Weapon“, „+1 Armor“ nebo „+1 Shield“ (a vyšší podle vzácnosti); bonus jde na věc, kterou NPC drží.
 
+## D468 — AI přidá monstru vyvolání tvorů z bestiáře
+
+Rozhodl Daniel 26. 12. 2026 (volby „Jen vyvolání tvorů“, „Appka je rovnou přidá do boje“, „Sama, když to k monstru sedí“).
+Navazuje na D451. Jiné tematické akce (poškození, kletby) AI nepřidává.
+(a) Spolu s DM poznámkami smí AI dát nejvýš jednomu monstru v souboji akci, která 1/Day vyvolá tvory z bestiáře. Jen
+monstru, které je ve své skupině samo. Akce má štítek „AI“ a v přípravě jde odebrat. Nové psaní poznámek ji určí znovu.
+(b) AI dodá jméno, jednu větu popisu, tvora a počet. Pravidlový text píše appka podle vzoru vyvolávacích akcí z knih 2024
+(do 60 stop, spojenci, tah hned po vyvolávači, 10 minut nebo do smrti či propuštění).
+(c) V boji tlačítko SUMMON na kartě přidá tvory do pořadí hned za vyvolávače, s vlastními HP a kartou, a odškrtne použití.
+„Dismiss“ je pošle pryč. Smrt vyvolávače je sama neodstraní, řádek jen ukáže „(down)“. S koncem boje zmizí a do přípravy
+se nikdy nezapíšou (`combat.summoned`, schéma soubojů 9).
+(d) Zvolil Claude: vyvolaný tvor má nejvýš polovinu CR vyvolávače, všichni dohromady nejvýš čtvrtinu jeho XP a nejvýš 6 kusů.
+Vyšší počet appka sníží, příliš silného nebo neznámého tvora zahodí a napíše to. Do obtížnosti a odhadu boje se možní
+vyvolaní tvorové počítají už v přípravě.
+
 ## D469 — Pád na 0 HP ukončí koncentraci a pozná okamžitou smrt
 
 Rozhodl Daniel 26. 12. 2026 (volba „Obojí automaticky“). Navazuje na D110, D111, D169.

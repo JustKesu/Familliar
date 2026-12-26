@@ -14,7 +14,7 @@ Fixed:
 - Manage Feats lists the subclass's extra Fighting Style
 - D469 (Daniel's choice): 0 HP ends Concentration, leftover damage of at least the HP maximum is death
 
-Verified: typecheck, validate-data, all unit tests, full e2e. New `featureModifierBonuses.test.ts`, e2e `sheetHuntFixes` a-d.
+Verified: typecheck, validate-data, all unit tests, full e2e; after merging D468 typecheck, unit and the DM and new e2e again. New `featureModifierBonuses.test.ts`, e2e `sheetHuntFixes` a-d.
 No schema change.
 
 Rozhodnutí v kódu:

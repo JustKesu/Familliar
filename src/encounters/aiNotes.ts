@@ -5,8 +5,10 @@ import { aiError, type ResponseSchema } from '../ai/provider'
 import { formatAc, formatMonsterSpeed } from '../monsters/monsterFormat'
 import type { Monster, MonsterEntryBlock } from '../monsters/monsterData'
 import { CharacterStore } from '../storage/characterStore'
+import { resolveCreature } from './aiFill'
+import { summonableCount } from './aiSummon'
 import { monsterIndex } from './encounterDifficulty'
-import { EncounterStore, groupName, MAX_AI_TRAITS, type AiTrait, type Encounter, type EncounterGroup } from './encounterStore'
+import { EncounterStore, groupName, MAX_AI_TRAITS, MAX_SUMMON_COUNT, type AiSummon, type AiTrait, type Encounter, type EncounterGroup } from './encounterStore'
 import { classLine } from './npcStats'
 import { groupMonster, loadScaledMonsterData } from './scaleMonster'
 import { plainName } from './trackedUses'
@@ -22,9 +24,11 @@ export interface AiNotesContext {
 }
 
 const traitProperties: Record<string, ResponseSchema> = { name: { type: 'STRING' }, text: { type: 'STRING' } }
+const summonProperties: Record<string, ResponseSchema> = { name: { type: 'STRING' }, text: { type: 'STRING' }, creature: { type: 'STRING' }, count: { type: 'INTEGER' } }
 const groupProperties: Record<string, ResponseSchema> = {
 	group: { type: 'INTEGER' },
 	traits: { type: 'ARRAY', items: { type: 'OBJECT', properties: traitProperties, required: ['name', 'text'] } },
+	summon: { type: 'OBJECT', nullable: true, properties: summonProperties, required: ['name', 'text', 'creature', 'count'] },
 }
 
 export const AI_NOTES_SCHEMA: ResponseSchema = {
@@ -41,7 +45,12 @@ function names(label: string, blocks: MonsterEntryBlock[] | undefined): string |
 	return list.length > 0 ? `${label}: ${list.join(', ')}` : null
 }
 
-function groupLine(group: EncounterGroup, monster: Monster | undefined, number: number): string {
+/** D468: only a creature that is alone in its group gets the action, and only when something in the bestiary is weak enough. */
+function summonable(group: EncounterGroup, monster: Monster | undefined, bestiary: Monster[]): Monster[] {
+	return monster && group.members.length === 1 ? bestiary.filter((creature) => summonableCount(monster, creature) > 0) : []
+}
+
+function groupLine(group: EncounterGroup, monster: Monster | undefined, number: number, creatures: Monster[]): string {
 	return [
 		`${number}. ${groupName(group)} x${group.members.length}`,
 		`base ${group.monster.name}`,
@@ -56,6 +65,7 @@ function groupLine(group: EncounterGroup, monster: Monster | undefined, number: 
 					names('Bonus actions', monster.bonus),
 					names('Reactions', monster.reaction),
 					names('Legendary actions', monster.legendary),
+					creatures.length > 0 ? `Can summon up to CR ${creatures.reduce((best, creature) => (creature.crNumber > best.crNumber ? creature : best)).cr}` : null,
 				]
 			: []),
 	]
@@ -63,7 +73,9 @@ function groupLine(group: EncounterGroup, monster: Monster | undefined, number: 
 		.join(' | ')
 }
 
-export function aiNotesPrompt(encounter: Pick<Encounter, 'name' | 'party' | 'notes' | 'groups'>, context: AiNotesContext, sheets: string[], monsterOf: (group: EncounterGroup) => Monster | undefined): string {
+export function aiNotesPrompt(encounter: Pick<Encounter, 'name' | 'party' | 'notes' | 'groups'>, context: AiNotesContext, sheets: string[], monsterOf: (group: EncounterGroup) => Monster | undefined, bestiary: Monster[] = []): string {
+	const creatures = encounter.groups.map((group) => summonable(group, monsterOf(group), bestiary))
+	const offered = bestiary.filter((creature) => creatures.some((list) => list.includes(creature)))
 	const party = [
 		encounter.party ? `${encounter.party.size} player characters of level ${encounter.party.level}` : '',
 		sheets.length > 0 ? `character sheets: ${sheets.join('; ')}` : '',
@@ -82,14 +94,23 @@ export function aiNotesPrompt(encounter: Pick<Encounter, 'name' | 'party' | 'not
 		'  - A trait may only give advantage or disadvantage, movement, hiding, cover or terrain effects.',
 		'  - A trait never has dice, "DC", an attack bonus, damage, hit points or any number. The only numbers allowed are distances written like "10 ft".',
 		`  - name: at most ${MAX_TRAIT_NAME} characters. text: at most ${MAX_TRAIT_TEXT} characters.`,
+		...(offered.length > 0
+			? [
+					'- summon: null for almost every group. At most one group in the whole encounter gets a summoning action, only when calling creatures clearly fits its theme (a necromancer raising skeletons) or the description asks for it, only a group whose line says "Can summon", and never one that already summons creatures.',
+					'  - creature: a name copied exactly from the "Creatures to summon" list, not above the CR in the group\'s line.',
+					`  - count: how many appear, 1 to ${MAX_SUMMON_COUNT}. The app may lower it, so never write the count in the notes.`,
+					'  - name: a short name of the action. text: one sentence on how the summoning looks, without any number and without rules; the app writes the rules.',
+				]
+			: ['- summon: null for every group.']),
 		'',
+		...(offered.length > 0 ? ['Creatures to summon (name | CR):', ...offered.map((creature) => `${creature.name} | ${creature.cr}`), ''] : []),
 		`Encounter: ${encounter.name}`,
 		`Description: ${context.description.trim() || '(none)'}`,
 		`Environment: ${context.environment || 'not set'}`,
 		`Party: ${party || 'not set'}`,
 		...(encounter.notes.trim() ? ['The DM\'s notes so far:', encounter.notes.trim()] : []),
 		'Groups:',
-		...(encounter.groups.length > 0 ? encounter.groups.map((group, index) => groupLine(group, monsterOf(group), index + 1)) : ['(none)']),
+		...(encounter.groups.length > 0 ? encounter.groups.map((group, index) => groupLine(group, monsterOf(group), index + 1, creatures[index]!)) : ['(none)']),
 	].join('\n')
 }
 
@@ -108,22 +129,44 @@ export function allowedTrait(raw: unknown): AiTrait | null {
 	return FORBIDDEN.test(all) || /\p{N}/u.test(all.replace(DISTANCE, '')) ? null : { name, text }
 }
 
+/** D468: null = no known creature, one too strong for this summoner, or wording that breaks the trait rules. */
+export function allowedSummon(raw: unknown, group: EncounterGroup, monster: Monster | undefined, bestiary: Monster[]): AiSummon | null {
+	const words = allowedTrait(raw)
+	if (!words || !monster || group.members.length !== 1 || !isRecord(raw) || typeof raw.creature !== 'string') return null
+	const wanted = typeof raw.count === 'number' && Number.isInteger(raw.count) ? Math.max(1, raw.count) : 1
+	const name = resolveCreature(raw.creature, raw.creature, bestiary)
+	const creature = bestiary.find((other) => other.name === name)
+	const count = creature ? Math.min(wanted, summonableCount(monster, creature)) : 0
+	return creature && count > 0 ? { ...words, monster: { name: creature.name, source: creature.source }, count } : null
+}
+
 export interface AiNotes {
 	notes: string
 	/** By group id; a group the answer leaves out has no entry and keeps its traits. */
 	traits: Record<string, AiTrait[]>
 	dropped: number
+	/** D468: by group id, at most one; a group without an entry cannot summon. */
+	summons: Record<string, AiSummon>
+	/** The AI offered a summoning action and none could be used. */
+	summonDropped: boolean
 }
 
 /** null = no usable notes. */
-export function validateAiNotes(raw: unknown, groupIds: string[]): AiNotes | null {
+export function validateAiNotes(raw: unknown, groupIds: string[], summonOf: (raw: unknown, groupIndex: number) => AiSummon | null = () => null): AiNotes | null {
 	if (!isRecord(raw) || typeof raw.notes !== 'string' || raw.notes.trim() === '') return null
 	const traits: Record<string, AiTrait[]> = {}
 	let dropped = 0
+	const summons: Record<string, AiSummon> = {}
+	let offered = false
 	for (const entry of Array.isArray(raw.groups) ? raw.groups : []) {
 		if (!isRecord(entry)) continue
 		const id = typeof entry.group === 'number' ? groupIds[entry.group - 1] : undefined
 		if (id === undefined) continue
+		if (isRecord(entry.summon)) {
+			offered = true
+			const summon = Object.keys(summons).length === 0 ? summonOf(entry.summon, (entry.group as number) - 1) : null
+			if (summon) summons[id] = summon
+		}
 		const kept = (traits[id] ??= [])
 		for (const value of Array.isArray(entry.traits) ? entry.traits : []) {
 			const trait = allowedTrait(value)
@@ -131,7 +174,7 @@ export function validateAiNotes(raw: unknown, groupIds: string[]): AiNotes | nul
 			else dropped++
 		}
 	}
-	return { notes: raw.notes.trim().slice(0, MAX_NOTES), traits, dropped }
+	return { notes: raw.notes.trim().slice(0, MAX_NOTES), traits, dropped, summons, summonDropped: offered && Object.keys(summons).length === 0 }
 }
 
 export type AiNotesJob =
@@ -177,19 +220,21 @@ async function run(id: string, context: AiNotesContext, settings: AiSettings, is
 	const encounter = store.get(id)
 	if (!encounter) return { status: 'failed', message: 'The encounter no longer exists.' }
 	const index = monsterIndex(data.monsters)
-	const prompt = aiNotesPrompt(encounter, context, sheetLines(encounter.partySheets ?? []), (group) => groupMonster(group, index, data.scaling))
+	const monsterOf = (group: EncounterGroup) => groupMonster(group, index, data.scaling)
+	const prompt = aiNotesPrompt(encounter, context, sheetLines(encounter.partySheets ?? []), monsterOf, data.monsters)
 	const answer = await geminiProvider(settings).generateJson(prompt, AI_NOTES_SCHEMA)
 	if (!isNewest()) return null
 	if (!answer.ok) return { status: 'failed', message: answer.error.message, detail: answer.error.detail }
 	const values = validateAiNotes(
 		answer.value,
 		encounter.groups.map((group) => group.id),
+		(raw, position) => allowedSummon(raw, encounter.groups[position]!, monsterOf(encounter.groups[position]!), data.monsters),
 	)
 	if (!values) {
 		const error = aiError('invalid-answer', JSON.stringify(answer.value).slice(0, 300))
 		return { status: 'failed', message: error.message, detail: error.detail }
 	}
-	store.setAiNotes(id, values.notes, values.traits)
+	store.setAiNotes(id, values.notes, values.traits, values.summons)
 	return { status: 'done', fallbackModel: answer.fallbackModel, ...values }
 }
 

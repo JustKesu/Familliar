@@ -34,6 +34,8 @@ export interface Combat {
 	/** D435: used count per member per tracked-use key; absent in combats saved before MON-5 = nothing used. */
 	uses?: Record<string, Record<string, number>>
 	lair?: Record<string, boolean>
+	/** D468: creatures summoned during this fight; they end with it and never reach the setup. Checked in encounterStore. */
+	summoned?: EncounterGroup[]
 }
 
 export type OnSuccess = 'half' | 'none'
@@ -247,6 +249,31 @@ export function removeEntry(combat: Combat, key: string, groups: EncounterGroup[
 	if (index !== combat.turn) return { ...combat, order, turn: index < combat.turn ? combat.turn - 1 : combat.turn }
 	// Turn -1 lets nextTurn land on the old index, or wrap into the next round when the last entry left.
 	return nextTurn({ ...combat, order, turn: index - 1 }, groups, npcDown)
+}
+
+/** The setup's groups and the ones summoned since the fight started. */
+export const fightGroups = (groups: EncounterGroup[], combat: Combat | null): EncounterGroup[] => (combat?.summoned?.length ? [...groups, ...combat.summoned] : groups)
+
+/** D468: the summoned group acts right after its summoner, so it copies that entry's initiative; `groups` = everyone in the fight. */
+export function summonIntoFight(combat: Combat, summoned: EncounterGroup, groups: EncounterGroup[], maxHp: number): Combat {
+	const at = combat.order.findIndex((entry) => summoned.summonedBy !== undefined && entryMemberIds(entry, groups).includes(summoned.summonedBy))
+	const summoner = combat.order[at]
+	if (!summoner || summoner.kind === 'player') return combat
+	const place = { groupId: summoned.id, initiative: summoner.initiative, bonus: summoner.bonus }
+	const entry: InitiativeEntry = summoned.members.length > 1 ? { kind: 'group', ...place } : { kind: 'member', memberId: summoned.members[0]!.id, ...place }
+	return {
+		...combat,
+		order: [...combat.order.slice(0, at + 1), entry, ...combat.order.slice(at + 1)],
+		turn: at < combat.turn ? combat.turn + 1 : combat.turn,
+		hp: { ...combat.hp, ...Object.fromEntries(summoned.members.map((member) => [member.id, maxHp])) },
+		summoned: [...(combat.summoned ?? []), summoned],
+	}
+}
+
+export function dismissSummoned(combat: Combat, groupId: string, groups: EncounterGroup[], npcDown?: (npcId: string) => boolean): Combat {
+	const entry = combat.order.find((other) => (other.kind === 'group' || other.kind === 'member') && other.groupId === groupId)
+	const summoned = (combat.summoned ?? []).filter((group) => group.id !== groupId)
+	return { ...(entry ? removeEntry(combat, entryKey(entry), groups, npcDown) : combat), summoned }
 }
 
 /** Legendary actions come back at the start of the monster's own turn. */

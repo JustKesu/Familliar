@@ -32,7 +32,7 @@ describe('validateAiNotes', () => {
 			{ notes: ' Flank. ', groups: [{ group: 1, traits: [trait('a'), trait('DC 13'), trait('b'), trait('c')] }, { group: 9, traits: [trait('d')] }] },
 			['g1', 'g2'],
 		)
-		expect(values).toEqual({ notes: 'Flank.', traits: { g1: [trait('a'), trait('b')] }, dropped: 2 })
+		expect(values).toEqual({ notes: 'Flank.', traits: { g1: [trait('a'), trait('b')] }, dropped: 2, summons: {}, summonDropped: false })
 	})
 
 	it('has no answer without notes', () => {

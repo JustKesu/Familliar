@@ -82,7 +82,7 @@ function Blocks({ title, blocks, intro, rolls, aiTraits = [] }: { title: string;
 	)
 }
 
-export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits }: { monster: Monster; group?: LegendaryGroup; rollName?: string; origin?: string; aiTraits?: AiTrait[] }): ReactNode {
+export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits, aiActions }: { monster: Monster; group?: LegendaryGroup; rollName?: string; origin?: string; aiTraits?: AiTrait[]; aiActions?: AiTrait[] }): ReactNode {
 	const onRoll = useContext(RollReportContext)
 	const rolls: Rolls = onRoll ? { creature: rollName ?? monster.name, onRoll } : null
 	const skills = Object.entries(monster.skill ?? {})
@@ -174,7 +174,7 @@ export function MonsterStatBlock({ monster, group, rollName, origin, aiTraits }:
 				</p>
 
 				<Blocks title="Traits" blocks={monster.trait ?? []} rolls={rolls} aiTraits={aiTraits} />
-				<Blocks title="Actions" blocks={[...(monster.action ?? []), ...spellcastingFor(monster, 'action')]} rolls={rolls} />
+				<Blocks title="Actions" blocks={[...(monster.action ?? []), ...spellcastingFor(monster, 'action')]} rolls={rolls} aiTraits={aiActions} />
 				<Blocks title="Bonus Actions" blocks={[...(monster.bonus ?? []), ...spellcastingFor(monster, 'bonus')]} rolls={rolls} />
 				<Blocks title="Reactions" blocks={[...(monster.reaction ?? []), ...spellcastingFor(monster, 'reaction')]} rolls={rolls} />
 				<Blocks title="Legendary Actions" blocks={legendary} intro={legendaryUsesText(monster)} rolls={rolls} />
