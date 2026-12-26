@@ -32,12 +32,14 @@ import { heldKenseiWeapons } from '../kensei/kensei'
 import { choiceNames, type Character, type WeaponGrip } from '../storage/character'
 import { isProficientWithWeapon, type WeaponProficiencyGrant } from '../weapons/weaponProficiency'
 import { computeAbilityScore } from './abilityScores'
-import type { FeatEffectEntry } from './featEffects'
+import type { EquippedGear } from './armourClass'
+import { characterFeats, type FeatEffectEntry } from './featEffects'
+import { hasSubclass } from './featureGrants'
 import { hasFightingStyle } from './fightingStyles'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import type { MagicBonus } from './magicBonus'
 import { computeProficiencyBonus } from './proficiencyBonus'
-import { type NaturalWeapon, naturalWeaponOf, unarmedDamageTypeOf } from './speciesNatural'
+import { type NaturalWeapon, naturalWeaponOf, reachBonusOf, unarmedDamageTypeOf } from './speciesNatural'
 import { type Calculated, type Contribution, known, unknown } from './types'
 
 /** One items.json weapon, reduced to the fields an attack line needs. `weaponCategory`, `propertyFull` and `firearm` are also what `isProficientWithWeapon` matches on. */
@@ -99,6 +101,37 @@ const PACT_RANGED_WEAPONS = ['Shortbow', 'Longbow', 'Light Crossbow', 'Heavy Cro
 export function canBePactWeapon(weapon: { name: string; typeCode?: string }, improvedPactWeapon: boolean): boolean {
 	if (weapon.typeCode !== RANGED_TYPE_CODE) return true
 	return improvedPactWeapon && PACT_RANGED_WEAPONS.includes(weapon.name)
+}
+
+/** D477: a feature's replacement for the Unarmed Strike's normal damage; the best one is shown, the others are named in the breakdown. */
+export interface UnarmedStrikeOption {
+	source: string
+	die: string
+	/** Bardic Damage adds Dexterity and lets the attack roll use it too; the others stay with the strike's own ability. */
+	dexterity?: true
+	damageType?: string
+	note?: string
+}
+
+/** XGE Dragon Hide, XPHB Tavern Brawler and Unarmed Fighting, College of Dance's Bardic Damage. */
+export function unarmedStrikeOptions(character: Character, feats: readonly FeatEffectEntry[], bardicDie: string | null, gear: EquippedGear): UnarmedStrikeOption[] {
+	const hasFeat = (name: string): boolean => characterFeats(character, feats).some((feat) => feat.name === name)
+	const wielding = (character.inventory ?? []).some((item) => item.equipped === 'held')
+	const dressed = gear.armour !== null || gear.shield !== null || gear.incompleteArmour.length > 0
+	return [
+		...(hasFightingStyle(character, feats, 'Unarmed Fighting')
+			? [{ source: 'Unarmed Fighting', die: wielding ? '1d6' : '1d8', note: wielding ? '1d8 while holding no weapon or Shield' : '1d6 while holding a weapon or Shield' }]
+			: []),
+		...(hasFeat('Tavern Brawler') ? [{ source: 'Tavern Brawler', die: '1d4' }] : []),
+		...(hasFeat('Dragon Hide') ? [{ source: 'Dragon Hide claws', die: '1d4', damageType: 'slashing' }] : []),
+		...(bardicDie !== null && !dressed && hasSubclass(character, 'Bard', 'College of Dance', 3) ? [{ source: 'Bardic Damage', die: bardicDie, dexterity: true as const }] : []),
+	]
+}
+
+/** XPHB Champion 3 and 15; the dice roller shows the d20 itself, so the range is stated on the row. */
+function criticalRangeNote(character: Character): string | null {
+	if (hasSubclass(character, 'Fighter', 'Champion', 15)) return 'Critical Hit on 18–20 (Superior Critical)'
+	return hasSubclass(character, 'Fighter', 'Champion', 3) ? 'Critical Hit on 19–20 (Improved Critical)' : null
 }
 
 export interface AttackDamage {
@@ -337,6 +370,7 @@ export function computeWeaponAttacks(
 	pactEffects: PactWeaponEffects = { improvedPactWeapon: false, lifedrinker: false },
 	/** D402: the attuned Bracers of Archery' damage line, empty otherwise; applied to the two bows only. */
 	bracers: readonly Contribution[] = [],
+	unarmedOptions: readonly UnarmedStrikeOption[] = [],
 ): WeaponAttack[] {
 	const abilities: Ability[] = ['strength', 'dexterity']
 	const modifiers = {} as Record<Ability, number>
@@ -426,11 +460,16 @@ export function computeWeaponAttacks(
 		}
 	})
 
-	attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, unarmedDamageTypeOf(character.species)))
+	attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, unarmedDamageTypeOf(character.species), null, unarmedOptions))
 	// D358: a species' natural weapon is its own row beside the plain Unarmed Strike.
 	const natural = naturalWeaponOf(character.species)
 	if (natural) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, natural.damageType, natural))
-	return attacks
+	const critical = criticalRangeNote(character)
+	const reach = reachBonusOf(character.species)
+	return attacks.map((attack) => ({
+		...attack,
+		notes: [...attack.notes, ...(critical && attack.kind !== null ? [critical] : []), ...(reach && (attack.kind === 'melee' || attack.kind === 'unarmed') ? [`Reach +${reach.amount} ft. on your turn (${reach.trait})`] : [])],
+	}))
 }
 
 /**
@@ -451,40 +490,58 @@ function unarmedStrike(
 	damageType = 'bludgeoning',
 	/** Set for a species' natural weapon: its own name and die, which a Monk replaces with the larger Martial Arts die (D358). */
 	natural: NaturalWeapon | null = null,
+	options: readonly UnarmedStrikeOption[] = [],
 ): WeaponAttack {
 	const name = natural?.name ?? 'Unarmed Strike'
 	const key = natural ? `natural-weapon-${natural.name}` : UNARMED_STRIKE_KEY
-	const notes = martialArtsDie ? [`Martial Arts die (Monk): ${martialArtsDie}`] : []
+	const notes: string[] = martialArtsDie ? [`Martial Arts die (Monk): ${martialArtsDie}`] : []
 	if (natural?.note) notes.push(natural.note)
 	if (scoresUnknown) return { key, name, kind: 'unarmed', range: null, toHit: unknown(scoresUnknown), damage: unknown(scoresUnknown), notes, abilityChoice: null }
 	if (proficiencyBonus.status === 'unknown') {
 		return { key, name, kind: 'unarmed', range: null, toHit: unknown(proficiencyBonus.reason), damage: unknown(proficiencyBonus.reason), notes, abilityChoice: null }
 	}
-	const useMartialArts = martialArtsDie !== null && (natural === null || averageOf(martialArtsDie) > averageOf(natural.die))
-	const die = useMartialArts ? martialArtsDie : (natural?.die ?? null)
-
+	const beatsNatural = martialArtsDie !== null && (natural === null || averageOf(martialArtsDie) > averageOf(natural.die))
 	const hasMartialArts = martialArtsDie !== null
 	const using: Ability = hasMartialArts && modifiers.dexterity > modifiers.strength ? 'dexterity' : 'strength'
 	const reason = using === 'dexterity' ? MARTIAL_ARTS_REASON : undefined
 
+	const worth = (dice: string | null, ability: Ability): number => (dice ? averageOf(dice) : 1) + modifiers[ability]
+	const damageAbilityOf = (entry: UnarmedStrikeOption): Ability => (entry.dexterity ? 'dexterity' : using)
+	let option: UnarmedStrikeOption | null = null
+	let best = worth(martialArtsDie, using)
+	for (const entry of options) {
+		const value = worth(entry.die, damageAbilityOf(entry))
+		if (value > best) [option, best] = [entry, value]
+	}
+	const useMartialArts = beatsNatural && option === null
+	const die = option ? option.die : useMartialArts ? martialArtsDie : (natural?.die ?? null)
+	const damageAbility = option ? damageAbilityOf(option) : using
+	const damageReason = option?.dexterity ? option.source : reason
+	// "You can use Dexterity instead of Strength for the attack rolls" holds whichever damage is dealt.
+	const dexterityAttack = options.find((entry) => entry.dexterity)
+	const attackAbility: Ability = dexterityAttack && modifiers.dexterity > modifiers[using] ? 'dexterity' : using
+	const attackReason = attackAbility === using ? reason : dexterityAttack?.source
+	const dealtType = option?.damageType ?? damageType
+
 	const toHitBreakdown: Contribution[] = [
-		{ source: abilityLabel(using, reason), amount: modifiers[using] },
+		{ source: abilityLabel(attackAbility, attackReason), amount: modifiers[attackAbility] },
 		{ source: 'proficiency bonus', amount: proficiencyBonus.value },
 	]
 	const damageBreakdown: Contribution[] = [
 		{
-			source: useMartialArts ? 'Martial Arts die' : natural ? `${name} damage die` : 'unarmed strike base',
+			source: option ? option.source : useMartialArts ? 'Martial Arts die' : natural ? `${name} damage die` : 'unarmed strike base',
 			amount: 0,
-			note: useMartialArts && natural ? `${die} (in place of ${natural.die})` : (die ?? '1'),
+			note: useMartialArts && natural ? `${die} (in place of ${natural.die})` : option?.note ? `${die} (${option.note})` : (die ?? '1'),
 		},
-		{ source: abilityLabel(using, reason), amount: modifiers[using] },
+		{ source: abilityLabel(damageAbility, damageReason), amount: modifiers[damageAbility] },
 	]
-	if (!die && 1 + modifiers[using] < 0) damageBreakdown.push({ source: 'minimum damage', amount: 0, note: 'damage is never below 0' })
+	for (const entry of options) if (entry !== option) damageBreakdown.push({ source: entry.source, amount: 0, note: `considered (${entry.die}) — not applied: the damage shown is at least as high` })
+	if (!die && 1 + modifiers[damageAbility] < 0) damageBreakdown.push({ source: 'minimum damage', amount: 0, note: 'damage is never below 0' })
 	const damage: AttackDamage = {
 		dice: die,
-		modifier: modifiers[using],
-		damageType,
-		text: damageText(die, modifiers[using], damageType),
+		modifier: modifiers[damageAbility],
+		damageType: dealtType,
+		text: damageText(die, modifiers[damageAbility], dealtType),
 		grip: null,
 		breakdown: damageBreakdown,
 	}

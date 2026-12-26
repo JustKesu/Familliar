@@ -6524,3 +6524,17 @@ se nepočítá, je jen v textu.
 (c) Když má kouzlo víc hodů na poškození, počítá se jen největší: ostatní bývají jiná možnost nebo pozdější kolo. Kouzla bez
 hodu na útok a savu (Magic Missile), bonusové akce a reakce se nepočítají. Odhad proto zůstává spíš mírnější.
 (d) Hráčským postavám se sheetem se sloty nepočítají, šetří si je i na další souboje.
+
+## D477 — Stálé efekty, které jsou jen v textu pravidel
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit.
+(a) Sheet nově počítá 22 schopností, jejichž číslo je jen v textu (seznam v DATA.md, „Standing effects, second scan“).
+(b) Výhoda na hod se nepočítá, píše se jako řádek v rozpisu iniciativy nebo dovednosti. Rozsah kritického zásahu Championa
+a delší dosah Bugbeara jsou v poznámkách útoku.
+(c) Proficiency Bonus se k iniciativě přičte jednou (Alert a Harengon se nesčítají); Aura of the Sentinel je samostatný bonus
+a sčítá se.
+(d) Unarmed Strike ukazuje nejlepší z možností (Martial Arts, Unarmed Fighting, Tavern Brawler, Dragon Hide, Bardic Damage),
+ostatní jsou v rozpisu. Bardic Damage neplatí ve zbroji a se štítem.
+(e) Pohyb „rovný tvé rychlosti“ se řídí výslednou rychlostí chůze. Roving zůstává, jak ho Daniel nechal (KNOWN-ACCEPTED).
+(f) Kouzla z Potent Dragonmark se sesílají vlastností zvolenou u značky; jeho slot navíc je počítadlo na řádku featu, ne
+v tabulce slotů.

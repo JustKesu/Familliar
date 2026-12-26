@@ -34,6 +34,21 @@ const SAVE_BONUSES: (FeatureModifierBonus & { save: Ability })[] = [
 	{ name: 'Hungering Might', ability: 'wisdom', minimum: 1, save: 'constitution', applies: (character) => hasSubclass(character, 'Ranger', 'Hollow Warden', 7) },
 ]
 
+// Effects that are not a number, or count only sometimes: shown in the value's breakdown with no amount.
+const FEATURE_NOTES: { name: string; target: string; note: string; applies: (character: Character) => boolean }[] = [
+	{ name: 'Feral Instinct', target: 'initiative', note: 'Advantage on Initiative rolls', applies: (character) => character.classes.some((cls) => cls.className === 'Barbarian' && cls.classSource === 'XPHB' && cls.level >= 7) },
+	{ name: 'Remarkable Athlete', target: 'initiative', note: 'Advantage on Initiative rolls', applies: (character) => hasSubclass(character, 'Fighter', 'Champion', 3) },
+	{ name: 'Assassinate', target: 'initiative', note: 'Advantage on Initiative rolls', applies: (character) => hasSubclass(character, 'Rogue', 'Assassin', 3) },
+	{ name: 'Ambush Master', target: 'initiative', note: 'Advantage on Initiative rolls', applies: (character) => hasSubclass(character, 'Rogue', 'Scout', 13) },
+	{ name: 'Predatory Instinct', target: 'initiative', note: 'Advantage on Initiative rolls', applies: (character) => hasSubclass(character, 'Fighter', 'Steel Hawk', 15) },
+	{ name: 'Remarkable Athlete', target: 'athletics', note: 'Advantage on Strength (Athletics) checks', applies: (character) => hasSubclass(character, 'Fighter', 'Champion', 3) },
+	{ name: 'Eagle Eye', target: 'perception', note: 'proficiency bonus doubled on a check that relies on sight — not included', applies: (character) => hasSubclass(character, 'Fighter', 'Steel Hawk', 10) },
+]
+
+export function featureNotes(target: string, character: Character): Contribution[] {
+	return FEATURE_NOTES.filter((entry) => entry.target === target && entry.applies(character)).map(({ name, note }) => ({ source: name, amount: 0, note }))
+}
+
 function rows(bonuses: readonly FeatureModifierBonus[], character: Character, feats: FeatEffectEntry[], itemAbilityGrants: readonly ItemAbilityGrant[]): Contribution[] {
 	return bonuses
 		.filter((bonus) => bonus.applies(character))

@@ -26,7 +26,7 @@ import { computeAbilityScores, type AbilityScoreValue } from '../calculation/abi
 import { armourSpeedPenalty, computeArmourClass, type AcFormulaKey } from '../calculation/armourClass'
 import { computeAttunementLimit } from '../calculation/attunement'
 import { characterFeats, type FeatEffectEntry } from '../calculation/featEffects'
-import { featureSpeedAdjustments } from '../calculation/featureSpeed'
+import { featureSpeedAdjustments, featureSpeedModes } from '../calculation/featureSpeed'
 import { missingFeatSubChoices } from './featSubChoices'
 import { computeHitDicePool, hitDiceKey, type ClassHitDie, type HitDiceEntry } from '../calculation/hitDice'
 import { deathSavesAfterHitPointChange, describeDeathSaveRoll, type DeathSaveRollResult } from '../hitPoints/deathSaves'
@@ -53,7 +53,7 @@ import { WILD_SHAPE_CLASS_NAME, wildShapeLimitsFor } from '../beasts/wildShapeDa
 import { wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
 import { computeDarkvision, computeSize, computeSpeed, type GrantedDarkvision, type SpeciesTraitsData } from '../calculation/speciesTraits'
 import { type Calculated } from '../calculation/types'
-import { computeAttacksPerAction, computeWeaponAttacks, damageText, type WeaponAttack } from '../calculation/weaponAttacks'
+import { computeAttacksPerAction, computeWeaponAttacks, damageText, type WeaponAttack, unarmedStrikeOptions } from '../calculation/weaponAttacks'
 import {
 	computeDamageResponses,
 	damageResponseBreakdown,
@@ -2421,7 +2421,7 @@ function CharacterSheetBody({
 			.catch((error: unknown) => {
 				if (cancelled) return
 				// D43: no grants means "proficient with nothing", which is a real state — the error line is what keeps it from reading as one.
-				setWeaponAttackData({ grants: [], martialArtsDie: null, unarmoredMovement: null, featureNames: [], proficiencies: { armor: [], weapons: [], tools: [], languages: [] } })
+				setWeaponAttackData({ grants: [], martialArtsDie: null, unarmoredMovement: null, featureNames: [], proficiencies: { armor: [], weapons: [], tools: [], languages: [] }, bardicDie: null })
 				setWeaponAttackDataError(messageOf(error))
 			})
 		return () => {
@@ -2520,14 +2520,17 @@ function CharacterSheetBody({
 			equippedGear.shield,
 		),
 		...buildItemSpeedAdjustments(character.inventory ?? [], itemRefs ?? []),
-	], buildItemSpeedModeGrants(character.inventory ?? [], itemRefs ?? []), { conditions: character.play?.conditions ?? [], exhaustion: character.play?.exhaustion ?? 0 })
+	], [
+		...buildItemSpeedModeGrants(character.inventory ?? [], itemRefs ?? []),
+		...featureSpeedModes([...(weaponAttackData?.featureNames ?? []), ...characterFeats(character, feats).map((choice) => choice.name), ...heldInvocations(character).map((pick) => pick.name)]),
+	], { conditions: character.play?.conditions ?? [], exhaustion: character.play?.exhaustion ?? 0 })
 	/* Step 7 slice c: only the weapons in hand become attack lines; everything else stays in the inventory. */
 	const heldWeapons = buildHeldWeapons(character.inventory ?? [], itemRefs ?? [])
 	const pactInvocations = pactWeaponInvocations(character)
 	const weaponAttacks = computeWeaponAttacks(character, heldWeapons, weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
-	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []))
+	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear))
 	const attacksPerAction = computeAttacksPerAction(
 		weaponAttackData?.featureNames ?? [],
 		heldInvocations(character).map((pick) => pick.name),

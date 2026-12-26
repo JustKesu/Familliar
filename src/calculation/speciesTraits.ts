@@ -87,7 +87,8 @@ export type SpeedMode = 'fly' | 'swim' | 'climb'
 /** A fixed fly/swim/climb speed an item grants (R14a2), passed in per D38. `withheldReason` marks an attunement item that is not attuned (D76). */
 export interface GrantedSpeedMode {
 	mode: SpeedMode
-	range: number
+	/** 'walk' = "equal to your Speed", a class feature's or feat's wording. */
+	range: number | 'walk'
 	name: string
 	withheldReason?: string
 }
@@ -98,7 +99,8 @@ export interface GrantedSpeedMode {
  * item's fixed figure. The grant lines carry amount 0 so the breakdown still
  * sums to the walking speed.
  */
-function applyModeGrants(value: SpeedValue, grants: GrantedSpeedMode[]): Contribution[] {
+function applyModeGrants(value: SpeedValue, allGrants: GrantedSpeedMode[]): Contribution[] {
+	const grants = allGrants.map((grant) => ({ ...grant, range: grant.range === 'walk' ? value.walk : grant.range }))
 	const lines: Contribution[] = []
 	for (const mode of ['fly', 'swim', 'climb'] as const) {
 		const forMode = grants.filter((grant) => grant.mode === mode)

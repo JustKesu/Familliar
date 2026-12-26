@@ -14,6 +14,7 @@ export interface ClassFeatureLanguageGrant {
 // D171: XPHB class features that grant languages — prose only (DATA.md), hence a hand table. D176: Mastermind (XGE), D203: Banneret (FRHoF), keyed by name as in classToolChoices.ts.
 export const CLASS_FEATURE_LANGUAGE_GRANTS: readonly ClassFeatureLanguageGrant[] = [
 	{ className: 'Druid', featureName: 'Druidic', level: 1, fixed: 'Druidic' },
+	{ className: 'Bard', subclass: 'College of the Moon', featureName: 'Primal Lore', level: 3, fixed: 'Druidic' },
 	{ className: 'Rogue', featureName: "Thieves' Cant", level: 1, fixed: "Thieves' Cant", choice: { count: 1, grantedBy: 'thievesCant' } },
 	{ className: 'Ranger', featureName: 'Deft Explorer', level: 2, choice: { count: 2, grantedBy: 'deftExplorer' } },
 	{ className: 'Rogue', subclass: 'Mastermind', featureName: 'Master of Intrigue', level: 3, choice: { count: 2, grantedBy: 'mastermind' } },
