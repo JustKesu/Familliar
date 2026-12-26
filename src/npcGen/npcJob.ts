@@ -1,0 +1,267 @@
+import { useSyncExternalStore } from 'react'
+import { ABILITIES } from '../abilities/abilityScores'
+import { loadAiSettings, type AiSettings } from '../ai/aiSettings'
+import { geminiProvider } from '../ai/gemini'
+import { aiError, type AiError, type ResponseSchema } from '../ai/provider'
+import { characterUpdateInput } from '../levelUp/levelRemoval'
+import type { Character, CharacterInventoryItem } from '../storage/character'
+import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
+import {
+	conceptPrompt,
+	conceptSchema,
+	heldOf,
+	loadNpcLists,
+	notesText,
+	PICKS_SCHEMA,
+	picksPrompt,
+	TEXTS_SCHEMA,
+	textsPrompt,
+	validateConcept,
+	validatePicks,
+	validateTexts,
+	type NpcConcept,
+	type NpcLists,
+	type NpcTexts,
+	type ValidConcept,
+} from './aiNpc'
+import { buildNpc, heldEquipmentText } from './buildNpc'
+import { nameKey, type NpcOffer } from './namePicker'
+import { heldEnchantments } from './npcGear'
+
+export interface NpcResult {
+	id: string
+	/** The level is the AI's own guess; the sentence named none. */
+	levelGuessed: boolean
+	magicItems: string[]
+	/** What the AI asked for and the rules or the lists refused. */
+	replaced: string[]
+	textsMissing: boolean
+	fallbackModel: string | null
+	/** The NPC before the last change, for Undo. */
+	previous: Character | null
+}
+
+export interface NpcJob {
+	/** What is going on now; null = nothing runs. */
+	step: string | null
+	asked: 'create' | 'change'
+	error: AiError | null
+	result: NpcResult | null
+}
+
+/* The calls outlive the screen that started them, so their state lives outside React. A page reload drops it. */
+let job: NpcJob = { step: null, asked: 'create', error: null, result: null }
+const listeners = new Set<() => void>()
+
+function setJob(next: Partial<NpcJob>): void {
+	job = { ...job, ...next }
+	for (const listener of listeners) listener()
+}
+
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener)
+	return () => listeners.delete(listener)
+}
+
+export function useNpcJob(): NpcJob {
+	return useSyncExternalStore(subscribe, () => job)
+}
+
+/** Opens the change field for an NPC the last answer was not about. */
+export function selectNpc(id: string): void {
+	if (job.step !== null || job.result?.id === id) return
+	setJob({ asked: 'change', error: null, result: { id, levelGuessed: false, magicItems: [], replaced: [], textsMissing: false, fallbackModel: null, previous: null } })
+}
+
+class AiFailure extends Error {
+	readonly aiError: AiError
+	constructor(error: AiError) {
+		super(error.message)
+		this.aiError = error
+	}
+}
+
+/** Every call of one run, so the screen can say which model answered. */
+function asker(settings: AiSettings) {
+	const provider = geminiProvider(settings)
+	const used = { fallbackModel: null as string | null }
+	return {
+		used,
+		async ask<T>(prompt: string, schema: ResponseSchema, validate: (value: unknown) => T | null): Promise<T> {
+			const answer = await provider.generateJson(prompt, schema)
+			if (!answer.ok) throw new AiFailure(answer.error)
+			used.fallbackModel = answer.fallbackModel ?? used.fallbackModel
+			const value = validate(answer.value)
+			if (value === null) throw new AiFailure(aiError('invalid-answer', JSON.stringify(answer.value).slice(0, 300)))
+			return value
+		},
+	}
+}
+
+/** Every string stored on the character, its choices first: whatever a rebuild offers under one of these names, the NPC has. */
+export function storedNames(character: Character): string[] {
+	const { name: _name, appearance: _appearance, backstory: _backstory, notes: _notes, portrait: _portrait, expertiseSkills, masteries, spellChoices, inventory, ...rest } = character
+	const names: string[] = []
+	const walk = (value: unknown): void => {
+		if (typeof value === 'string') names.push(value)
+		else if (typeof value === 'object' && value !== null) Object.values(value).forEach(walk)
+	}
+	// Expertise and masteries are ranked against the same names elsewhere, prepared spells against the rest of the book.
+	;[expertiseSkills, masteries, spellChoices, rest, inventory].forEach(walk)
+	return [...new Set(names)]
+}
+
+/** The build's own words for the NPC as stored; a string = why the AI cannot change it. */
+export function conceptOf(character: Character, lists: NpcLists): NpcConcept | string {
+	const [cls, second] = character.classes
+	const { abilityScores, species, background } = character
+	if (second) return 'Only an NPC with one class can be changed by AI.'
+	if (!cls || !abilityScores || !species || !background) return 'This NPC is not finished. Finish it with Edit first.'
+	const known = lists.classes.find((entry) => entry.name === cls.className && entry.source === cls.classSource)
+	if (!known || !lists.backgrounds.some((entry) => entry.name === background.name && entry.source === background.source)) return 'The class or background of this NPC is not on the lists the AI works with.'
+	return {
+		name: character.name,
+		level: cls.level,
+		className: cls.className,
+		classSource: cls.classSource,
+		subclass: known.subclasses.find((entry) => entry.name === cls.subclass) ?? known.subclasses[0] ?? null,
+		species: { name: species.name, source: species.source },
+		background: { name: background.name, source: background.source },
+		abilityPriority: [...ABILITIES].sort((a, b) => abilityScores.scores[b] - abilityScores.scores[a]),
+		abilityScores,
+	}
+}
+
+/** Items on the sheet that a rebuild of the same NPC does not give: the DM added them by hand. */
+export function itemsAddedByHand(inventory: readonly CharacterInventoryItem[], rebuilt: readonly CharacterInventoryItem[]): CharacterInventoryItem[] {
+	const key = (row: CharacterInventoryItem) => `${row.name}|${row.source}`
+	const given = new Set(rebuilt.map(key))
+	return inventory.filter((row) => row.custom || !given.has(key(row)))
+}
+
+const heldLines = (offers: readonly NpcOffer[], held: ReadonlySet<string>): string[] =>
+	offers.flatMap((offer) => {
+		const names = heldOf(offer, held)
+		return names.length > 0 ? [`${offer.label}: ${names.join(', ')}`] : []
+	})
+
+const keysOf = (character: Character): Set<string> => new Set(storedNames(character).map(nameKey))
+
+/** null texts stay null: the NPC is saved without them and the screen says so. */
+async function correctTexts(texts: NpcTexts | null, refused: string[], ask: ReturnType<typeof asker>['ask'], concept: NpcConcept, lists: NpcLists, has: string[]): Promise<NpcTexts | null> {
+	if (!texts) return null
+	const written = JSON.stringify(texts).toLowerCase()
+	const mentioned = refused.filter((name) => written.includes(name.toLowerCase()))
+	if (mentioned.length === 0) return texts
+	setJob({ step: 'Correcting the notes…' })
+	// A limit reached here costs only the correction; the notes then still name a refused pick, which the screen lists.
+	return ask(textsPrompt(texts, concept, lists, mentioned, has), TEXTS_SCHEMA, validateTexts).catch(() => texts)
+}
+
+async function create(description: string, settings: AiSettings): Promise<NpcResult> {
+	const { ask, used } = asker(settings)
+	const lists = await loadNpcLists()
+	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt(description, lists), conceptSchema(lists), (value) => validateConcept(value, lists))
+	setJob({ step: 'Choosing spells, feats and gear…' })
+	const { offers } = await buildNpc({ ...concept, wanted: [] })
+	const answer = await ask(picksPrompt(description, concept, lists, offers), PICKS_SCHEMA, (value) => {
+		const picks = validatePicks(value, offers)
+		return picks && { picks, texts: validateTexts(value) }
+	})
+	const build = await buildNpc({ ...concept, wanted: answer.picks.wanted })
+	const refused = [...answer.picks.invalid, ...build.unused]
+	const texts = await correctTexts(answer.texts, refused, ask, concept, lists, heldLines(build.offers, keysOf({ ...build.input, id: '' } as Character)))
+	const store = new CharacterStore()
+	const { id } = store.create({ ...build.input, ...(texts ? { notes: notesText(texts), appearance: texts.appearance } : {}) })
+	store.markNpc(id)
+	return { id, levelGuessed: !levelStated, magicItems: build.magicItems, replaced: [...replaced, ...refused], textsMissing: !texts, fallbackModel: used.fallbackModel, previous: null }
+}
+
+async function change(id: string, request: string, settings: AiSettings, levelGuessed: boolean): Promise<NpcResult> {
+	const { ask, used } = asker(settings)
+	const lists = await loadNpcLists()
+	const find = () => new CharacterStore().list().find((entry) => entry.id === id)
+	const character = find()
+	if (!character) throw new Error('The NPC no longer exists.')
+	const current = conceptOf(character, lists)
+	if (typeof current === 'string') throw new Error(current)
+	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt('', lists, { current, request }), conceptSchema(lists), (value) => validateConcept(value, lists, current))
+	setJob({ step: 'Choosing what to change…' })
+
+	const held = [...storedNames(character), ...(await heldEnchantments(character)), ...(await heldEquipmentText(character))]
+	const heldKeys = new Set(held.map(nameKey))
+	const same = await buildNpc({ ...current, wanted: held })
+	const kept = {
+		items: itemsAddedByHand(character.inventory ?? [], same.input.inventory ?? []),
+		feats: (character.grantedFeats ?? []).filter((feat) => feat.origin === 'manual'),
+	}
+	const { offers } = await buildNpc({ ...concept, wanted: held })
+	const answer = await ask(
+		picksPrompt('', concept, lists, offers, { request, held: heldKeys, notes: character.notes ?? '', appearance: character.appearance ?? '' }),
+		PICKS_SCHEMA,
+		(value) => {
+			const picks = validatePicks(value, offers)
+			return picks && { picks, texts: validateTexts(value) }
+		},
+	)
+	const build = await buildNpc({ ...concept, wanted: [...answer.picks.wanted, ...held], kept })
+	const asked = new Set(answer.picks.wanted.map(nameKey))
+	const refused = [...answer.picks.invalid, ...build.unused.filter((name) => asked.has(nameKey(name)))]
+	const builtKeys = keysOf({ ...build.input, id } as Character)
+	const texts = await correctTexts(answer.texts, refused, ask, concept, lists, heldLines(build.offers, builtKeys))
+
+	// Read again: the DM may have edited the sheet while the AI was answering.
+	const latest = find()
+	if (!latest) throw new Error('The NPC no longer exists.')
+	const sameLevel = concept.className === current.className && concept.level === current.level
+	const input: CharacterCreateInput = {
+		...build.input,
+		notes: texts ? notesText(texts) : latest.notes,
+		appearance: texts?.appearance || latest.appearance,
+		backstory: latest.backstory,
+		portrait: latest.portrait,
+		currencyCopper: latest.currencyCopper,
+		...(latest.familiar && (builtKeys.has('findfamiliar') || builtKeys.has('pactofthechain')) ? { familiar: latest.familiar } : {}),
+		...(sameLevel && latest.maxHpOverride !== undefined ? { maxHpOverride: latest.maxHpOverride, currentHp: latest.maxHpOverride } : {}),
+	}
+	new CharacterStore().update(id, input)
+	return {
+		id,
+		levelGuessed: levelGuessed && !levelStated && concept.level === current.level,
+		magicItems: build.magicItems,
+		replaced: [...replaced, ...refused],
+		textsMissing: !texts,
+		fallbackModel: used.fallbackModel,
+		previous: latest,
+	}
+}
+
+async function run(asked: NpcJob['asked'], step: string, work: () => Promise<NpcResult>): Promise<boolean> {
+	if (job.step !== null) return false
+	setJob({ step, asked, error: null })
+	try {
+		const result = await work()
+		setJob({ step: null, result })
+		return true
+	} catch (error) {
+		setJob({ step: null, error: error instanceof AiFailure ? error.aiError : { kind: 'server', message: error instanceof Error ? error.message : String(error) } })
+		return false
+	}
+}
+
+/** true = the NPC is saved. */
+export const createNpc = (description: string, settings: AiSettings = loadAiSettings()): Promise<boolean> => run('create', 'Choosing class and species…', () => create(description, settings))
+
+export const changeNpc = (id: string, request: string, settings: AiSettings = loadAiSettings()): Promise<boolean> =>
+	run('change', 'Reading the change…', () => change(id, request, settings, job.result?.id === id && job.result.levelGuessed))
+
+export function undoNpcChange(): void {
+	const { result } = job
+	if (job.step !== null || !result?.previous) return
+	try {
+		new CharacterStore().update(result.id, characterUpdateInput(result.previous))
+		setJob({ error: null, result: { ...result, magicItems: [], replaced: [], textsMissing: false, levelGuessed: false, previous: null } })
+	} catch (error) {
+		setJob({ asked: 'change', error: { kind: 'server', message: error instanceof Error ? error.message : String(error) } })
+	}
+}

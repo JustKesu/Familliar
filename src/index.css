@@ -3649,6 +3649,25 @@ label.wizard__field {
   width: 100%;
 }
 
+.npc-generator {
+  margin-bottom: 16px;
+}
+
+.npc-generator .encounter-generator__vibe {
+  margin-top: 0;
+}
+
+.npc-generator__result {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.npc-generator__result p {
+  margin: 4px 0 0;
+}
+
 .level-up-class {
   max-width: 360px;
 }

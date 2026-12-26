@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Ability } from '../abilities/abilityScores'
+import { loadBackgrounds } from '../backgrounds/backgroundData'
+import { loadBaseClasses } from '../classes/classData'
+import { isMagicItem, loadItemRefs } from '../inventory/inventoryData'
+import { loadSpeciesOptions } from '../species/speciesData'
+import type { Character } from '../storage/character'
+import { loadSubclassesFor } from '../subclass/subclassData'
+import { buildNpc, type NpcPlan } from './buildNpc'
+import { npcItemCounts } from './npcGear'
+
+beforeAll(() => {
+	vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync(join(process.cwd(), url.replace(/^\//, '')), 'utf8')))
+})
+
+const ORDER: Ability[] = ['charisma', 'dexterity', 'constitution', 'wisdom', 'intelligence', 'strength']
+
+const plan = (over: Partial<NpcPlan> = {}): NpcPlan => ({
+	name: 'Test',
+	level: 5,
+	className: 'Sorcerer',
+	classSource: 'XPHB',
+	subclass: null,
+	species: { name: 'Orc', source: 'XPHB' },
+	background: { name: 'Sage', source: 'XPHB' },
+	abilityPriority: ORDER,
+	wanted: [],
+	...over,
+})
+
+async function subclassOf(className: string, classSource: string, name: string) {
+	const found = (await loadSubclassesFor(className, classSource)).find((option) => option.name === name)!
+	return { name: found.name, source: found.source, featureType: found.featureType }
+}
+
+describe('buildNpc', () => {
+	it('builds a legal NPC for every class and subclass, whatever the species and background', { timeout: 600_000 }, async () => {
+		const [classes, options, backgrounds] = await Promise.all([loadBaseClasses(), loadSpeciesOptions(), loadBackgrounds()])
+		const species = options.flatMap((option): { name: string; source: string }[] => (option.variants.length > 0 ? option.variants : [option]))
+		const refs = await loadItemRefs()
+		const failures: string[] = []
+		const levels = [3, 7, 12, 20, 5, 17]
+		let run = 0
+		for (const cls of classes) {
+			const subclasses = await loadSubclassesFor(cls.name, cls.source)
+			for (const subclass of [null, ...subclasses]) {
+				const level = subclass ? levels[run % levels.length]! : 1 + (run % 2)
+				const candidate = plan({
+					level,
+					className: cls.name,
+					classSource: cls.source,
+					subclass: subclass && { name: subclass.name, source: subclass.source, featureType: subclass.featureType },
+					species: species[run % species.length]!,
+					background: backgrounds[run % backgrounds.length]!,
+				})
+				run++
+				const label = `${cls.name} ${subclass?.name ?? '-'} ${level} ${candidate.species.name} ${candidate.background.name}`
+				try {
+					const { input } = await buildNpc(candidate)
+					const magic = (input.inventory ?? []).filter((row) => row.magicBonus || refs.some((ref) => ref.name === row.name && ref.source === row.source && isMagicItem(ref)))
+					const wanted = Object.values(npcItemCounts(level)).reduce((sum, count) => sum + count, 0)
+					if (magic.length !== wanted) failures.push(`${label}: ${magic.length} magic items instead of ${wanted}`)
+					if ((input.inventory ?? []).filter((row) => row.attuned).length > 3) failures.push(`${label}: attuned to more than 3`)
+					if (!input.currentHp) failures.push(`${label}: no hit points`)
+				} catch (error) {
+					failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`)
+				}
+			}
+		}
+		expect(failures).toEqual([])
+		expect(run).toBeGreaterThan(species.length)
+	})
+
+	it('takes the names it was given when they are legal and reports the ones that are not', async () => {
+		const { input, unused } = await buildNpc(
+			plan({
+				level: 10,
+				subclass: await subclassOf('Sorcerer', 'XPHB', 'Draconic Sorcery'),
+				wanted: ['fire bolt', 'Fireball', 'Wall of Fire', 'Wish', 'Elemental Adept', 'Quickened Spell', 'Wand of Fireballs', 'Amulet of Health', 'Ring of Spell Storing', 'Broom of Flying', 'arcana', 'persuasion'],
+			}),
+		)
+		const spells = input.spellChoices!.flatMap((choice) => choice.spells.map((spell) => spell.name))
+		expect(spells).toEqual(expect.arrayContaining(['Fireball', 'Wall of Fire']))
+		// The Sage's own Magic Initiate chooses first, and no spell is taken twice.
+		expect(input.grantedFeats![0]!.magicInitiate!.cantrips.map((spell) => spell.name)).toContain('Fire Bolt')
+		expect(spells).not.toContain('Fire Bolt')
+		expect(input.featAsiChoices!.some((choice) => choice.kind === 'feat' && choice.name === 'Elemental Adept')).toBe(true)
+		expect(input.optionalFeatureChoices!.flatMap((entry) => entry.choices.map((choice) => choice.name))).toContain('Quickened Spell')
+		// Level 10 gives one Uncommon and one Common item, so the rare ones asked for are refused.
+		expect(input.inventory!.map((item) => item.name)).toContain('Broom of Flying')
+		expect(unused).toEqual(expect.arrayContaining(['Wish', 'Wand of Fireballs', 'Amulet of Health', 'Ring of Spell Storing']))
+		expect(unused).not.toContain('Fireball')
+	})
+
+	it('puts on the armour, shield and weapon and starts at full hit points', async () => {
+		const { input } = await buildNpc(plan({ className: 'Paladin', level: 6, subclass: await subclassOf('Paladin', 'XPHB', 'Oath of Devotion'), abilityPriority: ['strength', 'charisma', 'constitution', 'wisdom', 'dexterity', 'intelligence'] }))
+		const inUse = input.inventory!.filter((item) => item.equipped).map((item) => item.name)
+		expect(inUse).toContain('Chain Mail')
+		expect(inUse).toContain('Shield')
+		expect(inUse.length).toBe(3)
+		// 10 + 5 × 6 on the hit dice; Constitution 13 + 2 (Sage) + 1 (level 4) gives +3 per level.
+		expect(input.currentHp).toBe(58)
+	})
+
+	it('writes a full spellbook and prepares only from it', async () => {
+		const { input } = await buildNpc(plan({ className: 'Wizard', level: 9, subclass: await subclassOf('Wizard', 'XPHB', 'Evoker'), wanted: ['Fireball', 'Counterspell', 'Cone of Cold', 'Wall of Force', 'Hold Monster', 'Cloudkill'] }))
+		const character = { ...input, id: 'x' } as Character
+		const book = character.spellbooks![0]!.spells.map((spell) => spell.name)
+		const chosen = character.subclassSpellChoices!.flatMap((choice) => choice.picks.map((pick) => pick.name))
+		const prepared = character.spellChoices![0]!.spells.map((spell) => spell.name)
+		expect(book.length + chosen.filter((name) => !book.includes(name)).length).toBeGreaterThanOrEqual(22)
+		expect(prepared).toContain('Fireball')
+	})
+
+	it('offers every choice with its count and options', async () => {
+		const { offers } = await buildNpc(plan({ level: 4, subclass: await subclassOf('Sorcerer', 'XPHB', 'Draconic Sorcery') }))
+		const byLabel = new Map(offers.map((offer) => [offer.label, offer]))
+		expect(byLabel.get('Cantrips')!.count).toBe(5)
+		expect(byLabel.get('Feats')!.options).toContain('War Caster')
+		expect(byLabel.get('Magic items (common)')!.count).toBe(1)
+		expect((await buildNpc(plan({ species: { name: 'Human', source: 'XPHB' }, level: 1 }))).input.speciesSize).toBe('M')
+	})
+})

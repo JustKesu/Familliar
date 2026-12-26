@@ -4,13 +4,11 @@ Co není rozhodnuté. Rozhodnutá otázka se odsud smaže a zapíše do `docs/DE
 
 ## Větší
 
-- **Nekromant a tematické akce monster:** AI přidá akci, která vyvolá monstrum z bestiáře, nebo vznikne NPC z jedné
-  věty (plný wizard Necromancer)? Uživatel chce obojí, pořadí nevybral.
-- **NPC proti partě (SCL-4):** doporučit úroveň NPC, dočasně přepočítat jeho čísla v souboji, nebo vytvořit plný NPC
-  sheet z věty?
+- **Nekromant a tematické akce monster:** AI přidá akci, která vyvolá monstrum z bestiáře? Druhá cesta, NPC z jedné
+  věty, už je (D466).
+- **NPC proti partě (SCL-4):** doporučit úroveň NPC, nebo dočasně přepočítat jeho čísla v souboji?
 - **Online uložení zdarma:** Google Drive, nebo databáze s přihlášením? A kdy?
 - **Nature's Ward:** ukazovat na sheetu odolnost podle zvolené krajiny (Circle of the Land, Druid 10)?
-- **Jazyk AI textů:** DM notes a traits jsou anglicky. Nechat, nebo česky?
 - **AI generátor dál:** boss na dvě sezení, stavy s počtem kol, výhoda na save z traitů automaticky, sloty
   a schopnosti NPC v řádku boje.
 - **Plné e2e testy trvají v cloudu 9–10 minut** (lokálně 3). Rozdělit, zrychlit, nebo nechat?

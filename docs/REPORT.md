@@ -1,29 +1,28 @@
-# Report: Divine Soul affinity spell swap (26. 12. 2026, D465)
+# Report: NPC from one sentence (26. 12. 2026, D466, D467)
 
-The user picked "Doplnit výměnu": the affinity spell of D460 can be replaced by a Cleric spell, as XGE allows.
+DM > NPCs has a field that turns one sentence into a finished NPC with a full sheet, and a field that changes it.
 
-- `Character.divineSoulSpell` `{ name, source, grantedAtLevel }`, schema 78 (77 → 78 only tags)
-- `src/divineSoul/AffinitySpellSwap.tsx`, a select inside `ClassSpellsManager`, so it is in Manage Spells and in the Spells
-  step of the wizard (creation, Edit, level up), from Sorcerer 4
-- `extractSubclassAlwaysPreparedSpells` puts the swapped spell in place of the affinity's own; a spell missing from the
-  data leaves the original
-- Remove level of the level it was swapped at lists it and brings the original back; another affinity or subclass clears it
-- DECISIONS D465 added on the user's choice; STATUS updated
+- `src/npcGen/buildNpc.ts` runs the wizard's own steps without screens and refuses to return an NPC any step would call
+  unfinished. Every choice goes through `NamePicker`: wanted names first, then defaults. It returns the offers the AI chooses from
+- `src/npcGen/aiNpc.ts`: concept call, picks-and-texts call, correction call (only when the texts name a refused pick)
+- `src/npcGen/npcJob.ts`: job state outside React, change with the present choices as fallback, undo
+- `src/npcGen/npcGear.ts`: magic items by level, attunement, armour, shield and weapon in use, `+N` bonus on the row
+- UI `src/dm/NpcGenerator.tsx`; `AiSettingsPanel` moved out of `EncounterGenerator`; card menu "Change with AI"
+- DECISIONS D466, D467 added on the user's choices; QUESTIONS, STATUS, DATA updated. No schema change
 
-Merged with the parallel DM task (D464; its report is `git show 763d0f9:docs/REPORT.md`).
-
-Verified: full e2e (1024, two shards) before the merge. After it typecheck, validate-data, all unit tests and the e2e files
-`dm*`, `hexblade*` and `divineSoulAffinity` were run again. All passed. New e2e D465 a-c in `divineSoulAffinity.spec.ts`.
-The wizard step was looked at once at 390 px.
+Verified: typecheck, validate-data, all unit tests, full e2e (two shards). New unit tests build every class and subclass
+and run create, change, undo and failures with a mocked AI. New e2e `dmNpcAi` a-d. Panel looked at in 1366 and 390 px.
+Not verified: a real Gemini answer. There is no key here, so the quality of the picks is untested.
 
 Rozhodnutí v kódu:
-- The app does not check that a level was just gained or that only one spell was swapped, the same as for every other
-  prepared spell (D208). A line under the select states the rule
-- The original spell stays in the list, so a swap can be taken back
-- A spell the character already has is shown but cannot be picked
-- After two swaps at different levels, Remove level returns to the original spell, not to the first swap
+- Standard Array, average hit points, no extra gold from the higher-level table
+- A failed AI call saves nothing; a failed correction call keeps the texts and lists the refused picks
+- A change resets hit points and spent uses; the panel says so
+- Items on the sheet that a rebuild would not give count as added by hand and stay
+- Lessons of the First Ones is never picked: its feat would need a slot of its own
+- A second hand-set `+N` on another plain weapon is lost by a change; Undo brings it back
 
-For the user to decide:
-- Nature's Ward by land (QUESTIONS.md)
+For the user to decide: nothing new.
 
-Manual browser check for the user: none.
+Manual browser check for the user:
+- Create two or three NPCs with the real key and judge whether the picks and notes are good

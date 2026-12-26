@@ -6388,3 +6388,26 @@ Spells průvodce od Sorcerera 4 (kouzlo přijde na 3). Nabízí klerická kouzla
 původní kouzlo pro návrat. Kdy a kolikrát se mění, se nehlídá, stejně jako u ostatních připravených kouzel (D208).
 Náhrada se nepočítá do limitu. Uložena je v `Character.divineSoulSpell` s úrovní Sorcerera, na které vznikla; Remove level
 té úrovně ji vypíše, smaže a vrátí původní kouzlo. Změna spřízněnosti nebo podtřídy ji maže. Schéma 78, migrace jen tag.
+
+## D466 — NPC z jedné věty
+
+Rozhodl Daniel 26. 12. 2026 (volby „NPC z jedné věty“, „AI ji zvolí a řekne to“, „Anglicky“). Navazuje na D437, D448, D450.
+(a) DM → NPCs má pole „Describe the NPC“. Z věty v jakémkoli jazyce vznikne hotové NPC s celým sheetem, vždy s jednou třídou.
+(b) AI jen vybírá: povolání, podtřídu, druh, zázemí, pořadí vlastností a pak ze seznamů, které jí pošle appka, dovednosti,
+featy, kouzla, volby třídy a výbavu. Sheet skládají vlastní kroky wizardu, takže každá volba je platná a čísla počítá
+appka. Co pravidla nedovolí, nahradí appka platnou volbou a vypíše to.
+(c) Když věta úroveň neřekne, AI ji zvolí a obrazovka píše „guessed“. Úroveň družiny není úroveň NPC.
+(d) Texty jsou anglicky: vzhled do Appearance; osobnost, taktika a „Remember“ do Notes na sheetu, ručně upravitelné. Čísla
+v nich být nemají. Totéž platí pro ostatní AI texty (rozhoduje otevřenou otázku z QUESTIONS).
+(e) „Change it“ změní jen to, o co DM požádá: zbytek voleb, jméno, portrét, Backstory, peníze, ručně přidané předměty a featy
+zůstanou. HP a použití se vrátí na plno. „Undo change“ vrátí NPC před poslední změnou. Funguje i z menu karty („Change
+with AI“) pro hotové NPC s jednou třídou.
+(f) Jedno NPC nebo změna = dvě volání AI, třetí jen když texty jmenují něco, co NPC dostat nemohlo.
+(g) Zvolil Claude: vlastnosti ze Standard Array, HP průměrem, bez zlata navíc z tabulky pro vyšší úrovně.
+
+## D467 — Magické předměty NPC z věty
+
+Rozhodl Daniel 26. 12. 2026 (volba „Vždy pár podle úrovně“). Počty jsou z tabulky „Starting Equipment at Higher Levels“
+(PHB 2024): úroveň 5–10 jeden Common a jeden Uncommon; 11–16 dva Common, tři Uncommon, jeden Rare; 17–20 dva Common, čtyři
+Uncommon, tři Rare, jeden Very Rare. Úrovně 1–4 mají jeden Common, i když kniha na 1. úrovni nedává nic. Attunement
+nejvýš tři. AI smí vybrat i „+1 Weapon“, „+1 Armor“ nebo „+1 Shield“ (a vyšší podle vzácnosti); bonus jde na věc, kterou NPC drží.

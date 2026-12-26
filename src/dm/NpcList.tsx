@@ -3,7 +3,9 @@ import { ConfirmDialog } from '../app/ConfirmDialog'
 import { CharacterCard } from '../characters/CharacterCard'
 import { EncounterStore } from '../encounters/encounterStore'
 import { crTitle, loadNpcCr, type CrEstimate } from '../encounters/npcCr'
+import { selectNpc } from '../npcGen/npcJob'
 import type { Character } from '../storage/character'
+import { NpcGenerator } from './NpcGenerator'
 
 /** D439: the estimate per stored character object, so an edited NPC recomputes; undefined while loading. */
 export function useNpcCrs(npcs: Character[]): (npc: Character) => CrEstimate | null | undefined {
@@ -63,6 +65,7 @@ export function NpcList({
 					{error}
 				</p>
 			)}
+			<NpcGenerator npcs={npcs} onOpen={onOpen} />
 			<ul className="char-grid">
 				{npcs.map((npc) => {
 					const estimate = crOf(npc)
@@ -76,6 +79,7 @@ export function NpcList({
 						onExport={onExport}
 						onRequestDelete={setDeletingId}
 						onRequestDuplicate={(id) => setDuplicating({ id, name: `${npc.name} copy` })}
+						onRequestAiChange={npc.classes.length === 1 ? selectNpc : undefined}
 					/>
 					)
 				})}

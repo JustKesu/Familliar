@@ -9,6 +9,7 @@ export function CharacterCard({
 	onExport,
 	onRequestDelete,
 	onRequestDuplicate,
+	onRequestAiChange,
 	badge,
 }: {
 	character: Character
@@ -17,6 +18,7 @@ export function CharacterCard({
 	onExport: (id: string) => void
 	onRequestDelete: (id: string) => void
 	onRequestDuplicate?: (id: string) => void
+	onRequestAiChange?: (id: string) => void
 	badge?: { text: string; title: string } | null
 }): ReactNode {
 	const { id, name, portrait } = character
@@ -134,6 +136,11 @@ export function CharacterCard({
 					{onRequestDuplicate && (
 						<button type="button" onClick={() => choose(() => onRequestDuplicate(id))}>
 							Duplicate
+						</button>
+					)}
+					{onRequestAiChange && (
+						<button type="button" onClick={() => choose(() => onRequestAiChange(id))}>
+							Change with AI
 						</button>
 					)}
 					<button type="button" onClick={() => choose(() => onRequestDelete(id))}>

@@ -1,0 +1,159 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CharacterStore } from '../storage/characterStore'
+import { loadNpcLists, notesText, validateConcept, validatePicks, type NpcLists } from './aiNpc'
+import { changeNpc, conceptOf, createNpc, itemsAddedByHand, storedNames, undoNpcChange } from './npcJob'
+
+const SETTINGS = { apiKey: 'k', model: 'test-model' }
+const answers: unknown[] = []
+const prompts: string[] = []
+const memory = new Map<string, string>()
+let lists: NpcLists
+
+beforeAll(async () => {
+	vi.stubGlobal('localStorage', { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => void memory.set(key, value), removeItem: (key: string) => void memory.delete(key) })
+	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+		if (!url.startsWith('https://')) return new Response(readFileSync(join(process.cwd(), url.replace(/^\//, '')), 'utf8'))
+		prompts.push(JSON.parse(String(init!.body)).contents[0].parts[0].text)
+		const answer = answers.shift()
+		return typeof answer === 'number' ? new Response('{}', { status: answer }) : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }))
+	})
+	lists = await loadNpcLists()
+})
+
+beforeEach(() => {
+	answers.length = 0
+	prompts.length = 0
+	memory.clear()
+})
+
+const ZARA = {
+	name: 'Zara',
+	level: 10,
+	levelStated: true,
+	className: 'Sorcerer',
+	subclass: 'Draconic Sorcery',
+	species: 'Tiefling: Infernal',
+	background: 'Sage',
+	abilityPriority: ['charisma', 'constitution', 'dexterity', 'wisdom', 'intelligence', 'strength'],
+}
+const TEXTS = { appearance: 'Ash-grey hair.', personality: 'Proud.', tactics: 'Opens with Fireball.', remember: ['Metamagic', '- Shield'] }
+
+/** Answers by the numbered choices of the prompt, the way the model has to. */
+const picksFor = (prompt: string, picks: Record<string, string[]>) =>
+	Object.entries(picks).map(([label, names]) => ({ choice: Number(prompt.split('\n').find((line) => line.replace(/^\d+\. /, '').startsWith(label))!.split('.')[0]), names }))
+
+/** The second answer depends on the prompt it gets, so it is filled in once the first call has been made. */
+async function runWith(work: () => Promise<boolean>, concept: unknown, picks: Record<string, string[]>, texts: unknown = TEXTS, ...later: unknown[]): Promise<boolean> {
+	answers.push(concept, { get picks() { return picksFor(prompts.at(-1)!, picks) }, ...(texts as object) }, ...later)
+	return work()
+}
+
+const only = () => new CharacterStore().list()[0]!
+
+describe('validateConcept', () => {
+	it('keeps legal answers and replaces the others by name', () => {
+		const good = validateConcept(ZARA, lists)!
+		expect(good.replaced).toEqual([])
+		expect(good.concept).toMatchObject({ name: 'Zara', level: 10, className: 'Sorcerer', subclass: { name: 'Draconic Sorcery' }, background: { name: 'Sage' } })
+		expect(good.concept.species.name).toMatch(/Tiefling/)
+
+		const bad = validateConcept({ ...ZARA, subclass: 'Pyromancer', species: 'Balrog', background: 'Arsonist', level: 40 }, lists)!
+		expect(bad.concept.level).toBe(5)
+		expect(bad.levelStated).toBe(false)
+		expect(bad.concept.species.name).toBe('Human')
+		expect(lists.backgrounds.find((entry) => entry.name === bad.concept.background.name)!.abilities).toContain('charisma')
+		expect(bad.replaced.map((line) => line.split(' ')[0])).toEqual(['Pyromancer', 'Balrog', 'Arsonist'])
+		expect(validateConcept({ ...ZARA, className: 'Pyromancer' }, lists)).toBeNull()
+		expect(validateConcept('Zara', lists)).toBeNull()
+	})
+})
+
+describe('validatePicks', () => {
+	const offers = [
+		{ label: 'Class skills', count: 2, options: ['arcana', 'stealth', 'insight'] },
+		{ label: 'Expertise', count: 1, options: ['stealth', 'arcana'] },
+		{ label: 'Magic items (rare)', count: 1, options: ['Staff of Fire (attunement by a wizard)', 'Potion of Healing (greater)'] },
+	]
+	it('puts Expertise first, strips the attunement note, cuts to the count and names what is on no list', () => {
+		const picks = [
+			{ choice: 1, names: ['arcana', 'cooking', 'stealth', 'insight'] },
+			{ choice: 2, names: ['stealth'] },
+			{ choice: 3, names: ['Staff of Fire (attunement by a wizard)'] },
+			{ choice: 9, names: ['x'] },
+		]
+		expect(validatePicks({ picks }, offers)).toEqual({ wanted: ['stealth', 'arcana', 'Staff of Fire'], invalid: ['cooking'] })
+		expect(validatePicks({}, offers)).toBeNull()
+	})
+})
+
+describe('NPC from a sentence', () => {
+	it('saves a full NPC with the picks and the notes', { timeout: 60_000 }, async () => {
+		expect(await runWith(() => createNpc('ohnivá čarodějka, level 10', SETTINGS), ZARA, { 'Spells (level': ['Fireball', 'Shield', 'Wall of Fire'], 'Magic items (uncommon)': ['+1 Weapon'] })).toBe(true)
+		expect(prompts).toHaveLength(2)
+		expect(prompts[0]).toContain('ohnivá čarodějka, level 10')
+		const npc = only()
+		expect(npc).toMatchObject({ npc: true, name: 'Zara', appearance: 'Ash-grey hair.', classes: [{ className: 'Sorcerer', level: 10 }] })
+		expect(npc.notes).toBe('Personality:\nProud.\n\nTactics:\nOpens with Fireball.\n\nRemember:\n- Metamagic\n- Shield')
+		// Shield goes to the Sage's Magic Initiate, which chooses before the class does.
+		expect(storedNames(npc)).toEqual(expect.arrayContaining(['Fireball', 'Shield', 'Wall of Fire']))
+		const enchanted = npc.inventory!.filter((row) => row.magicBonus)
+		expect(enchanted).toEqual([expect.objectContaining({ magicBonus: 1, equipped: 'held', quantity: 1 })])
+	})
+
+	it('has the notes corrected when they name a pick the rules refused', { timeout: 60_000 }, async () => {
+		const wish = { ...TEXTS, tactics: 'Casts Wish.' }
+		await runWith(() => createNpc('mage', SETTINGS), ZARA, { 'Spells (level': ['Wish', 'Fireball'] }, wish, TEXTS)
+		expect(prompts).toHaveLength(3)
+		expect(prompts[2]).toContain('Does not have: Wish')
+		expect(only().notes).not.toContain('Wish')
+	})
+
+	it('saves nothing when a call fails', { timeout: 60_000 }, async () => {
+		answers.push(ZARA, 429)
+		expect(await createNpc('mage', SETTINGS)).toBe(false)
+		expect(new CharacterStore().list()).toEqual([])
+	})
+})
+
+describe('changing an NPC', () => {
+	it('changes what was asked, keeps the rest with what the DM added, and undoes it', { timeout: 60_000 }, async () => {
+		await runWith(() => createNpc('mage', SETTINGS), ZARA, { 'Spells (level': ['Fireball', 'Haste', 'Wall of Fire'], Cantrips: ['Fire Bolt', 'Light'] })
+		const store = new CharacterStore()
+		const { id } = only()
+		store.setInventory(id, [...only().inventory!, { name: 'Greatclub', source: 'XPHB', quantity: 1 }, { name: 'Family Seal', source: 'custom', quantity: 1, custom: { name: 'Family Seal', kind: 'other' } }])
+		store.setText(id, 'backstory', 'Written by hand.')
+		const before = only()
+
+		await runWith(() => changeNpc(id, 'více obranných kouzel', SETTINGS), { ...ZARA, levelStated: false }, { 'Spells (level': ['Shield', 'Counterspell'] })
+		expect(prompts.at(-1)).toContain('Requested change: více obranných kouzel')
+		expect(prompts.at(-1)).toMatch(/now: .*Fireball/)
+		const after = only()
+		expect(after).toMatchObject({ id, npc: true, backstory: 'Written by hand.' })
+		expect(storedNames(after)).toEqual(expect.arrayContaining(['Shield', 'Counterspell', 'Fireball', 'Haste']))
+		expect(after.inventory!.map((row) => row.name).sort()).toEqual(before.inventory!.map((row) => row.name).sort())
+		expect(after.featAsiChoices).toEqual(before.featAsiChoices)
+		expect(after.classSkills!.slice().sort()).toEqual(before.classSkills!.slice().sort())
+
+		undoNpcChange()
+		expect(only()).toEqual(before)
+	})
+
+	it('names why an NPC cannot be changed', () => {
+		const npc = { id: 'x', name: 'X', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 1 }] } as never as Parameters<typeof conceptOf>[0]
+		expect(conceptOf(npc, lists)).toMatch(/not finished/)
+		expect(conceptOf({ ...npc, classes: [...npc.classes, ...npc.classes] }, lists)).toMatch(/one class/)
+	})
+
+	it('reads stored names without the texts and finds the rows a rebuild does not give', () => {
+		expect(storedNames({ id: 'x', name: 'Zara', classes: [], notes: 'Fireball', classSkills: ['arcana'] } as never)).toEqual(expect.arrayContaining(['arcana']))
+		expect(storedNames({ id: 'x', name: 'Zara', classes: [], notes: 'Fireball' } as never)).not.toContain('Fireball')
+		const row = (name: string) => ({ name, source: 'XPHB', quantity: 1 })
+		expect(itemsAddedByHand([row('Dagger'), row('Net')], [row('Dagger')])).toEqual([row('Net')])
+	})
+})
+
+it('leaves out the parts of the notes that are empty', () => {
+	expect(notesText({ appearance: '', personality: '', tactics: 'Runs.', remember: [] })).toBe('Tactics:\nRuns.')
+})

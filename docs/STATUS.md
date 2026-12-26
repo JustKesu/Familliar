@@ -168,7 +168,12 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
   třídy nebo podtřídy v Editu: `creation/grantSlots.ts` (D461).
 - M11 end-to-end e2e `e2e/multiclassEndToEnd.spec.ts`.
 
+### NPC z věty (D466, D467)
+`src/npcGen/`: `npcJob.ts` (průběh volání, změna, undo; stav mimo React), `aiNpc.ts` (prompty, schémata, validace),
+`buildNpc.ts` (kroky wizardu bez obrazovek), `namePicker.ts`, `npcFeats.ts`, `npcGear.ts`. UI `src/dm/NpcGenerator.tsx`
+v `NpcList`. Nový krok nebo volba ve wizardu patří i do `buildNpc.ts`; hlídá to test přes všechny podtřídy. e2e `dmNpcAi`.
+
 ### AI generátor (Gemini)
-Klíč zadává uživatel v appce (DM → Encounters → Generate → AI settings) a zůstává jen v localStorage toho prohlížeče.
+Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate i v NPCs) a zůstává jen v localStorage toho prohlížeče.
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.

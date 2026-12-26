@@ -2388,3 +2388,11 @@ podmínku nemají žádnou.
 - Warlock XPHB lists the arcana in the class field `spellsKnownProgressionFixedByLevel` (`{"11":{"6":1}, … "17":{"9":1}}`). There are
   four features named "Mystic Arcanum" (11, 13, 15, 17). The rule that one may be replaced per level is only in the text at 11.
 - Every FS feat carries the prerequisite `feature: ["Fighting Style"]`, also when a subclass grants it.
+
+## Magic items for a character made above level 1 (D467)
+
+The PHB table "Starting Equipment at Higher Levels" is prose in the book data, so `npcItemCounts` holds it by hand. Usable
+magic items in `items.json` by rarity: 61 common, 136 uncommon, 163 rare, 108 very rare. There is no generic "+1 Weapon",
+"+1 Armor" or "+1 Shield" record, only named ones (Moon Sickle, Wraps of Unarmed Power), so `npcGear.ts` adds those and
+writes `magicBonus` on the row. An attunement condition is prose and can hold markup; only a class named in it is judged.
+Species sizes are the codes S and M. Counts: `node scripts/investigate-npc-magic-items.js`.
