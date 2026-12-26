@@ -15,7 +15,7 @@ Fixed, each with a test that failed before:
 - NPC "Change it": Boon of Energy Resistance added by hand lost its two types.
 - Summoning: after Dismiss a new group could repeat the numbers of creatures still in the fight.
 
-Verified: typecheck, unit tests, validate-data, full e2e. Not verified: sync against real Firebase, there is no project yet.
+Verified: typecheck, unit tests, validate-data, full e2e; after merging the NPC level change again types, units and the NPC and combat e2e. Not verified: sync against real Firebase, there is no project yet.
 
 Rozhodnutí v kódu:
 - a cloud item with a lower version but a later date counts as an account emptied and started again, not as old news

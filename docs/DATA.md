@@ -2434,3 +2434,10 @@ Elemental Affinity (Draconic 6, permanent), Fiendish Resilience (Fiend 10, Short
 (Noble Genies 7) and Elemental Epitome (Elements 17), both each turn, Dread Allegiance (Scion of the Three 3, Long Rest).
 Scion's `additionalSpells` offers its three cantrips as a free choice; the feature's table ties each one to a god.
 Boon of Energy Resistance picks two types after a Long Rest; its `resist` field has the list and the count (D474).
+
+## Úroveň sesilatele a CR (D475)
+
+Pravidlo, jaké CR odpovídá úrovni postavy, v datech není. Starší knihy ale u humanoidů se sesíláním píšou obojí
+(„9th-level spellcaster“ a CR). Bestiáře v `data-source` mají 164 takových jmen. Medián CR podle úrovně: 1 → 1/4, 3 → 1,
+4 → 2, 5 → 2, 7 → 4, 9 → 5, 10 → 8, 12 → 9, 18 → 12; průměry leží kolem dvou třetin úrovně. Od úrovně 13 jsou jen 1–4 jména
+na úroveň (18 má 7). Knihy 2024 úroveň sesilatele nepíšou.

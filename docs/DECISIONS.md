@@ -6497,3 +6497,19 @@ Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D473, pla
 (b) S jedním zvoleným typem platí ten jeden a karta dál píše „Choose a type“.
 (c) Když postava feat ztratí, volba se nemaže, jen se neukazuje. Vrátí se s featem.
 (d) NPC a postava z jedné věty si vyberou dva typy, které už nemají z volby podle D473.
+
+## D475 — Úroveň NPC podle party a obtížnosti, CR podle úrovně
+
+Rozhodl Daniel 26. 12. 2026: úroveň NPC má appka volit podle obtížnosti a zapsaných úrovní hráčů, s ekvivalentem CR.
+Uzavírá SCL-4. Mění D439 a D466 c. Podrobnosti zvolil Claude.
+(a) Panel „Describe the NPC“ má obtížnost (Low / Moderate / High / No fight), počet hráčů, jejich úroveň a počet stejně
+silných nepřátel. Party se předvyplní z naposledy uloženého souboje, který ji má. Napsaná úroveň NPC platí vždy; party
+napsaná ve větě vyhrává nad formulářem. Bez party nebo s „No fight“ volí úroveň dál AI.
+(b) Výpočet: rozpočet XP party (D434) děleno počtem nepřátel → nejvyšší CR, které se vejde → nejnižší úroveň s tím CR.
+Když nestačí ani 20, nebo je moc i 1, obrazovka to řekne.
+(c) CR podle úrovně (1–20): 1/4, 1/2, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 9, 10, 11, 11, 12, 13, 13. Oficiální převod není,
+tabulka vychází z NPC ve starších knihách (DATA.md).
+(d) Odhad CR z D439 nepočítá kouzla 1+, takže kouzelníky podhodnocoval. NPC má teď vyšší z obou čísel: podle sheetu a podle
+úrovně. Už uložené souboje si nechávají své CR.
+(e) Karta NPC v přípravě souboje píše, jaká úroveň NPC udělá z celého souboje Low, Moderate a High; ostatní nepřátelé
+se odečtou. Úroveň sama nemění.

@@ -74,6 +74,28 @@ test('D466 a: a sentence makes a finished NPC with a guessed level, notes on its
   await expect(result(page).getByRole('heading', { name: 'Zara' })).toBeVisible()
 })
 
+for (const width of [1366, 390]) {
+  test(`D475: the level follows the party of the last encounter and the difficulty (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockGemini(page, { concept: ZARA, spells: ['Fireball'] })
+    const encounter = { id: 'e1', name: 'Bridge', createdAt: '2026-12-26T10:00:00.000Z', updatedAt: '2026-12-26T10:00:00.000Z', party: { size: 4, level: 8 }, players: [], groups: [], npcs: [], combat: null }
+    await page.addInitScript((value) => localStorage.setItem('familliar:encounters', value), JSON.stringify({ schemaVersion: 3, encounters: [encounter] }))
+    await open(page)
+    await expect(panel(page).getByRole('spinbutton', { name: 'Players' })).toHaveValue('4')
+    await expect(panel(page).getByRole('spinbutton', { name: 'Their level' })).toHaveValue('8')
+    await panel(page).getByRole('spinbutton', { name: 'Enemies this strong' }).fill('2')
+    await create(page, 'fire mage')
+    // 4 × 1700 XP for two = CR 7 each; the AI's own guess was 9.
+    await expect(result(page)).toContainText('Level 10, about CR 7: one of 2 equal enemies in a Moderate fight for 4 players of level 8.')
+    await expect(page.locator('.char-card__badge')).toHaveText('≈ CR 7')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+
+    await panel(page).getByRole('combobox', { name: 'Fight' }).selectOption('No fight')
+    await expect(panel(page).getByRole('spinbutton')).toHaveCount(0)
+    await expect(panel(page)).toContainText('AI picks the level.')
+  })
+}
+
 test('D466 b: Change it rebuilds the same NPC, Undo change brings the old one back', async ({ page }) => {
   await mockGemini(page, { concept: ZARA, spells: ['Fireball', 'Wall of Fire'] })
   await open(page)

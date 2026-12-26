@@ -102,6 +102,22 @@ describe('NPC from a sentence', () => {
 		expect(enchanted).toEqual([expect.objectContaining({ magicBonus: 1, equipped: 'held', quantity: 1 })])
 	})
 
+	it('takes the level from the party and the difficulty unless the sentence states one (D475)', { timeout: 60_000 }, async () => {
+		const fight = { party: { size: 4, level: 8 }, difficulty: 'Moderate' as const, enemies: 2 }
+		const make = async (concept: object, given: Parameters<typeof createNpc>[3] = fight) => {
+			memory.clear()
+			await runWith(() => createNpc('mage', SETTINGS, 'npc', given), { ...ZARA, ...concept }, {})
+			return only().classes[0]!.level
+		}
+		// 4 × 1700 XP for two enemies = 3400 each → CR 7 → level 10.
+		expect(await make({ level: 3, levelStated: false })).toBe(10)
+		expect(await make({ level: 3, levelStated: true })).toBe(3)
+		// The party of the sentence wins: 4 × 1100 (level 5, High) alone = 4400 → CR 8 → level 12.
+		expect(await make({ level: 3, levelStated: false, partySize: 0, partyLevel: 5 }, { ...fight, difficulty: 'High', enemies: 1 })).toBe(12)
+		expect(await make({ level: 3, levelStated: false }, { ...fight, party: null })).toBe(3)
+		expect(await make({ level: 3, levelStated: false }, null)).toBe(3)
+	})
+
 	it('has the notes corrected when they name a pick the rules refused', { timeout: 60_000 }, async () => {
 		const wish = { ...TEXTS, tactics: 'Casts Wish.' }
 		await runWith(() => createNpc('mage', SETTINGS), ZARA, { 'Spells (level': ['Wish', 'Fireball'] }, wish, TEXTS)

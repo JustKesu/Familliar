@@ -61,15 +61,15 @@ test('NPC-2 a, b: Add NPC with and without CR changes the difficulty; an NPC is 
   await addMira(page)
   const total = page.locator('.encounter-difficulty__total')
   await expect(page.getByRole('region', { name: 'Mira NPC' })).toContainText('NPC · Fighter 3')
-  // NPC-3 (D439): prefilled with the estimate (unarmed Mira = CR 1/8, 25 XP); cleared to test the uncounted note.
-  await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('1/8')
-  await expect(total).toHaveText('75 XP')
+  // NPC-3 (D439): prefilled with the estimate (Mira's level 3 = CR 1, 200 XP; D475); cleared to test the uncounted note.
+  await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('1')
+  await expect(total).toHaveText('250 XP')
   await page.getByRole('combobox', { name: 'Mira CR' }).selectOption('')
   await expect(total).toHaveText('50 XP')
-  await expect(page.locator('.encounter-difficulty__note')).toHaveText('1 NPC without CR not counted')
+  await expect(page.getByText('1 NPC without CR not counted', { exact: true })).toBeVisible()
   await page.getByRole('combobox', { name: 'Mira CR' }).selectOption('1')
   await expect(total).toHaveText('250 XP')
-  await expect(page.locator('.encounter-difficulty__note')).toHaveCount(0)
+  await expect(page.getByText('not counted')).toHaveCount(0)
 
   // b) Mira is no longer offered; Thug still is.
   const options = await page.getByRole('combobox', { name: 'Add NPC' }).locator('option').allTextContents()
@@ -87,7 +87,7 @@ test('NPC-2 a, b: Add NPC with and without CR changes the difficulty; an NPC is 
 test('NPC-2 c–h: initiative, shared HP and conditions, sheet save bonus, sheet and back', async ({ page }) => {
   await seed(page)
   await addMira(page)
-  await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('1/8')
+  await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('1')
   await page.getByRole('combobox', { name: 'Mira CR' }).selectOption('')
   await page.getByRole('button', { name: 'Start' }).click()
 

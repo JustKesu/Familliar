@@ -2,6 +2,7 @@ import { ABILITIES, type Ability } from '../abilities/abilityScores'
 import { loadBackgrounds } from '../backgrounds/backgroundData'
 import { loadBaseClasses } from '../classes/classData'
 import type { ResponseSchema } from '../ai/provider'
+import type { EncounterParty } from '../encounters/encounterStore'
 import type { SubclassChoice } from '../creation/wizardState'
 import { formatSpeciesName, loadSpeciesOptions } from '../species/speciesData'
 import { loadSubclassesFor } from '../subclass/subclassData'
@@ -49,7 +50,8 @@ export interface NpcChange {
 
 const string: ResponseSchema = { type: 'STRING' }
 
-export function conceptSchema(lists: NpcLists): ResponseSchema {
+/** `withParty`: a new NPC's description can name the party it will fight (D475). */
+export function conceptSchema(lists: NpcLists, withParty = false): ResponseSchema {
 	const properties: Record<string, ResponseSchema> = {
 		name: string,
 		level: { type: 'INTEGER' },
@@ -59,6 +61,7 @@ export function conceptSchema(lists: NpcLists): ResponseSchema {
 		species: string,
 		background: string,
 		abilityPriority: { type: 'ARRAY', items: { type: 'STRING', enum: [...ABILITIES] } },
+		...(withParty ? { partySize: { type: 'INTEGER' }, partyLevel: { type: 'INTEGER' } } : {}),
 	}
 	return { type: 'OBJECT', properties, required: Object.keys(properties) }
 }
@@ -77,6 +80,7 @@ export function conceptPrompt(description: string, lists: NpcLists, change?: Npc
 		'- Copy className, subclass, species and background exactly from the lists below.',
 		'- name: a fitting name. Keep a name the description gives, as written.',
 		`- level: 1 to 20. When the description states the level of the ${who}, use it and answer levelStated true. Otherwise ${forPlayer ? 'answer level 1' : 'pick a level that fits the description (and the party level, if one is given)'} and answer levelStated false.`,
+		...(change || forPlayer ? [] : ['- partySize, partyLevel: how many player characters the description says there are and their level; 0 for what it does not say. The level of the party is never the level of the NPC.']),
 		'- subclass: always one of the subclasses of the chosen class.',
 		'- abilityPriority: all six abilities, the most important first.',
 		'- background: one that raises the most important ability; its three abilities are in brackets.',
@@ -106,6 +110,8 @@ export function conceptPrompt(description: string, lists: NpcLists, change?: Npc
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+const isUpTo20 = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 20
+
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 
 const words = (value: unknown): string => text(value, 200).replace(/\s*\[[^\]]*\]$/, '')
@@ -113,6 +119,8 @@ const words = (value: unknown): string => text(value, 200).replace(/\s*\[[^\]]*\
 export interface ValidConcept {
 	concept: NpcConcept
 	levelStated: boolean
+	/** What the description says about the party. */
+	party: Partial<EncounterParty>
 	/** One line per answer that is not on the lists. */
 	replaced: string[]
 }
@@ -151,7 +159,7 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 	const usedBackground = background ?? current?.background ?? [...lists.backgrounds].sort((a, b) => fit(b) - fit(a))[0]!
 	if (!background) replace(askedBackground, usedBackground.name)
 
-	const legalLevel = typeof raw.level === 'number' && Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 20 ? raw.level : null
+	const legalLevel = isUpTo20(raw.level) ? raw.level : null
 	// D471: the party sets a player character's level, so the AI never guesses it.
 	const level = forPlayer && raw.levelStated !== true ? null : legalLevel
 	const keepsScores = current?.abilityScores && abilityPriority.every((ability, index) => index === 0 || current.abilityScores!.scores[abilityPriority[index - 1]!] >= current.abilityScores!.scores[ability])
@@ -169,6 +177,7 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 			...(keepsScores ? { abilityScores: current.abilityScores } : {}),
 		},
 		levelStated: level !== null && raw.levelStated === true,
+		party: { ...(isUpTo20(raw.partySize) ? { size: raw.partySize } : {}), ...(isUpTo20(raw.partyLevel) ? { level: raw.partyLevel } : {}) },
 		replaced,
 	}
 }
