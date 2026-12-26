@@ -9,7 +9,7 @@ import { loadSpeciesOptions } from '../species/speciesData'
 import type { Character } from '../storage/character'
 import { loadSubclassesFor } from '../subclass/subclassData'
 import { buildNpc, type NpcPlan } from './buildNpc'
-import { npcItemCounts } from './npcGear'
+import { npcItemCounts, playerItemCounts, startingCopperAtLevel } from './npcGear'
 
 beforeAll(() => {
 	vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync(join(process.cwd(), url.replace(/^\//, '')), 'utf8')))
@@ -102,6 +102,12 @@ describe('buildNpc', () => {
 		expect(inUse.length).toBe(3)
 		// 10 + 5 × 6 on the hit dice; Constitution 13 + 2 (Sage) + 1 (level 4) gives +3 per level.
 		expect(input.currentHp).toBe(58)
+	})
+
+	it('gives a player character what the book table gives at its level (D471)', () => {
+		const total = (level: number) => Object.values(playerItemCounts(level)).reduce((sum, count) => sum + count, 0)
+		expect([1, 2, 4, 5, 10, 11, 16, 17, 20].map(total)).toEqual([0, 1, 1, 2, 2, 6, 6, 10, 10])
+		expect([1, 4, 5, 11, 17].map(startingCopperAtLevel)).toEqual([0, 0, 63_750, 637_500, 2_137_500])
 	})
 
 	it('writes a full spellbook and prepares only from it', async () => {

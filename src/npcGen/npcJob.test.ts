@@ -154,6 +154,37 @@ describe('changing an NPC', () => {
 	})
 })
 
+describe('a player character from a sentence (D471)', () => {
+	it('starts at level 1 with the book equipment, a backstory and no NPC mark, and grows with the money and items of its new level', { timeout: 60_000 }, async () => {
+		const texts = { ...TEXTS, backstory: 'Raised by a dragon cult.' }
+		await runWith(() => createNpc('ohnivá čarodějka', SETTINGS, 'character'), { ...ZARA, levelStated: false }, { Cantrips: ['Fire Bolt'] }, texts)
+		expect(prompts[0]).toContain('You design one player character')
+		expect(prompts[1]).toContain('- backstory:')
+		// Level 1 has no subclass yet, so the texts are not told of one.
+		expect(prompts[1]).not.toContain('Draconic Sorcery')
+		const made = only()
+		expect(made.npc).toBeUndefined()
+		expect(made).toMatchObject({ backstory: 'Raised by a dragon cult.', classes: [{ className: 'Sorcerer', level: 1, subclass: null }] })
+		expect(made.notes).toContain('How to play:\nOpens with Fireball.')
+		expect(prompts[1]).not.toContain('Magic items (common), pick 1')
+
+		new CharacterStore().setCurrency(made.id, made.currencyCopper! - 100)
+		await runWith(() => changeNpc(made.id, 'level 5', SETTINGS, 'character'), { ...ZARA, level: 5, subclass: 'none yet' }, {}, texts)
+		expect(prompts.at(-1)).toContain('Backstory now: Raised by a dragon cult.')
+		const grown = only()
+		expect(grown.npc).toBeUndefined()
+		// The subclass picked for the first sentence comes in with level 3.
+		expect(grown.classes).toMatchObject([{ level: 5, subclass: 'Draconic Sorcery' }])
+		// 500 GP plus the average of 1d10 × 25 GP, on top of what was left.
+		expect(grown.currencyCopper).toBe(made.currencyCopper! - 100 + 63_750)
+	})
+
+	it('takes the level the sentence states', () => {
+		expect(validateConcept({ ...ZARA, levelStated: true }, lists, undefined, true)!.concept.level).toBe(10)
+		expect(validateConcept({ ...ZARA, levelStated: false }, lists, undefined, true)!.concept.level).toBe(1)
+	})
+})
+
 it('leaves out the parts of the notes that are empty', () => {
 	expect(notesText({ appearance: '', personality: '', tactics: 'Runs.', remember: [] })).toBe('Tactics:\nRuns.')
 })

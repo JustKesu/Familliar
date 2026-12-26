@@ -12,10 +12,11 @@ import {
 	heldOf,
 	loadNpcLists,
 	notesText,
-	PICKS_SCHEMA,
 	picksPrompt,
-	TEXTS_SCHEMA,
+	picksSchema,
+	SUBCLASS_LEVEL,
 	textsPrompt,
+	textsSchema,
 	validateConcept,
 	validatePicks,
 	validateTexts,
@@ -28,14 +29,19 @@ import { buildNpc, heldEquipmentText } from './buildNpc'
 import { nameKey, type NpcOffer } from './namePicker'
 import { heldEnchantments } from './npcGear'
 
+/** D471: the same run makes a player character on the home screen. */
+export type CreatedKind = 'npc' | 'character'
+
 export interface NpcResult {
 	id: string
-	/** The level is the AI's own guess; the sentence named none. */
+	/** The sentence named no level: the AI guessed an NPC's, a player character got level 1. */
 	levelGuessed: boolean
 	magicItems: string[]
 	/** What the AI asked for and the rules or the lists refused. */
 	replaced: string[]
 	textsMissing: boolean
+	/** Chosen but not on the sheet yet, below the subclass level; a later "level 5" uses it. */
+	plannedSubclass: NpcConcept['subclass']
 	fallbackModel: string | null
 	/** The NPC before the last change, for Undo. */
 	previous: Character | null
@@ -45,12 +51,14 @@ export interface NpcJob {
 	/** What is going on now; null = nothing runs. */
 	step: string | null
 	asked: 'create' | 'change'
+	/** Which screen the run belongs to. */
+	kind: CreatedKind
 	error: AiError | null
 	result: NpcResult | null
 }
 
 /* The calls outlive the screen that started them, so their state lives outside React. A page reload drops it. */
-let job: NpcJob = { step: null, asked: 'create', error: null, result: null }
+let job: NpcJob = { step: null, asked: 'create', kind: 'npc', error: null, result: null }
 const listeners = new Set<() => void>()
 
 function setJob(next: Partial<NpcJob>): void {
@@ -70,7 +78,7 @@ export function useNpcJob(): NpcJob {
 /** Opens the change field for an NPC the last answer was not about. */
 export function selectNpc(id: string): void {
 	if (job.step !== null || job.result?.id === id) return
-	setJob({ asked: 'change', error: null, result: { id, levelGuessed: false, magicItems: [], replaced: [], textsMissing: false, fallbackModel: null, previous: null } })
+	setJob({ asked: 'change', kind: 'npc', error: null, result: { id, levelGuessed: false, magicItems: [], replaced: [], textsMissing: false, plannedSubclass: null, fallbackModel: null, previous: null } })
 }
 
 class AiFailure extends Error {
@@ -112,19 +120,21 @@ export function storedNames(character: Character): string[] {
 }
 
 /** The build's own words for the NPC as stored; a string = why the AI cannot change it. */
-export function conceptOf(character: Character, lists: NpcLists): NpcConcept | string {
+export function conceptOf(character: Character, lists: NpcLists, plannedSubclass: NpcConcept['subclass'] = null): NpcConcept | string {
 	const [cls, second] = character.classes
 	const { abilityScores, species, background } = character
-	if (second) return 'Only an NPC with one class can be changed by AI.'
-	if (!cls || !abilityScores || !species || !background) return 'This NPC is not finished. Finish it with Edit first.'
+	const who = character.npc ? 'NPC' : 'character'
+	if (second) return `Only ${character.npc ? 'an NPC' : 'a character'} with one class can be changed by AI.`
+	if (!cls || !abilityScores || !species || !background) return `This ${who} is not finished. Finish it with Edit first.`
 	const known = lists.classes.find((entry) => entry.name === cls.className && entry.source === cls.classSource)
-	if (!known || !lists.backgrounds.some((entry) => entry.name === background.name && entry.source === background.source)) return 'The class or background of this NPC is not on the lists the AI works with.'
+	if (!known || !lists.backgrounds.some((entry) => entry.name === background.name && entry.source === background.source)) return `The class or background of this ${who} is not on the lists the AI works with.`
 	return {
+		...(character.npc ? {} : { forPlayer: true }),
 		name: character.name,
 		level: cls.level,
 		className: cls.className,
 		classSource: cls.classSource,
-		subclass: known.subclasses.find((entry) => entry.name === cls.subclass) ?? known.subclasses[0] ?? null,
+		subclass: known.subclasses.find((entry) => entry.name === (cls.subclass ?? plannedSubclass?.name)) ?? (cls.level < SUBCLASS_LEVEL ? null : (known.subclasses[0] ?? null)),
 		species: { name: species.name, source: species.source },
 		background: { name: background.name, source: background.source },
 		abilityPriority: [...ABILITIES].sort((a, b) => abilityScores.scores[b] - abilityScores.scores[a]),
@@ -155,16 +165,17 @@ async function correctTexts(texts: NpcTexts | null, refused: string[], ask: Retu
 	if (mentioned.length === 0) return texts
 	setJob({ step: 'Correcting the notes…' })
 	// A limit reached here costs only the correction; the notes then still name a refused pick, which the screen lists.
-	return ask(textsPrompt(texts, concept, lists, mentioned, has), TEXTS_SCHEMA, validateTexts).catch(() => texts)
+	return ask(textsPrompt(texts, concept, lists, mentioned, has), textsSchema(concept.forPlayer), validateTexts).catch(() => texts)
 }
 
-async function create(description: string, settings: AiSettings): Promise<NpcResult> {
+async function create(description: string, settings: AiSettings, kind: CreatedKind): Promise<NpcResult> {
 	const { ask, used } = asker(settings)
+	const forPlayer = kind === 'character'
 	const lists = await loadNpcLists()
-	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt(description, lists), conceptSchema(lists), (value) => validateConcept(value, lists))
+	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt(description, lists, undefined, forPlayer), conceptSchema(lists), (value) => validateConcept(value, lists, undefined, forPlayer))
 	setJob({ step: 'Choosing spells, feats and gear…' })
 	const { offers } = await buildNpc({ ...concept, wanted: [] })
-	const answer = await ask(picksPrompt(description, concept, lists, offers), PICKS_SCHEMA, (value) => {
+	const answer = await ask(picksPrompt(description, concept, lists, offers), picksSchema(forPlayer), (value) => {
 		const picks = validatePicks(value, offers)
 		return picks && { picks, texts: validateTexts(value) }
 	})
@@ -172,18 +183,18 @@ async function create(description: string, settings: AiSettings): Promise<NpcRes
 	const refused = [...answer.picks.invalid, ...build.unused]
 	const texts = await correctTexts(answer.texts, refused, ask, concept, lists, heldLines(build.offers, keysOf({ ...build.input, id: '' } as Character)))
 	const store = new CharacterStore()
-	const { id } = store.create({ ...build.input, ...(texts ? { notes: notesText(texts), appearance: texts.appearance } : {}) })
-	store.markNpc(id)
-	return { id, levelGuessed: !levelStated, magicItems: build.magicItems, replaced: [...replaced, ...refused], textsMissing: !texts, fallbackModel: used.fallbackModel, previous: null }
+	const { id } = store.create({ ...build.input, ...(texts ? { notes: notesText(texts, forPlayer), appearance: texts.appearance, ...(texts.backstory ? { backstory: texts.backstory } : {}) } : {}) })
+	if (!forPlayer) store.markNpc(id)
+	return { id, levelGuessed: !levelStated, magicItems: build.magicItems, replaced: [...replaced, ...refused], textsMissing: !texts, plannedSubclass: concept.subclass, fallbackModel: used.fallbackModel, previous: null }
 }
 
-async function change(id: string, request: string, settings: AiSettings, levelGuessed: boolean): Promise<NpcResult> {
+async function change(id: string, request: string, settings: AiSettings, levelGuessed: boolean, plannedSubclass: NpcConcept['subclass']): Promise<NpcResult> {
 	const { ask, used } = asker(settings)
 	const lists = await loadNpcLists()
 	const find = () => new CharacterStore().list().find((entry) => entry.id === id)
 	const character = find()
-	if (!character) throw new Error('The NPC no longer exists.')
-	const current = conceptOf(character, lists)
+	if (!character) throw new Error('The character no longer exists.')
+	const current = conceptOf(character, lists, plannedSubclass)
 	if (typeof current === 'string') throw new Error(current)
 	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt('', lists, { current, request }), conceptSchema(lists), (value) => validateConcept(value, lists, current))
 	setJob({ step: 'Choosing what to change…' })
@@ -197,8 +208,8 @@ async function change(id: string, request: string, settings: AiSettings, levelGu
 	}
 	const { offers } = await buildNpc({ ...concept, wanted: held })
 	const answer = await ask(
-		picksPrompt('', concept, lists, offers, { request, held: heldKeys, notes: character.notes ?? '', appearance: character.appearance ?? '' }),
-		PICKS_SCHEMA,
+		picksPrompt('', concept, lists, offers, { request, held: heldKeys, notes: character.notes ?? '', appearance: character.appearance ?? '', backstory: character.backstory ?? '' }),
+		picksSchema(concept.forPlayer),
 		(value) => {
 			const picks = validatePicks(value, offers)
 			return picks && { picks, texts: validateTexts(value) }
@@ -212,15 +223,16 @@ async function change(id: string, request: string, settings: AiSettings, levelGu
 
 	// Read again: the DM may have edited the sheet while the AI was answering.
 	const latest = find()
-	if (!latest) throw new Error('The NPC no longer exists.')
+	if (!latest) throw new Error('The character no longer exists.')
 	const sameLevel = concept.className === current.className && concept.level === current.level
 	const input: CharacterCreateInput = {
 		...build.input,
-		notes: texts ? notesText(texts) : latest.notes,
+		notes: texts ? notesText(texts, concept.forPlayer) : latest.notes,
 		appearance: texts?.appearance || latest.appearance,
-		backstory: latest.backstory,
+		backstory: (concept.forPlayer && texts?.backstory) || latest.backstory,
 		portrait: latest.portrait,
-		currencyCopper: latest.currencyCopper,
+		// A new level moves a player character's money by what the book gives there; what was spent or found stays.
+		currencyCopper: concept.forPlayer ? Math.max(0, (latest.currencyCopper ?? 0) + (build.input.currencyCopper ?? 0) - (same.input.currencyCopper ?? 0)) : latest.currencyCopper,
 		...(latest.familiar && (builtKeys.has('findfamiliar') || builtKeys.has('pactofthechain')) ? { familiar: latest.familiar } : {}),
 		...(sameLevel && latest.maxHpOverride !== undefined ? { maxHpOverride: latest.maxHpOverride, currentHp: latest.maxHpOverride } : {}),
 	}
@@ -231,14 +243,15 @@ async function change(id: string, request: string, settings: AiSettings, levelGu
 		magicItems: build.magicItems,
 		replaced: [...replaced, ...refused],
 		textsMissing: !texts,
+		plannedSubclass: concept.subclass,
 		fallbackModel: used.fallbackModel,
 		previous: latest,
 	}
 }
 
-async function run(asked: NpcJob['asked'], step: string, work: () => Promise<NpcResult>): Promise<boolean> {
+async function run(asked: NpcJob['asked'], kind: CreatedKind, step: string, work: () => Promise<NpcResult>): Promise<boolean> {
 	if (job.step !== null) return false
-	setJob({ step, asked, error: null })
+	setJob({ step, asked, kind, error: null })
 	try {
 		const result = await work()
 		setJob({ step: null, result })
@@ -249,11 +262,15 @@ async function run(asked: NpcJob['asked'], step: string, work: () => Promise<Npc
 	}
 }
 
-/** true = the NPC is saved. */
-export const createNpc = (description: string, settings: AiSettings = loadAiSettings()): Promise<boolean> => run('create', 'Choosing class and species…', () => create(description, settings))
+/** true = the character is saved. */
+export const createNpc = (description: string, settings: AiSettings = loadAiSettings(), kind: CreatedKind = 'npc'): Promise<boolean> =>
+	run('create', kind, 'Choosing class and species…', () => create(description, settings, kind))
 
-export const changeNpc = (id: string, request: string, settings: AiSettings = loadAiSettings()): Promise<boolean> =>
-	run('change', 'Reading the change…', () => change(id, request, settings, job.result?.id === id && job.result.levelGuessed))
+export const changeNpc = (id: string, request: string, settings: AiSettings = loadAiSettings(), kind: CreatedKind = 'npc'): Promise<boolean> =>
+	run('change', kind, 'Reading the change…', () => {
+		const last = job.result?.id === id ? job.result : null
+		return change(id, request, settings, last?.levelGuessed ?? false, last?.plannedSubclass ?? null)
+	})
 
 export function undoNpcChange(): void {
 	const { result } = job

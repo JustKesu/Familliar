@@ -9,11 +9,11 @@ Damage table gaps found by the same scan and fixed:
 - conditional: Superior Dread, Djinni's Escape, Invincible Conqueror, Emissary of Redemption, Spell Resistance (Abjurer),
   Arcane Conduit
 
-No schema change. Verified: typecheck, unit tests, validate-data, full e2e. `conditionImmunities` e2e extended (1280, 390 px).
+No schema change. Verified: typecheck, unit tests, validate-data, full e2e; after merging D471 typecheck, unit and touched e2e files again. `conditionImmunities` e2e extended (1280, 390 px).
 
 Rozhodnutí v kódu:
 - "Resistance to the damage of spells" is listed as every type with the condition "against damage from spells"
-- The nine damage rows were not in the task; same table, unambiguous text
+- The damage rows (eight features) were not in the task; same table, unambiguous text
 
 Left out: features whose damage type is a choice nothing stores (Elemental Affinity, Fiendish Resilience, Aura of Elemental
 Shielding, Dread Allegiance). Storing the choice changes saved data, so it needs its own task.

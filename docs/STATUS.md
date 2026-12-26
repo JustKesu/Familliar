@@ -172,13 +172,14 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
   třídy nebo podtřídy v Editu: `creation/grantSlots.ts` (D461).
 - M11 end-to-end e2e `e2e/multiclassEndToEnd.spec.ts`.
 
-### NPC z věty (D466, D467)
-`src/npcGen/`: `npcJob.ts` (průběh volání, změna, undo; stav mimo React), `aiNpc.ts` (prompty, schémata, validace),
-`buildNpc.ts` (kroky wizardu bez obrazovek), `namePicker.ts`, `npcFeats.ts`, `npcGear.ts`. UI `src/dm/NpcGenerator.tsx`
-v `NpcList`. Nový krok nebo volba ve wizardu patří i do `buildNpc.ts`; hlídá to test přes všechny podtřídy. e2e `dmNpcAi`.
+### NPC a hráčská postava z věty (D466, D467, D471)
+`src/npcGen/`: `npcJob.ts` (průběh volání, změna, undo; stav mimo React, `kind` = `npc` / `character`), `aiNpc.ts` (prompty,
+schémata, validace), `buildNpc.ts` (kroky wizardu bez obrazovek, `forPlayer`), `namePicker.ts`, `npcFeats.ts`, `npcGear.ts`. UI
+`CharacterGenerator.tsx` v `NpcList` a v `CharacterList` (Create with AI). Nový krok nebo volba ve wizardu patří i do
+`buildNpc.ts`; hlídá to test přes všechny podtřídy. e2e `dmNpcAi`, `characterAi`.
 
 ### AI generátor (Gemini)
-Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate i v NPCs) a zůstává jen v localStorage toho prohlížeče.
+Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate, v NPCs i na úvodní obrazovce) a zůstává jen v localStorage toho prohlížeče.
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`

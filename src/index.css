@@ -2258,6 +2258,13 @@ label.wizard__field {
   margin-bottom: 20px;
 }
 
+.char-list-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .char-list-head h2 {
   margin: 0;
   letter-spacing: 0.08em;

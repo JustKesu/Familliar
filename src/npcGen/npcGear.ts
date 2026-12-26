@@ -32,6 +32,17 @@ export function npcItemCounts(level: number): Record<NpcItemRarity, number> {
 	return { 'very rare': 0, rare: 0, uncommon: 0, common: 1 }
 }
 
+/** D471: the same table as the book has it. */
+export const playerItemCounts = (level: number): Record<NpcItemRarity, number> => (level === 1 ? { 'very rare': 0, rare: 0, uncommon: 0, common: 0 } : npcItemCounts(level))
+
+/** D471, in copper: the table's gold on top of the normal equipment, its 1d10 taken as the average, like the hit dice. */
+export function startingCopperAtLevel(level: number): number {
+	if (level >= 17) return (20_000 + 5.5 * 250) * 100
+	if (level >= 11) return (5_000 + 5.5 * 250) * 100
+	if (level >= 5) return (500 + 5.5 * 25) * 100
+	return 0
+}
+
 const ITEM_DEFAULTS = [
 	'Ring of Regeneration',
 	'Ring of Protection',
@@ -126,7 +137,7 @@ export async function pickNpcMagicItems(
 	character: Character,
 	originFeat: FeatRef | null,
 	picker: NamePicker,
-	level: number,
+	counts: Record<NpcItemRarity, number>,
 ): Promise<{ items: ItemRef[]; enchantments: NpcEnchantment[] }> {
 	const { refs, canUse } = await loadGearRules(character, originFeat)
 	const className = character.classes[0]!.className
@@ -145,7 +156,6 @@ export async function pickNpcMagicItems(
 	]
 	const kind = (pick: MagicPick) => pick.enchantment?.kind ?? (pick.item ? kindOf(pick.item) : null)
 	const defaults = WARRIORS.includes(className) ? [...WARRIOR_DEFAULTS, ...ITEM_DEFAULTS] : ITEM_DEFAULTS
-	const counts = npcItemCounts(level)
 	const picked: MagicPick[] = []
 	for (const rarity of NPC_ITEM_RARITIES) {
 		const pool = legal.filter((pick) => pick.rarity === rarity)
