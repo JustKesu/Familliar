@@ -97,6 +97,8 @@ export interface SpellDetail {
 	conditionInflict: string[]
 	/** 5etools classification tags; "HL" marks healing (D206). */
 	miscTags?: string[]
+	/** 5etools area letters; "ST" and "MT" mean one or several single targets, every other letter an area (D476). */
+	areaTags?: string[]
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,6 +121,7 @@ interface RawSpell {
 	damageInflict?: unknown
 	conditionInflict?: unknown
 	miscTags?: unknown
+	areaTags?: unknown
 	meta?: { ritual?: boolean }
 }
 
@@ -166,6 +169,7 @@ export function extractSpellDetails(parsed: unknown): SpellDetail[] {
 		damageInflict: Array.isArray(spell.damageInflict) ? (spell.damageInflict.filter((d) => typeof d === 'string') as string[]) : [],
 		conditionInflict: Array.isArray(spell.conditionInflict) ? (spell.conditionInflict.filter((c) => typeof c === 'string') as string[]) : [],
 		miscTags: Array.isArray(spell.miscTags) ? (spell.miscTags.filter((t) => typeof t === 'string') as string[]) : [],
+		areaTags: Array.isArray(spell.areaTags) ? (spell.areaTags.filter((t) => typeof t === 'string') as string[]) : [],
 	}))
 }
 

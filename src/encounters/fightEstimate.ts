@@ -1,6 +1,6 @@
 import { proficiencyBonusForLevel } from '../calculation/proficiencyBonus'
 import type { Monster } from '../monsters/monsterData'
-import type { CrStatRow, NpcOffence } from './npcCr'
+import type { CrStatRow, NpcOffence, SpellTurn } from './npcCr'
 
 /** One side's member as the estimate sees it (D441). */
 export interface Combatant {
@@ -9,6 +9,8 @@ export interface Combatant {
 	dpr: number
 	bonus: number
 	kind: 'attack' | 'save'
+	/** D476: an NPC spends its slots in this one fight, the strongest spells first. */
+	spells?: SpellTurn[]
 }
 
 export type FightLength = 'Short' | 'Medium' | 'Long'
@@ -42,9 +44,9 @@ export function monsterCombatant(monster: Pick<Monster, 'hp' | 'ac' | 'crNumber'
 }
 
 /** NPC or party sheet: null when the sheet cannot give max HP, AC or any damage option. */
-export function sheetCombatant(stats: { maxHp: number | null; ac: number | null }, offence: NpcOffence | null): Combatant | null {
+export function sheetCombatant(stats: { maxHp: number | null; ac: number | null }, offence: NpcOffence | null, spells: SpellTurn[] = []): Combatant | null {
 	if (stats.maxHp === null || stats.maxHp <= 0 || stats.ac === null || offence === null) return null
-	return { hp: stats.maxHp, ac: stats.ac, dpr: offence.dpr, bonus: offence.bonus, kind: offence.kind }
+	return { hp: stats.maxHp, ac: stats.ac, dpr: offence.dpr, bonus: offence.bonus, kind: offence.kind, ...(spells.length > 0 ? { spells } : {}) }
 }
 
 /** Party member without a sheet: 8 HP per level, AC 13 + PB, half the DPR of the CR = level row. */
@@ -57,6 +59,22 @@ export function estimatedMember(level: number, rows: CrStatRow[]): Combatant | n
 const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
 const expectedDpr = (side: Combatant[], ac: number): number => side.reduce((sum, c) => sum + c.dpr * hitChance(c.bonus, ac, c.kind), 0)
 
+/** DMG 2014 counts an area spell on two targets. */
+const AREA_TARGETS = 2
+
+/**
+ * The damage of a side that dies one by one: round k is dealt by (rounds − k + 1) / rounds of it, which for equal rounds
+ * is the D441 formula DPR × (rounds + 1) / 2.
+ */
+function damageOver(side: Combatant[], ac: number, targets: number, rounds: number): number {
+	return side.reduce((sum, c) => {
+		const atWill = expectedDpr([c], ac)
+		const spells = (c.spells ?? []).map((spell) => spell.dpr * hitChance(spell.bonus, ac, spell.kind) * (spell.area ? Math.min(AREA_TARGETS, targets) : 1)).sort((a, b) => b - a)
+		const turns = Array.from({ length: rounds }, (_, k) => Math.max(atWill, spells[k] ?? 0) * (rounds - k))
+		return sum + turns.reduce((total, turn) => total + turn, 0) / rounds
+	}, 0)
+}
+
 /** D444: the 2× weakest floor keeps the "likely drop" band open for parties of 1–2. */
 export const dieThreshold = (partyHp: number, weakestHp: number): number => Math.max(0.75 * partyHp, 2 * weakestHp)
 
@@ -68,7 +86,7 @@ export function estimateFight(party: Combatant[], enemies: Combatant[]): FightEs
 	const enemyHp = enemies.reduce((sum, e) => sum + e.hp, 0)
 	const rounds = Math.max(1, Math.round(enemyHp / partyDpr))
 	const length: FightLength = rounds <= 2 ? 'Short' : rounds <= 4 ? 'Medium' : 'Long'
-	const enemyDamage = (expectedDpr(enemies, average(party.map((p) => p.ac))) * (rounds + 1)) / 2
+	const enemyDamage = damageOver(enemies, average(party.map((p) => p.ac)), party.length, rounds)
 	const partyHp = party.reduce((sum, p) => sum + p.hp, 0)
 	const weakest = Math.min(...party.map((p) => p.hp))
 	const danger: FightDanger =

@@ -6513,3 +6513,14 @@ tabulka vychází z NPC ve starších knihách (DATA.md).
 úrovně. Už uložené souboje si nechávají své CR.
 (e) Karta NPC v přípravě souboje píše, jaká úroveň NPC udělá z celého souboje Low, Moderate a High; ostatní nepřátelé
 se odečtou. Úroveň sama nemění.
+
+## D476 — Odhad souboje počítá silnější kouzla NPC
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D441, odhad CR (D439, D475) nemění.
+(a) Nepřátelské NPC utratí v souboji své sloty: každé kolo sešle nejsilnější kouzlo, které mu zbývá, a když je slabší než
+jeho útok nebo cantrip, použije ten. Slot nese nejsilnější připravené kouzlo na jednu akci, i seslané na vyšší úrovni.
+(b) Plošné kouzlo zasáhne dva cíle (metoda DMG 2014), proti jednomu hráči jeden. Poloviční poškození po úspěšném savu
+se nepočítá, je jen v textu.
+(c) Když má kouzlo víc hodů na poškození, počítá se jen největší: ostatní bývají jiná možnost nebo pozdější kolo. Kouzla bez
+hodu na útok a savu (Magic Missile), bonusové akce a reakce se nepočítají. Odhad proto zůstává spíš mírnější.
+(d) Hráčským postavám se sheetem se sloty nepočítají, šetří si je i na další souboje.

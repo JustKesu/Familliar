@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Character } from '../storage/character'
 import { CharacterStore, type KeyValueStorage } from '../storage/characterStore'
-import { crTitle, estimateCr, extractCrStatistics, loadNpcCr, loadNpcOffence, withLevelCr } from './npcCr'
+import { crTitle, diceLineAverage, estimateCr, extractCrStatistics, loadNpcCr, loadNpcOffence, loadNpcTurns, withLevelCr } from './npcCr'
 import { loadNpcStats } from './npcStats'
 
 class MemoryStorage implements KeyValueStorage {
@@ -117,4 +117,22 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect([stats.maxHp, stats.ac]).toEqual([27, 12])
 		expect(await loadNpcCr(wizard)).toMatchObject({ cr: '3', sheetCr: '1', levelCr: '3', defence: '1/8', offence: '2' })
 	}, 30000)
+
+	it('D476: every slot carries the strongest prepared action spell, upcast; spells without damage do not count', async () => {
+		const spells = ['Fire Bolt', 'Burning Hands', 'Hold Person', 'Fireball', 'Shield']
+		const wizard = seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 7 }], { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 }, {
+			spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: spells.map((name) => ({ name, source: 'XPHB' })) }],
+		})
+		const { atWill, spells: turns } = await loadNpcTurns(wizard)
+		expect(atWill).toMatchObject({ dpr: 11 })
+		// Wizard 7: 4 / 3 / 3 / 1 slots. Burning Hands 3d6 and 4d6, Fireball 8d6 and 9d6; DC 8 + 3 + 2.
+		expect(turns).toHaveLength(11)
+		expect(turns.map((turn) => turn.dpr)).toEqual([10.5, 10.5, 10.5, 10.5, 14, 14, 14, 28, 28, 28, 31.5])
+		expect(turns[0]).toEqual({ dpr: 10.5, bonus: 13, kind: 'save', area: true })
+	}, 30000)
+
+	it('reads the dice lines of leveled spells', () => {
+		expect(['8d6', '10d6 + 40', '1d8 − 1', '1d8 + mod', '2d8 + 2×1d6'].map(diceLineAverage)).toEqual([28, 75, 3.5, 4.5, 16])
+		expect(diceLineAverage('half the damage')).toBeNull()
+	})
 })

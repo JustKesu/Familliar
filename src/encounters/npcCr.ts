@@ -3,6 +3,7 @@ import { ABILITY_ABBREVIATIONS } from '../calculation/abilityAbbreviations'
 import { totalCharacterLevel } from '../calculation/characterLevel'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting } from '../calculation/spellcasting'
+import { characterSpellSlotMaxima } from '../calculation/spellSlots'
 import { averageOf, computeAttacksPerAction, computeWeaponAttacks, type AttackDamage } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { heldInvocations } from '../featAsi/featInstances'
@@ -13,9 +14,12 @@ import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import { itemSpellActionRows, itemSpells as buildItemSpells } from '../sheet/itemSpellRows'
 import { pactWeaponInvocations } from '../sheet/pactWeapon'
-import { hasAgonizingBlast, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
+import { casterFor, hasAgonizingBlast, spellActionData, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
+import { spellEntryKey } from '../sheet/SpellList'
 import { loadFeatEffectEntries, loadSpellcastingAbilityClassData } from '../sheet/sheetData'
 import { buildHeldWeapons, loadWeaponAttackData } from '../sheet/weaponAttackData'
+import { findSpellDetail } from '../spells/spellDetailData'
+import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import type { Character } from '../storage/character'
 import { crForLevel } from './npcLevel'
 import { loadNpcStats } from './npcStats'
@@ -38,6 +42,11 @@ export interface NpcOffence {
 	dpr: number
 	bonus: number
 	kind: 'attack' | 'save'
+}
+
+/** D476: one turn that spends a spell slot. */
+export interface SpellTurn extends NpcOffence {
+	area: boolean
 }
 
 export interface CrEstimate {
@@ -115,14 +124,34 @@ function cantripAverage(spell: SpellActionData): number | null {
 	return (averageOf(`${match[1]}d${match[2]}`) + flat) * beams
 }
 
+/** The average of a leveled spell's dice line: "10d6 + 40", "1d8 + 2×1d6"; null = a term the app cannot read. */
+export function diceLineAverage(line: string): number | null {
+	let total = 0
+	for (const [index, term] of line.split(/\s+(?=[+−]\s)/).entries()) {
+		const match = /^([+−])?\s*(?:(\d+)×)?(?:(\d+)d(\d+)|(\d+))$/.exec(term.trim())
+		// "+ mod" is an unknown modifier: the dice still count.
+		if (!match && index > 0 && /mod$/.test(term)) continue
+		if (!match) return null
+		const value = match[5] !== undefined ? Number(match[5]) : averageOf(`${match[3]}d${match[4]}`)
+		total += (match[1] === '−' ? -1 : 1) * Number(match[2] ?? 1) * value
+	}
+	return total
+}
+
 /** D439: the attack lines and cantrip rows from the same calls CharacterSheet makes; spells of level 1+ are left out. */
 export async function loadNpcOffence(character: Character): Promise<NpcOffence | null> {
-	const [itemRefs, feats, weaponData, spellcastingData, spells] = await Promise.all([
+	return (await loadNpcTurns(character)).atWill
+}
+
+/** `atWill` = the turn it can repeat forever; `spells` = the strongest spell for each of its slots, in no order. */
+export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcOffence | null; spells: SpellTurn[] }> {
+	const [itemRefs, feats, weaponData, spellcastingData, spells, slotData] = await Promise.all([
 		loadItemRefs(),
 		loadFeatEffectEntries(),
 		loadWeaponAttackData(character),
 		loadSpellcastingAbilityClassData(),
 		loadCombinedSpellParts(character),
+		loadSpellSlotsClassData(),
 	])
 	const inventory = character.inventory ?? []
 	const level = totalCharacterLevel(character.classes)
@@ -159,13 +188,15 @@ export async function loadNpcOffence(character: Character): Promise<NpcOffence |
 		level,
 		agonizingBlast,
 	)
+	const featEntries = known(computeFeatSpellcasting(character, spells.featSpells, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants))
+	const speciesEntries = known(computeSpeciesSpellcasting(character, spells.raceSpells, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants))
 	const rows = spellActionRows(
 		spells.entries,
 		spells.spellDetails,
 		level,
 		classEntries,
-		known(computeFeatSpellcasting(character, spells.featSpells, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants)),
-		known(computeSpeciesSpellcasting(character, spells.raceSpells, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants)),
+		featEntries,
+		speciesEntries,
 		itemRows,
 		subclassEntries,
 		agonizingBlast,
@@ -178,7 +209,30 @@ export async function loadNpcOffence(character: Character): Promise<NpcOffence |
 		else if (spell.save) options.push({ dpr: average, bonus: spell.save.dc, kind: 'save' })
 	}
 
-	return options.reduce<NpcOffence | null>((best, option) => (best === null || option.dpr > best.dpr ? option : best), null)
+	const atWill = options.reduce<NpcOffence | null>((best, option) => (best === null || option.dpr > best.dpr ? option : best), null)
+
+	/** Several dice lines can be alternatives or later turns, so only the largest one counts. */
+	const strongestAt = (slotLevel: number): SpellTurn | null => {
+		let best: SpellTurn | null = null
+		for (const entry of spells.entries) {
+			const detail = findSpellDetail(spells.spellDetails, entry.name, entry.source)
+			if (!detail || detail.level === 0 || detail.level > slotLevel || detail.time[0]?.unit !== 'action') continue
+			const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), level, slotLevel)
+			const roll = row?.attack ? { bonus: row.attack.bonus, kind: 'attack' as const } : row?.save ? { bonus: row.save.dc, kind: 'save' as const } : null
+			if (!row || !roll) continue
+			const dpr = Math.max(0, ...row.damage.map((line) => diceLineAverage(line) ?? 0))
+			const area = (detail.areaTags ?? []).some((tag) => tag !== 'ST' && tag !== 'MT')
+			if (dpr > 0 && (best === null || dpr * (area ? 2 : 1) > best.dpr * (best.area ? 2 : 1))) best = { dpr, ...roll, area }
+		}
+		return best
+	}
+	const slots = characterSpellSlotMaxima(character, slotData)
+	const pools = slots.status === 'known' ? [...slots.value.ordinary.map((count, index) => ({ count, slotLevel: index + 1 })), { count: slots.value.pact, slotLevel: slots.value.pactSlotLevel }] : []
+	const spellTurns = pools.flatMap(({ count, slotLevel }) => {
+		const turn = count > 0 ? strongestAt(slotLevel) : null
+		return turn ? Array.from({ length: count }, () => turn) : []
+	})
+	return { atWill, spells: spellTurns }
 }
 
 /** null when the sheet cannot give max HP, AC or any damage option, or a data file fails to load. */
