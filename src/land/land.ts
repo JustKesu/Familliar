@@ -4,6 +4,8 @@ export const LAND_SUBCLASS = 'Circle of the Land'
 
 export const LAND_NOT_CHOSEN = 'Choose your land to get Circle Spells'
 
+export const LAND_NOT_CHOSEN_RESISTANCE = 'choose your land on the Spells tab to get its resistance'
+
 export function isLandClass(cls: { className: string; classSource: string; subclass: string | null }): boolean {
 	return cls.className === 'Druid' && cls.classSource === 'XPHB' && cls.subclass === LAND_SUBCLASS
 }

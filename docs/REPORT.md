@@ -1,26 +1,24 @@
-# Report: DM leftovers (26. 12. 2026, D470)
+# Report: Nature's Ward follows the land (26. 12. 2026)
 
-Checked SCL-PLAN, AI-GEN-PLAN, QUESTIONS and DECISIONS against the code. Built what needed no decision:
+Circle of the Land Druid 10. The Defenses card and drawer show the resistance of the current land (Arid fire, Polar cold,
+Temperate lightning, Tropical poison) and immunity to Poisoned. With no land chosen the drawer notes that the land is
+missing; the Poisoned immunity shows anyway. The Conditions drawer uses the same immunity.
 
-- `src/encounters/combat.ts`: `resistLegendary`, `rollSecondDie`; `SaveResult.secondDie` (optional, only on a failed save of a
-  creature with Magic Resistance rolled without ADV; no schema change)
-- `trackedUses.ts`: `legendaryResistance`, `hasMagicResistance`; `npcStats.ts`: `NpcStats.slots`, `slotLine`
-- `EncounterRun.tsx`: `FailedSaveOptions` in the row, slot line in the NPC row
-- Mobile: the short save bonuses wrap instead of running under the save result
+Code: `damageTypesByLand` row and `FEATURE_CONDITION_IMMUNITIES` in `featureDamageResponses.ts`, `buildFeatureGrants(names, land)`
+and `buildFeatureConditionGrants` in `damageResponseData.ts`. No schema change, `play.circleLand` (D455) already existed.
 
-Verified: typecheck, validate-data, unit tests, full e2e; after merging the sheet bug fixes (D469) typecheck,
-unit tests and the DM e2e files again. New `saveHelp.test.ts` and e2e `dmSaveHelp` (1366 and 390 px).
-Both widths looked at in screenshots.
+Verified: typecheck, unit tests, validate-data, full e2e; after merging D470 typecheck, unit and the touched e2e files again. New e2e `circleLand` e (1280, 390 px), f.
 
 Rozhodnutí v kódu:
-- Both buttons only appear on a failed save; the app never spends Legendary Resistance on its own
-- Magic Resistance is offered, not applied, because the app cannot tell a spell from another save
-- NPC slots are read-only in the row. Other NPC pools are left out: their maxima are assembled only in CharacterSheet,
-  and copying that logic is what NPC-2 ruled out
+- Shown without a separate yes from Daniel: it was in his queue and the rules leave nothing to choose
+- Condition immunity from a class feature is new on the sheet; the table has this one row
 
-For the user to decide (cards are in the project):
-- Conditions with a round count: remove at zero, remind, or leave as is
-- SCL-4: recommend an NPC level, or rescale its numbers in the fight
-- "Boss for two sessions" in the AI generator: two linked fights, or one boss with two phases
+The user's files that are now out of date, not edited: QUESTIONS.md still lists Nature's Ward as open, and the last
+sentence of D455 says the sheet does not show it.
+
+Found, not done: other always-on condition immunities the sheet still omits, one row each in the same table: Beguiling Defenses
+(Archfey 10, Charmed), Chemical Mastery (Alchemist 15, Poisoned), Inspiring Commander (Banneret 18, Charmed and Frightened),
+Ancient Might (Hollow Warden 15, Exhaustion), Frozen Haunt (Winter Walker 15, check its condition). Aura of Courage, Aura of
+Devotion, Mindless Rage, Form of Dread and Djinni's Escape depend on a state.
 
 Manual browser check for the user: nothing.
