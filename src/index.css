@@ -284,7 +284,7 @@ button:disabled {
   background: var(--surface);
 }
 
-/* D483: under the header, so it is seen on every tab. */
+/* D484: under the header, so it is seen on every tab. */
 .sheet__concentration-reminder {
   margin: 0.5rem 0;
 }
@@ -298,6 +298,12 @@ button:disabled {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+.sheet__concentration-reminder-actions .roll-value {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
 }
 
 /* Discard is destructive (gone from the inventory, not just out of hand) and

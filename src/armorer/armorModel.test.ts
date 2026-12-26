@@ -24,7 +24,7 @@ class MemoryStorage implements KeyValueStorage {
 	}
 }
 
-/* D482: the Armorer's armor model and its special weapon. */
+/* D483: the Armorer's armor model and its special weapon. */
 const plate = { name: 'Plate Armor', source: 'XPHB', typeCode: 'HA', ac: 18 } as unknown as ItemRef
 const cls = (level: number, subclass = 'Armorer') => ({ className: 'Artificer', classSource: 'EFA', subclass, level })
 const gearOf = (character: Character) => buildEquippedGear(character.inventory ?? [], [plate])

@@ -6582,7 +6582,20 @@ Halfling, Gnome, Drow…), zůstane s písmenem. Změna přes AI portrét neměn
 (d) Obrázek monstra je v kartě a v souboji, ne v seznamu bestiáře. Přejmenované monstrum ho nemá, může vypadat jinak.
 NPC v souboji ukazuje svůj portrét.
 
-## D482 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
+## D482 — Magické předměty podle svého textu
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Brána se nemění (D216): předmět s naladěním platí jen naladěný.
+(a) Bonus, který podle textu platí jen někdy, se nepřičítá a rozpis řekne kdy: Arrow-Catching Shield, Quarterstaff of the Acrobat,
+Rod of Alertness, Teeth of Dahlver-Nar.
+(b) Nově se počítají stálé účinky, které data neměla jako číslo: základ AC (Robe of the Archmagi, Barrier Tattoo), rychlosti, smysly,
+odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw Tattoo u Unarmed Strike, Gloves of Thievery.
+Účinek, který se musí zapnout (Winged Boots, Boots of Speed), se dál nepočítá (D76).
+(c) Výhoda na hod se jen píše: u iniciativy a dovednosti v rozpisu, u záchran pod Saving Throws.
+(d) Bonus ke všem ability checks platí i pro iniciativu, je to Dexterity check. Platí i pro custom předmět.
+(e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
+(f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.
+
+## D483 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D83 a D455.
 (a) Model zbroje (Dreadnaught, Guardian, Infiltrator) je play state: `Character.play.armorModel`, schéma 81. Vybírá se selectem
@@ -6594,7 +6607,7 @@ rychlosti a ruší nevýhodu na Stealth. Změna subclass nebo odebrání úrovn�
 (d) Odhad souboje sčítá všechny hody jednoho zásahu u kouzel z ručního seznamu v `npcCr.ts` (Ice Storm, Flame Strike,
 Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál platí nejsilnější řádek. Mění D479 c.
 
-## D483 — Připomenutí hodu na Concentration
+## D484 — Připomenutí hodu na Concentration
 
 Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustředící se postavy ukáže Constitution save a jeho DC (10,
 nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla

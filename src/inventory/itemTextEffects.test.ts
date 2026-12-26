@@ -1,0 +1,216 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { computeArmourClass } from '../calculation/armourClass'
+import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
+import { computeInitiative } from '../calculation/initiative'
+import { computeDarkvision, computeSpeed } from '../calculation/speciesTraits'
+import { computeWeaponAttacks } from '../calculation/weaponAttacks'
+import { buildEquippedGear } from '../sheet/armourClassData'
+import { buildItemGrants } from '../sheet/damageResponseData'
+import { armourPenaltyAfterItems, buildItemDarkvisionGrants, buildItemSpeedAdjustments, buildItemSpeedMinimums, buildItemSpeedModeGrants } from '../sheet/itemEffectData'
+import { buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
+import { buildItemConditionGrants, conditionsGranted, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
+import { buildHeldWeapons } from '../sheet/weaponAttackData'
+import type { Character, CharacterInventoryItem } from '../storage/character'
+import { customItemFromRef, equipSlotOf, extractItemRefs } from './inventoryData'
+import { ITEM_TEXT_EFFECTS } from './itemTextEffects'
+
+const items = JSON.parse(readFileSync('data/items.json', 'utf8')) as { name: string; entries?: unknown[] }[]
+const refs = extractItemRefs(items)
+
+/** 5etools markup down to the words it shows, so a phrase can be matched (DATA.md). */
+function plainText(name: string): string {
+	let text = JSON.stringify(items.find((item) => item.name === name)?.entries ?? '')
+	for (let previous = ''; previous !== text; ) {
+		previous = text
+		text = text.replace(/\{@\w+ ([^{}|]*)(?:\|[^{}]*)?\}/g, '$1')
+	}
+	return text
+}
+
+/** What each row of the table claims, in the item's own words. */
+const PHRASES: Record<string, RegExp[]> = {
+	'+1 Wraps of Unarmed Power': [/\+1 bonus to attack rolls and damage rolls made with your Unarmed Strikes/, /your choice of Force damage/],
+	'+2 Wraps of Unarmed Power': [/\+2 bonus to attack rolls and damage rolls made with your Unarmed Strikes/],
+	'+3 Wraps of Unarmed Power': [/\+3 bonus to attack rolls and damage rolls made with your Unarmed Strikes/],
+	'Eldritch Claw Tattoo': [/\+1 bonus to attack and damage rolls with unarmed strikes/],
+	'Armor of Invulnerability': [/Resistance to Bludgeoning, Piercing, and Slashing damage while you wear/],
+	'Arrow-Catching Shield': [/\+2 bonus to Armor Class against ranged attack rolls/],
+	'Axe of the Dwarvish Lords': [/its range increases by 60 feet/, /Constitution increases by 2, to a maximum of 20/, /proficiency with Brewer's Supplies, Mason's Tools, and Smith's Tools/],
+	'Barrier Tattoo (Large)': [/Armor Class of 18\./],
+	'Barrier Tattoo (Medium)': [/Armor Class of 15 \+ your Dexterity modifier \(maximum of \+2\)/],
+	'Barrier Tattoo (Small)': [/Armor Class of 12 \+ your dexterity bonus/i],
+	'Belt of Dwarvenkind': [/You know Dwarvish/, /Darkvision with a range of 60 feet/, /avoid or end the Poisoned condition/],
+	Blackrazor: [/Immunity to the Charmed and Frightened conditions, and you have Blindsight with a range of 30 feet/],
+	'Book of Exalted Deeds': [/Immunity to the Charmed and Frightened conditions and Resistance to Psychic damage/],
+	'Book of Vile Darkness': [/Immunity to the Exhaustion condition/],
+	'Boots of Elvenkind': [/Advantage on Dexterity \(Stealth\) checks/],
+	'Boots of Striding and Springing': [/your Speed becomes 30 feet unless your Speed is higher, and your Speed isn't reduced by .* wearing Heavy Armor/],
+	'Cloak of Arachnida': [/Climb Speed equal to your Speed/],
+	'Cloak of Elvenkind': [/Advantage on Dexterity \(Stealth\) checks/],
+	'Cloak of the Bat': [/Advantage on Dexterity \(Stealth\) checks/],
+	'Cloak of the Manta Ray': [/Swim Speed of 60 feet/],
+	Ebonbane: [/Advantage on saving throws against spells and other magical effects/],
+	'Eye of Vecna': [/Truesight out to 240 feet/],
+	'Eyes of the Eagle': [/Advantage on Wisdom \(Perception\) checks that rely on sight/],
+	'Gloves of Thievery': [/\+5 bonus to Dexterity \(Sleight of Hand\) checks/],
+	'Goggles of Night': [/Darkvision out to 60 feet\. If you already have Darkvision, wearing the goggles increases its range by 60 feet/],
+	"Harkon's Bite": [/\+1 bonus to ability checks and saving throws/],
+	'Helm of Awareness': [/Advantage on Initiative rolls/],
+	'Ioun Stone, Awareness': [/Advantage on Initiative rolls and Wisdom \(Perception\) checks/],
+	'Mantle of Spell Resistance': [/Advantage on saving throws against spells/],
+	'Necklace of Adaptation': [/Advantage on saving throws made to avoid or end the Poisoned condition/],
+	'Periapt of Health': [/Advantage on saving throws to avoid or end the Poisoned condition/],
+	'Periapt of Proof against Poison': [/Immunity to the Poisoned condition/],
+	'Quarterstaff of the Acrobat': [/take a Reaction to twirl .* \+5 bonus to your Armor Class against the triggering attack/, /Advantage on Dexterity \(Acrobatics\) checks/],
+	'Ring of Elemental Command (Air)': [/You know Auran/, /Fly Speed equal to your Speed/],
+	'Ring of Elemental Command (Earth)': [/You know Terran/],
+	'Ring of Elemental Command (Fire)': [/You know Ignan/],
+	'Ring of Elemental Command (Water)': [/You know Aquan, you gain a Swim Speed of 60 feet/],
+	'Ring of Spell Turning': [/Advantage on saving throws against spells/],
+	'Ring of Swimming': [/Swim Speed of 40 feet/],
+	'Ring of Warmth': [/reduces the damage you take by 2d8/],
+	'Robe of Eyes': [/Darkvision and Truesight, both with a range of 120 feet/, /Perception\) checks that rely on sight/],
+	'Robe of the Archmagi': [/If you aren't wearing armor, your base Armor Class is 15 plus your Dexterity modifier/, /Advantage on saving throws against spells and other magical effects/],
+	'Rod of Alertness': [/While in that Bright Light, you and your allies gain a \+1 bonus to Armor Class and saving throws/, /Advantage on Wisdom \(Perception\) checks and on Initiative rolls/],
+	'Scarab of Protection': [/Advantage on saving throws against spells/],
+	'Sentinel Shield': [/Advantage on Initiative rolls and Wisdom \(Perception\) checks/],
+	'Shadowfell Brand Tattoo': [/darkvision with a range of 60 feet, and you have advantage on Dexterity \(Stealth\) checks/],
+	'Slippers of Spider Climbing': [/Climb Speed equal to your Speed/],
+	'Spellguard Shield': [/Advantage on saving throws against spells and other magical effects/],
+	'Staff of the Magi': [/Advantage on saving throws against spells/],
+	'Sword of Kas': [/Resistance to Necrotic damage/, /add 1d10 to your Initiative rolls/],
+	'Teeth of Dahlver-Nar': [/reptilian scales, granting you a \+2 bonus to your AC/],
+	Wave: [/Advantage on Initiative rolls/],
+}
+
+const row = (name: string, extra: Partial<CharacterInventoryItem> = {}): CharacterInventoryItem => ({ name, source: refs.find((ref) => ref.name === name)!.source, quantity: 1, ...extra })
+const attuned = (name: string, extra: Partial<CharacterInventoryItem> = {}): CharacterInventoryItem => row(name, { attuned: true, ...extra })
+
+// DEX 16 (+3), STR 10, WIS 10; no armour.
+const hero = {
+	classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 1 }],
+	abilityScores: { method: 'standardArray', scores: { strength: 10, dexterity: 16, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 } },
+	species: { name: 'Human', source: 'XPHB' },
+} as unknown as Character
+
+const bonuses = (inventory: CharacterInventoryItem[]) => flatBonusesByTarget(buildItemFlatBonusGrants(inventory, refs))
+function armourClass(inventory: CharacterInventoryItem[]): number {
+	const result = computeArmourClass(hero, buildEquippedGear(inventory, refs), [], [], bonuses(inventory).armourClass)
+	if (result.status !== 'known') throw new Error(result.reason)
+	return result.value.value
+}
+const sum = (lines: { amount: number }[]): number => lines.reduce((total, line) => total + line.amount, 0)
+
+describe('the table against the item text', () => {
+	it('has a phrase for every row', () => {
+		expect(Object.keys(PHRASES).sort()).toEqual(Object.keys(ITEM_TEXT_EFFECTS).sort())
+	})
+	it.each(Object.entries(PHRASES))('%s', (name, phrases) => {
+		const text = plainText(name)
+		for (const phrase of phrases) expect(text).toMatch(phrase)
+	})
+	it('attaches to a real item once', () => {
+		for (const name of Object.keys(ITEM_TEXT_EFFECTS)) expect(refs.filter((ref) => ref.name === name)).toHaveLength(1)
+	})
+})
+
+describe('Armour Class', () => {
+	it.each(['Quarterstaff of the Acrobat', 'Rod of Alertness', 'Teeth of Dahlver-Nar'])('%s adds nothing by itself and says when it would', (name) => {
+		expect(armourClass([attuned(name)])).toBe(13)
+		expect(bonuses([attuned(name)]).armourClass[0].note).toMatch(/not applied: only/)
+	})
+	it('Rod of Alertness adds nothing to saving throws either', () => {
+		expect(sum(bonuses([attuned('Rod of Alertness')]).savingThrow)).toBe(0)
+	})
+	it('Arrow-Catching Shield counts as an ordinary Shield', () => {
+		expect(armourClass([attuned('Arrow-Catching Shield', { equipped: 'held' })])).toBe(15)
+	})
+	it('unconditional bonuses still count', () => {
+		expect(armourClass([attuned('Shield of the Cavalier', { equipped: 'held' }), attuned('Cloak of Protection')])).toBe(18)
+	})
+	it('Robe of the Archmagi and the Barrier Tattoos set the base, attuned and without armour only', () => {
+		expect(armourClass([attuned('Robe of the Archmagi')])).toBe(18)
+		expect(armourClass([row('Robe of the Archmagi')])).toBe(13)
+		expect(armourClass([attuned('Barrier Tattoo (Small)')])).toBe(15)
+		expect(armourClass([attuned('Barrier Tattoo (Medium)')])).toBe(17)
+		expect(armourClass([attuned('Barrier Tattoo (Large)'), row('Shield', { equipped: 'held' })])).toBe(20)
+		expect(armourClass([attuned('Barrier Tattoo (Large)'), row('Leather Armor', { equipped: 'worn' })])).toBe(14)
+	})
+})
+
+describe('movement and senses', () => {
+	const species = [{ name: 'Human', source: 'XPHB', speed: 30 }] as unknown as Parameters<typeof computeSpeed>[1]
+	const speedWith = (inventory: CharacterInventoryItem[], penalty = 0) => {
+		const lines = penalty ? [{ source: 'Plate Armor', amount: penalty }] : []
+		const result = computeSpeed(hero, species, [...armourPenaltyAfterItems(lines, inventory, refs), ...buildItemSpeedAdjustments(inventory, refs)], buildItemSpeedModeGrants(inventory, refs), undefined, buildItemSpeedMinimums(inventory, refs))
+		return result.status === 'known' ? result.value : null
+	}
+	it('reads fixed and walk-equal modes', () => {
+		expect(speedWith([row('Ring of Swimming')])).toEqual({ walk: 30, swim: 40 })
+		expect(speedWith([attuned('Cloak of Arachnida')])).toEqual({ walk: 30, climb: 30 })
+		expect(speedWith([row('Cloak of Arachnida')])).toEqual({ walk: 30 })
+	})
+	it('Boots of Striding and Springing cancel the heavy armour penalty and set a floor', () => {
+		expect(speedWith([], -10)).toEqual({ walk: 20 })
+		expect(speedWith([attuned('Boots of Striding and Springing')], -10)).toEqual({ walk: 30 })
+		const slow = computeSpeed(hero, [{ name: 'Human', source: 'XPHB', speed: 25 }] as unknown as typeof species, [], [], undefined, buildItemSpeedMinimums([attuned('Boots of Striding and Springing')], refs))
+		expect(slow.status === 'known' && slow.value.walk).toBe(30)
+	})
+	it('two rows of one custom item add their speed once', () => {
+		const boots = { name: 'Fast Boots', source: 'Custom', quantity: 1, custom: { name: 'Fast Boots', kind: 'worn' as const, speedBonus: 10 } }
+		expect(sum(buildItemSpeedAdjustments([boots, { ...boots }], refs))).toBe(10)
+	})
+	it('Goggles of Night extend Darkvision the character has', () => {
+		const elf = [{ name: 'Human', source: 'XPHB', darkvision: 60 }] as unknown as typeof species
+		const goggles = buildItemDarkvisionGrants([row('Goggles of Night')], refs)
+		const extended = computeDarkvision(hero, elf, goggles)
+		const alone = computeDarkvision(hero, species, goggles)
+		expect([extended, alone].map((result) => result.status === 'known' && result.value)).toEqual([120, 60])
+	})
+})
+
+describe('defenses, checks and attacks', () => {
+	it('resistances follow the 2024 text', () => {
+		const types = (name: string) => buildItemGrants([attuned(name)], refs).flatMap((grant) => grant.damageTypes)
+		expect(types('Ring of Warmth')).toEqual([])
+		expect(types('Armor of Invulnerability')).toEqual(['bludgeoning', 'piercing', 'slashing'])
+		expect(types('Sword of Kas')).toEqual(['necrotic'])
+	})
+	it('condition immunity and save advantage need attunement', () => {
+		const immune = (item: CharacterInventoryItem) => conditionsGranted(buildItemConditionGrants([item], refs), 'immune').map((entry) => entry.condition)
+		expect(immune(attuned('Periapt of Proof against Poison'))).toEqual(['Poisoned'])
+		expect(immune(row('Periapt of Proof against Poison'))).toEqual([])
+		expect(itemSaveAdvantageLines([attuned('Mantle of Spell Resistance')], refs)).toEqual(['Advantage on saving throws against spells (Mantle of Spell Resistance)'])
+		expect(itemSaveAdvantageLines([row('Mantle of Spell Resistance')], refs)).toEqual([])
+	})
+	it('a bonus to ability checks reaches Initiative', () => {
+		const lines = bonuses([attuned('Stone of Good Luck')])
+		const result = computeInitiative(hero, [], [...lines.abilityCheck, ...lines.initiative])
+		expect(result.status === 'known' && result.value).toBe(4)
+	})
+	it('Gloves of Thievery and the advantage notes land on their skill', () => {
+		expect(sum(bonuses([row('Gloves of Thievery')]).skillFor['sleight of hand'])).toBe(5)
+		expect(bonuses([row('Boots of Elvenkind')]).skillFor.stealth).toEqual([{ source: 'Boots of Elvenkind', amount: 0, note: 'Advantage on Dexterity (Stealth) checks' }])
+		expect(bonuses([row('Sentinel Shield')]).initiative[0].note).toContain('not applied: you are not holding it')
+		expect(bonuses([row('Sentinel Shield', { equipped: 'held' })]).initiative[0].note).toBe('Advantage on Initiative rolls')
+	})
+	it('Wraps of Unarmed Power raise the Unarmed Strike and nothing else', () => {
+		const inventory = [row('+2 Wraps of Unarmed Power'), row('Longsword', { equipped: 'held' })]
+		const attacks = computeWeaponAttacks(hero, buildHeldWeapons(inventory, refs), [], [], null, undefined, [], undefined, [], [], buildUnarmedItemBonus(inventory, refs))
+		const [sword, unarmed] = attacks
+		expect(sword.toHit.status === 'known' && sword.toHit.value).toBe(0)
+		expect(unarmed.toHit.status === 'known' && unarmed.toHit.value).toBe(4)
+		expect(unarmed.damage.status === 'known' && unarmed.damage.value.text).toBe('3 bludgeoning')
+		expect(unarmed.notes.join()).toContain('Force damage')
+	})
+	it.each(['Staff', 'Wooden Staff', 'Wand of Orcus'])('%s can be held and attacks as a melee weapon', (name) => {
+		expect(equipSlotOf(refs.find((ref) => ref.name === name)!)).toBe('held')
+		const [attack] = computeWeaponAttacks(hero, buildHeldWeapons([attuned(name, { equipped: 'held' })], refs), [])
+		expect(attack).toMatchObject({ kind: 'melee' })
+	})
+	it('a custom copy keeps the steady effects and drops the conditional bonus', () => {
+		expect(customItemFromRef(refs.find((ref) => ref.name === 'Rod of Alertness')!).bonuses).toBeUndefined()
+		expect(customItemFromRef(refs.find((ref) => ref.name === 'Cloak of the Manta Ray')!).swimSpeed).toBe(60)
+	})
+})

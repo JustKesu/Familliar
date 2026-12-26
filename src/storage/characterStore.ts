@@ -1291,7 +1291,7 @@ export class CharacterStore {
 		}
 		this.writeChanged(updated, index)
 	}
-	/** D482: sets or clears the Armorer's armor model — a targeted write like setHeroicInspiration, no rest check. */
+	/** D483: sets or clears the Armorer's armor model — a targeted write like setHeroicInspiration, no rest check. */
 	setArmorModel(id: string, model: ArmorModel | null): void {
 		const characters = this.list()
 		const index = characters.findIndex((character) => character.id === id)

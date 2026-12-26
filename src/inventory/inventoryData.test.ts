@@ -165,12 +165,12 @@ describe('item kinds', () => {
 	it('parses the damage resistance and immunity fields, dropping shapes it cannot represent', () => {
 		const parsed = [
 			{ name: 'Ring of Fire Resistance', source: 'XDMG', resist: ['fire'] },
-			{ name: 'Axe of the Dwarvish Lords', source: 'XDMG', resist: ['fire'], immune: ['poison'] },
+			{ name: 'Axe of Testing', source: 'XDMG', resist: ['fire'], immune: ['poison'] },
 			{ name: 'Ghost Step Tattoo', source: 'XDMG', conditionImmune: ['grappled'] },
 			{ name: 'Odd Item', source: 'HOMEBREW', resist: [{ choose: { from: ['fire'] } }] },
 		]
 		expect(extractItemRefs(parsed)).toEqual([
-			{ name: 'Axe of the Dwarvish Lords', source: 'XDMG', resist: ['fire'], immune: ['poison'] },
+			{ name: 'Axe of Testing', source: 'XDMG', resist: ['fire'], immune: ['poison'] },
 			// conditionImmune is conditions, not damage types — deliberately not read.
 			{ name: 'Ghost Step Tattoo', source: 'XDMG' },
 			{ name: 'Odd Item', source: 'HOMEBREW' },

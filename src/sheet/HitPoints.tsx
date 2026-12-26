@@ -33,7 +33,7 @@ export interface HitPointProps {
 	onEditHitPoints?: (hitPoints: HitPointFields) => void
 	/** D117: the rolled number goes up to the sheet, which logs it and keeps it readable after a natural 20 ends the dying. */
 	onDeathSaveRolled?: (result: DeathSaveRollResult) => void
-	/** D483: the damage taken, temporary hit points included. */
+	/** D484: the damage taken, temporary hit points included. */
 	onDamaged?: (amount: number) => void
 }
 
