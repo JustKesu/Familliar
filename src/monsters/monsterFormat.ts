@@ -11,17 +11,25 @@ const ALIGNMENT_WORDS: Record<string, string> = {
 	A: 'Any alignment',
 }
 
-export function formatAlignment(alignment: string[] | undefined): string {
+export function formatAlignment(alignment: string[] | undefined, prefix = ''): string {
 	if (!alignment || alignment.length === 0) return ''
-	return alignment.map((code) => ALIGNMENT_WORDS[code] ?? code).join(' ')
+	return titleCase(prefix) + alignment.map((code) => ALIGNMENT_WORDS[code] ?? code).join(' ')
 }
+
+export function formatMonsterGear(gear: Monster['gear']): string[] {
+	return (gear ?? []).map((entry) => {
+		const { item, quantity, displayName } = typeof entry === 'string' ? { item: entry } : entry
+		return `${displayName ?? titleCase(item.split('|')[0]!)}${quantity === undefined ? '' : ` (${quantity})`}`
+	})
+}
+
+const pluralType = (type: string): string => (type === 'Undead' || type === 'Fey' ? type : type.endsWith('y') ? `${type.slice(0, -1)}ies` : `${type}s`)
 
 export function formatMonsterType(type: Monster['type']): string {
 	if (typeof type === 'string') return titleCase(type)
 	const base = typeof type.type === 'string' ? titleCase(type.type) : type.type.choose.map(titleCase).join(' or ')
-	if (type.swarmSize) return `Swarm of ${SIZE_LABELS[type.swarmSize] ?? type.swarmSize} ${base}s`
-	if (type.tags && type.tags.length > 0) return `${base} (${type.tags.map(titleCase).join(', ')})`
-	return base
+	const tags = type.tags && type.tags.length > 0 ? ` (${type.tags.map(titleCase).join(', ')})` : ''
+	return (type.swarmSize ? `Swarm of ${SIZE_LABELS[type.swarmSize] ?? type.swarmSize} ${pluralType(base)}` : base) + tags
 }
 
 function speedValue(value: MonsterSpeedValue): string {

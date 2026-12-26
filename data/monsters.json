@@ -5388,6 +5388,7 @@
 		"alignment": [
 			"N"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 20,
@@ -5650,6 +5651,9 @@
 			"history": "+9",
 			"perception": "+6"
 		},
+		"gear": [
+			"wand|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common plus five other languages"
@@ -5810,6 +5814,10 @@
 			"perception": "+9",
 			"religion": "+10"
 		},
+		"gear": [
+			"chain mail|xphb",
+			"holy symbol|xphb"
+		],
 		"passive": 19,
 		"languages": [
 			"Common plus two other languages"
@@ -5897,6 +5905,7 @@
 		"alignment": [
 			"N"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			11
 		],
@@ -5998,6 +6007,11 @@
 			"perception": "+6",
 			"stealth": "+10"
 		},
+		"gear": [
+			"light crossbow|xphb",
+			"shortsword|xphb",
+			"studded leather armor|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common",
@@ -6819,6 +6833,11 @@
 		"int": 10,
 		"wis": 10,
 		"cha": 10,
+		"gear": [
+			"leather armor|xphb",
+			"light crossbow|xphb",
+			"scimitar|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common",
@@ -6881,6 +6900,11 @@
 			"athletics": "+4",
 			"deception": "+4"
 		},
+		"gear": [
+			"pistol|xphb",
+			"scimitar|xphb",
+			"studded leather armor|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common",
@@ -6957,6 +6981,14 @@
 			"perception": "+10",
 			"stealth": "+13"
 		},
+		"gear": [
+			{
+				"item": "pistol|xphb",
+				"quantity": 2
+			},
+			"scimitar|xphb",
+			"studded leather armor|xphb"
+		],
 		"passive": 20,
 		"languages": [
 			"Common",
@@ -7044,6 +7076,13 @@
 			"perception": "+4",
 			"stealth": "+9"
 		},
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 6
+			},
+			"wand|xphb"
+		],
 		"passive": 14,
 		"languages": [
 			"Common",
@@ -8230,6 +8269,10 @@
 		"int": 9,
 		"wis": 11,
 		"cha": 9,
+		"gear": [
+			"greataxe|xphb",
+			"hide armor|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common"
@@ -8292,6 +8335,13 @@
 			"athletics": "+7",
 			"perception": "+5"
 		},
+		"gear": [
+			"greataxe|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 6
+			}
+		],
 		"passive": 15,
 		"languages": [
 			"Common"
@@ -9548,6 +9598,11 @@
 			"sleight of hand": "+6",
 			"stealth": "+6"
 		},
+		"gear": [
+			"leather armor|xphb",
+			"pistol|xphb",
+			"shortsword|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common",
@@ -9625,6 +9680,9 @@
 			"perception": "+8",
 			"sleight of hand": "+10"
 		},
+		"gear": [
+			"studded leather armor|xphb"
+		],
 		"passive": 18,
 		"languages": [
 			"Common",
@@ -10215,6 +10273,14 @@
 			"stealth": "+6",
 			"survival": "+3"
 		},
+		"gear": [
+			"chain shirt|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 6
+			},
+			"morningstar|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -10305,6 +10371,13 @@
 			"stealth": "+6",
 			"survival": "+2"
 		},
+		"gear": [
+			"hide armor|xphb",
+			{
+				"item": "light hammer|xphb",
+				"quantity": 3
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -10513,6 +10586,9 @@
 			"nature": "+4",
 			"stealth": "+5"
 		},
+		"gear": [
+			"component pouch|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Bullywug",
@@ -10850,6 +10926,11 @@
 			"perception": "+4",
 			"sleight of hand": "+3"
 		},
+		"gear": [
+			"chain mail|xphb",
+			"mace|xphb",
+			"tinker's tools|xphb"
+		],
 		"passive": 14,
 		"languages": [
 			"Common plus two other languages"
@@ -11198,6 +11279,11 @@
 			"athletics": "+6",
 			"perception": "+3"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"longbow|xphb",
+			"pike|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Elvish",
@@ -12330,6 +12416,7 @@
 			"L",
 			"N"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 17,
@@ -12584,6 +12671,9 @@
 		"int": 10,
 		"wis": 10,
 		"cha": 10,
+		"gear": [
+			"club|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common"
@@ -13259,6 +13349,10 @@
 			"deception": "+2",
 			"religion": "+2"
 		},
+		"gear": [
+			"leather armor|xphb",
+			"sickle|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common"
@@ -13313,6 +13407,10 @@
 			"persuasion": "+3",
 			"religion": "+2"
 		},
+		"gear": [
+			"holy symbol|xphb",
+			"leather armor|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common"
@@ -13408,6 +13506,10 @@
 			"persuasion": "+9",
 			"religion": "+5"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"holy symbol|xphb"
+		],
 		"passive": 17,
 		"languages": [
 			"Celestial",
@@ -13819,6 +13921,7 @@
 			"L",
 			"E"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 16,
@@ -13911,6 +14014,7 @@
 			"C",
 			"E"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 17,
@@ -14247,6 +14351,9 @@
 			"perception": "+6",
 			"religion": "+4"
 		},
+		"gear": [
+			"splint armor|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common"
@@ -16236,6 +16343,9 @@
 			"insight": "+6",
 			"stealth": "+6"
 		},
+		"gear": [
+			"chain shirt|xphb"
+		],
 		"senses": [
 			"Truesight 30 ft."
 		],
@@ -16602,6 +16712,9 @@
 			"nature": "+3",
 			"perception": "+5"
 		},
+		"gear": [
+			"studded leather armor|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common",
@@ -17727,6 +17840,9 @@
 			"perception": "+7",
 			"religion": "+5"
 		},
+		"gear": [
+			"chain mail|xphb"
+		],
 		"passive": 17,
 		"languages": [
 			"Common",
@@ -17928,6 +18044,15 @@
 			"intimidation": "+4",
 			"perception": "+3"
 		},
+		"gear": [
+			"flail|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 5
+			},
+			"plate armor|xphb",
+			"shield|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Common",
@@ -18003,6 +18128,15 @@
 			"athletics": "+5",
 			"perception": "+2"
 		},
+		"gear": [
+			"chain mail|xphb",
+			"flail|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 5
+			},
+			"shield|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common",
@@ -18549,6 +18683,10 @@
 		"skill": {
 			"perception": "+4"
 		},
+		"gear": [
+			"battleaxe|xphb",
+			"morningstar|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -18636,6 +18774,10 @@
 			"stealth": "+7",
 			"survival": "+3"
 		},
+		"gear": [
+			"light crossbow|xphb",
+			"rapier|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Common",
@@ -18972,6 +19114,9 @@
 			"perception": "+7",
 			"religion": "+4"
 		},
+		"gear": [
+			"breastplate|xphb"
+		],
 		"senses": [
 			"Darkvision 90 ft. (unimpeded by magical {@variantrule Darkness|XPHB})"
 		],
@@ -19828,6 +19973,7 @@
 		"alignment": [
 			"N"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			12
 		],
@@ -20616,6 +20762,10 @@
 			"medicine": "+5",
 			"stealth": "+4"
 		},
+		"gear": [
+			"component pouch|xphb",
+			"dagger|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Common",
@@ -20741,6 +20891,13 @@
 			"perception": "+4",
 			"stealth": "+5"
 		},
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 6
+			},
+			"leather armor|xphb"
+		],
 		"passive": 14,
 		"languages": [
 			"Common",
@@ -23339,6 +23496,9 @@
 			"int": "+5",
 			"wis": "+5"
 		},
+		"gear": [
+			"plate armor|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common",
@@ -23446,6 +23606,9 @@
 			"int": "+3",
 			"wis": "+3"
 		},
+		"gear": [
+			"half plate armor|xphb"
+		],
 		"passive": 11,
 		"languages": [
 			"Common",
@@ -24041,6 +24204,14 @@
 			"athletics": "+10",
 			"performance": "+5"
 		},
+		"gear": [
+			"shield|xphb",
+			{
+				"item": "spear|xphb",
+				"quantity": 3
+			},
+			"studded leather armor|xphb"
+		],
 		"passive": 11,
 		"languages": [
 			"Common"
@@ -24487,6 +24658,12 @@
 		"skill": {
 			"stealth": "+6"
 		},
+		"gear": [
+			"chain shirt|xphb",
+			"scimitar|xphb",
+			"shield|xphb",
+			"shortbow|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -24677,6 +24854,12 @@
 		"skill": {
 			"stealth": "+6"
 		},
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 3
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -24748,6 +24931,12 @@
 		"skill": {
 			"stealth": "+6"
 		},
+		"gear": [
+			"leather armor|xphb",
+			"scimitar|xphb",
+			"shield|xphb",
+			"shortbow|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -26326,6 +26515,11 @@
 		"skill": {
 			"perception": "+2"
 		},
+		"gear": [
+			"chain shirt|xphb",
+			"shield|xphb",
+			"spear|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common"
@@ -26376,6 +26570,15 @@
 			"athletics": "+6",
 			"perception": "+4"
 		},
+		"gear": [
+			"breastplate|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 6
+			},
+			"longsword|xphb",
+			"shield|xphb"
+		],
 		"passive": 14,
 		"languages": [
 			"Common"
@@ -26846,6 +27049,12 @@
 			"performance": "+9",
 			"stealth": "+9"
 		},
+		"gear": [
+			{
+				"item": "viol|xphb",
+				"displayName": "Violin"
+			}
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -27201,6 +27410,9 @@
 			"history": "+10",
 			"perception": "+7"
 		},
+		"gear": [
+			"quarterstaff|xphb"
+		],
 		"passive": 17,
 		"languages": [
 			"Abyssal",
@@ -27480,6 +27692,9 @@
 		"skill": {
 			"perception": "+4"
 		},
+		"gear": [
+			"shield|xphb"
+		],
 		"senses": [
 			"Blindsight 60 ft."
 		],
@@ -27870,6 +28085,11 @@
 		"int": 12,
 		"wis": 10,
 		"cha": 13,
+		"gear": [
+			"greatsword|xphb",
+			"half plate armor|xphb",
+			"longbow|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -27960,6 +28180,15 @@
 			"wis": "+3",
 			"cha": "+5"
 		},
+		"gear": [
+			{
+				"item": "javelin|xphb",
+				"quantity": 9
+			},
+			"longsword|xphb",
+			"plate armor|xphb",
+			"shield|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -28052,6 +28281,12 @@
 		"int": 10,
 		"wis": 10,
 		"cha": 9,
+		"gear": [
+			"half plate armor|xphb",
+			"longbow|xphb",
+			"longsword|xphb",
+			"shield|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -28974,6 +29209,7 @@
 		"alignment": [
 			"N"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			13
 		],
@@ -29086,6 +29322,10 @@
 			"insight": "+6",
 			"perception": "+6"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"silvered longsword|xdmg"
+		],
 		"senses": [
 			"Truesight 30 ft."
 		],
@@ -29192,6 +29432,10 @@
 			"insight": "+7",
 			"perception": "+7"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"silvered longsword|xdmg"
+		],
 		"senses": [
 			"Truesight 30 ft."
 		],
@@ -29296,6 +29540,9 @@
 			"nature": "+7",
 			"religion": "+10"
 		},
+		"gear": [
+			"longsword|xphb"
+		],
 		"senses": [
 			"Truesight 30 ft."
 		],
@@ -30202,6 +30449,9 @@
 			"perception": "+5",
 			"stealth": "+4"
 		},
+		"gear": [
+			"breastplate|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common",
@@ -30534,6 +30784,11 @@
 			"con": "+4",
 			"wis": "+2"
 		},
+		"gear": [
+			"greatsword|xphb",
+			"heavy crossbow|xphb",
+			"plate armor|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common plus one other language"
@@ -30602,6 +30857,12 @@
 		"int": 8,
 		"wis": 7,
 		"cha": 8,
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 3
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -30941,6 +31202,9 @@
 		"skill": {
 			"perception": "+4"
 		},
+		"gear": [
+			"spear|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft.",
 			"Truesight 30 ft."
@@ -31547,6 +31811,13 @@
 			"investigation": "+2",
 			"perception": "+4"
 		},
+		"gear": [
+			"chain mail|xphb",
+			{
+				"item": "+1 longsword|xdmg",
+				"displayName": "Gossamer (+1 Longsword)"
+			}
+		],
 		"passive": 14,
 		"languages": [
 			"Common",
@@ -31835,6 +32106,9 @@
 			"insight": "+9",
 			"perception": "+9"
 		},
+		"gear": [
+			"component pouch|xphb"
+		],
 		"senses": [
 			"Truesight 120 ft."
 		],
@@ -32915,6 +33189,9 @@
 			"perception": "+8",
 			"stealth": "+9"
 		},
+		"gear": [
+			"longsword|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -33034,6 +33311,9 @@
 			"acrobatics": "+5",
 			"perception": "+4"
 		},
+		"gear": [
+			"wand|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -33290,6 +33570,9 @@
 			"history": "+6",
 			"perception": "+4"
 		},
+		"gear": [
+			"wand|xphb"
+		],
 		"passive": 14,
 		"languages": [
 			"Common plus three other languages"
@@ -33418,6 +33701,9 @@
 			"arcana": "+5",
 			"perception": "+3"
 		},
+		"gear": [
+			"component pouch|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Common plus one other language"
@@ -33471,6 +33757,7 @@
 			"L",
 			"E"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 15,
@@ -34381,6 +34668,10 @@
 			"insight": "+5",
 			"investigation": "+4"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"quarterstaff|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -35138,6 +35429,9 @@
 			"perception": "+6",
 			"stealth": "+4"
 		},
+		"gear": [
+			"breastplate|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -35251,6 +35545,9 @@
 			"perception": "+7",
 			"stealth": "+6"
 		},
+		"gear": [
+			"breastplate|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -35624,6 +35921,10 @@
 			"insight": "+5",
 			"medicine": "+5"
 		},
+		"gear": [
+			"orb|xphb",
+			"leather armor|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Common plus one other language"
@@ -36759,6 +37060,7 @@
 			"N",
 			"E"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 16,
@@ -37781,6 +38083,10 @@
 			"insight": "+4",
 			"persuasion": "+5"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"rapier|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common plus two other languages"
@@ -38276,6 +38582,13 @@
 		"int": 5,
 		"wis": 7,
 		"cha": 7,
+		"gear": [
+			"greatclub|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 3
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -38408,6 +38721,13 @@
 		"int": 7,
 		"wis": 9,
 		"cha": 10,
+		"gear": [
+			"battleaxe|xphb",
+			{
+				"item": "javelin|xphb",
+				"quantity": 3
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -38758,6 +39078,13 @@
 			"acrobatics": "+6",
 			"perception": "+4"
 		},
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 6
+			},
+			"studded leather armor|xphb"
+		],
 		"passive": 14,
 		"languages": [
 			"Common plus two other languages"
@@ -38832,6 +39159,7 @@
 			"N",
 			"E"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 16,
@@ -38934,6 +39262,7 @@
 			"L",
 			"E"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 16,
@@ -39374,6 +39703,9 @@
 			"athletics": "+3",
 			"performance": "+7"
 		},
+		"gear": [
+			"shortsword|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common plus one other language"
@@ -39543,6 +39875,9 @@
 			"performance": "+10",
 			"stealth": "+7"
 		},
+		"gear": [
+			"rapier|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common plus one other language"
@@ -40051,6 +40386,13 @@
 			"dex": "+5",
 			"cha": "+4"
 		},
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 6
+			},
+			"leather armor|xphb"
+		],
 		"passive": 11,
 		"languages": [
 			"Common plus one other language"
@@ -40123,6 +40465,10 @@
 			"athletics": "+6",
 			"perception": "+6"
 		},
+		"gear": [
+			"pistol|xphb",
+			"scimitar|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common plus one other language"
@@ -40230,6 +40576,10 @@
 			"acrobatics": "+7",
 			"perception": "+5"
 		},
+		"gear": [
+			"pistol|xphb",
+			"rapier|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common plus one other language"
@@ -41080,6 +41430,11 @@
 			"perception": "+5",
 			"religion": "+5"
 		},
+		"gear": [
+			"chain shirt|xphb",
+			"holy symbol|xphb",
+			"mace|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common plus one other language"
@@ -41187,6 +41542,11 @@
 			"medicine": "+4",
 			"religion": "+2"
 		},
+		"gear": [
+			"chain shirt|xphb",
+			"holy symbol|xphb",
+			"mace|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common"
@@ -42907,6 +43267,11 @@
 			"perception": "+5",
 			"persuasion": "+8"
 		},
+		"gear": [
+			"greatsword|xphb",
+			"longbow|xphb",
+			"plate armor|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common plus one other language"
@@ -43796,7 +44161,7 @@
 			{
 				"name": "Haunter's Spear",
 				"entries": [
-					"{@atk m,r} +9, reach 10 ft. or range 60 ft. {@h}14 ({@damage 2d8 + 5}) Piercing damage plus 10 ({@damage 3d6}) Psychic damage. Additionally, the target is cursed by the nightmare if it isn't already. Until this curse ends, finishing a {@variantrule Long Rest|XPHB} doesn't reduce the target's {@condition Exhaustion|XPHB} level."
+					"{@atk m,r} {@hit 9}, reach 10 ft. or range 60 ft. {@h}14 ({@damage 2d8 + 5}) Piercing damage plus 10 ({@damage 3d6}) Psychic damage. Additionally, the target is cursed by the nightmare if it isn't already. Until this curse ends, finishing a {@variantrule Long Rest|XPHB} doesn't reduce the target's {@condition Exhaustion|XPHB} level."
 				]
 			},
 			{
@@ -44431,6 +44796,10 @@
 			"religion": "+6",
 			"sleight of hand": "+5"
 		},
+		"gear": [
+			"hand crossbow|xphb",
+			"leather armor|xphb"
+		],
 		"passive": 17,
 		"languages": [
 			"Abyssal",
@@ -44764,6 +45133,10 @@
 		"skill": {
 			"perception": "+7"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"trident|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -45795,6 +46168,11 @@
 			"stealth": "+6",
 			"survival": "+5"
 		},
+		"gear": [
+			"leather armor|xphb",
+			"longbow|xphb",
+			"shortsword|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common plus one other language"
@@ -45863,6 +46241,11 @@
 			"stealth": "+7",
 			"survival": "+6"
 		},
+		"gear": [
+			"longbow|xphb",
+			"shortsword|xphb",
+			"studded leather armor|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common plus one other language"
@@ -46171,6 +46554,11 @@
 			"insight": "+5",
 			"perception": "+8"
 		},
+		"gear": [
+			"longsword|xphb",
+			"pistol|xphb",
+			"studded leather armor|xphb"
+		],
 		"passive": 18,
 		"languages": [
 			"Common plus two other languages"
@@ -46613,6 +47001,9 @@
 			"sleight of hand": "+8",
 			"stealth": "+11"
 		},
+		"gear": [
+			"studded leather armor|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -47752,6 +48143,10 @@
 		"int": 6,
 		"wis": 8,
 		"cha": 5,
+		"gear": [
+			"shortbow|xphb",
+			"shortsword|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -49288,6 +49683,11 @@
 			"sleight of hand": "+4",
 			"stealth": "+6"
 		},
+		"gear": [
+			"hand crossbow|xphb",
+			"shortsword|xphb",
+			"thieves' tools|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common plus one other language"
@@ -49366,6 +49766,11 @@
 			"sleight of hand": "+9",
 			"stealth": "+13"
 		},
+		"gear": [
+			"hand crossbow|xphb",
+			"rapier|xphb",
+			"thieves' tools|xphb"
+		],
 		"passive": 21,
 		"languages": [
 			"Common plus two other languages"
@@ -49895,6 +50300,10 @@
 		"save": {
 			"str": "+5"
 		},
+		"gear": [
+			"longsword|xphb",
+			"shield|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -50298,6 +50707,7 @@
 			"L",
 			"G"
 		],
+		"alignmentPrefix": "typically ",
 		"ac": [
 			{
 				"ac": 17,
@@ -51910,6 +52320,10 @@
 			"perception": "+6",
 			"stealth": "+7"
 		},
+		"gear": [
+			"breastplate|xphb",
+			"shortsword|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common",
@@ -52007,6 +52421,10 @@
 			"intimidation": "+3",
 			"perception": "+2"
 		},
+		"gear": [
+			"spear|xphb",
+			"studded leather armor|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common",
@@ -52246,6 +52664,11 @@
 			"stealth": "+7",
 			"survival": "+6"
 		},
+		"gear": [
+			"longbow|xphb",
+			"shortsword|xphb",
+			"studded leather armor|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -52550,6 +52973,11 @@
 		"int": 10,
 		"wis": 10,
 		"cha": 11,
+		"gear": [
+			"heavy crossbow|xphb",
+			"leather armor|xphb",
+			"mace|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common"
@@ -52615,6 +53043,11 @@
 			"con": "+5",
 			"cha": "+2"
 		},
+		"gear": [
+			"chain mail|xphb",
+			"heavy crossbow|xphb",
+			"warhammer|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common plus one other language"
@@ -53863,6 +54296,10 @@
 			"nature": "+4",
 			"stealth": "+5"
 		},
+		"gear": [
+			"leather armor|xphb",
+			"scimitar|xphb"
+		],
 		"passive": 13,
 		"languages": [
 			"Common",
@@ -54172,6 +54609,12 @@
 			"persuasion": "+4",
 			"stealth": "+7"
 		},
+		"gear": [
+			{
+				"item": "dagger|xphb",
+				"quantity": 10
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -55135,6 +55578,9 @@
 			"investigation": "+8",
 			"medicine": "+6"
 		},
+		"gear": [
+			"studded leather armor|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common",
@@ -55514,6 +55960,14 @@
 			"athletics": "+8",
 			"perception": "+5"
 		},
+		"gear": [
+			"pike|xphb",
+			{
+				"item": "spear|xphb",
+				"quantity": 6
+			},
+			"studded leather armor|xphb"
+		],
 		"passive": 15,
 		"languages": [
 			"Common",
@@ -55744,6 +56198,10 @@
 			"perception": "+3",
 			"stealth": "+4"
 		},
+		"gear": [
+			"shortsword|xphb",
+			"studded leather armor|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -55826,6 +56284,11 @@
 			"religion": "+2",
 			"stealth": "+5"
 		},
+		"gear": [
+			"holy symbol|xphb",
+			"quarterstaff|xphb",
+			"studded leather armor|xphb"
+		],
 		"senses": [
 			"Darkvision 120 ft."
 		],
@@ -56086,6 +56549,11 @@
 			"insight": "+7",
 			"perception": "+7"
 		},
+		"gear": [
+			"greatsword|xphb",
+			"longbow|xphb",
+			"plate armor|xphb"
+		],
 		"passive": 17,
 		"languages": [
 			"Common plus one other language"
@@ -56183,6 +56651,10 @@
 		"int": 8,
 		"wis": 11,
 		"cha": 8,
+		"gear": [
+			"chain shirt|xphb",
+			"spear|xphb"
+		],
 		"passive": 10,
 		"languages": [
 			"Common"
@@ -56241,6 +56713,11 @@
 			"athletics": "+5",
 			"perception": "+2"
 		},
+		"gear": [
+			"greatsword|xphb",
+			"heavy crossbow|xphb",
+			"splint armor|xphb"
+		],
 		"passive": 12,
 		"languages": [
 			"Common plus one other language"
@@ -56661,6 +57138,12 @@
 		"skill": {
 			"perception": "+7"
 		},
+		"gear": [
+			{
+				"item": "handaxe|xphb",
+				"quantity": 4
+			}
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -56758,6 +57241,12 @@
 		"skill": {
 			"perception": "+2"
 		},
+		"gear": [
+			{
+				"item": "javelin|xphb",
+				"quantity": 6
+			}
+		],
 		"passive": 12,
 		"languages": [
 			"Common (can't speak in boar form)"
@@ -56846,6 +57335,9 @@
 			"perception": "+4",
 			"stealth": "+5"
 		},
+		"gear": [
+			"hand crossbow|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -56936,6 +57428,9 @@
 			"insight": "+4",
 			"perception": "+6"
 		},
+		"gear": [
+			"shortbow|xphb"
+		],
 		"passive": 16,
 		"languages": [
 			"Common plus one other language"
@@ -57034,6 +57529,9 @@
 			"perception": "+5",
 			"stealth": "+4"
 		},
+		"gear": [
+			"longbow|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -57135,6 +57633,9 @@
 			"perception": "+4",
 			"stealth": "+4"
 		},
+		"gear": [
+			"longbow|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],
@@ -57318,6 +57819,9 @@
 			"perception": "+3",
 			"stealth": "+4"
 		},
+		"gear": [
+			"studded leather armor|xphb"
+		],
 		"senses": [
 			"Darkvision 60 ft."
 		],

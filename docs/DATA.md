@@ -611,7 +611,7 @@ the subclass entry, see "Third-caster spell slots" above). Non-casters
 optional-features.json. 41 are the plain "(minimum of once)" + Long Rest shape (TGS2 writes "(a minimum of once)";
 Flurry of Healing and Harm says "a total number of times"). Three do not fit: Spell-Storing Item (EFA, "twice your
 Intelligence modifier (minimum of twice)", a count of an object's charges, no rest), Perfected Armor (EFA, two
-counts, one per armor model), Reanimator's Skill Set (RHW, no minimum stated). The other 29 "number of times equal to"
+counts, one per armor model, counted since D490), Reanimator's Skill Set (RHW, no minimum stated). The other 29 "number of times equal to"
 texts are Proficiency Bonus (28) and Renown Score (Favored in House). Only two counted free casts come through
 `additionalSpells` daily ability sub-keys (Alchemist `int`, Archfey Patron `cha`); both are already shared with
 their feature (D190). Short Rest returns of these counts sit in other features: Font of Inspiration (Bardic
@@ -2269,7 +2269,7 @@ contributes 0. 196 prepareEntries warnings, none on a kept monster (total run st
 data/monsters.json — 648 (XMM 506, RHW 69, SCC 47, EFA 25, XDMG 1 = Giant Fly), 1.28 MB, sorted name, source.
 CR bands: 0–1/2 = 146, 1–4 = 218, 5–10 = 175, 11–16 = 64, 17–30 = 45.
 Fields kept when present: name, source, size, type, alignment, ac, hp, speed, str…cha, save, skill, senses, passive,
-languages, cr, initiative, immune, resist, vulnerable, conditionImmune, trait, action, bonus, reaction, legendary,
+languages, gear, alignmentPrefix, cr, initiative, immune, resist, vulnerable, conditionImmune, trait, action, bonus, reaction, legendary,
 legendaryActions, legendaryActionsLair, legendaryHeader (0 occur), legendaryGroup, spellcasting, environment (553).
 Added: `crNumber`, `xp`, `xpLair`. Source `cr` is a string or `{cr, xpLair}` (53) or `{cr: "0", xp: 0}` (3: Giant Fly,
 Seahorse, Shrieker Fungus); written as the display string, `xp` from the entry's own `cr.xp` else from `xpByCr`.
@@ -2372,6 +2372,14 @@ Counted over data/monsters.json (648):
   parentheses. Of 34 CR 0 monsters 14 print `{@damage}` in their actions and 17 only flat damage
   right after `{@h}` ("{@h}1 Piercing damage", no tag). cr-statistics CR 0 has DPR 0-1, which would multiply dice by 23 on
   the way to CR 1, so `scaleMonster` divides by the damage a CR 0 monster prints instead and scales the flat numbers too.
+- D489 survey (all 648 against their own text, not kept). `hp.average` equals its formula everywhere, `save` is always modifier
+  + PB, `passive` differs from Perception only on Jiangshi, `hp.formula` from CON only on Loup Garou. Printed averages differ
+  from their dice on 3: Scufflecup Teacup (3 vs 1d3 + 2), Silverquill Pledgemage (5 vs 1d8 + 3), Vladeska Drakov (14 vs
+  4d6 + 3); left as they are, nothing says which half is right. `{@recharge}` also sits in 12 spellcasting names; "Recharge(s) after
+  a Short or Long Rest" in 2 names. Flat damage above CR 0: Carrionette, Flying Snake, Pixie, Sprite, Cultist, Empyrean.
+  One attack wrote its bonus outside a tag (Relentless Nightmare RHW, `MONSTER_TEXT_CORRECTIONS` in extract-data).
+- `gear` (105): "item|source" or `{item, quantity}` / `{item, displayName}`. `alignmentPrefix` (12) is always "typically ".
+  Evasion on 4, Avoidance on 1 (Displacer Beast), Undead / Fungal Fortitude on 7, Regeneration on 17.
 
 ## Podmínky u options podtříd (D461)
 

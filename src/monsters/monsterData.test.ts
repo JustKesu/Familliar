@@ -4,6 +4,7 @@ import {
 	extractLegendaryGroups,
 	extractMonsters,
 	findLegendaryGroup,
+	isImmuneToCondition,
 	loadMonsterData,
 	monsterInitiative,
 	monsterProficiencyBonus,
@@ -11,7 +12,7 @@ import {
 	monsterTypes,
 	type Monster,
 } from './monsterData'
-import { challengeText, formatAlignment, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
+import { challengeText, formatAlignment, formatMonsterGear, formatMonsterSpeed, formatMonsterType, legendaryUsesText, spellcastingFor } from './monsterFormat'
 
 function monster(overrides: Partial<Monster>): Monster {
 	return {
@@ -144,6 +145,19 @@ describe('stat block text', () => {
 		expect(challengeText(dragon)).toBe('15 (XP 13,000, or 15,000 in lair; PB +5)')
 		expect(legendaryUsesText(dragon)).toBe('Legendary Action Uses: 3 (4 in Lair).')
 		expect(legendaryUsesText({ legendaryActions: 2 })).toBe('Legendary Action Uses: 2.')
+	})
+
+	it('formats swarms, "typically" and gear as the stat block prints them (D489)', () => {
+		expect(formatMonsterType({ type: 'undead', swarmSize: 'T' })).toBe('Swarm of Tiny Undead')
+		expect(formatMonsterType({ type: 'monstrosity', swarmSize: 'T' })).toBe('Swarm of Tiny Monstrosities')
+		expect(formatMonsterType({ type: 'fiend', swarmSize: 'S', tags: ['demon'] })).toBe('Swarm of Small Fiends (Demon)')
+		expect(formatAlignment(['L', 'E'], 'typically ')).toBe('Typically Lawful Evil')
+		expect(formatMonsterGear(['chain shirt|xphb', { item: 'javelin|xphb', quantity: 5 }, { item: 'viol|xphb', displayName: 'Violin' }])).toEqual(['Chain Shirt', 'Javelin (5)', 'Violin'])
+	})
+
+	it('knows a condition immunity, but not one with a condition of its own', () => {
+		const immune = monster({ conditionImmune: ['poisoned', { conditionImmune: ['charmed'], note: '(with Mind Blank)', cond: true }] })
+		expect(['Poisoned', 'Charmed', 'Prone'].map((name) => isImmuneToCondition(immune, name))).toEqual([true, false, false])
 	})
 
 	it('lists daily spells from the highest count down, shared and "each" keys alike', () => {

@@ -38,6 +38,8 @@ export interface Monster {
 	size: string[]
 	type: MonsterType
 	alignment?: string[]
+	/** "typically " */
+	alignmentPrefix?: string
 	ac: (number | { ac: number; from?: string[] })[]
 	hp: { average?: number; formula?: string }
 	speed: MonsterSpeed
@@ -49,6 +51,8 @@ export interface Monster {
 	cha: number
 	save?: Record<string, string>
 	skill?: Record<string, string>
+	/** "chain shirt|xphb", or an object when there are several or the item has its own name. */
+	gear?: (string | { item: string; quantity?: number; displayName?: string })[]
 	senses?: string[]
 	passive?: number
 	languages?: string[]
@@ -150,6 +154,11 @@ export function monsterProficiencyBonus(monster: Pick<Monster, 'crNumber'>): num
 export function monsterInitiative(monster: Pick<Monster, 'crNumber' | 'dex' | 'initiative'>): number {
 	return abilityModifier(monster.dex) + (monster.initiative?.proficiency ?? 0) * monsterProficiencyBonus(monster)
 }
+
+export const hasInitiativeAdvantage = (monster: Pick<Monster, 'initiative'> | undefined): boolean => monster?.initiative?.advantageMode === 'adv'
+
+/** Only the immunity without a condition of its own; "Charmed (with Mind Blank)" is the DM's call. `condition` as the fight names it ("Poisoned"). */
+export const isImmuneToCondition = (monster: Pick<Monster, 'conditionImmune'> | undefined, condition: string): boolean => (monster?.conditionImmune ?? []).includes(condition.toLowerCase())
 
 export type AbilityKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
 

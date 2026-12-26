@@ -10,6 +10,7 @@ import {
 	flipSave,
 	initiativeEntries,
 	isCombat,
+	isIncapacitated,
 	keepDamageTaken,
 	nextTurn,
 	removeCondition,
@@ -228,5 +229,29 @@ describe('D485 condition rounds', () => {
 		expect(isCombat(poisoned)).toBe(true)
 		expect(isCombat(startCombat(order, [wolves], () => 11))).toBe(true)
 		expect(isCombat({ ...poisoned, conditionRounds: { w1: { Poisoned: -1 } } })).toBe(false)
+	})
+})
+
+describe('monster traits in the fight (D489)', () => {
+	const saved = (success: boolean): Combat => ({ round: 1, turn: 0, order: [], hp: { a: 50 }, conditions: {}, adv: {}, saveResults: { a: { ability: 'dex', total: 12, success } } })
+	const hpAfter = (combat: Combat, onSuccess: 'half' | 'none', saveChosen = true) => applyDamage(combat, ['a'], 21, saveChosen, onSuccess, () => 50, [], () => true).hp.a
+
+	it('Evasion: nothing on a success, half on a failure, and only where a success halves', () => {
+		expect(hpAfter(saved(true), 'half')).toBe(50)
+		expect(hpAfter(saved(false), 'half')).toBe(40)
+		expect(hpAfter(saved(false), 'none')).toBe(29)
+		expect(hpAfter(saved(false), 'half', false)).toBe(29)
+	})
+
+	it('Incapacitated covers the conditions that include it', () => {
+		expect(isIncapacitated(['Prone', 'Stunned'])).toBe(true)
+		expect(isIncapacitated(['Incapacitated'])).toBe(true)
+		expect(isIncapacitated(['Prone', 'Restrained'])).toBe(false)
+	})
+
+	it('advantage on initiative rolls two d20 and keeps the higher', () => {
+		const group = { id: 'g', monster: { name: 'First-Year Student', source: 'SCC' }, oneInitiative: false, members: [{ id: 'a', name: 'Student' }] }
+		const rolls = [4, 17]
+		expect(initiativeEntries([group], [], () => 1, () => rolls.shift()!, [], () => true)[0]!.initiative).toBe(18)
 	})
 })

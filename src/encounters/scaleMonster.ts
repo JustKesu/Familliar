@@ -30,7 +30,9 @@ const ONE_TYPE = new RegExp(`\\bmakes (${WORD}) ([^.,]+?) attacks?\\b`)
 const ANOTHER_COUNT = new RegExp(`\\b(${WORD})\\b[^.]*\\battacks?\\b`)
 const ANY_COUNT = new RegExp(`\\b(${WORD})\\b`)
 const DAMAGE = /(?:(\d+) \()?\{@damage (\d+)d(\d+)(?: ([+-]) (\d+))?\}/g
-const FLAT_HIT = /\{@h\}(\d+) (?=\w+ damage)/g
+const FLAT_HIT = /(\{@h\}|\bplus |\bextra )(\d+) (?=\w+ damage)/g
+/** D489: rule numbers that are the same at every CR: Undead Fortitude, Incorporeal Movement, Water Susceptibility. */
+const FIXED = /(\{@dc 5\} plus the damage|\d+ \(\{@damage [^}]*\}\) \w+ damage (?:if it ends its turn inside an object|for every 5 feet))/i
 const HP_FORMULA = /^(\d+)d(\d+)(?: ([+-]) (\d+))?$/
 
 const mid = (min: number, max: number): number => (min + max) / 2
@@ -75,7 +77,12 @@ export function scaleDamage(count: number, sides: number, flat: number, factor: 
 }
 
 function scaleText(text: string, hit: number, dc: number, factor: number): string {
-	return text
+	// split() with a capture group puts the fixed phrases at the odd places.
+	return text.split(FIXED).map((part, i) => (i % 2 === 1 ? part : scalePart(part, hit, dc, factor))).join('')
+}
+
+function scalePart(text: string, hit: number, dc: number, factor: number): string {
+	return scaleFlatHit(text, factor)
 		.replace(/\{@hit (-?\d+)\}/g, (_, n: string) => `{@hit ${Number(n) + hit}}`)
 		.replace(/\{@dc (\d+)\}/g, (_, n: string) => `{@dc ${Number(n) + dc}}`)
 		.replace(DAMAGE, (_, average: string | undefined, x: string, y: string, sign: string | undefined, z: string | undefined) => {
@@ -85,8 +92,8 @@ function scaleText(text: string, hit: number, dc: number, factor: number): strin
 		})
 }
 
-/** Most CR 0 attacks print a plain number, "{@h}1 Piercing damage". */
-const scaleFlatHit = (text: string, factor: number): string => text.replace(FLAT_HIT, (_, n: string) => `{@h}${Math.max(1, Math.round(Number(n) * factor))} `)
+/** Tiny creatures print a plain number, "{@h}1 Piercing damage"; a few larger ones add one, "plus 1 Necrotic damage". */
+const scaleFlatHit = (text: string, factor: number): string => text.replace(FLAT_HIT, (_, lead: string, n: string) => `${lead}${Math.max(1, Math.round(Number(n) * factor))} `)
 
 function mapStrings(value: unknown, change: (text: string) => string): unknown {
 	if (typeof value === 'string') return change(value)
@@ -103,7 +110,7 @@ function printedDamage(actions: MonsterEntryBlock[]): number | null {
 		if (hit < 0) return []
 		// "1 damage, or 2 damage if the goat moved": alternatives, not a sum.
 		return text.slice(hit).split(', or ').map((part) => {
-			const flat = [...part.matchAll(FLAT_HIT)].reduce((sum, match) => sum + Number(match[1]), 0)
+			const flat = [...part.matchAll(FLAT_HIT)].reduce((sum, match) => sum + Number(match[2]), 0)
 			return [...part.matchAll(DAMAGE)].reduce((sum, [, , x, y, sign, z]) => sum + (Number(x) * (Number(y) + 1)) / 2 + (sign === '-' ? -1 : 1) * Number(z ?? 0), flat)
 		})
 	})
@@ -174,7 +181,7 @@ export function scaleMonster(monster: Monster, targetCr: string, crStats: CrStat
 			// "Claw (Hunter Form Only)" is the "Claw" the Multiattack wording names.
 			const shared = sharedAttack !== null && block.name !== undefined && (plainName(block.name) === sharedAttack || withoutParens(block.name) === sharedAttack)
 			const factor = shared ? (damage * current) / count : damage
-			return block.entries ? { ...block, entries: mapStrings(block.entries, (text) => scaleText(printed === null ? text : scaleFlatHit(text, factor), hit, dc, factor)) as unknown[] } : block
+			return block.entries ? { ...block, entries: mapStrings(block.entries, (text) => scaleText(text, hit, dc, factor)) as unknown[] } : block
 		})
 
 	const scaled: Monster = {
