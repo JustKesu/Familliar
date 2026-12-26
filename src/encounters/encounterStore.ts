@@ -1,4 +1,5 @@
 import type { KeyValueStorage } from '../storage/characterStore'
+import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from '../storage/syncItems'
 import { isCombat, type Combat } from './combat'
 import type { FightDanger, FightLength } from './fightEstimate'
 import type { EncounterShape } from './generator'
@@ -263,6 +264,12 @@ function migrateV8(entry: unknown): unknown {
 /** Index n migrates version n + 1. */
 const MIGRATIONS = [migrateV1, migrateV2, migrateV3, migrateV4, migrateV5, migrateV6, migrateV7, migrateV8]
 
+/** An entry saved at `version`, brought to the current schema; null when it does not validate. */
+export function migrateEncounter(entry: unknown, version: number): Encounter | null {
+	const migrated = MIGRATIONS.slice(version - 1).reduce((current, migrate) => migrate(current), entry)
+	return isEncounter(migrated) ? migrated : null
+}
+
 function browserStorage(): KeyValueStorage | null {
 	try {
 		return globalThis.localStorage ?? null
@@ -278,7 +285,7 @@ export class EncounterStore {
 		this.storage = storage ?? browserStorage()
 	}
 
-	private readRaw(): { entries: unknown[] } | { error: string } {
+	private readRaw(): { entries: unknown[]; stored: unknown[] | null } | { error: string } {
 		if (!this.storage) return { error: 'Browser storage is not available.' }
 		let raw: string | null
 		try {
@@ -286,7 +293,7 @@ export class EncounterStore {
 		} catch {
 			return { error: 'Browser storage is not available.' }
 		}
-		if (raw === null) return { entries: [] }
+		if (raw === null) return { entries: [], stored: null }
 		let parsed: unknown
 		try {
 			parsed = JSON.parse(raw)
@@ -297,13 +304,10 @@ export class EncounterStore {
 		const version = parsed.schemaVersion
 		if (typeof version === 'number' && version > ENCOUNTER_SCHEMA_VERSION) return { error: `Saved with schema version ${version}; this app supports up to ${ENCOUNTER_SCHEMA_VERSION}.` }
 		if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return { error: 'The saved data has an unknown schema version.' }
-		const pending = MIGRATIONS.slice(version - 1)
 		return {
-			entries: parsed.encounters.map((entry) => {
-				const migrated = pending.reduce((current, migrate) => migrate(current), entry)
-				// D43: an entry that stays invalid is written back exactly as it was.
-				return isEncounter(migrated) ? migrated : entry
-			}),
+			// D43: an entry that stays invalid is written back exactly as it was.
+			entries: parsed.encounters.map((entry) => migrateEncounter(entry, version) ?? entry),
+			stored: parsed.encounters,
 		}
 	}
 
@@ -332,6 +336,28 @@ export class EncounterStore {
 		} catch {
 			throw new EncounterStorageError('The encounter could not be saved: browser storage is full or not available.')
 		}
+		notifyStored()
+	}
+
+	/** Cloud sync (D472). */
+	readForSync(): SyncRead {
+		const raw = this.readRaw()
+		if ('error' in raw) throw new EncounterStorageError(raw.error)
+		if (raw.stored === null) return { present: false, items: [], unreadable: [] }
+		const read = syncReadOf(raw.entries, (entry) => (isEncounter(entry) ? entry : null))
+		const stored = new Map(syncReadOf(raw.stored, (entry) => entry).items.map((item) => [item.id, item.raw]))
+		return { ...read, items: read.items.map((item) => ({ ...item, raw: stored.get(item.id) ?? item.raw })) }
+	}
+
+	applySync(change: SyncWrite): void {
+		const raw = this.readRaw()
+		if ('error' in raw) throw new EncounterStorageError(raw.error)
+		try {
+			this.storage!.setItem(ENCOUNTER_STORAGE_KEY, JSON.stringify({ schemaVersion: ENCOUNTER_SCHEMA_VERSION, encounters: applyToEntries(raw.entries, change) }))
+		} catch {
+			throw new EncounterStorageError('The encounter could not be saved: browser storage is full or not available.')
+		}
+		notifyStored()
 	}
 
 	/** Creates (id null) or replaces the encounter; returns the stored one. */

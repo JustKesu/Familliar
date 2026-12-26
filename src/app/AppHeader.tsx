@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import FlameToggle from '../FlameToggle'
 import ThemeToggle from '../ThemeToggle'
+import { CloudAccount } from '../cloud/CloudAccount'
+import type { Route } from '../navigation/route'
 import type { Navigate } from '../navigation/useRoute'
 
-export function AppHeader({ navigate, rollsSlotRef }: { navigate: Navigate; rollsSlotRef: (element: HTMLElement | null) => void }): ReactNode {
+export function AppHeader({ route, navigate, rollsSlotRef }: { route: Route; navigate: Navigate; rollsSlotRef: (element: HTMLElement | null) => void }): ReactNode {
 	return (
 		<header className="app-header">
 			<button type="button" className="app-header__wordmark" aria-label="Familliar — your characters" onClick={() => navigate({ view: 'list' })}>
@@ -14,6 +16,7 @@ export function AppHeader({ navigate, rollsSlotRef }: { navigate: Navigate; roll
 			<button type="button" className="tabs__button tabs__theme app-header__dm" onClick={() => navigate({ view: 'dm', tab: 'bestiary' })}>
 				DM
 			</button>
+			<CloudAccount route={route} />
 			<FlameToggle />
 			<ThemeToggle />
 		</header>

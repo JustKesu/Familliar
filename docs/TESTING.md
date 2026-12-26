@@ -73,3 +73,14 @@ Dělá ji ten, kdo má v zadání vizuální kontrolu, po každé změně vzhled
 Panely sheetu mají pevnou výšku: pro celou záložku jim v testu nastav `height: auto; overflow: visible`. Kartu
 v Bestiáři foť přes `locator('.monster-card')`. Po `scrollIntoView` ve wizardu použij `block: 'center'`, jinak prvek
 zakryje lišta kroků. Příprava souboje je na celou stránku obří, foť jen její část.
+
+## Online uložení a emulátor Firebase
+
+`npm test` zkouší slučování proti účtu v paměti (`src/cloud/syncTestKit.ts`). Pravidla přístupu a skutečnou knihovnu zkouší
+`firebaseBackend.emulator.test.ts`, který se bez emulátoru přeskočí. Po změně `firestore.rules` nebo `firebaseBackend.ts`:
+
+1. Mimo repozitář: `npm i firebase-tools@14` (novější chce Javu 25) a `firebase.json` s pravidly a emulátory auth 9099,
+   firestore 8080.
+2. `firebase emulators:exec --project demo-familliar "cd <repo> && npx vitest run src/cloud/firebaseBackend"`, v cloudu s
+   `NO_PROXY=127.0.0.1,localhost`.
+3. Změněná pravidla se musí ručně vložit do Firebase konzole, push je tam nenahraje.

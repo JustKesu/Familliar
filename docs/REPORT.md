@@ -1,27 +1,26 @@
-# Report: player character from one sentence (26. 12. 2026, D471)
+# Report: online saving, hidden until there is a Firebase project (26. 12. 2026, D472)
 
-Step 9 of AI-GEN-PLAN. The home screen has "Create with AI": one sentence makes a finished one-class player character.
+Characters, NPCs, encounters, own monsters and settings sync to a Firebase account. Nothing is visible and the SDK is not
+downloaded while `firebaseConfig` in `src/cloud/firebaseConfig.ts` is null.
 
-- `src/dm/NpcGenerator.tsx` moved to `src/npcGen/CharacterGenerator.tsx`, prop `kind` (`npc` / `character`)
-- `npcJob.ts`: `kind` on the job, `plannedSubclass` on the result; one AI run at a time across both screens
-- `aiNpc.ts`: prompts, `textsSchema` and `picksSchema` by `forPlayer`; a player character also gets `backstory`
-- `buildNpc.ts`, `npcGear.ts`: `playerItemCounts`, `startingCopperAtLevel` from the PHB table, checked in book-xphb.json
-- Also for NPCs: below level 3 the prompt no longer names a subclass the character does not have yet, and "Change it" no
-  longer falls back to the first subclass in the list
-- No schema change
+- New `src/cloud/`, `src/storage/syncItems.ts`, `firestore.rules`; stores got `readForSync` and `applySync` and announce writes
+- New dependency `firebase`, in its own chunk (180 kB gzip) loaded only with a config
+- No schema change of saved data; new key `familliar:sync` only after signing in
 
-Verified after merging Nature's Ward: typecheck, validate-data, unit tests, full e2e. After merging the condition immunities
-(d0cd2bf): typecheck, unit tests and the e2e files of both changes. New e2e `characterAi` (1280 and 390 px),
-new cases in `npcJob.test.ts` and `buildNpc.test.ts`. Both widths looked at in screenshots. Gemini is always mocked; no run
-with a real key was made.
+Verified: typecheck, unit tests, validate-data, full e2e. Against the local Firebase emulator: access rules, and two real
+browsers (1366 and 390 px) with first sign-in, live change, offline edit on both, the older copy, reload. Google's own
+sign-in window was not tried, it needs the real project.
 
 Rozhodnutí v kódu:
-- Standard Array and average HP, as for NPCs; the table's 1d10 gold is its average
-- "Change it" only for the character just made, not in the card menu, because it rebuilds the character and refills HP
+- On phones the button is a cloud icon, the words are only its label; header spacing is tighter when it is there
+- An upload starts 1.5 s after an edit, or when the page is hidden
+- One item over 1 MB is reported and skipped, the rest still syncs
 
-For the user to decide (cards are in the project; built with the first option of each):
-- Level when the sentence names none: 1, or an AI guess
-- Extra gear above level 1: the book table, or normal equipment only
-- Backstory written by AI: yes, or left empty
+Next, once the user sends the config:
+- Fill in `firebaseConfig`, delete `e2e/cloudAccount.spec.ts`, the user pastes `firestore.rules` into the console
+- Check that familliar.vercel.app is an authorized domain and try the sign-in on a phone
 
-Manual browser check for the user: with the real key, whether the AI's choices and texts fit the sentence.
+Known limits: a character moved between devices by Export and Import before the first sign-in will appear twice, because an
+import gets a new id. The same encounter run on two devices at once ends as two versions.
+
+Manual browser check for the user: none until the sign-in is switched on.

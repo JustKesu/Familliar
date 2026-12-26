@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { KeyValueStorage } from '../storage/characterStore'
+import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from '../storage/syncItems'
 
 export const MONSTER_LIBRARY_KEY = 'familliar:monsters'
 export const MONSTER_LIBRARY_SCHEMA_VERSION = 1
@@ -112,6 +113,27 @@ export class MonsterLibraryStore {
 			throw new MonsterLibraryError('The monster could not be saved: browser storage is full or not available.')
 		}
 		globalThis.dispatchEvent?.(new Event(CHANGED_EVENT))
+		notifyStored()
+	}
+
+	/** Cloud sync (D472). */
+	readForSync(): SyncRead {
+		const raw = this.readRaw()
+		if ('error' in raw) throw new MonsterLibraryError(raw.error)
+		if (raw.entries.length === 0 && this.storage?.getItem(MONSTER_LIBRARY_KEY) == null) return { present: false, items: [], unreadable: [] }
+		return syncReadOf(raw.entries, (entry) => (isMonsterLibraryEntry(entry) ? entry : null))
+	}
+
+	applySync(change: SyncWrite): void {
+		const raw = this.readRaw()
+		if ('error' in raw) throw new MonsterLibraryError(raw.error)
+		try {
+			this.storage!.setItem(MONSTER_LIBRARY_KEY, JSON.stringify({ schemaVersion: MONSTER_LIBRARY_SCHEMA_VERSION, monsters: applyToEntries(raw.entries, change) }))
+		} catch {
+			throw new MonsterLibraryError('The monster could not be saved: browser storage is full or not available.')
+		}
+		globalThis.dispatchEvent?.(new Event(CHANGED_EVENT))
+		notifyStored()
 	}
 
 	add(input: MonsterLibraryInput, now: Date = new Date()): MonsterLibraryEntry {

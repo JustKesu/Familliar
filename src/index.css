@@ -375,6 +375,18 @@ button:disabled {
   letter-spacing: 0.08em;
 }
 
+.cloud-account__icon {
+  display: none;
+}
+
+.cloud-account--saved .cloud-account__icon {
+  color: var(--accent);
+}
+
+.tabs__button.cloud-account--problem {
+  color: var(--warning);
+}
+
 .tabs__button {
   border: 1px solid var(--rule);
   background: transparent;
@@ -6383,6 +6395,29 @@ details.beast > .beast__body {
   /* The phone sheet header has no room for it (390px); the list view still offers it. */
   #root:has(.sheet-view) .app-header__dm {
     display: none;
+  }
+
+  .cloud-account {
+    display: flex;
+    align-items: center;
+  }
+
+  .cloud-account__icon {
+    display: block;
+  }
+
+  .cloud-account__label {
+    display: none;
+  }
+
+  /* One button more than the row was made for. */
+  .app-header:has(.cloud-account) {
+    gap: 0.35rem;
+    padding: 1rem 0.75rem 0;
+  }
+
+  .app-header:has(.cloud-account) .tabs__button {
+    padding: 0.4rem 0.6rem;
   }
 
   .bestiary__row {

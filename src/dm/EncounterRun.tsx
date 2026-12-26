@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCloudApplied } from '../cloud/useCloudApplied'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import {
 	addCondition,
@@ -147,6 +148,7 @@ function useNpcs(npcs: EncounterNpc[]) {
 			return []
 		}
 	}, [characterStore, tick])
+	useCloudApplied(() => setTick((t) => t + 1))
 	const [stats, setStats] = useState<Record<string, NpcStats>>({})
 	const [failed, setFailed] = useState<Record<string, true>>({})
 	const wanted = useMemo(() => characters.filter((c) => npcs.some((npc) => npc.characterId === c.id)), [characters, npcs])

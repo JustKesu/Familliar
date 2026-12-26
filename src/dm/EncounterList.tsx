@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { useCloudApplied } from '../cloud/useCloudApplied'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { withPossibleSummons } from '../encounters/aiSummon'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
@@ -15,6 +16,7 @@ export function encounterSummary(encounter: Encounter): string {
 export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 	const store = useMemo(() => new EncounterStore(), [])
 	const [result, setResult] = useState(() => store.read())
+	useCloudApplied(() => setResult(store.read()))
 	const [pendingDelete, setPendingDelete] = useState<Encounter | null>(null)
 	const [confirmClear, setConfirmClear] = useState(false)
 	const [writeError, setWriteError] = useState<string | null>(null)

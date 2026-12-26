@@ -48,6 +48,7 @@ import {
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
 import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { hasLand } from '../land/land'
+import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from './syncItems'
 import { isPortentValue, portentDiceWithin } from '../portent/portent'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { deathSavesAfterHitPointChange } from '../hitPoints/deathSaves'
@@ -217,6 +218,12 @@ function readEntryOrDescribe(raw: unknown, index: number): { stored: StoredChara
 	} catch (error) {
 		return { kind: 'damaged', message: error instanceof Error ? error.message : String(error) }
 	}
+}
+
+/** The entry migrated to the current schema, or null when this app cannot read it. */
+export function storedCharacterOrNull(raw: unknown): StoredCharacter | null {
+	const result = readEntryOrDescribe(raw, 0)
+	return 'stored' in result ? result.stored : null
 }
 
 function storedName(raw: unknown): string | null {
@@ -635,6 +642,18 @@ export class CharacterStore {
 			if (isQuotaExceeded(error)) throw new StorageFullError()
 			throw new StorageUnavailableError()
 		}
+		notifyStored()
+	}
+
+	/** Cloud sync (D472); throws like `list()` when the whole key is unreadable. */
+	readForSync(): SyncRead {
+		const entries = this.readRawEntries()
+		if (entries.length === 0 && this.storage.getItem(STORAGE_KEY) === null) return { present: false, items: [], unreadable: [] }
+		return syncReadOf(entries, storedCharacterOrNull)
+	}
+
+	applySync(change: SyncWrite): void {
+		this.writePayload(JSON.stringify(applyToEntries(this.readRawEntries(), change)))
 	}
 
 	/** D320, D353: no write path may store what list() would reject (W20), so the changed or new character is validated first. */

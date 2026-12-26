@@ -30,6 +30,7 @@ import { isMulticlass } from './calculation/characterLevel'
 import { editCharacterBlockedReason } from './levelUp/levelUpSteps'
 import type { CharacterRoute, DmRoute } from './navigation/route'
 import { NpcList } from './dm/NpcList'
+import { useCloudApplied } from './cloud/useCloudApplied'
 import { useNpcJob } from './npcGen/npcJob'
 import type { Navigate } from './navigation/useRoute'
 
@@ -82,6 +83,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 	/** D466: the AI saves the NPC on its own, whichever screen is open by then. */
 	const { result: npcResult } = useNpcJob()
 	useEffect(refresh, [store, npcResult])
+	useCloudApplied(refresh)
 
 	/* Unknown/invalid id, or one that stopped existing (the character whose sheet/wizard was open got deleted) — back to the list, replacing rather than pushing (build order brief, R1b table). */
 	useEffect(() => {
