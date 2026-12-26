@@ -15,7 +15,7 @@ Fixed:
 Checked by reading the code, no bug found: species to picture group for every species name, pictures of renamed and rescaled monsters,
 level rules in create / Change it / Undo, item texts against armour, shield and unarmed options, NPC stats using the same calculation.
 
-Verified: typecheck, unit tests, validate-data, full e2e. Extended e2e: `itemTextEffects` (e, f), `dmConditionRounds` (0 HP).
+Verified: typecheck, unit tests, validate-data, full e2e. After the last merge (D491) only the fight and death save e2e ran again. Extended e2e: `itemTextEffects` (e, f), `dmConditionRounds` (0 HP).
 
 Rozhodnutí v kódu: removed the Nature's Ward line from QUESTIONS.md, it was built in D471.
 

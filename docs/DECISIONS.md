@@ -6675,6 +6675,17 @@ modelu: Dreadnaught (Giant Stature) od úrovně 3, Perfected Armor od úrovně 1
 modifikátor Intelligence, nejméně 1, zpět po Long Restu. Bez modelu není žádné. Utracená použití zůstanou při změně modelu
 uložená. Klíče „Perfected Armor (Guardian)“ a „Perfected Armor (Infiltrator)“, schéma beze změny.
 
+## D491 — Připomínka Undead Fortitude a Regeneration v souboji
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Stejný princip jako D487: appka připomene a spočítá, hod i zápis
+potvrzuje DM.
+(a) Když zranění srazí monstrum s Undead Fortitude nebo Fungal Fortitude na 0 HP, jeho řádek ukáže CON save s DC 5 + zranění (po
+případném snížení savem) a výjimku Radiant / Critical Hit. Tlačítka: hod, „Set to 1 HP“, zavřít. Hod sám HP nemění.
+(b) Na začátku tahu zraněného monstra s Regeneration se ukáže pruh s počtem HP a výjimkou z textu, tlačítko „Heal N“ a zavřít.
+(c) Troll, Troll Limb, Revenant a Relentless Juggernaut regenerují i z 0 HP a umírají, až když v tahu neregenerují. Jejich tah
+se proto na 0 HP nepřeskočí, dokud DM neklikne „Dies“. Mění D434 jen pro ně. Uloženo v `combat.uses`, schéma se nemění.
+(d) Typ zranění appka nezná, výjimky posoudí DM. Připomínky se po obnovení stránky neukážou znovu, jako u Recharge.
+
 ## D492 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D484 (ať rozhodnou pravidla) a D485.

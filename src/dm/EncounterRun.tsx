@@ -31,6 +31,8 @@ import {
 	dropStaleRounds,
 	tickConditions,
 	resistLegendary,
+	mayRise,
+	RISES_KEY,
 	rollRecharge,
 	rollSaves,
 	rollSecondDie,
@@ -55,6 +57,7 @@ import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../
 import { EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from '../encounters/npcCharacter'
 import { classLine, loadNpcStats, slotLine, type NpcSave, type NpcStats } from '../encounters/npcStats'
+import { dropsToZero, regenerationDue, rollFortitude, type FortitudeSave, type Regeneration } from '../encounters/survival'
 import type { Character } from '../storage/character'
 import { CharacterStore } from '../storage/characterStore'
 import { uncountedNote } from './EncounterSetup'
@@ -614,6 +617,45 @@ function rechargeReminders(combat: Combat, groups: EncounterGroup[], members: Ma
 	})
 }
 
+interface RegenerationReminder {
+	memberId: string
+	memberName: string
+	regeneration: Regeneration
+}
+
+function regenerationReminders(combat: Combat, groups: EncounterGroup[], members: Map<string, MemberInfo>): RegenerationReminder[] {
+	const entry = combat.order[combat.turn]
+	if (!entry) return []
+	return entryMemberIds(entry, groups).flatMap((memberId) => {
+		const info = members.get(memberId)
+		const regeneration = info && regenerationDue(combat, memberId, info.monster, info.max)
+		return regeneration ? [{ memberId, memberName: info.member.name, regeneration }] : []
+	})
+}
+
+/** D491: the save that may keep a creature standing at 1 HP. */
+function FortitudeOptions({ save, name, onRoll, onStand, onDismiss }: { save: FortitudeSave; name: string; onRoll: () => void; onStand: () => void; onDismiss: () => void }): ReactNode {
+	return (
+		<span className="combat__save-options">
+			<span className="combat__sub">
+				{save.trait}: CON save DC {save.dc}, unless the damage was Radiant or from a Critical Hit.
+				{save.total !== undefined && <strong>{` Rolled ${save.total}: ${save.total >= save.dc ? 'success' : 'failure'}`}</strong>}
+			</span>
+			{save.total === undefined && (
+				<button type="button" aria-label={`Roll ${save.trait} for ${name}`} onClick={onRoll}>
+					Roll {formatModifier(save.bonus)}
+				</button>
+			)}
+			<button type="button" aria-label={`Set ${name} to 1 HP`} onClick={onStand}>
+				Set to 1 HP
+			</button>
+			<button type="button" aria-label={`Dismiss ${save.trait} for ${name}`} onClick={onDismiss}>
+				×
+			</button>
+		</span>
+	)
+}
+
 interface Controls {
 	selected: Set<string>
 	toggle: (id: string) => void
@@ -625,6 +667,8 @@ interface Controls {
 	summonedLine: (group: EncounterGroup) => ReactNode
 	/** "On success" is set to half damage. */
 	halfOnSuccess: boolean
+	/** null = no Fortitude save is open for the member. */
+	fortitude: (info: MemberInfo) => ReactNode
 }
 
 function ConditionChip({ condition, rounds, name, immune = false, onRemove }: { condition: string; rounds: number | undefined; name: string; immune?: boolean; onRemove: () => void }): ReactNode {
@@ -645,8 +689,10 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	const { combat, selected, toggle, update, openStats, mobile } = controls
 	const hp = currentHp(combat, member.id, max)
 	const down = isDown(combat, member.id)
+	const rises = mayRise(combat, member.id)
+	const fortitude = controls.fortitude(info)
 	const conditions = combat.conditions[member.id] ?? []
-	const className = ['combat-row', current && 'combat-row--current', down && 'combat-row--down'].filter(Boolean).join(' ')
+	const className = ['combat-row', current && 'combat-row--current', down && !rises && !fortitude && 'combat-row--down'].filter(Boolean).join(' ')
 	const chips = conditions.length > 0 && (
 		<span className="combat__conditions">
 			{conditions.map((condition) => (
@@ -665,7 +711,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 		<span className="combat__name">
 			{showSubtitle && <Picture src={monsterPicture(monster?.name)} />}
 			{member.name}
-			{down && <span className="combat__down">down</span>}
+			{down && <span className="combat__down">{rises ? 'down, may regenerate' : 'down'}</span>}
 		</span>
 	)
 	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${groupName(group)} · CR ${crLabel(monster)}` : groupName(group)}</span>
@@ -673,6 +719,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	const evasion = controls.halfOnSuccess ? activeEvasion(info, combat) : null
 	const saveOptions = (
 		<>
+			{fortitude}
 			<FailedSaveOptions info={info} combat={combat} update={update} />
 			{evasion && <span className="combat__sub">{`${evasion}: ${combat.saveResults[member.id]?.success ? 'no damage' : 'half damage'}`}</span>}
 		</>
@@ -878,6 +925,8 @@ function CombatScreen({
 	const [onSuccess, setOnSuccess] = useState<OnSuccess>('half')
 	const [stats, setStats] = useState<string[]>([])
 	const [reminders, setReminders] = useState<Reminder[]>([])
+	const [regenerations, setRegenerations] = useState<RegenerationReminder[]>([])
+	const [fortitudes, setFortitudes] = useState<Record<string, FortitudeSave>>({})
 	const [confirmEnd, setConfirmEnd] = useState(false)
 	const [panelOpen, setPanelOpen] = useState(false)
 
@@ -898,12 +947,16 @@ function CombatScreen({
 	const roundsValue = parsePositive(rounds)
 	// Newest card first, at most two side by side.
 	const openStats = (memberId: string) => setStats((current) => [memberId, ...current.filter((id) => id !== memberId)].slice(0, 2))
+	const remind = (after: Combat) => {
+		setReminders(rechargeReminders(after, groups, members))
+		setRegenerations(regenerationReminders(after, groups, members))
+	}
 	const npcDown = (npcId: string) => npcs.get(npcId)?.down ?? true
 	const dismiss = (group: EncounterGroup) => {
 		const acting = combat.order[combat.turn]
 		const after = dismissSummoned(combat, group.id, groups, npcDown)
 		// Like a removed NPC: dismissing the acting creature passes the turn on, with the next one's reminders.
-		if (commit(after) && acting && acting.kind !== 'player' && acting.kind !== 'npc' && acting.groupId === group.id) setReminders(rechargeReminders(after, groups, members))
+		if (commit(after) && acting && acting.kind !== 'player' && acting.kind !== 'npc' && acting.groupId === group.id) remind(after)
 	}
 	const summonedLine = (group: EncounterGroup): ReactNode => {
 		if (group.summonedBy === undefined) return null
@@ -927,7 +980,24 @@ function CombatScreen({
 		// On a phone the card covers the fight, so it closes to show who appeared.
 		if (done && mobile) setStats([])
 	}
-	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine, halfOnSuccess: onSuccess === 'half' }
+	const setFortitude = (memberId: string, save: FortitudeSave | null) =>
+		setFortitudes(({ [memberId]: _old, ...others }) => (save ? { ...others, [memberId]: save } : others))
+	const fortitude = ({ member }: MemberInfo): ReactNode => {
+		const save = fortitudes[member.id]
+		if (!save || !isDown(combat, member.id)) return null
+		return (
+			<FortitudeOptions
+				save={save}
+				name={member.name}
+				onRoll={() => setFortitude(member.id, rollFortitude(save, combat.adv[member.id] === true))}
+				onStand={() => {
+					if (update((c) => applyHeal(c, [member.id], 1, maxOf))) setFortitude(member.id, null)
+				}}
+				onDismiss={() => setFortitude(member.id, null)}
+			/>
+		)
+	}
+	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine, halfOnSuccess: onSuccess === 'half', fortitude }
 	const npcControls: NpcControls = {
 		removeCondition: (info, name) => {
 			if (!info.character) return
@@ -939,7 +1009,7 @@ function CombatScreen({
 			const acting = combat.order[combat.turn]
 			const after = removeNpc(npcId)
 			// Removing the acting NPC passes the turn on, so the next creature gets its recharge reminders like after Next turn.
-			if (after && acting?.kind === 'npc' && acting.npcId === npcId) setReminders(rechargeReminders(after, groups, members))
+			if (after && acting?.kind === 'npc' && acting.npcId === npcId) remind(after)
 		},
 	}
 
@@ -966,7 +1036,10 @@ function CombatScreen({
 		writeNpcs((store) => {
 			for (const info of selectedNpcs) damageNpc(store, info.character, info.max, damageTaken(combat, info.npc.id, amountValue, saveChosen, onSuccess))
 		})
-		update((c) => applyDamage(c, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id), (id) => activeEvasion(members.get(id), c) !== null))
+		const evades = (id: string) => activeEvasion(members.get(id), combat) !== null
+		const damaged = applyDamage(combat, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id), evades)
+		const { combat: after, saves } = dropsToZero(combat, damaged, monsterIds, (id) => members.get(id)?.monster, maxOf, (id) => damageTaken(combat, id, amountValue, saveChosen, onSuccess, evades(id)))
+		if (commit(after)) setFortitudes((open) => ({ ...open, ...saves }))
 	}
 	const heal = () => {
 		if (amountValue === null) return
@@ -1012,7 +1085,7 @@ function CombatScreen({
 		const fresh = [...npcs.values()].reduce((next, info) => (info.character ? dropStaleRounds(next, info.npc.id, info.conditions) : next), combat)
 		const after = nextTurn(tickConditions(fresh, groups, npcDown), groups, npcDown)
 		commit(after)
-		setReminders(rechargeReminders(after, groups, members))
+		remind(after)
 	}
 	const rollReminder = (reminder: Reminder) => {
 		const result = rollRecharge(combat, reminder.memberId, reminder.use.key, reminder.use.recharge ?? 6)
@@ -1040,6 +1113,43 @@ function CombatScreen({
 					</li>
 				)
 			})}
+		</ul>
+	)
+
+	const closeRegeneration = (memberId: string) => setRegenerations((open) => open.filter((item) => item.memberId !== memberId))
+	const regenerationStrip = regenerations.length > 0 && (
+		<ul className="recharge-reminders" aria-label="Regeneration reminders">
+			{regenerations.map(({ memberId, memberName, regeneration }) => (
+				<li key={memberId} className="recharge-reminder">
+					<span className="recharge-reminder__text">
+						{memberName}: Regeneration, {regeneration.amount} HP now. {regeneration.unless}
+						{isDown(combat, memberId) && ' It dies if it does not regenerate.'}
+					</span>
+					<button
+						type="button"
+						aria-label={`Regenerate ${memberName}`}
+						onClick={() => {
+							if (update((c) => setUsed(applyHeal(c, [memberId], regeneration.amount, maxOf), memberId, RISES_KEY, 0))) closeRegeneration(memberId)
+						}}
+					>
+						Heal {regeneration.amount}
+					</button>
+					{isDown(combat, memberId) && (
+						<button
+							type="button"
+							aria-label={`${memberName} dies`}
+							onClick={() => {
+								if (update((c) => setUsed(c, memberId, RISES_KEY, 0))) closeRegeneration(memberId)
+							}}
+						>
+							Dies
+						</button>
+					)}
+					<button type="button" aria-label={`Dismiss Regeneration for ${memberName}`} onClick={() => closeRegeneration(memberId)}>
+						×
+					</button>
+				</li>
+			))}
 		</ul>
 	)
 
@@ -1257,6 +1367,7 @@ function CombatScreen({
 				{error}
 				{dmNotes}
 				{reminderStrip}
+				{regenerationStrip}
 				{missingStrip}
 				{list}
 				<button type="button" className="combat__end combat__end--mobile" onClick={() => setConfirmEnd(true)}>
@@ -1312,6 +1423,7 @@ function CombatScreen({
 			{error}
 			{dmNotes}
 			{reminderStrip}
+			{regenerationStrip}
 			{missingStrip}
 			<div className="combat__body">
 				<div className="combat__main">

@@ -2379,7 +2379,8 @@ Counted over data/monsters.json (648):
   a Short or Long Rest" in 2 names. Flat damage above CR 0: Carrionette, Flying Snake, Pixie, Sprite, Cultist, Empyrean.
   One attack wrote its bonus outside a tag (Relentless Nightmare RHW, `MONSTER_TEXT_CORRECTIONS` in extract-data).
 - `gear` (105): "item|source" or `{item, quantity}` / `{item, displayName}`. `alignmentPrefix` (12) is always "typically ".
-  Evasion on 4, Avoidance on 1 (Displacer Beast), Undead / Fungal Fortitude on 7, Regeneration on 17.
+  Evasion on 4, Avoidance on 1 (Displacer Beast), Undead / Fungal Fortitude on 7 (all DC 5 + damage, same
+  exceptions), Regeneration on 17 (4 of them from 0 HP: no "at least 1 hit point" in the text; Harkon "gains", not "regains").
 
 ## Podmínky u options podtříd (D461)
 
