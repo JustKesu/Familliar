@@ -145,7 +145,7 @@ export async function pickNpcMagicItems(
 	const carriedKinds = new Set(
 		(character.inventory ?? []).flatMap((row) => {
 			const item = resolve(row).ref
-			return item && canUse(item) ? [kindOf(item)] : []
+			return item && !row.magicBonus && canUse(item) ? [kindOf(item)] : []
 		}),
 	)
 	const legal: MagicPick[] = [
@@ -176,6 +176,35 @@ export async function pickNpcMagicItems(
 	return { items: picked.flatMap((pick) => pick.item ?? []), enchantments: picked.flatMap((pick) => pick.enchantment ?? []) }
 }
 
+export type HandBonus = Pick<CharacterInventoryItem, 'name' | 'source' | 'quantity' | 'magicBonus'>
+
+const rowKey = (row: { name: string; source: string }): string => `${row.name}|${row.source}`
+
+/** Bonuses typed on the sheet: a rebuild has the item, but not with this bonus. */
+export function handBonuses(inventory: readonly CharacterInventoryItem[], rebuilt: readonly CharacterInventoryItem[]): HandBonus[] {
+	const same = (row: CharacterInventoryItem) => rebuilt.filter((other) => !row.custom && rowKey(other) === rowKey(row))
+	return inventory
+		.filter((row) => row.magicBonus && same(row).length > 0 && !same(row).some((other) => other.magicBonus === row.magicBonus))
+		.map(({ name, source, quantity, magicBonus }) => ({ name, source, quantity, magicBonus }))
+}
+
+/** `left` = bonuses whose item is not among the rows; they still are items the character owns. */
+export function withHandBonuses(rows: readonly CharacterInventoryItem[], bonuses: readonly HandBonus[]): { rows: CharacterInventoryItem[]; left: HandBonus[] } {
+	let next = [...rows]
+	const left: HandBonus[] = []
+	for (const bonus of bonuses) {
+		const at = next.findIndex((row) => rowKey(row) === rowKey(bonus) && row.magicBonus === undefined)
+		if (at === -1) {
+			left.push(bonus)
+			continue
+		}
+		const row = next[at]!
+		const spare = row.quantity - bonus.quantity
+		next = [...next.slice(0, at), { ...row, ...bonus }, ...(spare > 0 ? [{ ...row, quantity: spare }] : []), ...next.slice(at + 1)]
+	}
+	return { rows: next, left }
+}
+
 /** Puts each bonus on the row in use, or on the best other row of its kind; an item with magic of its own keeps only that. */
 export async function enchantGear(inventory: CharacterInventoryItem[], enchantments: readonly NpcEnchantment[]): Promise<CharacterInventoryItem[]> {
 	const resolve = buildInventoryResolver(await loadItemRefs())
@@ -183,7 +212,7 @@ export async function enchantGear(inventory: CharacterInventoryItem[], enchantme
 	for (const { kind, bonus } of enchantments) {
 		const plain = rows.flatMap((row, index) => {
 			const item = resolve(row).ref
-			return item && !isMagicItem(item) && kindOf(item) === kind ? [index] : []
+			return item && !rows[index]!.magicBonus && !isMagicItem(item) && kindOf(item) === kind ? [index] : []
 		})
 		const target = plain.find((index) => rows[index]!.equipped) ?? plain[0]
 		if (target === undefined) continue

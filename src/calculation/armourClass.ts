@@ -19,12 +19,12 @@ import type { Ability } from '../abilities/abilityScores'
 import type { Character } from '../storage/character'
 import { ABILITY_ABBREVIATIONS } from './abilityAbbreviations'
 import { computeAbilityScore } from './abilityScores'
-import type { FeatEffectEntry } from './featEffects'
+import { characterFeats, type FeatEffectEntry } from './featEffects'
 import { hasSubclass } from './featureGrants'
 import { hasFightingStyle } from './fightingStyles'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import type { MagicBonus } from './magicBonus'
-import { type NaturalArmour, naturalArmourOf } from './speciesNatural'
+import { armourClassBonusOf, type NaturalArmour, naturalArmourOf } from './speciesNatural'
 import { type Calculated, type Contribution, known, unknown } from './types'
 
 export type ArmourCategory = 'light' | 'medium' | 'heavy'
@@ -74,7 +74,7 @@ export interface EquippedGear {
 	incompleteArmour: { name: string; reason: string; kind: 'armour' | 'shield' }[]
 }
 
-export type AcFormulaKey = 'barbarian-unarmored-defense' | 'monk-unarmored-defense' | 'draconic-resilience' | 'dance-unarmored-defense' | 'mage-armor'
+export type AcFormulaKey = 'barbarian-unarmored-defense' | 'monk-unarmored-defense' | 'draconic-resilience' | 'dance-unarmored-defense' | 'genies-splendor' | 'dragon-hide' | 'mage-armor'
 
 interface AcFormula {
 	label: string
@@ -115,6 +115,19 @@ export const AC_FORMULAS: Record<AcFormulaKey, AcFormula> = {
 		base: 10,
 		abilities: ['dexterity', 'charisma'],
 		shieldAllowed: false,
+	},
+	'genies-splendor': {
+		label: "Genie's Splendor",
+		base: 10,
+		abilities: ['dexterity', 'charisma'],
+		shieldAllowed: true,
+	},
+	// XGE feat: "you can calculate your AC as 13 + your Dexterity modifier. You can use a shield and still gain this benefit."
+	'dragon-hide': {
+		label: 'Dragon Hide',
+		base: 13,
+		abilities: ['dexterity'],
+		shieldAllowed: true,
 	},
 	'mage-armor': {
 		label: 'Mage Armor',
@@ -162,16 +175,18 @@ function abilityAbbreviation(ability: Ability): string {
 	return code.charAt(0).toUpperCase() + code.slice(1)
 }
 
-function armourCandidate(armour: EquippedArmour, dexterity: number): Candidate {
-	const cap = DEX_CAP_BY_CATEGORY[armour.category]
+function armourCandidate(armour: EquippedArmour, dexterity: number, mediumArmorMaster: boolean): Candidate {
+	// XPHB Medium Armor Master: "you can add 3, rather than 2 to your AC if you have a Dexterity score of 16 or higher."
+	const raisedCap = mediumArmorMaster && armour.category === 'medium' && dexterity >= 3
+	const cap = raisedCap ? 3 : DEX_CAP_BY_CATEGORY[armour.category]
 	const rows: Contribution[] = [{ source: `${armour.name} (${CATEGORY_LABELS[armour.category]})`, amount: armour.ac }]
 
 	if (cap === null) {
 		rows.push({ source: 'dexterity modifier', amount: 0, note: `${CATEGORY_LABELS[armour.category]} allows no Dexterity bonus` })
 	} else if (dexterity > cap) {
-		rows.push({ source: 'dexterity modifier', amount: cap, note: `capped at +${cap} by ${CATEGORY_LABELS[armour.category]}` })
+		rows.push({ source: 'dexterity modifier', amount: cap, note: `capped at +${cap} by ${CATEGORY_LABELS[armour.category]}${raisedCap ? ' with Medium Armor Master' : ''}` })
 	} else {
-		rows.push({ source: 'dexterity modifier', amount: dexterity })
+		rows.push({ source: 'dexterity modifier', amount: dexterity, ...(raisedCap ? { note: 'up to +3 with Medium Armor Master' } : {}) })
 	}
 	// Slice e: the magic bonus is its own named line, never added into the suit's base AC.
 	rows.push(...armour.magicBonus.contributions)
@@ -250,15 +265,16 @@ export function computeArmourClass(
 		modifiers[ability] = result.value.modifier
 	}
 
+	const hasFeat = (name: string): boolean => characterFeats(character, feats).some((feat) => feat.name === name)
 	const candidates: Candidate[] = [
-		gear.armour ? armourCandidate(gear.armour, modifiers.dexterity) : unarmouredCandidate(modifiers.dexterity, gear.carriedArmourNotWorn, gear.incompleteArmour),
+		gear.armour ? armourCandidate(gear.armour, modifiers.dexterity, hasFeat('Medium Armor Master')) : unarmouredCandidate(modifiers.dexterity, gear.carriedArmourNotWorn, gear.incompleteArmour),
 	]
 	// Every alternative formula in the data requires that no armour be worn; a Shield is ruled out by some of them only.
 	// An ineligible formula is still listed, so a Barbarian in chain mail can see why Unarmored Defense did not apply.
 	// D449: a worn custom suit or shield with no numbers yet is still worn armour or a wielded shield.
 	const wornArmourName = gear.armour?.name ?? gear.incompleteArmour.find((entry) => entry.kind === 'armour')?.name
 	const shieldName = gear.shield?.name ?? gear.incompleteArmour.find((entry) => entry.kind === 'shield')?.name
-	for (const key of formulaKeys) {
+	for (const key of [...formulaKeys, ...(hasFeat('Dragon Hide') ? (['dragon-hide'] as const) : [])]) {
 		const candidate = formulaCandidate(key, modifiers)
 		if (wornArmourName) candidate.notAppliedReason = `not available while wearing ${wornArmourName}`
 		else if (shieldName && !AC_FORMULAS[key].shieldAllowed) candidate.notAppliedReason = `not available while wielding ${shieldName}`
@@ -296,6 +312,8 @@ export function computeArmourClass(
 	if (wornArmourName && hasFightingStyle(character, feats, 'Defense')) breakdown.push({ source: 'Defense (Fighting Style)', amount: 1 })
 	// XGE Forge Domain 6: "While wearing heavy armor, you gain a +1 bonus to AC."
 	if (gear.armour?.category === 'heavy' && hasSubclass(character, 'Cleric', 'Forge Domain', 6)) breakdown.push({ source: 'Soul of the Forge', amount: 1 })
+	const speciesBonus = armourClassBonusOf(character.species)
+	if (speciesBonus) breakdown.push(speciesBonus)
 	breakdown.push(...wornItemBonuses)
 
 	const value = breakdown.reduce((sum, row) => sum + row.amount, 0)

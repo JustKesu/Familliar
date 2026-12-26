@@ -156,6 +156,28 @@ describe('changing an NPC', () => {
 		expect(only()).toEqual(before)
 	})
 
+	it('keeps the bonus typed on a starting weapon, rolled hit points and an even background bonus', { timeout: 60_000 }, async () => {
+		const BRON = { ...ZARA, name: 'Bron', level: 5, className: 'Fighter', subclass: 'Champion', background: 'Soldier', abilityPriority: ['strength', 'constitution', 'dexterity', 'wisdom', 'charisma', 'intelligence'] }
+		await runWith(() => createNpc('guard', SETTINGS), BRON, {})
+		const store = new CharacterStore()
+		const { id: _id, ...made } = only()
+		const at = made.inventory!.findIndex((row) => row.equipped === 'held')
+		const weapon = made.inventory![at]!
+		const hitPointLevels = [2, 3, 4, 5].map((level) => ({ level, kind: 'roll' as const, dieResult: 10 }))
+		const abilityBonus = { strength: 1, dexterity: 1, constitution: 1 }
+		store.update(_id, { ...made, abilityBonus, hitPointLevels, inventory: made.inventory!.map((row, index) => (index === at ? { ...row, magicBonus: 3 as const } : row)) })
+		const before = only()
+
+		expect(await runWith(() => changeNpc(_id, 'level 7, more gloomy', SETTINGS), { ...BRON, level: 7 }, {})).toBe(true)
+		const after = only()
+		expect(after.classes[0]!.level).toBe(7)
+		expect(after.abilityBonus).toEqual(abilityBonus)
+		expect(after.hitPointLevels!.slice(0, 4)).toEqual(hitPointLevels)
+		expect(after.hitPointLevels!.slice(4)).toEqual([6, 7].map((level) => ({ level, kind: 'average', dieResult: 6 })))
+		expect(after.inventory!.filter((row) => row.magicBonus === 3)).toMatchObject([{ name: weapon.name, quantity: 1 }])
+		expect(after.inventory!.map((row) => row.name).sort()).toEqual(before.inventory!.map((row) => row.name).sort())
+	})
+
 	it('names why an NPC cannot be changed', () => {
 		const npc = { id: 'x', name: 'X', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 1 }] } as never as Parameters<typeof conceptOf>[0]
 		expect(conceptOf(npc, lists)).toMatch(/not finished/)

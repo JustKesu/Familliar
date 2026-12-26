@@ -631,9 +631,9 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 	// D367: +5 TGS2 (Improved Launch, Bloodbound, Hurricane on a Short Rest; Sight Beyond Sight, Arcane Conduit on a Long Rest).
 	// D420: +1 Hexblade's Curse (untagged XGE recharge, Short Rest).
 	// D458: +35 single uses (29 untagged XGE/TCE/RHW features, feats and invocations, 6 runes), Arcane Shot and Fighting Spirit.
-	it("holds 146 known maxima: 114 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot and Fighting Spirit", () => {
-		expect(singleUse).toHaveLength(146)
-		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(114)
+	it("holds 147 known maxima: 115 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot and Fighting Spirit", () => {
+		expect(singleUse).toHaveLength(147)
+		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(115)
 	})
 
 	it('D458: every untagged row matches the real text and is known', () => {
@@ -667,7 +667,7 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 				"Hexblade's Curse",
 				'Arcane Shot', 'Cloud Rune', 'Fire Rune', 'Frost Rune', 'Hill Rune', 'Stone Rune', 'Storm Rune', 'Cloak of Flies', 'Detect Portal', 'Ethereal Step',
 				'Fade Away', 'Fathomless Plunge', 'Favored by the Gods', 'Ghostly Gaze', "Magic-User's Nemesis", 'Mantle of Whispers', 'Master Duelist',
-				'Orcish Fury', 'Second Chance', 'Spirit Totem', 'Tomb of Levistus', 'Wind Soul', 'Words of Terror',
+				'Orcish Fury', 'Potent Dragonmark', 'Second Chance', 'Spirit Totem', 'Tomb of Levistus', 'Wind Soul', 'Words of Terror',
 			].sort(),
 		)
 	})

@@ -7,16 +7,28 @@ import type { Character } from '../storage/character'
 import { computeAbilityScore } from './abilityScores'
 import type { FeatEffectEntry } from './featEffects'
 import { characterFeats } from './featEffects'
-import { initiativeFeatureBonuses } from './featureModifierBonuses'
+import { featureNotes, initiativeFeatureBonuses } from './featureModifierBonuses'
+import { hasSubclass } from './featureGrants'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { computeProficiencyBonus } from './proficiencyBonus'
 import { type Calculated, type Contribution, known, unknown } from './types'
 
-/** XPHB Alert: "When you roll Initiative, you can add your Proficiency Bonus to the roll." feats.json has no other Alert (DATA.md). */
-function alertInitiative(character: Character, feats: readonly FeatEffectEntry[]): Contribution[] {
-	if (!characterFeats(character, feats).some((feat) => feat.name === 'Alert' && feat.source === 'XPHB')) return []
+/**
+ * XPHB Alert (feats.json has no other Alert, DATA.md) and the Harengon's Hare-Trigger add the Proficiency Bonus itself, which
+ * the rules allow once per roll. Aura of the Sentinel (Watchers 7) is "a bonus equal to" it, so it stacks with either.
+ */
+function proficiencyInitiative(character: Character, feats: readonly FeatEffectEntry[]): Contribution[] {
+	const once = [
+		...(characterFeats(character, feats).some((feat) => feat.name === 'Alert' && feat.source === 'XPHB') ? ['feat (Alert)'] : []),
+		...(character.species?.name === 'Harengon' && character.species.source === 'MPMM' ? ['Hare-Trigger (Harengon)'] : []),
+	]
+	const sentinel = hasSubclass(character, 'Paladin', 'Oath of the Watchers', 7) ? ['Aura of the Sentinel'] : []
 	const bonus = computeProficiencyBonus(character.classes)
-	return [bonus.status === 'known' ? { source: 'feat (Alert)', amount: bonus.value } : { source: 'feat (Alert)', amount: 0, note: `Proficiency Bonus not known: ${bonus.reason}` }]
+	return [...once, ...sentinel].map((source, index) => {
+		if (bonus.status === 'unknown') return { source, amount: 0, note: `Proficiency Bonus not known: ${bonus.reason}` }
+		if (index > 0 && index < once.length) return { source, amount: 0, note: 'the Proficiency Bonus is already added' }
+		return { source, amount: bonus.value }
+	})
 }
 
 /** `itemBonuses`: a custom item's initiative bonus (R14a1), each its own line. */
@@ -31,9 +43,10 @@ export function computeInitiative(
 
 	const breakdown: Contribution[] = [
 		{ source: 'dexterity modifier', amount: dexterity.value.modifier },
-		...alertInitiative(character, feats),
+		...proficiencyInitiative(character, feats),
 		...initiativeFeatureBonuses(character, feats, itemAbilityGrants),
 		...itemBonuses,
+		...featureNotes('initiative', character),
 	]
 	const total = breakdown.reduce((sum, contribution) => sum + contribution.amount, 0)
 	return known(total, breakdown)

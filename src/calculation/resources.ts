@@ -380,6 +380,8 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	'Fathomless Plunge': ONCE_PER_SHORT_REST,
 	'Favored by the Gods': ONCE_PER_SHORT_REST,
 	'Ghostly Gaze': ONCE_PER_SHORT_REST,
+	// D477: the feat's own extra spell slot for the mark's spells.
+	'Potent Dragonmark': { sentence: /\bone extra spell slot\b/i, shortRest: 'all' },
 	"Magic-User's Nemesis": ONCE_PER_SHORT_REST,
 	'Mantle of Whispers': ONCE_PER_SHORT_REST,
 	'Master Duelist': ONCE_PER_SHORT_REST,

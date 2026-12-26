@@ -45,6 +45,7 @@ const AC_FEATURE_SOURCES: readonly FeatureSource[] = [
 	{ key: 'monk-unarmored-defense', featureName: 'Unarmored Defense', className: 'Monk', subclassShortName: null },
 	{ key: 'draconic-resilience', featureName: 'Draconic Resilience', className: 'Sorcerer', subclassShortName: 'Draconic' },
 	{ key: 'dance-unarmored-defense', featureName: 'Unarmored Defense', className: 'Bard', subclassShortName: 'Dance' },
+	{ key: 'genies-splendor', featureName: "Genie's Splendor", className: 'Paladin', subclassShortName: 'Noble Genies' },
 ]
 
 /** The only spell in the data that sets an AC formula; one entry, so the source is not needed to disambiguate. */

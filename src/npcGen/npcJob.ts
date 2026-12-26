@@ -30,7 +30,7 @@ import {
 import { drawPortrait, portraitsFor } from './aiPortrait'
 import { buildNpc, heldEquipmentText } from './buildNpc'
 import { nameKey, type NpcOffer } from './namePicker'
-import { heldEnchantments } from './npcGear'
+import { handBonuses, heldEnchantments } from './npcGear'
 
 /** D471: the same run makes a player character on the home screen. */
 export type CreatedKind = 'npc' | 'character'
@@ -144,6 +144,8 @@ export function conceptOf(character: Character, lists: NpcLists, plannedSubclass
 		background: { name: background.name, source: background.source },
 		abilityPriority: [...ABILITIES].sort((a, b) => abilityScores.scores[b] - abilityScores.scores[a]),
 		abilityScores,
+		abilityBonus: character.abilityBonus,
+		hitPointLevels: character.hitPointLevels,
 	}
 }
 
@@ -221,12 +223,17 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 	const { concept, levelStated, replaced } = await ask<ValidConcept>(conceptPrompt('', lists, { current, request }), conceptSchema(lists), (value) => validateConcept(value, lists, current))
 	setJob({ step: 'Choosing what to change…' })
 
-	const held = [...storedNames(character), ...(await heldEnchantments(character)), ...(await heldEquipmentText(character))]
+	const heldBy = async (owner: Character) => [...storedNames(owner), ...(await heldEnchantments(owner)), ...(await heldEquipmentText(owner))]
+	const same = await buildNpc({ ...current, wanted: await heldBy(character) })
+	const bonuses = handBonuses(character.inventory ?? [], same.input.inventory ?? [])
+	// A bonus typed by hand comes back on its own row, so it must not also ask for a "+2 Weapon".
+	const typed = (row: CharacterInventoryItem) => bonuses.some((bonus) => bonus.name === row.name && bonus.source === row.source && bonus.magicBonus === row.magicBonus)
+	const held = await heldBy({ ...character, inventory: character.inventory?.map((row) => (typed(row) ? { ...row, magicBonus: undefined } : row)) })
 	const heldKeys = new Set(held.map(nameKey))
-	const same = await buildNpc({ ...current, wanted: held })
 	const kept = {
 		items: itemsAddedByHand(character.inventory ?? [], same.input.inventory ?? []),
 		feats: (character.grantedFeats ?? []).filter((feat) => feat.origin === 'manual'),
+		bonuses,
 	}
 	const { offers } = await buildNpc({ ...concept, wanted: held })
 	const answer = await ask(

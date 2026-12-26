@@ -2017,7 +2017,7 @@ describe('CharacterSheet', () => {
 				])
 				expect(attackRow(container, 'Longsword').querySelector('.sheet__action-ammo')).toBeNull()
 				expect(attackRow(container, 'Unarmed Strike').querySelector('.sheet__action-ammo')).toBeNull()
-				expect(attackRow(container, 'Longsword').querySelector('.sheet__action-notes')!.textContent).toBe('Properties: Versatile')
+				expect(attackRow(container, 'Longsword').querySelector('.sheet__action-notes')!.textContent).toBe('Properties: Versatile · Critical Hit on 19–20 (Improved Critical)')
 				expect(screen.queryByRole('button', { name: /^Spend one/ })).toBeNull()
 			})
 

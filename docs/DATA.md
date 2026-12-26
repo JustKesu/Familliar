@@ -2410,8 +2410,26 @@ Counted, in the hand tables of `featureModifierBonuses.ts`, `featureSpeed.ts`, `
 - Truesight 60 ft.: Sight Beyond Sight (Way of the Aether 17)
 - Potent Spellcasting (Cleric 7, Druid 7): +WIS to the damage of that class's cantrips; Magic Stone already carries the modifier
 
-Not counted: Climb, Swim and Fly Speeds from features (Roving is accepted in KNOWN-ACCEPTED), Infiltrator's 5 ft. (an armour
+Not counted: Roving's Climb and Swim Speeds (accepted in KNOWN-ACCEPTED), Infiltrator's 5 ft. (an armour
 model the app does not track), and bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).
+
+## Standing effects, second scan (D477)
+
+`scripts/investigate-standing-effects.mjs` lists the names per kind of effect; with names as arguments it prints the sentences.
+Prose only, now counted:
+- AC: Genie's Splendor (Noble Genies 3) 10 + DEX + CHA, Integrated Protection (Warforged) +1, Dragon Hide 13 + DEX,
+  Medium Armor Master cap 3
+- Initiative: Hare-Trigger (Harengon) and Aura of the Sentinel (Watchers 7) Proficiency Bonus
+- Proficiency: Medic (Grim Surgeon 3) Medicine with Expertise, Spelldrinker 3 Arcana, Eagle Eye (Steel Hawk 10) Perception,
+  Iron Mind (Gloom Stalker 7) Wisdom saves, Assassin's Tools (Assassin 3), Primal Lore (College of the Moon 3) Druidic
+- Movement: Second-Story Work and Athlete climb, Aquatic Affinity and Gift of the Depths swim, Wind Soul fly 60
+- Unarmed Strike dice: Unarmed Fighting, Tavern Brawler, Dragon Hide, Bardic Damage (College of Dance 3)
+- Spells: Channeler (College of Spirits 3) Guidance is missing from that subclass's `additionalSpells`; Potent Dragonmark
+  prepares the mark's `expanded` list and gives one slot per Short or Long Rest
+
+Checked and already right: attacks per action, hit point maximum, attunement limits, Expertise, the other always-prepared spells.
+Left as text: effects of a form, a state or a choice made each rest (Bestial Soul, Aspect of the Wilds, Stride of the Elements,
+Dragon Wings, Bladesong, Durable Magic), and once-per-turn damage riders.
 
 ## Nature's Ward (Circle of the Land 10, XPHB)
 

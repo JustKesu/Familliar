@@ -175,6 +175,8 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 			abilityPriority,
 			...(forPlayer ? { forPlayer } : {}),
 			...(keepsScores ? { abilityScores: current.abilityScores } : {}),
+			...(keepsScores && usedBackground.name === current.background.name && usedBackground.source === current.background.source ? { abilityBonus: current.abilityBonus } : {}),
+			...(current?.className === cls.name ? { hitPointLevels: current.hitPointLevels } : {}),
 		},
 		levelStated: level !== null && raw.levelStated === true,
 		party: { ...(isUpTo20(raw.partySize) ? { size: raw.partySize } : {}), ...(isUpTo20(raw.partyLevel) ? { level: raw.partyLevel } : {}) },

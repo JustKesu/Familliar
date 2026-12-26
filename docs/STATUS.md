@@ -98,7 +98,8 @@ ability score z custom předmětu snižuje (min 1). e2e `fixesFSI` (a–i), unit
 ### Pravidla sheetu, která nejsou vidět z kódu (D315, D449, D453, D454)
 D315: Fighting Style počítané (`calculation/fightingStyles.ts`), rychlost z featur,
 záchrany Monk 14 / Rogue 15 + Aura of Protection, dvě instance Magic Initiate. Odpočinky fungují i při 0 HP.
-Bonusy jen z textu featur (dovednosti, iniciativa, záchrany): `calculation/featureModifierBonuses.ts`; Potent
+Bonusy jen z textu featur (dovednosti, iniciativa, záchrany; od D477 i řádky bez čísla `FEATURE_NOTES`): `calculation/featureModifierBonuses.ts`;
+druhy pohybu `featureSpeedModes` (`featureSpeed.ts`), kostky Unarmed Strike `unarmedStrikeOptions` (`weaponAttacks.ts`); Potent
 Spellcasting: `cantripAddsModifier`. Long Rest ruší dočasné HP. D469: 0 HP končí koncentraci, okamžitá smrt (`isInstantDeath`).
 D449: capstony Barbarian / Monk 20 (`CAPSTONES` v `abilityScores.ts`), strop half-featu 20,
 Dread Ambusher v iniciativě, min 1 HP za úroveň (korekční řádek), neúplná custom zbroj, Channel Divinity s jedním

@@ -1,23 +1,23 @@
-# Report: portrait library (26. 12. 2026), on branch claude/project-thread-d5glgq, NOT on main
+# Report: standing effects that exist only in rules text (26. 12. 2026)
 
-Waiting for Daniel's answer to two cards: publish the library, and pictures for monsters.
+A scan of class, subclass, feat, option and species texts against what the sheet computes. 22 features were missing and are
+now counted (list in DATA.md, "Standing effects, second scan"; decision D477): four Armour Class rules, two initiative bonuses,
+six proficiencies, five movement modes, four Unarmed Strike dice, two spell grants (Dragon Hide counts in two groups).
+Advantage on Initiative and Athletics, the Champion's critical range and the Bugbear's reach are now stated, without a number.
 
-- `public/portraits/`: 260 WebP images (6.8 MB) from the core portraits of The Battle for Wesnoth 1.18.0, `CREDITS.txt` (artist and
-  license per image, from Wesnoth's `copyrights.csv`, MD5 of every source file matched), `GPL-2.0.txt`.
-  GPL v2+ or CC BY-SA 4.0. Left out: ships, images with an unknown artist, one made from a third-party photo.
-- `src/portrait/portraitLibrary.json` (catalogue, loaded on demand), `libraryPortrait.ts`, `PortraitLibraryDialog.tsx`;
-  `usePortraitUpload` has `browse()`. "Choose from library" in the sheet's portrait menu, "Library" under the wizard square.
-  The pick goes through the crop dialog, starting at the top of the figure, and is stored as before (D264, D267): no schema change,
-  and online storage grows by the same 256x256 JPEG as with an uploaded picture.
-- `src/npcGen/aiPortrait.ts`: an NPC or character made from a sentence gets a portrait the AI picks by name within its species' group.
-  Species the library does not show keep the letter. Change with AI never touches the portrait.
+Verified: typecheck, unit tests, validate-data, full e2e. New: `src/sheet/standingEffects.test.ts` (real data) and
+`e2e/standingEffects.spec.ts` (sheet at 1280 and 390 px). Two old expectations changed: a Champion's weapon notes now carry
+the critical range, and the count of single-use features rose by one (Potent Dragonmark's slot).
 
-Verified: typecheck, validate-data; full unit run before the AI part, then `src/portrait` and `src/npcGen`; e2e `portraitLibrary`, `portrait`
-(before `renderPortrait` moved to its own file), `dmNpcAi`. Screenshots at 1280 and 390 px.
-NOT run: the full e2e. Run it after merging main and before the push to main.
+Rozhodnutí v kódu:
+- Alert and Hare-Trigger add the Proficiency Bonus once between them
+- the Unarmed Strike row shows the best option, the others stand in its breakdown
+- Unarmed Fighting reads any held row as a full hand, a torch too
+- Iron Mind on a character who already has Wisdom saves states that another save is to be chosen, it does not store it
+- Potent Dragonmark's spells use the ability picked for the mark; its extra slot is a counter on the feat
 
-Rozhodnutí v kódu: groups and names of the pictures, Drow, Duergar, Tiefling, Halfling, Gnome and others get no automatic picture.
+For the user to decide:
+- Roving (Ranger 6) also gives Climb and Swim Speeds equal to Speed. He once chose to leave that out, but the same kind of
+  speed now shows for five other features. Showing it is one row per mode in `SPEED_MODE_FEATURES`.
 
-Before publishing: a DECISIONS entry for the library with Daniel's answer.
-
-Manual browser check for the user: whether the style of the pictures suits him.
+Manual browser check for the user: nothing.

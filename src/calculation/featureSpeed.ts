@@ -1,4 +1,5 @@
 import type { EquippedArmour, EquippedShield } from './armourClass'
+import type { GrantedSpeedMode } from './speciesTraits'
 import type { Contribution } from './types'
 
 /*
@@ -25,6 +26,21 @@ const SPEED_FEATURES: readonly { name: string; amount: number | 'table'; conditi
 	{ name: 'Superior Mobility', amount: 10, condition: 'none' },
 	{ name: 'Windswept', amount: 5, condition: 'none' },
 ]
+
+/** D477: always-on movement modes. Those of a chosen form, a rest-long choice or an active state stay text. */
+const SPEED_MODE_FEATURES: readonly GrantedSpeedMode[] = [
+	{ name: 'Second-Story Work', mode: 'climb', range: 'walk' },
+	{ name: 'Athlete', mode: 'climb', range: 'walk' },
+	{ name: 'Aquatic Affinity', mode: 'swim', range: 'walk' },
+	{ name: 'Gift of the Depths', mode: 'swim', range: 'walk' },
+	// XGE Storm Sorcery 18: "a magical flying speed of 60 feet."
+	{ name: 'Wind Soul', mode: 'fly', range: 60 },
+]
+
+/** `names`: the class features, feats and invocations the character has. */
+export function featureSpeedModes(names: readonly string[]): GrantedSpeedMode[] {
+	return SPEED_MODE_FEATURES.filter((entry) => names.includes(entry.name))
+}
 
 function blockedBy(condition: SpeedCondition, armour: EquippedArmour | null, shield: EquippedShield | null): string | null {
 	if (condition === 'noArmourNoShield') {

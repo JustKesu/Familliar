@@ -76,6 +76,7 @@ import { loadDataFile } from '../dataLoader/dataLoader'
 import { featSpellcastingAbilityOptions } from '../featAsi/featAsiData'
 import { featInstances, loadBackgroundOriginFeat, type FeatInstance, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import type { Character } from '../storage/character'
+import { extractFeatExpandedSpellList } from './classSpellListData'
 import { chosenSpellUsageFor } from './chosenSpellUsage'
 import { featAdditionalSpellsEntry, isFilterChoiceFeat, isNamedBlockFeat } from './featSpellChoiceData'
 import { UNRESOLVED_ABILITY_REASON } from './raceSpells'
@@ -403,7 +404,9 @@ export function extractFeatGrantedSpells(parsedFeats: unknown, parsedSpells: unk
 	const result: FeatGrantedSpell[] = []
 	// D11: a Mark feat's numeric grant keys are gated on total level — a feat isn't tied to a class.
 	const characterLevel = totalCharacterLevel(character.classes)
-	for (const choice of featInstances(character, backgroundOriginFeat)) {
+	const instances = featInstances(character, backgroundOriginFeat)
+	const potentMark = instances.find((choice) => choice.name === 'Potent Dragonmark' && choice.source === 'EFA')
+	for (const choice of instances) {
 		const chosenAbility = choice.chosenAbility ? ABILITY_ABBREVIATIONS[choice.chosenAbility] : undefined
 		const spells = [
 			...extractFixedFeatSpells(parsedFeats, parsedSpells, choice.name, choice.source, characterLevel, chosenAbility, choice.blockName),
@@ -411,6 +414,11 @@ export function extractFeatGrantedSpells(parsedFeats: unknown, parsedSpells: unk
 			...extractFilterChoiceSpells(parsedFeats, parsedSpells, choice),
 		]
 		result.push(...spells.map((spell) => ({ ...spell, featInstance: choice.key })))
+		if (!potentMark) continue
+		// D477, EFA Potent Dragonmark: "You always have the spells on your Spells of the Mark list (if any) prepared." Cast with the mark's own ability.
+		for (const spell of extractFeatExpandedSpellList(parsedFeats, parsedSpells, choice.name, choice.source)) {
+			result.push({ name: spell.name, source: spell.source, level: spell.level, ritual: spell.ritual, concentration: spell.concentration, origin: 'feat', featName: potentMark.name, featInstance: potentMark.key, ability: chosenAbility, usage: null })
+		}
 	}
 	// D419: a class Fighting Style holding Blessed/Druidic Warrior teaches its stored cantrips with the feat's own ability.
 	for (const style of character.fightingStyles ?? []) {

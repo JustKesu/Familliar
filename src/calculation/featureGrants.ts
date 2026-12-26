@@ -121,6 +121,7 @@ export const FEATURE_GRANTS: FeatureGrant[] = [
 			}),
 		},
 	}),
+	subclassGrant('Rogue', 'Assassin', 'XPHB', { tools: ['Disguise Kit', "Poisoner's Kit"] }),
 	subclassGrant('Rogue', 'Mastermind', 'XGE', { tools: ['Disguise Kit', 'Forgery Kit'] }),
 	subclassGrant('Sorcerer', 'Storm Sorcery', 'XGE', { languages: ['Primordial'] }),
 	subclassGrant('Warlock', 'The Hexblade', 'XGE', { armor: ['medium', 'shield'], weapons: [MARTIAL] }),

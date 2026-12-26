@@ -1,5 +1,5 @@
 import { ABILITIES, STANDARD_ARRAY, type Ability, type AbilityScores, type CharacterAbilityScores } from '../abilities/abilityScores'
-import { abilityBonusChoiceToMap } from '../backgrounds/abilityBonus'
+import { abilityBonusDistributionToMap, type AbilityBonusDistribution } from '../backgrounds/abilityBonus'
 import { loadBackgrounds } from '../backgrounds/backgroundData'
 import { loadBeasts } from '../beasts/beastData'
 import { wildShapeForms, wildShapeLimits } from '../beasts/wildShapeData'
@@ -18,6 +18,7 @@ import { wizardMaxSpellLevel } from '../creation/wizardSpellbook'
 import {
 	emptyWizardData,
 	isStepComplete,
+	distributionFromBonusMap,
 	saveCharacter,
 	visibleSteps,
 	wizardKenseiSlots,
@@ -39,6 +40,7 @@ import { fightingStyleOptions, loadFightingStyleGrantLevel } from '../fightingSt
 import { genieEntryFor, isGenieClass } from '../genie/genie'
 import { isLandClass, landEntryFor } from '../land/land'
 import { loadCharacterMaxHp } from '../hitPoints/hpDefault'
+import { isValidHitPointEntry } from '../hitPoints/hitPointEntry'
 import {
 	buildStartingInventory,
 	categoryPickKey,
@@ -81,14 +83,14 @@ import { filterSpellsByLevel } from '../spells/spellLevelFilter'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, isSubclassSpellChoice, loadSubclassSpellChoiceOffers } from '../spells/subclassSpellChoiceData'
-import { CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import { loadSubclassLevelFor } from '../subclass/subclassData'
 import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
 import { loadToolCategoryOptions } from '../toolProficiencies/toolProficiencyData'
 import { NamePicker, nameKey, type NpcOffer } from './namePicker'
 import { CANTRIP_DEFAULTS, npcFeatAsiChoices, npcFeatDetails, SPELL_DEFAULTS, withoutHeld, type NpcHeld } from './npcFeats'
-import { enchantGear, equipNpc, npcItemCounts, pickNpcMagicItems, playerItemCounts, startingCopperAtLevel } from './npcGear'
+import { enchantGear, equipNpc, npcItemCounts, pickNpcMagicItems, playerItemCounts, startingCopperAtLevel, withHandBonuses, type HandBonus } from './npcGear'
 
 export interface NpcPlan {
 	name: string
@@ -103,12 +105,15 @@ export interface NpcPlan {
 	abilityPriority: readonly Ability[]
 	/** Set by a change that keeps the priority, so hand-edited scores survive it. */
 	abilityScores?: CharacterAbilityScores
+	/** The same for the background's bonus and the hit dice; an entry this background or class does not allow is ignored. */
+	abilityBonus?: AbilityBonusMap
+	hitPointLevels?: CharacterHitPointLevel[]
 	/** D471: a player character gets the book's starting items and gold for its level, an NPC the D467 counts. */
 	forPlayer?: boolean
 	/** Every name the NPC should have, whatever kind it is, in order of preference. */
 	wanted: readonly string[]
 	/** A change: what the DM added on the sheet by hand and no choice of the build covers. */
-	kept?: { items: CharacterInventoryItem[]; feats: CharacterGrantedFeat[] }
+	kept?: { items: CharacterInventoryItem[]; feats: CharacterGrantedFeat[]; bonuses?: HandBonus[] }
 }
 
 export interface NpcBuild {
@@ -180,8 +185,11 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		scores: Object.fromEntries(abilityOrder.map((ability, index) => [ability, STANDARD_ARRAY[index]!])) as AbilityScores,
 	}
 	const [plusTwo, plusOne] = abilityOrder.filter((ability) => background.abilityChoices.includes(ability))
-	const abilityBonus = abilityBonusChoiceToMap({ kind: 'twoOne', plusTwo: plusTwo!, plusOne: plusOne! }, background.abilityChoices)
-	data.backgroundChoice = { name: background.name, source: background.source, abilityBonus, abilityBonusDistribution: { mode: 'twoOne', plusTwo: plusTwo!, plusOne: plusOne! } }
+	const ownBonus = abilityBonusDistributionToMap(distributionFromBonusMap(plan.abilityBonus), background.abilityChoices)
+	const keepsBonus = ABILITIES.every((ability) => ownBonus[ability] === plan.abilityBonus?.[ability]) && Object.keys(ownBonus).length > 1
+	const abilityBonusDistribution: AbilityBonusDistribution = (keepsBonus && distributionFromBonusMap(plan.abilityBonus)) || { mode: 'twoOne', plusTwo: plusTwo!, plusOne: plusOne! }
+	const abilityBonus = abilityBonusDistributionToMap(abilityBonusDistribution, background.abilityChoices)
+	data.backgroundChoice = { name: background.name, source: background.source, abilityBonus, abilityBonusDistribution }
 
 	const classSaves = saveData.find((entry) => entry.className === className && entry.classSource === classSource)?.abilities ?? []
 	const held: NpcHeld = {
@@ -503,7 +511,10 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		const forms = wildShapeForms(await loadBeasts(), formLimits).sort((a, b) => b.crNumber - a.crNumber)
 		data.wildShapeForms = picker.pick('Wild Shape forms', forms, formLimits.knownForms).map(({ name, source }) => ({ name, source }))
 	}
-	data.hitPointLevels = Array.from({ length: level - 1 }, (_, index) => ({ level: index + 2, kind: 'average' as const, dieResult: fixedAverage(hitDie) }))
+	data.hitPointLevels = Array.from({ length: level - 1 }, (_, index) => {
+		const own = plan.hitPointLevels?.find((entry) => entry.level === index + 2)
+		return own && isValidHitPointEntry(own, hitDie) ? own : { level: index + 2, kind: 'average' as const, dieResult: fixedAverage(hitDie) }
+	})
 
 	const conditions: WizardStepConditions = {
 		expertiseRequiredCount,
@@ -545,23 +556,25 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const memory = new Map<string, string>()
 	const store = new CharacterStore({ getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value), removeItem: (key) => void memory.delete(key) })
 	const saved = saveCharacter(store, data, background.skillProficiencies, conditions, starting, undefined, undefined, undefined, await loadPickSourceLookup())
-	const magic = await pickNpcMagicItems(saved, backgroundFeat, picker, plan.forPlayer ? playerItemCounts(level) : npcItemCounts(level))
+	const { items: keptItems = [], feats: keptFeats = [], bonuses = [] } = plan.kept ?? {}
+	const starter = withHandBonuses(saved.inventory ?? [], bonuses)
+	const magic = await pickNpcMagicItems({ ...saved, inventory: starter.rows }, backgroundFeat, picker, plan.forPlayer ? playerItemCounts(level) : npcItemCounts(level))
 	// D455, D473: play state the wizard has no step for.
 	const damageTypeChoices = Object.fromEntries(
 		damageTypeChoicesFor([cls]).map(({ feature, options }) => [feature, picker.pick(`${feature} (resistance)`, Object.keys(options), 1, ['Fire'])[0]!]),
 	)
 	// A type its subclass already resists would waste a pick.
 	const resisted = Object.keys(damageTypeChoices).map((feature) => chosenDamageType(feature, damageTypeChoices))
-	const { items: keptItems = [], feats: keptFeats = [] } = plan.kept ?? {}
 	const energyResistances = [...featInstances(saved, backgroundFeat), ...keptFeats].some(isEnergyBoon)
 		? picker.pick(ENERGY_BOON, ENERGY_BOON_TYPES.filter((type) => !resisted.includes(type)), ENERGY_BOON_COUNT, ['fire', 'cold'])
 		: []
 	const play = { ...saved.play, ...(land ? { circleLand: land } : {}), ...(Object.keys(damageTypeChoices).length > 0 ? { damageTypeChoices } : {}), ...(energyResistances.length > 0 ? { energyResistances } : {}) }
+	const found = withHandBonuses(magic.items.map(({ name, source }) => ({ name, source, quantity: 1 })), starter.left)
 	const carried: Character = {
 		...saved,
 		...(Object.keys(play).length > 0 ? { play } : {}),
 		...(plan.forPlayer ? { currencyCopper: (saved.currencyCopper ?? 0) + startingCopperAtLevel(level) } : {}),
-		inventory: [...(saved.inventory ?? []), ...magic.items.map(({ name, source }) => ({ name, source, quantity: 1 })), ...keptItems],
+		inventory: [...starter.rows, ...found.rows, ...found.left, ...keptItems],
 		...(keptFeats.length > 0 ? { grantedFeats: [...(saved.grantedFeats ?? []), ...keptFeats] } : {}),
 	}
 	const scores = computeAbilityScores(saved, featEffects)

@@ -760,7 +760,7 @@ export interface HeldClassLookup {
 }
 
 /** A stored +2/+1 or +1/+1/+1 map read back as the chooser's own state, so an edited background reopens showing which mode was taken rather than an empty chooser beside a filled bonus. */
-function distributionFromBonusMap(abilityBonus: AbilityBonusMap | undefined): AbilityBonusDistribution | null {
+export function distributionFromBonusMap(abilityBonus: AbilityBonusMap | undefined): AbilityBonusDistribution | null {
 	const entries = Object.entries(abilityBonus ?? {}) as [Ability, number][]
 	if (entries.length === 0) return null
 	const plusTwo = entries.find(([, amount]) => amount === 2)

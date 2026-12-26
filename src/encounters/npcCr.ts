@@ -4,12 +4,13 @@ import { totalCharacterLevel } from '../calculation/characterLevel'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting } from '../calculation/spellcasting'
 import { characterSpellSlotMaxima } from '../calculation/spellSlots'
-import { averageOf, computeAttacksPerAction, computeWeaponAttacks, type AttackDamage } from '../calculation/weaponAttacks'
+import { averageOf, computeAttacksPerAction, computeWeaponAttacks, unarmedStrikeOptions, type AttackDamage } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { heldInvocations } from '../featAsi/featInstances'
 import { itemSpellGrants } from '../inventory/customItemGrants'
 import { loadItemRefs } from '../inventory/inventoryData'
 import { loadCombinedSpellParts } from '../sheet/combinedSpells'
+import { buildEquippedGear } from '../sheet/armourClassData'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import { itemSpellActionRows, itemSpells as buildItemSpells } from '../sheet/itemSpellRows'
@@ -160,7 +161,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const options: NpcOffence[] = []
 
 	const held = buildHeldWeapons(inventory, itemRefs)
-	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs))
+	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, buildEquippedGear(inventory, itemRefs)))
 	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
 	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
 	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))

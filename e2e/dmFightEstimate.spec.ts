@@ -100,18 +100,21 @@ test('D476: the leveled spells of an NPC make the fight more dangerous', async (
     spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: spells.map((name) => ({ name, source: 'XPHB' })) }],
     npc: true,
   })
-  const enemyDamage = async (id: string) => {
+  const openWith = async (id: string) => {
     await page.evaluate(
       ([key, value]) => localStorage.setItem(key, value),
       [ENCOUNTERS, JSON.stringify({ schemaVersion: 4, encounters: [{ ...encounter, groups: [], npcs: [{ id: 'npc-1', characterId: id, name: id, cr: '4' }] }] })],
     )
     await page.goto('/#/dm')
     await page.goto(`/#/dm/encounter/${ID}`)
-    await expect(details(page)).toHaveText(/Enemy damage \d+$/)
-    return Number(/\d+$/.exec((await details(page).textContent())!)![0])
   }
+  // The line shows before the NPC's sheet has loaded, without its damage.
+  const shown = async () => Number(/Enemy damage (\d+)$/.exec((await details(page).textContent()) ?? '')?.[1] ?? 0)
   await page.goto('/')
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHARACTERS, JSON.stringify([mage('plain', ['Fire Bolt']), mage('burning', ['Fire Bolt', 'Fireball'])])])
-  const plain = await enemyDamage('plain')
-  expect(await enemyDamage('burning')).toBeGreaterThan(3 * plain)
+  await openWith('plain')
+  await expect.poll(shown).toBeGreaterThan(0)
+  const plain = await shown()
+  await openWith('burning')
+  await expect.poll(shown).toBeGreaterThan(3 * plain)
 })

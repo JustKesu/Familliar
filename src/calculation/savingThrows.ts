@@ -42,6 +42,7 @@ function findClassProficiencies(
 // D203: prose only (DATA.md). XPHB class keyed by subclass name, as in subclassSkillGrants.ts.
 const SUBCLASS_SAVE_GRANTS: readonly { className: string; subclass: string; level: number; featureName: string; ability: Ability }[] = [
 	{ className: 'Cleric', subclass: 'Knowledge Domain', level: 6, featureName: 'Unfettered Mind', ability: 'intelligence' },
+	{ className: 'Ranger', subclass: 'Gloom Stalker', level: 7, featureName: 'Iron Mind', ability: 'wisdom' },
 ]
 
 // A5, XPHB prose: Disciplined Survivor "proficiency in all saving throws"; Slippery Mind "proficiency in Wisdom and Charisma saving throws".

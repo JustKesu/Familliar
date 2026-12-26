@@ -119,6 +119,11 @@ export function formatTableDice(cell: unknown): string | null {
  * no class carrying such a column. Pure; loadWeaponAttackData does the fetch.
  */
 export function martialArtsDieFrom(character: Character, parsedClasses: unknown): string | null {
+	return classTableDieFrom(character, parsedClasses, 'martial arts')
+}
+
+/** The die in the first class table column whose label contains `columnLabel`, at the character's level in that class. */
+function classTableDieFrom(character: Character, parsedClasses: unknown, columnLabel: string): string | null {
 	if (!Array.isArray(parsedClasses)) throw new Error('classes.json: expected a top-level array.')
 
 	for (const characterClass of character.classes) {
@@ -130,7 +135,7 @@ export function martialArtsDieFrom(character: Character, parsedClasses: unknown)
 
 		for (const group of entry['classTableGroups']) {
 			if (!isRecord(group) || !Array.isArray(group['colLabels']) || !Array.isArray(group['rows'])) continue
-			const column = group['colLabels'].findIndex((label) => typeof label === 'string' && label.toLowerCase().includes('martial arts'))
+			const column = group['colLabels'].findIndex((label) => typeof label === 'string' && label.toLowerCase().includes(columnLabel))
 			if (column === -1) continue
 			const row = group['rows'][characterClass.level - 1]
 			const die = Array.isArray(row) ? formatTableDice(row[column]) : null
@@ -207,6 +212,8 @@ export function featureNamesFor(character: Character, parsedClassFeatures: unkno
 export interface WeaponAttackData {
 	grants: WeaponProficiencyGrant[]
 	martialArtsDie: string | null
+	/** The Bard table's Bardic Inspiration die; null without a Bard level. */
+	bardicDie: string | null
 	/** A4: the Monk table's Unarmored Movement bonus; null without a Monk level. */
 	unarmoredMovement: number | null
 	/** Feature names, for computeAttacksPerAction. */
@@ -229,6 +236,7 @@ export async function loadWeaponAttackData(character: Character): Promise<Weapon
 	return {
 		grants: [...weaponProficiencyGrantsFor(character, classes, extractFeatWeaponProficiencyEntries(feats), backgroundOriginFeat), ...itemWeaponGrants(itemGrants)],
 		martialArtsDie: martialArtsDieFrom(character, classes),
+		bardicDie: classTableDieFrom(character, classes, 'bardic die'),
 		unarmoredMovement: unarmoredMovementFrom(character, classes),
 		featureNames: featureNamesFor(character, classFeatures, subclassFeatures, classes),
 		proficiencies: computeProficiencies(character, classes, featInstances(character, backgroundOriginFeat), extractFeatProficiencyEntries(feats), itemGrants),

@@ -6,10 +6,10 @@ export interface SubclassSkillGrant {
 	/** Absent for a class feature (Primal Knowledge, D392), which `featureName` names instead. */
 	subclass?: string
 	featureName?: string
-	/** Class level the grant arrives at: 3 for every entry, whatever level the 2014 feature carries (D176). */
+	/** Class level the grant arrives at: 3 for a subclass's first features, whatever level the 2014 feature carries (D176). */
 	level: number
 	fixed?: readonly string[]
-	/** Scout's Survivalist doubles the proficiency bonus for its fixed skills. */
+	/** Survivalist (Scout) and Medic (Grim Surgeon) double the proficiency bonus for their fixed skills. */
 	expertise?: true
 	/**
 	 * `count` picks (default 1) from `from`; with `orLanguage`, a language instead (Cavalier, Samurai).
@@ -28,6 +28,10 @@ export const SUBCLASS_SKILL_GRANTS: readonly SubclassSkillGrant[] = [
 	{ className: 'Monk', subclass: 'Way of the Drunken Master', level: 3, fixed: ['performance'] },
 	{ className: 'Rogue', subclass: 'Scout', level: 3, fixed: ['nature', 'survival'], expertise: true },
 	{ className: 'Monk', subclass: 'Warrior of Mercy', level: 3, fixed: ['insight', 'medicine'] },
+	// D477: TGS2.
+	{ className: 'Rogue', subclass: 'Grim Surgeon', level: 3, fixed: ['medicine'], expertise: true },
+	{ className: 'Paladin', subclass: 'Oath of the Spelldrinker', level: 3, fixed: ['arcana'] },
+	{ className: 'Fighter', subclass: 'Steel Hawk', level: 10, fixed: ['perception'] },
 	{ className: 'Fighter', subclass: 'Battle Master', level: 3, choice: { grantedBy: 'battleMaster', from: FIGHTER_SKILLS } },
 	{ className: 'Cleric', subclass: 'Order Domain', level: 3, choice: { grantedBy: 'orderDomain', from: ['intimidation', 'persuasion'] } },
 	{ className: 'Cleric', subclass: 'Peace Domain', level: 3, choice: { grantedBy: 'peaceDomain', from: ['insight', 'performance', 'persuasion'] } },

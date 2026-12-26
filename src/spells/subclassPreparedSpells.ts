@@ -526,6 +526,12 @@ export async function loadClassAlwaysPreparedSpells(className: string, classSour
 	return extractClassAlwaysPreparedSpells(parsedClasses, parsedSpells, className, classSource, classLevel)
 }
 
+/** D477: a grant stated in the feature's text that `additionalSpells` leaves out, in that field's own shape. */
+const SUBCLASS_TEXT_GRANTS: Record<string, Record<string, unknown>> = {
+	// Channeler: "You know the Guidance cantrip."
+	'College of Spirits|RHW': { known: { '3': ['guidance|xphb#c'] } },
+}
+
 /**
  * Pure filter (D38). Takes ONE subclass identity plus the character's level
  * in that class (D11 — a multiclass caller unions per class, not built
@@ -581,7 +587,9 @@ export function extractSubclassAlwaysPreparedSpells(
 		isLandClass({ className, classSource, subclass: subclassSource === 'XPHB' ? subclassName : null }) ||
 		isDivineSoulClass({ className, classSource, subclass: subclassSource === 'XGE' ? subclassName : null })
 
-	for (const entry of subclass.additionalSpells) {
+	const textGrant = SUBCLASS_TEXT_GRANTS[`${subclassName}|${subclassSource}`]
+	const entries: unknown[] = textGrant ? [...subclass.additionalSpells, textGrant] : subclass.additionalSpells
+	for (const entry of entries) {
 		if (!isRecord(entry)) continue
 		if (oneEntryOnly && entry['name'] !== chosenEntryName) continue
 
