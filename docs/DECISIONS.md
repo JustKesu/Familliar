@@ -6565,7 +6565,7 @@ je zbraň, kterou tak vedou data, nebo ta, které hráč dal bonus.
 (e) Savant (Abjurer, Diviner, Evoker, Illusionist) nenabízí cantripy, i když je data dovolují: kouzlo se zapisuje do
 spellbooku a tam cantripy nepatří.
 
-## D480 — Knihovna portrétů a obrázky monster
+## D481 — Knihovna portrétů a obrázky monster
 
 Rozhodl Daniel 26. 12. 2026: knihovna 260 portrétů ze hry The Battle for Wesnoth a obrázky u monster jen tam, kde sedí.
 Podrobnosti zvolil Claude. Doplňuje D264–D267.
