@@ -5,8 +5,6 @@ Co není rozhodnuté. Rozhodnutá otázka se odsud smaže a zapíše do `docs/DE
 ## Větší
 
 - **Nature's Ward:** ukazovat na sheetu odolnost podle zvolené krajiny (Circle of the Land, Druid 10)?
-- **AI generátor dál:** boss na dvě sezení (dva navazující souboje, nebo jeden boss se dvěma fázemi)?
-- **Stavy s počtem kol:** mají na nule samy zmizet, jen připomenout, nebo zůstat štítkem bez počtu?
 - **Plné e2e testy trvají v cloudu 9–10 minut** (lokálně 3). Rozdělit, zrychlit, nebo nechat?
 
 ## Drobné, s doporučením nechat být

@@ -695,7 +695,7 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 	{
 		from: 80,
 		to: 81,
-		/* 81 adds Character.play.armorModel (D485). A version-80 Armorer has no model chosen — the step only tags. */
+		/* 81 adds Character.play.armorModel (D486). A version-80 Armorer has no model chosen — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 81 }),
 	},
 ]

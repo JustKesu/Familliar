@@ -13,6 +13,8 @@ import {
 	keepDamageTaken,
 	nextTurn,
 	removeCondition,
+	setConditionRounds,
+	tickConditions,
 	rollSaves,
 	sortInitiative,
 	startCombat,
@@ -182,5 +184,38 @@ describe('saves, damage and healing', () => {
 		const prone = addCondition(addCondition(hurt, ['w1', 'w2'], 'Prone'), ['w1'], 'Prone')
 		expect(prone.conditions).toEqual({ w1: ['Prone'], w2: ['Prone'] })
 		expect(removeCondition(prone, 'w1', 'Prone').conditions).toEqual({ w2: ['Prone'] })
+	})
+})
+
+describe('D485 condition rounds', () => {
+	const order: InitiativeEntry[] = [
+		{ kind: 'group', groupId: 'gw', initiative: 15, bonus: 2 },
+		{ kind: 'npc', npcId: 'n1', initiative: 10, bonus: 0 },
+	]
+	const poisoned = setConditionRounds(addCondition(startCombat(order, [wolves], () => 11), ['w1', 'w2'], 'Poisoned'), ['w1', 'n1'], 'Poisoned', 1)
+
+	it('counts down only for the creature whose turn ends, stops at 0 and never removes the condition', () => {
+		const once = tickConditions(poisoned, [wolves])
+		expect(once.conditionRounds).toEqual({ w1: { Poisoned: 0 }, n1: { Poisoned: 1 } })
+		const twice = tickConditions(once, [wolves])
+		expect(twice.conditionRounds).toEqual(once.conditionRounds)
+		expect(twice.conditions).toEqual({ w1: ['Poisoned'], w2: ['Poisoned'] })
+		expect(tickConditions({ ...once, turn: 1 }, [wolves]).conditionRounds).toEqual({ w1: { Poisoned: 0 }, n1: { Poisoned: 0 } })
+	})
+
+	it('nextTurn alone does not count, so taking a creature out of the fight costs nobody a round', () => {
+		expect(nextTurn(poisoned, [wolves]).conditionRounds).toEqual(poisoned.conditionRounds)
+	})
+
+	it('a removed condition takes its count with it', () => {
+		const removed = removeCondition(poisoned, 'w1', 'Poisoned')
+		expect(removed.conditionRounds).toEqual({ n1: { Poisoned: 1 } })
+		expect('conditionRounds' in setConditionRounds(removed, ['n1'], 'Poisoned', null)).toBe(false)
+	})
+
+	it('isCombat accepts counts, their absence, and rejects a broken one', () => {
+		expect(isCombat(poisoned)).toBe(true)
+		expect(isCombat(startCombat(order, [wolves], () => 11))).toBe(true)
+		expect(isCombat({ ...poisoned, conditionRounds: { w1: { Poisoned: -1 } } })).toBe(false)
 	})
 })

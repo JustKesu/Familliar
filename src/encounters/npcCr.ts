@@ -218,7 +218,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 
 	const atWill = options.reduce<NpcOffence | null>((best, option) => (best === null || option.dpr > best.dpr ? option : best), null)
 
-	/** Several dice lines can be alternatives or later turns, so only the largest one counts, unless one hit rolls them all (D485). */
+	/** Several dice lines can be alternatives or later turns, so only the largest one counts, unless one hit rolls them all (D486). */
 	const strongestAt = (slotLevel: number): SpellTurn | null => {
 		let best: SpellTurn | null = null
 		for (const entry of spells.entries) {

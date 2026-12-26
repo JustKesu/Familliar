@@ -6614,7 +6614,15 @@ Ring of Protection, Stone of Good Luck, custom předmět). Nepočítá se předm
 vlastní Aura of Protection, ta je při Incapacitated neaktivní. Přirozená 1 a 20 se čtou z kostky. Bless a auru jiného Paladina
 appka nesleduje, hráč je dopočítá a použije tlačítka Success a Failure.
 
-## D485 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
+## D485 — Stavy s počtem kol jen připomínají, boss na dvě sezení zůstává
+
+Rozhodl Daniel 26. 12. 2026.
+(a) Stav v souboji může dostat počet kol. Odečítá se na konci tahu tvora, který stav má. Na nule stav nezmizí, jen se
+zvýrazní („time's up“) a DM ho odebere sám. Bez čísla funguje všechno jako dřív.
+(b) Nové číslo u stavu, který tvor už má, odpočet přepíše. Stavy přidané na sheetu NPC počet nemají. Zvolil Claude.
+(c) Generátor na větu typu „boss na dvě sezení“ dál vytvoří jeden souboj.
+
+## D486 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D83 a D455.
 (a) Model zbroje (Dreadnaught, Guardian, Infiltrator) je play state: `Character.play.armorModel`, schéma 81. Vybírá se selectem
@@ -6626,7 +6634,7 @@ rychlosti a ruší nevýhodu na Stealth. Změna subclass nebo odebrání úrovn�
 (d) Odhad souboje sčítá všechny hody jednoho zásahu u kouzel z ručního seznamu v `npcCr.ts` (Ice Storm, Flame Strike,
 Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál platí nejsilnější řádek. Mění D479 c.
 
-## D486 — Připomenutí hodu na Concentration
+## D487 — Připomenutí hodu na Concentration
 
 Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustředící se postavy ukáže Constitution save a jeho DC (10,
 nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla

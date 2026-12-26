@@ -1852,7 +1852,7 @@ function CharacterSheetBody({
 	onEditHeroicInspiration?: (on: boolean) => void
 	/** D455: sets or, with null, clears the Circle of the Land's land. Absent leaves the select disabled. */
 	onEditCircleLand?: (land: CircleLand | null) => void
-	/** D485: null clears the armor model. */
+	/** D486: null clears the armor model. */
 	onEditArmorModel?: (model: ArmorModel | null) => void
 	onEditDamageTypeChoice?: (feature: string, option: string | null) => void
 	onEditEnergyResistances?: (types: string[]) => void
@@ -2069,7 +2069,7 @@ function CharacterSheetBody({
 		)
 		if (filled) onEditSpellbooks(filled)
 	}, [character, spellDetails, onEditSpellbooks])
-	/** D486: the last damage taken while concentrating; one use only, never stored. */
+	/** D487: the last damage taken while concentrating; one use only, never stored. */
 	const [concentrationHit, setConcentrationHit] = useState<{ characterId: string; spell: string; damage: number } | null>(null)
 	const [dismissedSavantNotices, setDismissedSavantNotices] = useState(() => loadSettings().dismissedSavantNotices)
 
@@ -2523,7 +2523,7 @@ function CharacterSheetBody({
 	const armourClass = computeArmourClass(character, gearInArmorModel(character, equippedGear), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
 	/* Step 7 slice e2b: an item's own speed adjustment arrives through the same `adjustments` parameter slice b's heavy-armour penalty does. */
 	const speed = computeSpeed(character, speciesTraitsData, [
-		/* D485, Arcane Armor: "If the armor normally has a Strength requirement, the Arcane Armor lacks this requirement for you." */
+		/* D486, Arcane Armor: "If the armor normally has a Strength requirement, the Arcane Armor lacks this requirement for you." */
 		...(activeArmorModel(character, equippedGear) ? [] : armourPenaltyAfterItems(armourSpeedPenalty(character, equippedGear.armour, feats, itemAbilityGrants), character.inventory ?? [], itemRefs ?? [])),
 		...armorModelSpeed(character, equippedGear),
 		/* A4: class features and the Speedy feat, gated on the same worn gear the AC formulas read. */
@@ -3176,7 +3176,7 @@ function CharacterSheetBody({
 					}
 				/>
 			)}
-			{/* D486: at 0 hit points the spell has already ended (D469), so there is no save to remind of. */}
+			{/* D487: at 0 hit points the spell has already ended (D469), so there is no save to remind of. */}
 			{concentrationHit !== null && concentratingOn !== null && concentrationHit.characterId === character.id && concentrationHit.spell === concentratingOn.name && (
 				<ConcentrationReminder
 					spell={concentrationHit.spell}
@@ -3651,7 +3651,7 @@ function CharacterSheetBody({
 				aria-labelledby="sheet-tab-actions"
 				className={activeTab === 'actions' ? 'sheet__panel sheet__panel--active' : 'sheet__panel'}
 			>
-			{/* D485: the model is play state (D83), changed here after a rest, no rest check. */}
+			{/* D486: the model is play state (D83), changed here after a rest, no rest check. */}
 			{hasArmorModel(character.classes) && (
 				<div className="sheet__armor-model">
 					<label>

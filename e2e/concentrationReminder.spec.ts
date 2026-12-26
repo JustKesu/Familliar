@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/* D486: damage taken while concentrating reminds of the Constitution save. Seeded at schema 61. */
+/* D487: damage taken while concentrating reminds of the Constitution save. Seeded at schema 61. */
 const STORAGE_KEY = 'familliar:characters'
 const XPHB = 'XPHB'
 

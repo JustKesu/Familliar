@@ -1,6 +1,6 @@
 # Report: the Armorer's armor model, two rolls of one hit in the estimate, the Concentration reminder (26. 12. 2026)
 
-D485 and D486. The first two were left over from D479.
+D486 and D487. The first two were left over from D479.
 - New play state `Character.play.armorModel` (schema 81, tag-only step), a select "Armor model" on the Actions tab, pattern of
   Circle of the Land (D455). D83 already named the model as play state, so nothing Daniel decided is reversed.
 - The model's weapon is an attack line: Intelligence when higher, Improved Arsenal +1 from 9, Perfected Armor dice from 15,
@@ -9,10 +9,10 @@ D485 and D486. The first two were left over from D479.
   the armour's Stealth disadvantage.
 - An AI-built Armorer gets a model; Remove level and a change of subclass drop it.
 - The fight estimate adds both rolls of Ice Storm, Flame Strike, Destructive Wave, Jallarzi's Storm of Radiance and Meteor Swarm.
-- Concentration reminder (D486, Daniel said yes): Damage on a concentrating character shows the DC, a roll button and one that ends
+- Concentration reminder (D487, Daniel said yes): Damage on a concentrating character shows the DC, a roll button and one that ends
   the spell, under the header on every tab. A second hit replaces the first reminder.
 
-Verified: typecheck, unit tests, validate-data, full e2e. New: `armorModel.test.ts`, `e2e/armorModel.spec.ts` (1366 and 390 px),
+Verified: typecheck, unit tests, validate-data, full e2e (then main moved twice: unit and the touched e2e again). New: `armorModel.test.ts`, `e2e/armorModel.spec.ts` (1366 and 390 px),
 `e2e/concentrationReminder.spec.ts` (same widths), `ConcentrationReminder.test.ts`,
 cases in `npcCr.test.ts`, `buildNpc.test.ts`, `migrations.test.ts`. Looked at the Actions tab and the reminder at both widths.
 

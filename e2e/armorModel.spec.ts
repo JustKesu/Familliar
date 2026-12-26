@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-/* D485: the Armorer's armor model is chosen on the Actions tab and brings its special weapon. Seeded at schema 80. */
+/* D486: the Armorer's armor model is chosen on the Actions tab and brings its special weapon. Seeded at schema 80. */
 const STORAGE_KEY = 'familliar:characters'
 const XPHB = 'XPHB'
 
