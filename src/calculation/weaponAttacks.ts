@@ -29,6 +29,7 @@
 import type { Ability } from '../abilities/abilityScores'
 import { invocationAttackGrants, TOTAL_ATTACKS_BY_FEATURE_NAME } from '../attacks/extraAttackData'
 import { heldKenseiWeapons } from '../kensei/kensei'
+import { featMasteryWeapons } from '../masteries/weaponMaster'
 import { choiceNames, type Character, type WeaponGrip } from '../storage/character'
 import { isProficientWithWeapon, type WeaponProficiencyGrant } from '../weapons/weaponProficiency'
 import { computeAbilityScore } from './abilityScores'
@@ -315,11 +316,11 @@ function heavyNote(weapon: ResolvedWeapon, scores: Partial<Record<Ability, numbe
 	return score !== undefined && score < HEAVY_MINIMUM ? `Disadvantage on attack rolls: Heavy needs ${ability === 'strength' ? 'Strength' : 'Dexterity'} ${HEAVY_MINIMUM}, you have ${score}` : null
 }
 
-/** R5a (D181): a weapon's mastery property applies only to a weapon kind the character has mastered (Character.masteries stores bare weapon names, D97). */
-function notesFor(weapon: ResolvedWeapon, proficient: boolean, masteredKinds: ReadonlySet<string>): string[] {
+/** R5a (D181): a weapon's mastery property applies only to a weapon kind the character has mastered (Character.masteries stores bare weapon names, D97). D495: Weapon Master's pick counts "provided you have proficiency with it". */
+function notesFor(weapon: ResolvedWeapon, proficient: boolean, mastered: boolean): string[] {
 	const notes: string[] = []
 	const mastery = weapon.masteryFull ?? []
-	if (mastery.length > 0 && masteredKinds.has(weapon.name)) notes.push(`Mastery: ${mastery.join(', ')}`)
+	if (mastery.length > 0 && mastered) notes.push(`Mastery: ${mastery.join(', ')}`)
 	const properties = weapon.propertyFull ?? []
 	if (properties.length > 0) notes.push(`Properties: ${properties.join(', ')}`)
 	if (!proficient) notes.push('Not proficient — no proficiency bonus on the attack roll')
@@ -441,6 +442,7 @@ export function computeWeaponAttacks(
 	const arcaneEmpowerment = hasArcaneEmpowerment(character)
 	const proficiencyBonus = computeProficiencyBonus(character.classes)
 	const masteredKinds = new Set(choiceNames(character.masteries))
+	const featMasteredKinds = new Set(featMasteryWeapons(characterFeats(character, feats)))
 	const kenseiWeapons = heldKenseiWeapons(character.classes, character.kenseiWeapons).map((pick) => pick.name)
 	const martialArtsOff = monkDie === null ? null : martialArtsBlockedBy(gear, held, kenseiWeapons)
 	// A non-null die means Martial Arts applies, so the ability clause and the die never disagree (D77).
@@ -524,7 +526,7 @@ export function computeWeaponAttacks(
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),
 			damage: scoresUnknown ? unknown(scoresUnknown) : noDice ? unknown(noDice) : known(damage, damage.breakdown),
-			notes: [...notesFor(weapon, proficient, masteredKinds), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...(noDice ? [noDice] : [])],
+			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...(noDice ? [noDice] : [])],
 			abilityChoice: choice,
 			...(weapon.ammoType !== undefined ? { ammoType: weapon.ammoType } : {}),
 		}

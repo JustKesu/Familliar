@@ -5,6 +5,9 @@ export interface NpcOffer {
 	options: string[]
 }
 
+/** D495: the weapon of the Weapon Master feat. */
+export const WEAPON_MASTER_LABEL = 'Weapon mastery from Weapon Master'
+
 export const nameKey = (name: string): string => name.toLowerCase().replace(/[^a-z0-9+]/g, '')
 
 const nameOf = (option: string | { name: string }): string => (typeof option === 'string' ? option : option.name)

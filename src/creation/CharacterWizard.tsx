@@ -73,6 +73,7 @@ import {
 } from '../inventory/startingEquipmentData'
 import type { ItemRef } from '../inventory/inventoryData'
 import { FeatAsiPicker } from '../featAsi/FeatAsiPicker'
+import { featMasteryWeapons } from '../masteries/weaponMaster'
 import { FeatSubChoicePicker, magicInitiateListsOf, type FeatChoiceHeld } from '../featAsi/FeatSubChoicePicker'
 import { featsRequiringAbilityChoice, loadFeatAsiGrants, loadFeats } from '../featAsi/featAsiData'
 import { featAsiStepValid, grantedFeatsOf, pickedFeats, useFeatAsiStepData } from '../featAsi/featAsiLevels'
@@ -1579,6 +1580,7 @@ export function CharacterWizard({
 			heldTools: toolsHeldElsewhere(proficiencies.tools, null),
 			knownLanguages: proficiencies.languages.filter((item) => !item.pending).map((item) => item.label),
 			magicInitiateLists: magicInitiateListsOf(others),
+			mastery: { character: draftCharacterForProficiencies, chosen: [...state.data.masteries, ...featMasteryWeapons(others)] },
 		}
 	}
 	/** D179: creation and level-up say a feat's own picks can wait; Edit Character is where they are made. */

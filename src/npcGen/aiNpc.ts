@@ -7,7 +7,7 @@ import type { SubclassChoice } from '../creation/wizardState'
 import { formatSpeciesName, loadSpeciesOptions } from '../species/speciesData'
 import { loadSubclassesFor } from '../subclass/subclassData'
 import type { NpcPlan } from './buildNpc'
-import { nameKey, type NpcOffer } from './namePicker'
+import { nameKey, WEAPON_MASTER_LABEL, type NpcOffer } from './namePicker'
 
 const MAX_NAME = 60
 const MAX_APPEARANCE = 1000
@@ -354,7 +354,7 @@ export function validatePicks(raw: unknown, offers: readonly NpcOffer[]): { want
 		return [{ offer, names: names.filter((name) => known.has(nameKey(name))).slice(0, offer.count) }]
 	})
 	// The build ranks one flat list, so a skill meant for Expertise or a weapon meant for a mastery has to come before the same names elsewhere.
-	const first = (label: string) => label === 'Expertise' || label === 'Weapon masteries'
+	const first = (label: string) => label === 'Expertise' || label === 'Weapon masteries' || label === WEAPON_MASTER_LABEL
 	const wanted = [...byOffer.filter(({ offer }) => first(offer.label)), ...byOffer.filter(({ offer }) => !first(offer.label))].flatMap(({ names }) => names)
 	return { wanted: [...new Set(wanted)], invalid: [...new Set(invalid)] }
 }

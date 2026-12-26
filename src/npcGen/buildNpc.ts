@@ -57,6 +57,8 @@ import { hasElegantCourtier, loadKenseiWeaponOptions } from '../kensei/kensei'
 import { classFeatureLanguageGrantsFor, FEATURE_LANGUAGE_TYPES, featureLanguageOptions, featureLanguageSlotCount } from '../languages/classFeatureLanguages'
 import { AUTOMATIC_LANGUAGE, CHOSEN_LANGUAGE_COUNT, loadLanguages } from '../languages/languageData'
 import { loadMasteryCountFor, loadMasteryWeaponsFor } from '../masteries/masteryData'
+import { isWeaponMasterFeat } from '../masteries/weaponMaster'
+import { loadWeaponMasterPool } from '../masteries/weaponMasterPool'
 import {
 	areClassOptionalFeaturesComplete,
 	evaluateClassOptionalFeatureGroups,
@@ -90,7 +92,7 @@ import { CharacterStore, type CharacterCreateInput } from '../storage/characterS
 import { loadSubclassLevelFor } from '../subclass/subclassData'
 import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
 import { loadToolCategoryOptions } from '../toolProficiencies/toolProficiencyData'
-import { NamePicker, nameKey, type NpcOffer } from './namePicker'
+import { NamePicker, nameKey, WEAPON_MASTER_LABEL, type NpcOffer } from './namePicker'
 import { CANTRIP_DEFAULTS, npcFeatAsiChoices, npcFeatDetails, SPELL_DEFAULTS, withoutHeld, type NpcHeld } from './npcFeats'
 import { enchantGear, equipNpc, npcItemCounts, pickNpcMagicItems, playerItemCounts, startingCopperAtLevel, withHandBonuses, type HandBonus } from './npcGear'
 
@@ -411,6 +413,13 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	if (masteryCount > 0) {
 		const weapons = await loadMasteryWeaponsFor(className, classSource, instances)
 		data.masteries = picker.pick('Weapon masteries', weapons, masteryCount, starting.inventory.map((item) => item.name)).map((weapon) => weapon.name)
+	}
+	// D495: after the class picks, so Weapon Master adds a weapon instead of repeating one.
+	for (const feat of [...data.featAsiChoices, ...data.grantedFeats]) {
+		if (('kind' in feat && feat.kind === 'asi') || !isWeaponMasterFeat(feat)) continue
+		const weapons = (await loadWeaponMasterPool())(draft()).filter((weapon) => !data.masteries.includes(weapon.name))
+		const [weapon] = picker.pick(WEAPON_MASTER_LABEL, weapons, 1, starting.inventory.map((item) => item.name))
+		if (weapon) feat.masteryWeapon = weapon.name
 	}
 
 	// Expertise

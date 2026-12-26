@@ -2526,7 +2526,7 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
   Training is in `rules.json` (`variantrule`).
 - Blowgun is the only plain weapon whose `dmg1` is not dice: `"1"`.
 - Only two species have `speed.fly`: Aarakocra and Fairy (MPMM). Both texts forbid flying in medium or heavy armour, no field does.
-- Weapon Master (XPHB feat) gives one mastery property of a chosen weapon, in prose only. The app has no place to store the pick.
+- Weapon Master (XPHB feat) gives one mastery property of a chosen weapon, in prose only (`feats.json` has just the ability choice); stored as `masteryWeapon` (D495).
 
 ## Companions and summoned creatures (D496)
 

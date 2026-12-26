@@ -17,11 +17,12 @@ Rozhodnutí v kódu:
 - The form pickers (wizard, Manage Extras) still show the plain Beast
 - An unlisted skill is not shown, all six saves are
 
-Verified: typecheck, unit tests, validate-data, full e2e; new e2e `wildShapeTransform` D496 a and b (390 px).
+Verified: typecheck, unit tests, validate-data, full e2e after merging main (D495); new e2e `wildShapeTransform` D496 a and b (390 px).
 
 For the user to decide (the first one is on a card in the thread):
 - No companion or summoned creature has a stat block in the app (Beast Master, Battle Smith, Reanimator, Find Steed, all "Summon …" spells).
   The source data has them; it is a new feature: extraction, a new kind of row in Extras and stored Hit Points
 - Features whose use comes back for a spell slot have no counter by D458 (Reanimated Companion, Animating Performance and others)
+- Still open from earlier tasks: count Dueling's +2 (D76, recommended); use boxes on phones 16 px, proposed 26 px (MN-1)
 
-Manual browser check for the user: nothing.
+Manual browser check for the user: from MN-1, the bigger checkboxes in a fight on a real phone.
