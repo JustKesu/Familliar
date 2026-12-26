@@ -749,3 +749,23 @@ describe('computeWeaponAttacks — species natural weapons (D358)', () => {
 		expect(fangs.notes).toContain('only while shifted')
 	})
 })
+
+describe('Battle Ready of the Battle Smith (D479)', () => {
+	const smith = (level: number, intelligence: number): Character => ({
+		...character('Artificer', level),
+		classes: [{ className: 'Artificer', classSource: 'EFA', subclass: 'Battle Smith', level }],
+		abilityScores: { method: 'roll', scores: { ...scores!.scores, intelligence } },
+	})
+	const row = (magic: boolean): HeldWeapon => ({ key: 'r', name: 'Longsword', source: 'XPHB', weapon: longsword, chosenAbility: null, grip: 'one-handed', magicBonus: noMagicBonus('Longsword'), ...(magic ? { magic: true } : {}) })
+	const damageOf = (subject: Character, magic: boolean) => {
+		const { damage } = computeWeaponAttacks(subject, [row(magic)], [])[0]!
+		return damage.status === 'known' ? damage.value.modifier : null
+	}
+
+	it('uses Intelligence with a magic weapon when it is higher, from level 3', () => {
+		expect(damageOf(smith(3, 18), true)).toBe(4)
+		expect(damageOf(smith(3, 18), false)).toBe(3)
+		expect(damageOf(smith(3, 12), true)).toBe(3)
+		expect(damageOf(smith(2, 18), true)).toBe(3)
+	})
+})

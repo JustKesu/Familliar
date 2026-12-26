@@ -1073,6 +1073,9 @@ test('M11b finding 1: single-class Wizard 2 → 3 with Evoker — the Savant pic
   await expect(savant).toContainText('These spells are added to your spellbook for free.')
   await expect(savant.getByLabel('Level 3, choice 1:')).toHaveCount(1)
   await expect(savant.getByLabel('Level 3, choice 2:')).toHaveCount(1)
+  // D479: the picks go into the spellbook, so no cantrips.
+  await expect(savant.getByRole('option', { name: 'Burning Hands' })).toHaveCount(2)
+  await expect(savant.getByRole('option', { name: 'Fire Bolt' })).toHaveCount(0)
   // Above the class list, not below it.
   expect(await savant.evaluate((node) => {
     const list = document.querySelector('.manage-spells__counter')

@@ -1,28 +1,30 @@
-# Report: playthrough with ready-made characters (26. 12. 2026)
+# Report: second round after the playthrough, and the Artificer (26. 12. 2026)
 
-12 characters (every class but the Artificer, levels 1 to 20) were loaded and compared with the 2024 rules at desktop width and 390 px, then
-levelled up, given a new class, reduced again, edited, rested, and one DM fight was played. Six bugs fixed (D478):
-- Bracers of Defense added +2 AC over armour or a Shield
-- Meteor Swarm, Flame Strike, Destructive Wave and Jallarzi's Storm of Radiance rolled half their damage
-- Spare the Dying always showed 15 feet
-- Abyssal Tiefling Darkvision 120 instead of 60 (error in the source data, corrected in `extract-data.js`)
-- Moon Druid forms showed the beast's AC, not Circle Forms' 13 + WIS when higher (`circleFormsArmourClass`)
-- the Remove level warning said "EI option" instead of "Eldritch Invocations"
+Follows the playthrough of 12 ready-made characters (D478). Now done (D479):
+- Notes at the spells they touch: Disciple of Life (at the slot level of the row), Supreme Healing, Empowered Evocation,
+  Alchemical Savant, Arcane Firearm, Guided Precision (`spellRiders.ts`; Elemental Affinity goes through it too).
+- A Wizard built by AI gets Spell Mastery from level 18 and Signature Spells from 20; a change by AI keeps the picks.
+- The fight estimate counts both rolls of Meteor Swarm (140 instead of 70).
+- Bug found on the way: a change by AI of an AI-built Evoker (any level) or Abjurer (13+) always failed. The Savant slot took
+  a cantrip. The Savant slots no longer offer cantrips, in the wizard and on the sheet either, and a rebuild keeps all spells.
+- Artificer: 8 characters (all six subclasses, levels 1 to 20) at desktop width and 390 px, 7 level ups on desktop and one on
+  a phone, Remove level on desktop. One bug: a Battle Smith did not use Intelligence with a magic weapon (Battle Ready), fixed.
 
-Verified: typecheck, unit tests, validate-data, full e2e. New: `e2e/playthroughFixes.spec.ts` (Circle Forms at 390 px too)
-and unit tests beside each change. No page error and no sideways overflow on any character.
-Not tried by hand: an NPC built by AI inside a fight (`dmNpcCombat.spec.ts` covers the fight).
+Verified: typecheck, unit tests, validate-data, full e2e. New: `spellRiders.test.ts` (real spells), cases in `buildNpc.test.ts`,
+`npcCr.test.ts`, `weaponAttacks.test.ts` and `e2e/playthroughFixes.spec.ts` g to i (Disciple of Life at 390 px too),
+`multiclassEndToEnd` M11b (no cantrips for a Savant), a rebuilt Evoker at levels 3, 13 and 20.
 
 Rozhodnutí v kódu:
-- `diceTags` marks two rolls of one hit only by "X damage and X damage"; every other repeat stays one line (D207)
-- the raised AC goes into the stat block opened from Extras too; Manage Extras shows none, it is a picker
-- the option group's name comes from the data, "Class option" when the data has none
+- which spells heal the moment they are cast is a hand list, the data tag is too wide (DATA.md)
+- Intelligence is taken for a magic weapon only when higher, with no selector, so the saved data did not change
+- Spell Mastery and Signature Spells take no prepared slots in an AI-built Wizard; without a wish it takes Magic Missile
+  or Thunderwave, Mirror Image, Fireball and Counterspell
 
-For the user to decide (nothing built):
-- a reminder of the Constitution save and its DC when a concentrating character takes damage
+For the user to decide (card in the main chat): a reminder of the Constitution save when a concentrating character is hurt.
 
-Left for later, no decision needed: Disciple of Life (Life Domain) and Empowered Evocation (Evoker) are not noted at the
-spells they raise; the fight estimate (D476 c) counts one half of Meteor Swarm; a high-level Wizard built by AI gets no
-Spell Mastery or Signature Spells.
+Left for later:
+- the Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) have no attack line; the app does not
+  store the armour model, so it needs a new choice on the character and a question to the user first
+- the fight estimate still counts one line of a spell with two different rolls (Ice Storm 2d10 and 4d6)
 
 Manual browser check for the user: nothing.

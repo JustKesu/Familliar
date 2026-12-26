@@ -110,6 +110,9 @@ export function SubclassSpellChoicePicker({
 			<ul className="spell-picker__list">
 				{offers.map(({ slot, candidates }) => {
 					const current = pickFor(slot.grantedAtLevel, slot.slotIndex)
+					// D479: a Savant's cantrip saved before cantrips left the offer still shows, so the slot does not look empty.
+					const offered = candidates.some((candidate) => candidate.name === current?.name && candidate.source === current.source)
+					const options = current && !offered ? [current, ...candidates] : candidates
 					return (
 						<li key={pickKey(slot.grantedAtLevel, slot.slotIndex)} className="spell-picker__item">
 							<label>
@@ -128,7 +131,7 @@ export function SubclassSpellChoicePicker({
 									}}
 								>
 									<option value="">— choose a spell —</option>
-									{candidates.map((candidate) => {
+									{options.map((candidate) => {
 										const known = knownSpellReason(alreadyKnown, candidate, SUBCLASS_SPELL_CHOICE_PICKER_KEY)
 										// This slot's OWN current pick stays selectable — the dropdown has to be able to show it.
 										const isCurrent = current?.name === candidate.name && current.source === candidate.source

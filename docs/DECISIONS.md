@@ -6550,3 +6550,17 @@ Jallarzi's Storm of Radiance), má dva hody. D207 dál platí pro kostky, které
 (d) Abyssal Tiefling má Darkvision 60 stop: 120 v datech je chyba, jejich vlastní text i kniha říkají 60. Oprava je při extrakci.
 (e) Formy Moon Druida ukazují AC z Circle Forms (13 + WIS), když je vyšší než AC zvířete, a řádek to napíše.
 (f) Varování při Remove level píše název skupiny voleb („Eldritch Invocations“), ne kód z dat.
+
+## D479 — Poznámky podtříd u kouzel a Battle Smith s magickou zbraní
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D473 a D478.
+(a) U kouzla, kterého se týkají, stojí v poznámkách Disciple of Life (+2 + úroveň slotu, jen při seslání ze slotu), Supreme
+Healing, Empowered Evocation, Alchemical Savant, Arcane Firearm a Guided Precision. Do kostek se nepřičítají, hod vybírá
+hráč. Která kouzla léčí hned při seslání, drží ruční seznam v `spellRiders.ts`.
+(b) Wizard vytvořený přes AI dostane od úrovně 18 Spell Mastery a od 20 Signature Spells. Ty jsou připravené vždy, takže
+neberou místo mezi připravenými.
+(c) Odhad souboje počítá dva stejné hody jednoho zásahu (Meteor Swarm) dohromady. Doplňuje D476 c.
+(d) Battle Smith od úrovně 3 útočí magickou zbraní přes Intelligence, když je vyšší. Výběr vlastnosti u ní pak není. Magická
+je zbraň, kterou tak vedou data, nebo ta, které hráč dal bonus.
+(e) Savant (Abjurer, Diviner, Evoker, Illusionist) nenabízí cantripy, i když je data dovolují: kouzlo se zapisuje do
+spellbooku a tam cantripy nepatří.

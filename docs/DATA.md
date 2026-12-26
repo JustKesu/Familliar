@@ -2468,3 +2468,15 @@ na úroveň (18 má 7). Knihy 2024 úroveň sesilatele nepíšou.
   Flame Strike, Destructive Wave, Jallarzi's Storm of Radiance. Other repeats of the same dice are one roll named twice (D207).
 - Prose only: Spare the Dying (XPHB) is the one spell whose range grows with character level; Bracers of Defense is the one
   worn AC bonus with a condition (no armour, no Shield); Circle Forms (XPHB) AC 13 + WIS.
+
+## Subclass features that touch one roll of a spell (D479)
+
+Prose only. Noted at the spell (`spellRiders.ts`): Disciple of Life, Supreme Healing, Empowered Evocation, Alchemical Savant,
+Arcane Firearm, Guided Precision; Elemental Affinity since D473. Not noted: Strange Modifications (Reanimator, only with the
+companion near), Empowered Channeling (Spirits, a rolled die), Circle of Mortality (Grave, only at 0 Hit Points).
+The `HL` tag is wider than "restores Hit Points when cast": it also marks Aid, Goodberry, Dirge and the spells that raise the
+dead. `damageInflict` also marks Alter Self, Animate Objects, Elemental Weapon and Flame Arrows, whose damage is not the spell's.
+Battle Ready (Battle Smith 3): Intelligence for attacks with a magic weapon, prose only, counted in `weaponAttacks.ts`.
+The Savant slots of the four Wizard subclasses are `level=0;1;2|class=Wizard|school=…`: level 0 is wrong there, the pick goes
+into the spellbook, so `subclassSpellChoiceData.ts` drops it. College of Lore's level 0 is right.
+The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only and have no attack line.

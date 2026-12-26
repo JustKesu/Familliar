@@ -138,9 +138,10 @@ import {
 	type SpellsTabFilter,
 } from './spellsTabData'
 import { featureActionRows, poolKeyFromText, type FeatureActionData } from './featureActionRowData'
-import { cantripAddsModifier, casterAbilityModifier, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellDamageAffinity, type SpellGroupData } from './spellActionRowData'
+import { cantripAddsModifier, casterAbilityModifier, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellGroupData } from './spellActionRowData'
 import type { ActionType } from '../actions/actionTableFeatureData'
 import { holdsTwoLightWeapons, loadCombatActions, visibleCombatActions, type CombatAction } from '../actions/combatActions'
+import { NO_SPELL_RIDERS, riderNotes, spellRiders, type SpellRiders } from './spellRiders'
 import { formatRange, spellLevelLabel, spellRange } from './spellFormatting'
 import { BREATH_WEAPON, BREATH_WEAPON_AREAS, type BreathWeapon, computeBreathWeapon } from '../calculation/breathWeapon'
 import { FeatureLanguageSlots } from '../languages/FeatureLanguageSlots'
@@ -979,7 +980,7 @@ function SpellTabRow({
 	caster,
 	characterLevel,
 	agonizingBlast,
-	affinity,
+	riders,
 	ordinaryLeft,
 	pactLeft,
 	concentrating,
@@ -1000,7 +1001,7 @@ function SpellTabRow({
 	caster: SpellCaster
 	characterLevel: number
 	agonizingBlast: boolean
-	affinity: SpellDamageAffinity | null
+	riders: SpellRiders
 	/** Free slots of the section's ordinary level and of Pact Magic. */
 	ordinaryLeft: number
 	pactLeft: number
@@ -1024,6 +1025,8 @@ function SpellTabRow({
 		? spellEffect(detail, characterLevel, row.item?.castLevel ?? (action.kind === 'cast' && typeof section.key === 'number' ? section.key : detail.level), casterAbilityModifier(caster), cantripAddsModifier(caster, detail, agonizingBlast))
 		: null
 	const hitDc = detail ? rowHitDc(detail, caster) : null
+	// D479: an item's spell takes none of the class riders beyond the damage affinity.
+	const extraNotes = detail ? riderNotes(entry, detail, row.item ? { ...NO_SPELL_RIDERS, affinity: riders.affinity } : riders, action.kind === 'cast' && typeof section.key === 'number' ? section.key : null) : []
 	let use: ReactNode = null
 	let counter: ReactNode = null
 	if (action.kind === 'cast') {
@@ -1149,7 +1152,7 @@ function SpellTabRow({
 					<div className="sheet__spell-notes">
 						{counter}
 						{/* D429: on a phone the notes text lives in the open row only. */}
-						{!mobile && spellNotes(entry, detail, action.kind !== 'cast', characterLevel, affinity)}
+						{!mobile && spellNotes(entry, detail, action.kind !== 'cast', characterLevel, extraNotes)}
 					</div>
 				</>
 			) : (
@@ -1159,7 +1162,7 @@ function SpellTabRow({
 			)}
 			{open && (
 				<div className="sheet__spell-row-text">
-					{mobile && detail && <p className="sheet__spell-row-notes">{spellNotes(entry, detail, action.kind !== 'cast', characterLevel, affinity)}</p>}
+					{mobile && detail && <p className="sheet__spell-row-notes">{spellNotes(entry, detail, action.kind !== 'cast', characterLevel, extraNotes)}</p>}
 					{detail && <SpellDetailBody detail={detail} resolverData={resolverData} />}
 					<p className="sheet__spell-provenance">{provenanceLabel(entry, multiclass)}</p>
 					{detail?.concentration && onToggleConcentration && (
@@ -1190,7 +1193,7 @@ function SpellsSection({
 	casterOf,
 	characterLevel,
 	agonizingBlast,
-	affinity,
+	riders,
 	castingClassName,
 	multiclass,
 	spentSpellSlots,
@@ -1216,7 +1219,7 @@ function SpellsSection({
 	/** D372: adds the modifier to Eldritch Blast's damage. */
 	agonizingBlast: boolean
 	/** D473: Elemental Affinity's note. */
-	affinity: SpellDamageAffinity | null
+	riders: SpellRiders
 	castingClassName: string | null
 	multiclass: boolean
 	spentSpellSlots: SpentSpellSlots
@@ -1328,7 +1331,7 @@ function SpellsSection({
 												caster={casterOf(row)}
 												characterLevel={characterLevel}
 												agonizingBlast={agonizingBlast}
-												affinity={affinity}
+												riders={riders}
 												ordinaryLeft={ordinaryLeft}
 												pactLeft={pactLeft}
 												concentrating={concentratingOn !== null && matchesConcentration(concentratingOn, row.entry)}
@@ -2616,6 +2619,7 @@ function CharacterSheetBody({
 	const affinityType = chosenDamageType('Elemental Affinity', character.play?.damageTypeChoices)
 	const sorcererModifier = spellcastingEntries.find((entry) => entry.className === 'Sorcerer')?.abilityModifier
 	const affinity = affinityType !== null && sorcererModifier !== undefined ? { damageType: affinityType, modifier: sorcererModifier } : null
+	const riders = spellRiders(grantedFeatures, spellcastingEntries, affinity)
 	const saveAdvantages = [...traitSaveAdvantages, ...concentrationSaveAdvantageLines(invocations, chosenFeats)]
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
 	const spellActions = spellActionRows(
@@ -2628,7 +2632,7 @@ function CharacterSheetBody({
 		itemSpellActionRows(itemSpells, totalCharacterLevel(character.classes), agonizingBlast, affinity),
 		subclassSpellcastingEntries,
 		agonizingBlast,
-		affinity,
+		(entry, detail) => riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null),
 	)
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */
 	/*
@@ -3418,7 +3422,7 @@ function CharacterSheetBody({
 					casterOf={(row) => spellsTabRowCaster(row, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, subclassSpellcastingEntries)}
 					characterLevel={totalCharacterLevel(character.classes)}
 					agonizingBlast={agonizingBlast}
-					affinity={affinity}
+					riders={riders}
 					castingClassName={spellcastingEntries.length === 1 ? spellcastingEntries[0]!.className : null}
 				multiclass={multiclassed}
 					spentSpellSlots={spentSpellSlots}

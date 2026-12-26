@@ -79,6 +79,15 @@ export interface HeldWeapon {
 	magicBonus: MagicBonus
 	/** D401: the row the player marked as the pact weapon. */
 	pactWeapon?: boolean
+	/** D479: a magic item of the data, or a row the player gave a bonus. */
+	magic?: boolean
+}
+
+/** D479, Battle Smith 3 (Battle Ready): "When you attack with a magic weapon, you can use your Intelligence modifier, instead of your Strength or Dexterity modifier, for the attack and damage rolls." */
+const ARCANE_EMPOWERMENT_REASON = 'Battle Ready'
+
+function hasArcaneEmpowerment(character: Character): boolean {
+	return character.classes.some((entry) => entry.className === 'Artificer' && entry.subclass === 'Battle Smith' && entry.level >= 3)
 }
 
 /** D402, XDMG Bracers of Archery: "you gain a +2 bonus to damage rolls made with such weapons" — "such" is the Longbow and Shortbow it grants proficiency with; the data has only the bare bonusWeaponDamage "+2". */
@@ -387,6 +396,9 @@ export function computeWeaponAttacks(
 	// D417: only the pact weapon reads Charisma, so an unknown Charisma removes that option rather than every attack line.
 	const charisma = computeAbilityScore('charisma', character, feats, itemAbilityGrants)
 	modifiers.charisma = charisma.status === 'known' ? charisma.value.modifier : 0
+	const intelligence = computeAbilityScore('intelligence', character, feats, itemAbilityGrants)
+	modifiers.intelligence = intelligence.status === 'known' ? intelligence.value.modifier : 0
+	const arcaneEmpowerment = intelligence.status === 'known' && hasArcaneEmpowerment(character)
 	const proficiencyBonus = computeProficiencyBonus(character.classes)
 	// Same signal slice c reads for the die: a non-null die means at least one Monk level, so the ability clause and the die never disagree (D77).
 	const hasMartialArts = martialArtsDie !== null
@@ -412,7 +424,10 @@ export function computeWeaponAttacks(
 		const proficient = grantedProficiency || pactWeapon
 		const proficiencyNote = !grantedProficiency && pactWeapon ? PACT_OF_THE_BLADE_REASON : null
 		const monkWeapon = hasMartialArts && isMonkWeapon(weapon, kenseiWeapons)
-		const { using, choice, reason } = abilityFor(weapon, modifiers, row.chosenAbility, monkWeapon, pactWeapon && charisma.status === 'known')
+		const usual = abilityFor(weapon, modifiers, row.chosenAbility, monkWeapon, pactWeapon && charisma.status === 'known')
+		// D479: taken only when higher, so there is nothing to choose and nothing to store.
+		const empowered = row.magic === true && arcaneEmpowerment && modifiers.intelligence > modifiers[usual.using]
+		const { using, choice, reason } = empowered ? { using: 'intelligence' as const, choice: null, reason: ARCANE_EMPOWERMENT_REASON } : usual
 		/*
 		 * Every weapon in items.json carries `dmg1`; only a custom one can be a
 		 * weapon with no dice on it (slice e2b). The attack line is still worth

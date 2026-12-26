@@ -6,9 +6,12 @@ import { loadBackgrounds } from '../backgrounds/backgroundData'
 import { loadBaseClasses } from '../classes/classData'
 import { isMagicItem, loadItemRefs } from '../inventory/inventoryData'
 import { loadSpeciesOptions } from '../species/speciesData'
+import { compareText } from '../text/compareText'
+import { loadSpellDetails } from '../spells/spellDetailData'
 import type { Character } from '../storage/character'
 import { loadSubclassesFor } from '../subclass/subclassData'
 import { buildNpc, type NpcPlan } from './buildNpc'
+import { storedNames } from './npcJob'
 import { npcItemCounts, playerItemCounts, startingCopperAtLevel } from './npcGear'
 
 beforeAll(() => {
@@ -145,6 +148,42 @@ describe('buildNpc', () => {
 		const prepared = character.spellChoices![0]!.spells.map((spell) => spell.name)
 		expect(book.length + chosen.filter((name) => !book.includes(name)).length).toBeGreaterThanOrEqual(22)
 		expect(prepared).toContain('Fireball')
+	})
+
+	it('gives a Wizard its Spell Mastery at 18 and Signature Spells at 20, the wanted ones first (D479)', async () => {
+		// Burning Hands goes to the Sage's Magic Initiate.
+		const build = async (level: number, wanted: string[] = []) => (await buildNpc(plan({ className: 'Wizard', level, subclass: await subclassOf('Wizard', 'XPHB', 'Evoker'), wanted }))).input
+		const [below, mastery, both] = [await build(17), await build(18, ['Burning Hands', 'Thunderwave', 'Web']), await build(20)]
+		expect(below.spellbooks![0]!.mastery).toBeUndefined()
+		expect(mastery.spellbooks![0]!.mastery!.map((spell) => spell.name)).toEqual(['Thunderwave', 'Web'])
+		expect(mastery.spellbooks![0]!.signature).toBeUndefined()
+		expect(both.spellbooks![0]!.mastery).toHaveLength(2)
+		expect(both.spellbooks![0]!.signature!.map((spell) => spell.name).sort()).toEqual(['Counterspell', 'Fireball'])
+		// Always prepared, so they take none of the 25 prepared spells of level 20.
+		const prepared = both.spellChoices![0]!.spells.map((spell) => spell.name)
+		expect(prepared).not.toContain('Fireball')
+		expect(prepared).toHaveLength(5 + 25)
+	})
+
+	it('builds an Evoker again from its stored names with the same spells everywhere (D479)', async () => {
+		const evoker = await subclassOf('Wizard', 'XPHB', 'Evoker')
+		const spellsOf = ({ spellbooks, spellChoices, subclassSpellChoices, grantedFeats }: Partial<Character>) => ({ spellbooks, spellChoices, subclassSpellChoices, grantedFeats })
+		for (const level of [3, 13, 20]) {
+			const { input } = await buildNpc(plan({ className: 'Wizard', level, subclass: evoker }))
+			// Signature Spells picked by hand, not the ones the app would take.
+			if (level === 20) input.spellbooks![0]!.signature = [{ name: 'Blink', source: 'XPHB' }, { name: 'Clairvoyance', source: 'XPHB' }]
+			const again = await buildNpc(plan({ className: 'Wizard', level, subclass: evoker, wanted: storedNames({ ...input, id: 'x' } as Character), bookSpells: input.spellbooks![0]!.spells.map((spell) => spell.name) }))
+			const [before, after] = [spellsOf(input), spellsOf(again.input)].map((spells) => JSON.stringify(spells, (key, value) => (key === 'origin' ? undefined : Array.isArray(value) ? [...value].sort((a, b) => compareText(JSON.stringify(a), JSON.stringify(b))) : value)))
+			expect(after).toBe(before)
+		}
+	})
+
+	it('never writes a cantrip into the spellbook through a Savant slot (D479)', async () => {
+		const { input } = await buildNpc(plan({ className: 'Wizard', level: 3, subclass: await subclassOf('Wizard', 'XPHB', 'Evoker'), wanted: ['Acid Splash', 'Light', 'Ray of Frost', 'Fire Bolt'] }))
+		const cantrips = (await loadSpellDetails()).filter((spell) => spell.level === 0).map((spell) => spell.name)
+		const savant = input.subclassSpellChoices!.flatMap((choice) => choice.picks.map((pick) => pick.name))
+		expect(savant).toHaveLength(2)
+		expect(savant.filter((name) => cantrips.includes(name))).toEqual([])
 	})
 
 	it('offers every choice with its count and options', async () => {

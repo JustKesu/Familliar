@@ -78,11 +78,12 @@ import { loadRaceSpells } from '../spells/raceSpells'
 import { loadSpeciesCantripChoice } from '../spells/speciesCantripData'
 import { loadSpeciesSpellcastingAbilityChoice } from '../spells/speciesSpellcastingAbilityData'
 import { loadSpellCountClassData } from '../spells/spellCountClassData'
-import { damagingAttackCantripsAmong, damagingCantripsAmong, loadSpellDetails } from '../spells/spellDetailData'
+import { damagingAttackCantripsAmong, damagingCantripsAmong, findSpellDetail, loadSpellDetails } from '../spells/spellDetailData'
 import { filterSpellsByLevel } from '../spells/spellLevelFilter'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, isSubclassSpellChoice, loadSubclassSpellChoiceOffers } from '../spells/subclassSpellChoiceData'
+import { bookPickKindFor, isBookPick, SPELL_MASTERY_LEVEL, withClassBookPicks, type BookPickKind, type BookPicks } from '../spells/wizardBookPicks'
 import { CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import { loadSubclassLevelFor } from '../subclass/subclassData'
@@ -112,6 +113,8 @@ export interface NpcPlan {
 	forPlayer?: boolean
 	/** Every name the NPC should have, whatever kind it is, in order of preference. */
 	wanted: readonly string[]
+	/** A change: the names in its spellbook, so a Savant's slot does not take one of them. */
+	bookSpells?: readonly string[]
 	/** A change: what the DM added on the sheet by hand and no choice of the build covers. */
 	kept?: { items: CharacterInventoryItem[]; feats: CharacterGrantedFeat[]; bonuses?: HandBonus[] }
 }
@@ -128,6 +131,7 @@ export interface NpcBuild {
 // The first of these that the class offers beats the alphabetical first when the plan names none.
 const STYLE_DEFAULTS = ['Defense', 'Archery', 'Dueling']
 const OPTION_DEFAULTS = ['Agonizing Blast', 'Pact of the Tome', 'Devil\'s Sight', 'Quickened Spell', 'Subtle Spell', 'Trip Attack', 'Riposte', 'Precision Attack']
+const MASTERY_DEFAULTS = ['Magic Missile', 'Thunderwave', 'Mirror Image', 'Scorching Ray', 'Invisibility']
 const EXPERTISE_DEFAULTS = ['stealth', 'perception']
 
 /** Spells from the highest level down, one per level at a time, so a plan without enough names still gets a spread; Player's Handbook spells first. */
@@ -429,10 +433,14 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const savant = data.subclass !== null && isSavantSubclass(data.subclass.name, data.subclass.source)
 	let savantSpells: { name: string; source: string; level: number }[] = []
 	const spellDetails = await loadSpellDetails()
+	const bookPicks: BookPicks = { mastery: [], signature: [] }
 	const levelOf = (spell: { name: string; source: string }) => spellDetails.find((entry) => entry.name === spell.name && entry.source === spell.source)?.level ?? 1
 	const subclassSpellOffers = data.subclass && isSubclassSpellChoice(data.subclass) ? await loadSubclassSpellChoiceOffers(data.subclass.name, data.subclass.source, className, classSource, level) : []
 	for (const { slot, candidates } of subclassSpellOffers) {
-		const free = withoutHeld(candidates, held.spells).map((spell) => ({ ...spell, level: levelOf(spell) }))
+		// D479: a spell the stored book already holds stays the book's.
+		const free = withoutHeld(candidates, held.spells)
+			.map((spell) => ({ ...spell, level: levelOf(spell) }))
+			.filter((spell) => !savant || !plan.bookSpells?.includes(spell.name))
 		const [spell] = picker.pick(`Spells from ${data.subclass!.name}`, free.sort((a, b) => b.level - a.level), 1, SPELL_DEFAULTS)
 		if (!spell) continue
 		holdSpells([spell])
@@ -458,10 +466,20 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		if (hasSpellbook(className, classSource)) {
 			const writable = leveled.filter((spell) => spell.level <= wizardMaxSpellLevel(level))
 			picker.offer('Spellbook spells, the ones to prepare first', writable, bookRoom(1, level))
-			const book = pickSpellbook(picker.ranked(writable, SPELL_DEFAULTS), level)
+			const book = pickSpellbook(picker.ranked(writable, level >= SPELL_MASTERY_LEVEL ? [...SPELL_DEFAULTS, ...MASTERY_DEFAULTS] : SPELL_DEFAULTS), level)
 			book.forEach((spell) => picker.use(spell))
 			data.spellbook = book.map((spell) => ({ name: spell.name, source: spell.source, level: spell.level, origin: null }))
-			prepared = picker.ranked([...book, ...savantSpells], SPELL_DEFAULTS).slice(0, countEntry.leveledSpellCount)
+			// D425: both features take book spells and keep them prepared, so they leave the prepared count to others.
+			const inBook = [...book, ...savantSpells]
+			const bookPick = (kind: BookPickKind, label: string, spellLevel: number, count: number, defaults: readonly string[]) => {
+				const options = inBook.filter((spell) => spell.level === spellLevel && bookPickKindFor(spellLevel, findSpellDetail(spellDetails, spell.name, spell.source)?.time ?? [], level) === kind)
+				bookPicks[kind].push(...picker.pick(label, options, count, defaults).map(({ name, source }) => ({ name, source })))
+			}
+			bookPick('mastery', 'Spell Mastery, a level 1 spell to cast at will', 1, 1, MASTERY_DEFAULTS)
+			bookPick('mastery', 'Spell Mastery, a level 2 spell to cast at will', 2, 1, MASTERY_DEFAULTS)
+			bookPick('signature', 'Signature Spells', 3, 2, SPELL_DEFAULTS)
+			const free = inBook.filter((spell) => !isBookPick(bookPicks, 'mastery', spell) && !isBookPick(bookPicks, 'signature', spell))
+			prepared = picker.ranked(free, SPELL_DEFAULTS).slice(0, countEntry.leveledSpellCount)
 		} else {
 			prepared = picker.pick(`Spells (level 1 to ${Math.max(1, ...leveled.map((spell) => spell.level))})`, leveled, countEntry.leveledSpellCount, SPELL_DEFAULTS)
 		}
@@ -574,6 +592,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		...saved,
 		...(Object.keys(play).length > 0 ? { play } : {}),
 		...(plan.forPlayer ? { currencyCopper: (saved.currencyCopper ?? 0) + startingCopperAtLevel(level) } : {}),
+		...(bookPicks.mastery.length > 0 ? { spellbooks: withClassBookPicks(saved.spellbooks ?? [], className, classSource, bookPicks) } : {}),
 		inventory: [...starter.rows, ...found.rows, ...found.left, ...keptItems],
 		...(keptFeats.length > 0 ? { grantedFeats: [...(saved.grantedFeats ?? []), ...keptFeats] } : {}),
 	}

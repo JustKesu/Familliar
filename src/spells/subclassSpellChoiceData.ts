@@ -120,7 +120,9 @@ export function subclassSpellChoiceShape(
 						if (!parsed) continue // unexpected mini-language shape — skip cleanly (D43).
 						const slotIndex = slotIndexByLevel.get(grantedAtLevel) ?? 0
 						slotIndexByLevel.set(grantedAtLevel, slotIndex + 1)
-						slots.push({ grantedAtLevel, slotIndex, levels: parsed.levels, filter: parsed.filter })
+						// D479: the data lists level 0 for the Savants too, but their picks are written into the spellbook, which holds no cantrips.
+						const levels = isSavantSubclass(subclassName, subclassSource) ? parsed.levels.filter((level) => level > 0) : parsed.levels
+						slots.push({ grantedAtLevel, slotIndex, levels, filter: parsed.filter })
 					}
 				}
 			}
