@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { fillUpToBackground, nextButton } from './wizard.ts'
+import { chooseLevelFeat, fillUpToBackground, nextButton, takeFighterLevel4Mastery, wizardNav } from './wizard.ts'
 
 /* MN-1: faults found on a 360 px phone, the narrowest common width; the other phone specs run at 390. */
 const STORAGE_KEY = 'familliar:characters'
@@ -148,4 +148,34 @@ test('MN-1 f: the character menu and the roll result close are big enough to tap
   expect(Math.min(moreBox.width, moreBox.height)).toBeGreaterThanOrEqual(40)
   await more.click()
   await expect(page.getByRole('button', { name: 'Rename' })).toBeVisible()
+})
+
+const fighter = {
+  ...base('narrow-fighter', 'Fighter', 3, 'Champion', { classSkills: ['perception', 'survival'], fightingStyles: [{ className: 'Fighter', classSource: XPHB, name: 'Defense', source: XPHB }] }),
+  masteries: [{ name: 'Longsword' }, { name: 'Greatsword' }, { name: 'Handaxe' }],
+}
+
+test('MN-1 g: a level up with a feat fits on every step, its rule table keeps the die on one line, and it saves', async ({ page }) => {
+  await open(page, fighter)
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('button', { name: 'Level up to 4' }).click()
+  await page.getByRole('dialog', { name: 'Level up which class?' }).locator('.level-up-class__option').click()
+  await takeFighterLevel4Mastery(page)
+  await expectPageFits(page)
+  await nextButton(page).click()
+
+  await chooseLevelFeat(page, 4, 'Living Shadow')
+  const die = page.getByRole('columnheader', { name: '1d8' })
+  await expect(die).toBeVisible()
+  expect((await box(die)).height).toBeLessThan(40)
+  await page.getByRole('combobox', { name: 'Spellcasting ability' }).selectOption({ label: 'Wisdom' })
+  await expectPageFits(page)
+  await nextButton(page).click()
+
+  await page.getByRole('radio', { name: /^Average/ }).check()
+  await expectPageFits(page)
+  await nextButton(page).click()
+  await expectPageFits(page)
+  await wizardNav(page).getByRole('button', { name: 'Save level 4' }).click()
+  await expect(page.locator('.sheet__mobile-header')).toContainText('Fighter 4 (Champion)')
 })

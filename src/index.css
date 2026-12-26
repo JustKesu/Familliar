@@ -3960,6 +3960,8 @@ label.wizard__field {
   padding: 0.3rem 0.5rem;
   text-align: left;
   vertical-align: top;
+  /* A card around it may set anywhere, which squeezed a "1d8" column to one letter per line. */
+  overflow-wrap: break-word;
 }
 
 .mk-table__footnotes {
