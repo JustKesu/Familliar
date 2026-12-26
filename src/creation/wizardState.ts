@@ -35,13 +35,14 @@ import type {
 	CharacterSubclassSpellChoicePick,
 	ElegantCourtierSave,
 	FeatAsiChoice,
+	CharacterDivineSoulSpell,
 	DivineSoulAffinity,
 	GenieKind,
 	LeveledChoice,
 	FilterChoiceSpellsChoice,
 } from '../storage/character'
 import { GENIE_SUBCLASS, hasGenie } from '../genie/genie'
-import { DIVINE_SOUL_SUBCLASS, hasDivineSoul } from '../divineSoul/divineSoul'
+import { DIVINE_SOUL_SUBCLASS, hasDivineSoul, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { hasElegantCourtier, heldKenseiWeapons, kenseiSlotsFilled, kenseiSlotsFor, pairKenseiPicks, type KenseiSlot } from '../kensei/kensei'
 import { choiceNames, CUSTOM_BACKGROUND_SOURCE, fightingStyleFor, isConsistentLevelOrder, singleClassLevelOrder } from '../storage/character'
 import { isCustomBackgroundComplete } from '../backgrounds/customBackground'
@@ -545,6 +546,8 @@ export interface WizardData {
 	genieKind: GenieKind | null
 	/** D460: Divine Soul's affinity. Saved only while the classes include Sorcerer Divine Soul; clears when the Sorcerer's subclass changes away. */
 	divineSoulAffinity: DivineSoulAffinity | null
+	/** D465: the Cleric spell held instead of the affinity's own; clears with the affinity. */
+	divineSoulSpell: CharacterDivineSoulSpell | null
 	/** D177: Khoravar's skill-or-tool pick when it is a skill. Saved into speciesSkills; clears whenever the species changes. */
 	speciesExtraSkill: string | null
 	abilityScores: CharacterAbilityScores | null
@@ -697,6 +700,7 @@ export function emptyWizardData(): WizardData {
 		elegantCourtierSave: null,
 		genieKind: null,
 		divineSoulAffinity: null,
+		divineSoulSpell: null,
 		speciesExtraSkill: null,
 		abilityScores: null,
 		classSkills: [],
@@ -830,6 +834,7 @@ export function wizardDataFromCharacter(character: Character, lookups: WizardSee
 		elegantCourtierSave: character.elegantCourtierSave ?? null,
 		genieKind: character.genieKind ?? null,
 		divineSoulAffinity: character.divineSoulAffinity ?? null,
+		divineSoulSpell: character.divineSoulSpell ?? null,
 		// D177: Khoravar has no structured species skill, so a stored one is its skill-or-tool pick.
 		speciesExtraSkill: isKhoravar(character.species) ? (character.speciesSkills?.[0] ?? null) : null,
 		abilityScores: character.abilityScores ?? null,
@@ -1413,6 +1418,7 @@ export type WizardAction =
 	| { type: 'setElegantCourtierSave'; save: ElegantCourtierSave | null }
 	| { type: 'setGenieKind'; kind: GenieKind | null }
 	| { type: 'setDivineSoulAffinity'; affinity: DivineSoulAffinity | null }
+	| { type: 'setDivineSoulSpell'; spell: CharacterDivineSoulSpell | null }
 	| { type: 'setSpeciesSkillOrTool'; skill: string | null; tool: string | null }
 	| { type: 'setSpeciesSize'; size: string | null }
 	| { type: 'setAbilityScores'; scores: CharacterAbilityScores | null }
@@ -1612,7 +1618,9 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 		case 'setGenieKind':
 			return { ...state, data: { ...state.data, genieKind: action.kind } }
 		case 'setDivineSoulAffinity':
-			return { ...state, data: { ...state.data, divineSoulAffinity: action.affinity } }
+			return { ...state, data: { ...state.data, divineSoulAffinity: action.affinity, divineSoulSpell: action.affinity === state.data.divineSoulAffinity ? state.data.divineSoulSpell : null } }
+		case 'setDivineSoulSpell':
+			return { ...state, data: { ...state.data, divineSoulSpell: action.spell } }
 		case 'setSpeciesSkillOrTool': {
 			const others = state.data.toolChoices.filter((choice) => choice.grantedBy !== 'khoravar')
 			return {
@@ -1667,6 +1675,7 @@ export function wizardReducer(state: WizardControllerState, action: WizardAction
 					toolChoices: state.data.toolChoices.filter((choice) => !ownToolSources.has(choice.grantedBy)),
 					genieKind: classChoice?.className === 'Warlock' && action.subclass?.name !== GENIE_SUBCLASS ? null : state.data.genieKind,
 					divineSoulAffinity: classChoice?.className === 'Sorcerer' && action.subclass?.name !== DIVINE_SOUL_SUBCLASS ? null : state.data.divineSoulAffinity,
+					divineSoulSpell: classChoice?.className === 'Sorcerer' && action.subclass?.name !== DIVINE_SOUL_SUBCLASS ? null : state.data.divineSoulSpell,
 				},
 			}
 		}
@@ -2029,6 +2038,7 @@ export function saveCharacter(
 		elegantCourtierSave: hasElegantCourtier(classes) ? (data.elegantCourtierSave ?? undefined) : undefined,
 		genieKind: hasGenie(classes) ? (data.genieKind ?? undefined) : undefined,
 		divineSoulAffinity: hasDivineSoul(classes) ? (data.divineSoulAffinity ?? undefined) : undefined,
+		divineSoulSpell: storedAffinitySwap(classes, data.divineSoulAffinity, data.divineSoulSpell),
 		spellbooks: spellbooksAfterRun(existing, data, classes, levelUpTo, perClass.subclassSpellChoices),
 		hitPointLevels,
 		// Play state the wizard has no control over, carried across an update that replaces every field.

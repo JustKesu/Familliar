@@ -126,7 +126,7 @@ import { GenieKindChoice } from '../genie/GenieKindChoice'
 import { genieEntryFor, isGenieClass } from '../genie/genie'
 import { landEntryFor } from '../land/land'
 import { DivineSoulAffinityChoice } from '../divineSoul/DivineSoulAffinityChoice'
-import { affinityEntryFor, isDivineSoulClass } from '../divineSoul/divineSoul'
+import { AFFINITY_SWAP_LEVEL, affinityEntryFor, affinitySwapFor, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { useWisdomSaveHeld } from '../kensei/useWisdomSaveHeld'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { WizardMobileStepBar, WizardNavButtons, WizardStepList } from './WizardShell'
@@ -1044,7 +1044,7 @@ export function CharacterWizard({
 		const chosenClass = { className: classChoice.className, classSource: classChoice.classSource, subclass: subclass.name }
 		const chosenEntry =
 			genieEntryFor(chosenClass, state.data.genieKind) ?? landEntryFor(chosenClass, character?.play?.circleLand) ?? affinityEntryFor(chosenClass, state.data.divineSoulAffinity)
-		loadSubclassAlwaysPreparedSpells(subclass.name, subclass.source, classChoice.className, classChoice.classSource, classChoice.level, pactSlotsByLevel, chosenEntry)
+		loadSubclassAlwaysPreparedSpells(subclass.name, subclass.source, classChoice.className, classChoice.classSource, classChoice.level, pactSlotsByLevel, chosenEntry, affinitySwapFor({ ...chosenClass, level: classChoice.level }, state.data.divineSoulAffinity, state.data.divineSoulSpell))
 			.then((spells) => {
 				if (cancelled) return
 				setSubclassAlwaysPrepared(spells)
@@ -1058,7 +1058,7 @@ export function CharacterWizard({
 		return () => {
 			cancelled = true
 		}
-	}, [state.data.classChoice, state.data.subclass, state.data.genieKind, state.data.divineSoulAffinity, spellSlotsClassData, character?.play?.circleLand])
+	}, [state.data.classChoice, state.data.subclass, state.data.genieKind, state.data.divineSoulAffinity, state.data.divineSoulSpell, spellSlotsClassData, character?.play?.circleLand])
 
 	/** D192: the class record's own always-prepared grants; a failed load leaves the list empty, like the other best-effort grant loads. */
 	useEffect(() => {
@@ -1097,7 +1097,7 @@ export function CharacterWizard({
 			setHeldPrepared([])
 			return
 		}
-		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind, character?.play?.circleLand, state.data.divineSoulAffinity).then((groups) => {
+		loadHeldClassPrepared(preparedOthers, spellSlotsClassData, character?.genieKind ?? state.data.genieKind, character?.play?.circleLand, state.data.divineSoulAffinity, state.data.divineSoulSpell).then((groups) => {
 			if (!cancelled) setHeldPrepared(groups)
 		})
 		return () => {
@@ -1105,7 +1105,7 @@ export function CharacterWizard({
 		}
 		// preparedOthers is read through preparedOthersKey.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind, state.data.divineSoulAffinity, character?.play?.circleLand])
+	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind, state.data.divineSoulAffinity, state.data.divineSoulSpell, character?.play?.circleLand])
 
 	/** D419: the cantrips a class Fighting Style teaches (Blessed / Druidic Warrior), of every class this draft holds. The wizard keeps a style by name, its source is looked up as saveCharacter does. */
 	const draftStyleSpells: CharacterFightingStyle[] = [
@@ -1554,6 +1554,8 @@ export function CharacterWizard({
 	const genieOffered = choiceClasses.some(isGenieClass) && (held === null || held.subclass === null || character?.genieKind === undefined)
 	// D460: the affinity is asked for in the same places.
 	const affinityOffered = choiceClasses.some(isDivineSoulClass) && (held === null || held.subclass === null || character?.divineSoulAffinity === undefined)
+	const ownClass = wizardClass(state.data)
+	const affinityClass = ownClass && isDivineSoulClass(ownClass) ? ownClass : null
 
 	/** Every tool held apart from the class, subclass and species picks themselves; feats are left out (D174). */
 	const toolsHeldApartFromPicks = (): string[] =>
@@ -2659,6 +2661,20 @@ export function CharacterWizard({
 								type: 'setSpellChoices',
 								choices: picks.flatMap((pick) => (pick.level === undefined ? [] : [{ name: pick.name, source: pick.source, level: pick.level }])),
 							})
+						}
+						affinitySwap={
+							affinityClass && affinityClass.level >= AFFINITY_SWAP_LEVEL && state.data.divineSoulAffinity
+								? {
+										affinity: state.data.divineSoulAffinity,
+										value: affinitySwapFor(affinityClass, state.data.divineSoulAffinity, state.data.divineSoulSpell),
+										onChange: (spell) => {
+											// Going back to the spell held before this run keeps the level it was swapped at.
+											const before = character?.divineSoulSpell
+											const same = spell && before && spellIdentityKey(before.name, before.source) === spellIdentityKey(spell.name, spell.source)
+											dispatch({ type: 'setDivineSoulSpell', spell: same ? before : spell && { ...spell, grantedAtLevel: affinityClass.level } })
+										},
+									}
+								: undefined
 						}
 						spellbook={
 							spellbookMode && spellbookStatus

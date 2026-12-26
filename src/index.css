@@ -4306,6 +4306,17 @@ label.wizard__field {
   color: var(--accent);
 }
 
+.manage-spells__affinity label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.manage-spells__affinity select {
+  max-width: 100%;
+}
+
 .manage-spells__row {
   border-bottom: 1px solid var(--line);
 }

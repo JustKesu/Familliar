@@ -96,7 +96,7 @@ import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
 import { classSaveAdvantageLines } from './classSaveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
 import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
-import { AFFINITY_NOT_CHOSEN, hasDivineSoul } from '../divineSoul/divineSoul'
+import { AFFINITY_NOT_CHOSEN, AFFINITY_SWAP_LEVEL, affinitySwapFor, hasDivineSoul, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
 import { loadGrantedSenses, type GrantedSense } from './grantedSenses'
 import { combineSenseEntries, SensesList } from './SensesList'
@@ -1786,6 +1786,7 @@ function CharacterSheetBody({
 	onEditLanguages,
 	onEditToolChoices,
 	onEditSpellChoices,
+	onEditDivineSoulSpell,
 	onEditSpellbooks,
 	onEditText,
 	onRest,
@@ -1839,6 +1840,8 @@ function CharacterSheetBody({
 	onEditToolChoices?: (toolChoices: CharacterToolChoice[]) => void
 	/** Replaces the class spell picks from the Manage Spells drawer (R9a, D208). Absent leaves the Spells tab without the button. */
 	onEditSpellChoices?: (spellChoices: CharacterSpellChoice[]) => void
+	/** D465: swaps the Divine Soul affinity spell; null takes the affinity's own back. Absent hides the control. */
+	onEditDivineSoulSpell?: (spell: { name: string; source: string } | null) => void
 	/** D422: replaces the spellbooks (and the picks, when given). Absent leaves the book unfilled and the Spellbook section out. */
 	onEditSpellbooks?: (spellbooks: CharacterSpellbook[], spellChoices?: CharacterSpellChoice[]) => void
 	/** Writes one of the three free-text fields, exactly as typed (slice 9d2). Absent leaves the textareas showing the stored text, read-only. */
@@ -3875,6 +3878,15 @@ function CharacterSheetBody({
 							details={spellDetails}
 							resolverData={resolverData}
 							onChange={(picks) => onEditSpellChoices(withClassPicks(character.spellChoices ?? [], characterClass.className, characterClass.classSource, picks))}
+							affinitySwap={
+								onEditDivineSoulSpell && character.divineSoulAffinity && isDivineSoulClass(characterClass) && characterClass.level >= AFFINITY_SWAP_LEVEL
+									? {
+											affinity: character.divineSoulAffinity,
+											value: affinitySwapFor(characterClass, character.divineSoulAffinity, character.divineSoulSpell),
+											onChange: onEditDivineSoulSpell,
+										}
+									: undefined
+							}
 							spellbook={
 								onEditSpellbooks && hasSpellbook(characterClass.className, characterClass.classSource)
 									? {

@@ -249,6 +249,11 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 		withErrorHandling(() => store.store?.setSpellbooks(id, spellbooks, spellChoices))
 	}
 
+	function handleEditDivineSoulSpell(id: string, spell: { name: string; source: string } | null): void {
+		if (!store.store) return
+		withErrorHandling(() => store.store?.setDivineSoulSpell(id, spell))
+	}
+
 	function handleEditText(id: string, field: CharacterTextField, text: string): void {
 		if (!store.store) return
 		withErrorHandling(() => store.store?.setText(id, field, text))
@@ -431,6 +436,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditLanguages={(languages) => handleEditLanguages(character.id, languages)}
 					onEditToolChoices={(toolChoices) => handleEditToolChoices(character.id, toolChoices)}
 					onEditSpellChoices={(spellChoices) => handleEditSpellChoices(character.id, spellChoices)}
+					onEditDivineSoulSpell={(spell) => handleEditDivineSoulSpell(character.id, spell)}
 					onEditSpellbooks={(spellbooks, spellChoices) => handleEditSpellbooks(character.id, spellbooks, spellChoices)}
 						onEditText={(field, text) => handleEditText(character.id, field, text)}
 					onRest={(rest) => handleRest(character.id, rest)}

@@ -989,7 +989,7 @@ describe('the migration chain (D69)', () => {
 				name: 'Aria',
 				classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 3 }],
 			}
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 77 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
 		})
 	})
 
@@ -1003,11 +1003,25 @@ describe('the migration chain (D69)', () => {
 				classes: [{ className: 'Warlock', classSource: 'XPHB', subclass: null, level: 11 }],
 				classFeatureChoices: [{ className: 'Cleric', classSource: 'XPHB', featureName: 'Divine Order', grantedAtLevel: 1, optionName: 'Protector' }],
 			}
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 77 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D465: a version-77 Divine Soul has its affinity spell. */
+	describe('version 77 to 78', () => {
+		it('only tags and adds no swapped spell', () => {
+			const before = {
+				schemaVersion: 77,
+				id: '1',
+				name: 'Aria',
+				classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 5 }],
+				divineSoulAffinity: 'Law',
+			}
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 78 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(77)
+			expect(CURRENT_SCHEMA_VERSION).toBe(78)
 		})
 	})
 

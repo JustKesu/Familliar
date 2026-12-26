@@ -582,6 +582,16 @@ describe('Divine Soul affinity on a level removal (D460)', () => {
 		expect(removed.dropped).toContain('Divine Soul affinity: Law')
 	})
 
+	it('a swapped affinity spell goes with the level it was made at (D465)', () => {
+		const swap = { name: 'Aid', source: 'XPHB', grantedAtLevel: 5 }
+		const removed = plan({ ...single('Sorcerer', 'Divine Soul', 5, 1), divineSoulAffinity: 'Law', divineSoulSpell: swap })
+		expect(removed.result.divineSoulSpell).toBeUndefined()
+		expect(removed.result.divineSoulAffinity).toBe('Law')
+		expect(removed.dropped).toContain('Divine Soul affinity spell: Aid')
+		const later = plan({ ...single('Sorcerer', 'Divine Soul', 6, 1), divineSoulAffinity: 'Law', divineSoulSpell: swap })
+		expect(later.result.divineSoulSpell).toEqual(swap)
+	})
+
 	it('removing Sorcerer level 4 keeps it', () => {
 		expect(plan({ ...single('Sorcerer', 'Divine Soul', 4, 1), divineSoulAffinity: 'Law' }).result.divineSoulAffinity).toBe('Law')
 	})

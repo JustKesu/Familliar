@@ -357,6 +357,8 @@ export interface Character {
 	genieKind?: GenieKind
 	/** D460: Sorcerer Divine Soul's affinity; picks which additionalSpells entry grants its spell. Absent = not chosen yet. */
 	divineSoulAffinity?: DivineSoulAffinity
+	/** D465: the Cleric spell that replaced the affinity spell. */
+	divineSoulSpell?: CharacterDivineSoulSpell
 	/** D422: the Wizard's spellbook; leveled spells are prepared only from it. Only Wizard|XPHB has one. Absent = empty. */
 	spellbooks?: CharacterSpellbook[]
 	/**
@@ -1166,7 +1168,7 @@ export interface ConcentrationRef {
 
 /**
  * Schema version for the persisted/exported character wire format
- * (see wireFormat.ts). Bumped to 76 for Character.divineSoulAffinity (D460); 75 for Character.play.portentDice (D459); 74 for Character.play.circleLand (LAND-1, D455); 73 for Character.npc (NPC-1, D437); 70 for CharacterFightingStyle.filterChoiceSpells (FS-1, D419); 69 for the 'charisma' attackAbility value (PC-1, D417); 68 for Character.genieKind (GN-1, D407); 67 for CharacterInventoryItem.pactWeapon (PW-1, D401); 64 for CharacterBackground.abilityChoices (CB-1, D383); 63 for CharacterFamiliar.chainMasterForm and .chainMasterDamage (C-1, D380); 62 for the 'invocation' grantedFeats origin (B-4b, D376); 61 for Character.kenseiWeapons and .elegantCourtierSave (F-19, D344); 60 for Character.multiclassPicks (M7b, D330); 59 for play.concentratingOn's source and manual feat ids (M1c, D319); 57 for Character.levelOrder (M1a, D317); 56 for Character.speciesCantrip (S2); 55 for Character.portrait (W-8); 54 for CustomItemDefinition.bonuses (R14a1,
+ * (see wireFormat.ts). Bumped to 78 for Character.divineSoulSpell (D465); 76 for Character.divineSoulAffinity (D460); 75 for Character.play.portentDice (D459); 74 for Character.play.circleLand (LAND-1, D455); 73 for Character.npc (NPC-1, D437); 70 for CharacterFightingStyle.filterChoiceSpells (FS-1, D419); 69 for the 'charisma' attackAbility value (PC-1, D417); 68 for Character.genieKind (GN-1, D407); 67 for CharacterInventoryItem.pactWeapon (PW-1, D401); 64 for CharacterBackground.abilityChoices (CB-1, D383); 63 for CharacterFamiliar.chainMasterForm and .chainMasterDamage (C-1, D380); 62 for the 'invocation' grantedFeats origin (B-4b, D376); 61 for Character.kenseiWeapons and .elegantCourtierSave (F-19, D344); 60 for Character.multiclassPicks (M7b, D330); 59 for play.concentratingOn's source and manual feat ids (M1c, D319); 57 for Character.levelOrder (M1a, D317); 56 for Character.speciesCantrip (S2); 55 for Character.portrait (W-8); 54 for CustomItemDefinition.bonuses (R14a1,
  * D216); 53 for the 'manual' grantedFeats origin
  * (R13a, D215); 52 for Character.play.conditions and
  * .exhaustion (R12, D214); 51 for CharacterFamiliar.currentHp and
@@ -1190,7 +1192,7 @@ export interface ConcentrationRef {
  * not rejected. Versions 15 and older are still rejected outright with
  * UnknownSchemaVersionError — D69 explicitly does not backfill the chain.
  */
-export const CURRENT_SCHEMA_VERSION = 77
+export const CURRENT_SCHEMA_VERSION = 78
 
 export interface CharacterLevelOrderEntry {
 	className: string
@@ -1212,6 +1214,13 @@ export type GenieKind = (typeof GENIE_KINDS)[number]
 /** D460: the additionalSpells entry names of Divine Soul (XGE). */
 export const DIVINE_SOUL_AFFINITIES = ['Good', 'Evil', 'Law', 'Chaos', 'Neutrality'] as const
 export type DivineSoulAffinity = (typeof DIVINE_SOUL_AFFINITIES)[number]
+
+export interface CharacterDivineSoulSpell {
+	name: string
+	source: string
+	/** The Sorcerer level the swap was made at; it goes with that level. */
+	grantedAtLevel: number
+}
 
 /** D455: the entry names of Circle of the Land|XPHB's additionalSpells (scripts survey, LAND-1). */
 export const CIRCLE_LANDS = ['Arid Land', 'Polar Land', 'Temperate Land', 'Tropical Land'] as const

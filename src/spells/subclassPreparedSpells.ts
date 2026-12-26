@@ -554,6 +554,7 @@ export function extractSubclassAlwaysPreparedSpells(
 	pactSlotsByLevel?: PactSlots[],
 	subclassGrantLevel?: number | null,
 	chosenEntryName?: string | null,
+	affinitySwap?: { name: string; source: string; grantedAtLevel: number } | null,
 ): AlwaysPreparedSpell[] {
 	if (!Array.isArray(parsedClasses)) {
 		throw new Error('classes.json: expected a top-level array.')
@@ -583,6 +584,22 @@ export function extractSubclassAlwaysPreparedSpells(
 	for (const entry of subclass.additionalSpells) {
 		if (!isRecord(entry)) continue
 		if (oneEntryOnly && entry['name'] !== chosenEntryName) continue
+
+		// D465: the swapped Cleric spell stands in for the affinity's own; one the data no longer has leaves the original.
+		const swapped = affinitySwap ? findSpell(spells, parseSpellRef(`${affinitySwap.name}|${affinitySwap.source}`)) : undefined
+		if (affinitySwap && swapped) {
+			result.push({
+				name: swapped.name,
+				source: swapped.source,
+				level: swapped.level,
+				grantedAtLevel: affinitySwap.grantedAtLevel,
+				ritual: swapped.meta?.ritual === true,
+				concentration: hasConcentration(swapped.duration),
+				origin: 'subclass',
+				usage: null,
+			})
+			continue
+		}
 
 		result.push(...collectFixedGrants(entry, spells, classLevel, 'subclass', subclassGrantLevel))
 
@@ -665,6 +682,7 @@ export async function loadSubclassAlwaysPreparedSpells(
 	classLevel: number,
 	pactSlotsByLevel?: PactSlots[],
 	chosenEntryName?: string | null,
+	affinitySwap?: { name: string; source: string; grantedAtLevel: number } | null,
 ): Promise<AlwaysPreparedSpell[]> {
 	const [parsedClasses, parsedSpells, parsedClassFeatures] = await Promise.all([
 		loadDataFile('data/classes.json'),
@@ -683,5 +701,6 @@ export async function loadSubclassAlwaysPreparedSpells(
 		pactSlotsByLevel,
 		subclassGrantLevel,
 		chosenEntryName,
+		affinitySwap,
 	)
 }

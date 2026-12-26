@@ -39,12 +39,14 @@ import {
 	type CharacterLevelOrderEntry,
 	type CharacterMulticlassPick,
 	type ElegantCourtierSave,
+	type CharacterDivineSoulSpell,
 	type DivineSoulAffinity,
 	type GenieKind,
 	type CharacterPortentDie,
 	type CircleLand,
 } from './character'
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
+import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { hasLand } from '../land/land'
 import { isPortentValue, portentDiceWithin } from '../portent/portent'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
@@ -285,6 +287,7 @@ export interface CharacterCreateInput {
 	elegantCourtierSave?: ElegantCourtierSave
 	genieKind?: GenieKind
 	divineSoulAffinity?: DivineSoulAffinity
+	divineSoulSpell?: CharacterDivineSoulSpell
 	/** D422: the Wizard's spellbook; the edit, level-up and remove-level paths pass the character's own back in. */
 	spellbooks?: CharacterSpellbook[]
 	hitPointLevels?: CharacterHitPointLevel[]
@@ -442,6 +445,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 		elegantCourtierSave,
 		genieKind,
 		divineSoulAffinity,
+		divineSoulSpell,
 		spellbooks,
 		hitPointLevels,
 		currentHp,
@@ -471,6 +475,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 		throw new ImportValidationError(`The level history could not be saved: ${levelOrderMismatch(levelOrder, classes)}.`)
 	}
 
+	const storedSwap = storedAffinitySwap(classes, divineSoulAffinity, divineSoulSpell)
 	const storedCurrentHp = currentHp === undefined ? undefined : Math.max(0, currentHp)
 	// D455: the land goes with Circle of the Land (an Edit to another subclass, a removed level below Druid 3).
 	// D459: the Portent rolls go with the Diviner, the third with level 14.
@@ -514,6 +519,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 		...(elegantCourtierSave ? { elegantCourtierSave } : {}),
 		...(genieKind ? { genieKind } : {}),
 		...(divineSoulAffinity ? { divineSoulAffinity } : {}),
+		...(storedSwap ? { divineSoulSpell: storedSwap } : {}),
 		...(spellbooks && spellbooks.length > 0 ? { spellbooks } : {}),
 		...(hitPointLevels &&hitPointLevels.length > 0 ? { hitPointLevels } : {}),
 		// D110: negative hit points mean nothing under the 2024 rules, so the store never holds any, whichever path wrote them.
@@ -987,6 +993,20 @@ export class CharacterStore {
 		const { spellChoices: _previous, ...rest } = characters[index]
 		const updated = [...characters]
 		updated[index] = spellChoices.length > 0 ? { ...rest, spellChoices } : rest
+		this.writeChanged(updated, index)
+	}
+
+	/** D465: swaps the affinity spell for a Cleric one, stamped with the current Sorcerer level; null takes the affinity's own spell back. */
+	setDivineSoulSpell(id: string, spell: { name: string; source: string } | null): void {
+		const characters = this.list()
+		const index = characters.findIndex((character) => character.id === id)
+		if (index === -1) throw new CharacterNotFoundError(id)
+
+		const { divineSoulSpell: _previous, ...rest } = characters[index]
+		const level = rest.classes.find(isDivineSoulClass)?.level
+		const swap = spell && level ? storedAffinitySwap(rest.classes, rest.divineSoulAffinity, { name: spell.name, source: spell.source, grantedAtLevel: level }) : undefined
+		const updated = [...characters]
+		updated[index] = swap ? { ...rest, divineSoulSpell: swap } : rest
 		this.writeChanged(updated, index)
 	}
 

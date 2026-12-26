@@ -68,10 +68,12 @@ Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST +
 `landEntryFor`, `LAND_NOT_CHOSEN`); grant v `extractSubclassAlwaysPreparedSpells` jen pro zvolenou krajinu (volající
 předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Spells tabu (`CharacterStore.setCircleLand`).
 
-### Divine Soul (D460)
+### Divine Soul (D460, D465)
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,
 `AFFINITY_SPELLS` = popisky hlídané testem proti datům, `DivineSoulAffinityChoice`). Volba i grant jdou stejnými místy
 jako `genieKind`; `extractSubclassAlwaysPreparedSpells` čte jen zvolenou entry. e2e `divineSoulAffinity`.
+Výměna za klerické kouzlo: `Character.divineSoulSpell`, `affinitySwapFor` / `storedAffinitySwap`, `AffinitySpellSwap.tsx`
+v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.setDivineSoulSpell`.
 
 ### Portent (D459)
 `Character.play.portentDice` (místo → `{ value, used? }` nebo null), `src/portent/` (`portentDieCount`, `portentDiceWithin`,

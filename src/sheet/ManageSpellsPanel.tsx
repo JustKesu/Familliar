@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { AffinitySpellSwap, type AffinitySwapControl } from '../divineSoul/AffinitySpellSwap'
 import type { ResolverData } from '../featureResolver'
 import { compareText } from '../text/compareText'
 import type { SpellSlotsEntry } from '../calculation/spellSlots'
@@ -109,6 +110,7 @@ export function ClassSpellsManager({
 	resolverData,
 	onChange,
 	spellbook,
+	affinitySwap,
 }: {
 	className: string
 	classSource: string
@@ -126,6 +128,8 @@ export function ClassSpellsManager({
 	resolverData: ResolverData
 	/** A newly added pick carries its level (the wizard stores it, D210); picks passed in come back untouched. */
 	onChange: (picks: (SpellRef & { level?: number })[]) => void
+	/** D465: a Divine Soul's affinity spell and its swap; absent below Sorcerer 4. */
+	affinitySwap?: AffinitySwapControl
 	/** D422: the Wizard's book. Present, leveled spells are prepared only from it; `picks` is given when the change unprepares too. */
 	spellbook?: {
 		spells: readonly CharacterSpellbookSpell[]
@@ -277,6 +281,9 @@ export function ClassSpellsManager({
 		<DrawerSection title={className}>
 			<DrawerSection title={`Prepared Spells (${rows.length})`}>
 				<section aria-label="Prepared Spells" className="manage-spells__list">
+					{affinitySwap && (
+						<AffinitySpellSwap {...affinitySwap} spellSlots={spellSlots} isHeld={(spell) => isPicked(spell) || knownSpellReason(alreadyKnown, spell, CLASS_SPELL_PICKER_KEY) !== null} />
+					)}
 					{rows.length === 0 && <p className="manage-spells__empty">No spells from this class yet.</p>}
 					{groupByLevel(rows).map(([level, group]) => (
 						<div key={String(level)}>

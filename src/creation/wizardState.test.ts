@@ -47,6 +47,7 @@ function completeData(): WizardData {
 		elegantCourtierSave: null,
 		genieKind: null,
 		divineSoulAffinity: null,
+		divineSoulSpell: null,
 		speciesExtraSkill: null,
 		abilityScores: {
 			method: 'standardArray',
@@ -541,6 +542,18 @@ describe('wizardReducer navigation', () => {
 		expect(wizardReducer(warlock, { type: 'setSubclass', subclass: null }).data.genieKind).toBeNull()
 		const fighter: WizardControllerState = { ...warlock, data: { ...warlock.data, classChoice: { className: 'Fighter', classSource: 'XPHB', level: 3 }, subclass: null } }
 		expect(wizardReducer(fighter, { type: 'setSubclass', subclass: { name: 'Champion', source: 'XPHB', featureType: null } }).data.genieKind).toBe('Djinni')
+	})
+
+	it('another affinity or subclass clears the swapped affinity spell, the same affinity keeps it (D465)', () => {
+		const swap = { name: 'Aid', source: 'XPHB', grantedAtLevel: 5 }
+		const divineSoul = { name: 'Divine Soul', source: 'XGE', featureType: null }
+		const sorcerer: WizardControllerState = {
+			step: 'class',
+			data: { ...emptyWizardData(), classChoice: { className: 'Sorcerer', classSource: 'XPHB', level: 5 }, subclass: divineSoul, divineSoulAffinity: 'Law', divineSoulSpell: swap },
+		}
+		expect(wizardReducer(sorcerer, { type: 'setDivineSoulAffinity', affinity: 'Law' }).data.divineSoulSpell).toEqual(swap)
+		expect(wizardReducer(sorcerer, { type: 'setDivineSoulAffinity', affinity: 'Good' }).data.divineSoulSpell).toBeNull()
+		expect(wizardReducer(sorcerer, { type: 'setSubclass', subclass: null }).data.divineSoulSpell).toBeNull()
 	})
 
 	it('a Sorcerer leaving Divine Soul loses the affinity; another class keeps it (D460)', () => {

@@ -20,7 +20,7 @@ import { CLASS_FEATURE_LANGUAGE_GRANTS } from '../languages/classFeatureLanguage
 import { CLASS_TOOL_CHOICE_GRANTS } from '../toolProficiencies/classToolChoices'
 import { ELEGANT_COURTIER_LEVEL } from '../kensei/kensei'
 import { isGenieClass } from '../genie/genie'
-import { isDivineSoulClass } from '../divineSoul/divineSoul'
+import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { isLandClass } from '../land/land'
 import { portentDiceWithin } from '../portent/portent'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
@@ -356,6 +356,9 @@ export function levelRemovalCore(
 	// D460: the affinity goes with Divine Soul.
 	const losesAffinity = character.divineSoulAffinity !== undefined && isDivineSoulClass(characterClass) && subclass === null
 	if (losesAffinity) dropped.push(`Divine Soul affinity: ${character.divineSoulAffinity}`)
+	// D465: a swap goes with the level it was made at, and the affinity's own spell comes back.
+	const keptSwap = storedAffinitySwap(reducedClasses, character.divineSoulAffinity, character.divineSoulSpell)
+	if (character.divineSoulSpell && !keptSwap) dropped.push(`Divine Soul affinity spell: ${character.divineSoulSpell.name}`)
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
@@ -399,7 +402,7 @@ export function levelRemovalCore(
 		}
 	}
 
-	const { play: _play, kenseiWeapons: _kensei, elegantCourtierSave, genieKind, divineSoulAffinity, familiar: _familiar, spellbooks: _spellbooks, ...withoutPlay } = character
+	const { play: _play, kenseiWeapons: _kensei, elegantCourtierSave, genieKind, divineSoulAffinity, divineSoulSpell: _swap, familiar: _familiar, spellbooks: _spellbooks, ...withoutPlay } = character
 	const result: Character = {
 		...withoutPlay,
 		...(spellbooks && spellbooks.length > 0 ? { spellbooks } : {}),
@@ -407,6 +410,7 @@ export function levelRemovalCore(
 		...(elegantCourtierSave && !losesCourtier ? { elegantCourtierSave } : {}),
 		...(genieKind && !losesGenieKind ? { genieKind } : {}),
 		...(divineSoulAffinity && !losesAffinity ? { divineSoulAffinity } : {}),
+		...(keptSwap ? { divineSoulSpell: keptSwap } : {}),
 		...(familiar ? { familiar } : {}),
 		...(play ? { play } : {}),
 		classes: reducedClasses,

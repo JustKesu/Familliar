@@ -1480,6 +1480,12 @@ export function describeCharacterError(value: unknown, index: number): string | 
 	if (genieKind !== undefined && !(GENIE_KINDS as readonly unknown[]).includes(genieKind)) return `[${index}].genieKind must be one of ${GENIE_KINDS.join(', ')}`
 	const divineSoulAffinity = value['divineSoulAffinity']
 	if (divineSoulAffinity !== undefined && !(DIVINE_SOUL_AFFINITIES as readonly unknown[]).includes(divineSoulAffinity)) return `[${index}].divineSoulAffinity must be one of ${DIVINE_SOUL_AFFINITIES.join(', ')}`
+	const divineSoulSpell = value['divineSoulSpell']
+	if (divineSoulSpell !== undefined) {
+		if (!isRecord(divineSoulSpell)) return `[${index}].divineSoulSpell must be an object`
+		if (!isNonEmptyString(divineSoulSpell['name']) || !isNonEmptyString(divineSoulSpell['source'])) return `[${index}].divineSoulSpell must have a name and a source`
+		if (!Number.isInteger(divineSoulSpell['grantedAtLevel']) || (divineSoulSpell['grantedAtLevel'] as number) < 1) return `[${index}].divineSoulSpell.grantedAtLevel must be a positive integer`
+	}
 	const spellbooksError = describeSpellbooksError(value['spellbooks'])
 	if (spellbooksError) return `[${index}].${spellbooksError}`
 	if (value['speciesSize'] !== undefined && !isNonEmptyString(value['speciesSize'])) return `[${index}].speciesSize must be a non-empty string`
@@ -1730,6 +1736,15 @@ export function toCharacter(value: Record<string, unknown>): Character {
 		...(value['elegantCourtierSave'] === 'intelligence' || value['elegantCourtierSave'] === 'charisma' ? { elegantCourtierSave: value['elegantCourtierSave'] } : {}),
 		...((GENIE_KINDS as readonly unknown[]).includes(value['genieKind']) ? { genieKind: value['genieKind'] as GenieKind } : {}),
 		...((DIVINE_SOUL_AFFINITIES as readonly unknown[]).includes(value['divineSoulAffinity']) ? { divineSoulAffinity: value['divineSoulAffinity'] as DivineSoulAffinity } : {}),
+		...(isRecord(value['divineSoulSpell'])
+			? {
+					divineSoulSpell: {
+						name: value['divineSoulSpell']['name'] as string,
+						source: value['divineSoulSpell']['source'] as string,
+						grantedAtLevel: value['divineSoulSpell']['grantedAtLevel'] as number,
+					},
+				}
+			: {}),
 		...(Array.isArray(value['spellbooks']) && value['spellbooks'].length > 0 ? { spellbooks: toCharacterSpellbooks(value['spellbooks'] as Record<string, unknown>[]) } : {}),
 		...(typeof speciesSize === 'string' ? { speciesSize } : {}),
 		...(typeof createdAtLevel === 'number' ? { createdAtLevel } : {}),

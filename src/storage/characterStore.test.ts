@@ -3169,6 +3169,21 @@ describe('pactWeapon and genieKind in storage (PW-1 D401, GN-1 D407, F-Q D408)',
 		expect(imported.divineSoulAffinity).toBe('Chaos')
 	})
 
+	it('setDivineSoulSpell stamps the Sorcerer level, clears with null, and needs level 4 (D465)', () => {
+		const divineSoul = (level: number) => ({ classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level }], divineSoulAffinity: 'Law' })
+		const store = stored(divineSoul(5))
+		store.setDivineSoulSpell('1', { name: 'Aid', source: 'XPHB' })
+		expect(store.list()[0].divineSoulSpell).toEqual({ name: 'Aid', source: 'XPHB', grantedAtLevel: 5 })
+		const [imported] = new CharacterStore(new MemoryStorage()).import(store.exportCharacter('1'))
+		expect(imported.divineSoulSpell).toEqual({ name: 'Aid', source: 'XPHB', grantedAtLevel: 5 })
+		store.setDivineSoulSpell('1', null)
+		expect('divineSoulSpell' in store.list()[0]).toBe(false)
+		const low = stored(divineSoul(3))
+		low.setDivineSoulSpell('1', { name: 'Aid', source: 'XPHB' })
+		expect(low.list()[0].divineSoulSpell).toBeUndefined()
+		expectUnreadable(stored({ ...divineSoul(5), divineSoulSpell: { name: 'Aid', source: 'XPHB' } }))
+	})
+
 	it('round-trips both fields through export and import', () => {
 		const store = new CharacterStore(new MemoryStorage())
 		const created = store.create({ name: 'Aria', classes: [warlock], optionalFeatureChoices: blade, genieKind: 'Marid', inventory: [{ name: 'Dagger', source: 'XPHB', quantity: 1, pactWeapon: true }] })

@@ -6368,3 +6368,12 @@ vyměnit jedno arcanum za jiné téže úrovně. Uloženo v `classFeatureChoices
 při dalších levelech se nemění, výměna D345 platí jen pro styl z Fighter 1.
 (d) Starší postava, která volbu ještě nemá, vidí ve Features „Not chosen yet“ (a, b); doplní ji další level up nebo Edit Character.
 (e) Podmínka „Fighting Style feature“ je u stylů z podtřídy splněná; od D461 blokovala i College of Swords.
+
+## D465 — Divine Soul: výměna kouzla ze spřízněnosti za klerické
+
+Doplňuje D460. Rozhodl Daniel 26. 12. 2026 (volba „Doplnit výměnu“). XGE: kouzlo ze spřízněnosti jde při získání úrovně
+Sorcerera vyměnit, náhrada musí být z klerického seznamu. Appka nabízí select „Affinity spell“ v Manage Spells a v kroku
+Spells průvodce od Sorcerera 4 (kouzlo přijde na 3). Nabízí klerická kouzla od 1. úrovně, na která má Sorcerer sloty, a
+původní kouzlo pro návrat. Kdy a kolikrát se mění, se nehlídá, stejně jako u ostatních připravených kouzel (D208).
+Náhrada se nepočítá do limitu. Uložena je v `Character.divineSoulSpell` s úrovní Sorcerera, na které vznikla; Remove level
+té úrovně ji vypíše, smaže a vrátí původní kouzlo. Změna spřízněnosti nebo podtřídy ji maže. Schéma 78, migrace jen tag.

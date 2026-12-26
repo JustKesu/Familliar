@@ -1,4 +1,4 @@
-import type { CharacterClass, DivineSoulAffinity } from '../storage/character'
+import type { CharacterClass, CharacterDivineSoulSpell, DivineSoulAffinity } from '../storage/character'
 
 export const DIVINE_SOUL_SUBCLASS = 'Divine Soul'
 
@@ -27,4 +27,27 @@ export function affinityEntryFor(
 	affinity: DivineSoulAffinity | undefined | null,
 ): DivineSoulAffinity | null {
 	return isDivineSoulClass(cls) ? (affinity ?? null) : null
+}
+
+/** D465: the affinity spell arrives with the subclass at 3 and a swap needs a later Sorcerer level. */
+export const AFFINITY_SWAP_LEVEL = 4
+
+/** D465: the swapped spell while `cls` still holds the level it was swapped at, else null (the affinity's own spell counts). */
+export function affinitySwapFor(
+	cls: { className: string; classSource: string; subclass: string | null; level: number },
+	affinity: DivineSoulAffinity | undefined | null,
+	swap: CharacterDivineSoulSpell | undefined | null,
+): CharacterDivineSoulSpell | null {
+	if (!swap || !affinity || !isDivineSoulClass(cls) || cls.level < AFFINITY_SWAP_LEVEL || swap.grantedAtLevel > cls.level) return null
+	return swap
+}
+
+/** D465: what a save may keep of the swap. */
+export function storedAffinitySwap(
+	classes: readonly CharacterClass[],
+	affinity: DivineSoulAffinity | undefined | null,
+	swap: CharacterDivineSoulSpell | undefined | null,
+): CharacterDivineSoulSpell | undefined {
+	const cls = classes.find(isDivineSoulClass)
+	return (cls && affinitySwapFor(cls, affinity, swap)) ?? undefined
 }
