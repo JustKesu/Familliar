@@ -6426,3 +6426,15 @@ se nikdy nezapíšou (`combat.summoned`, schéma soubojů 9).
 (d) Zvolil Claude: vyvolaný tvor má nejvýš polovinu CR vyvolávače, všichni dohromady nejvýš čtvrtinu jeho XP a nejvýš 6 kusů.
 Vyšší počet appka sníží, příliš silného nebo neznámého tvora zahodí a napíše to. Do obtížnosti a odhadu boje se možní
 vyvolaní tvorové počítají už v přípravě.
+
+## D470 — Pomoc s neúspěšným savem v boji, sloty NPC v řádku
+
+Zvolil Claude 26. 12. 2026 bez Daniela (chtěl, aby se pokračovalo i bez něj), může je vrátit. Doplňuje D434, D435 a D438.
+(a) Monstru, které save nedalo a má ještě Legendary Resistance, ukáže řádek tlačítko „Legendary Resistance (N left)“. Klik
+změní save na úspěch a odškrtne jedno použití. Appka ji nikdy nepoužije sama.
+(b) Magic Resistance platí jen proti kouzlům a magii, což appka z hodu nepozná. Proto výhodu nedává sama: po neúspěchu
+nabídne „Magic Resistance: roll 2nd d20“ a počítá se vyšší hod, stejně jako u výhody. Nabídka není, když byl zapnutý
+ADV nebo když save selhává sám kvůli stavu (Paralyzed, Petrified, Stunned, Unconscious u STR a DEX).
+(c) Ostatní traity s výhodou na save (aury spojenců, podmínky jako Bloodied) zůstávají na ručním ADV.
+(d) Řádek NPC ukazuje utracené sloty („Slots used: 1st 3/4 · Pact 3rd 1/2“), jen ke čtení; utrácejí se na jeho sheetu.
+Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.

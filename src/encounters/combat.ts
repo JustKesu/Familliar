@@ -20,6 +20,8 @@ export interface SaveResult {
 	ability: AbilityKey
 	total: number
 	success: boolean
+	/** D470: a failed save of a creature with Magic Resistance, rolled without advantage; present while its second d20 can still be rolled. */
+	secondDie?: { dc: number; bonus: number }
 }
 
 export interface Combat {
@@ -60,7 +62,8 @@ function recordOf<T>(value: unknown, check: (item: unknown) => item is T): value
 }
 
 const isSaveResult = (value: unknown): value is SaveResult =>
-	isRecord(value) && SAVE_ABILITIES.includes(value.ability as AbilityKey) && isInt(value.total) && typeof value.success === 'boolean'
+	isRecord(value) && SAVE_ABILITIES.includes(value.ability as AbilityKey) && isInt(value.total) && typeof value.success === 'boolean' &&
+	(value.secondDie === undefined || (isRecord(value.secondDie) && isInt(value.secondDie.dc) && isInt(value.secondDie.bonus)))
 
 export function isCombat(value: unknown): value is Combat {
 	return (
@@ -334,6 +337,7 @@ export function rollSaves(
 	dc: number,
 	bonusOf: (memberId: string) => number | null,
 	roll: () => number = rollD20,
+	magicResistant: (memberId: string) => boolean = () => false,
 ): Combat {
 	const saveResults = { ...combat.saveResults }
 	for (const id of memberIds) {
@@ -341,7 +345,8 @@ export function rollSaves(
 		if (isDown(combat, id) || bonus === null) continue
 		const d20 = combat.adv[id] ? Math.max(roll(), roll()) : roll()
 		const total = d20 + bonus
-		saveResults[id] = { ability, total, success: total >= dc }
+		const success = total >= dc
+		saveResults[id] = { ability, total, success, ...(!success && !combat.adv[id] && magicResistant(id) ? { secondDie: { dc, bonus } } : {}) }
 	}
 	return { ...combat, saveResults }
 }
@@ -350,6 +355,23 @@ export function flipSave(combat: Combat, memberId: string): Combat {
 	const result = combat.saveResults[memberId]
 	if (!result) return combat
 	return { ...combat, saveResults: { ...combat.saveResults, [memberId]: { ...result, success: !result.success } } }
+}
+
+/** D470: the trait covers only magic, which the app cannot tell, so the DM asks for the second d20; the higher of the two counts, as with advantage. */
+export function rollSecondDie(combat: Combat, memberId: string, roll: () => number = rollD20): Combat {
+	const result = combat.saveResults[memberId]
+	if (!result?.secondDie) return combat
+	const { dc, bonus } = result.secondDie
+	const total = Math.max(result.total, roll() + bonus)
+	return { ...combat, saveResults: { ...combat.saveResults, [memberId]: { ability: result.ability, total, success: total >= dc } } }
+}
+
+/** D470: a failed save becomes a success for one use of Legendary Resistance. */
+export function resistLegendary(combat: Combat, memberId: string, key: string, total: number): Combat {
+	const result = combat.saveResults[memberId]
+	const used = shownUsed(combat, memberId, key, total)
+	if (!result || result.success || used >= total) return combat
+	return { ...setUsed(combat, memberId, key, used + 1), saveResults: { ...combat.saveResults, [memberId]: { ability: result.ability, total: result.total, success: true } } }
 }
 
 /** Without a chosen save everyone takes full damage; with one, a success takes half (rounded down) or none. The damaged targets' results clear afterwards; `npcIds` only clear theirs. */

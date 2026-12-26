@@ -177,4 +177,5 @@ v `NpcList`. Nový krok nebo volba ve wizardu patří i do `buildNpc.ts`; hlíd�
 Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate i v NPCs) a zůstává jen v localStorage toho prohlížeče.
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
-(`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
+(`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
+v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.

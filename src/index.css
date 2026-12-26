@@ -6751,7 +6751,8 @@ details.beast > .beast__body {
 
 .combat__saves--short {
   display: inline-flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 0 4px;
 }
 
 .combat__save--proficient {
@@ -7017,6 +7018,20 @@ details.beast > .beast__body {
   overflow-wrap: anywhere;
 }
 
+.combat__save-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.combat__save-options button {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+
 .combat__save-warning {
   font-size: 11px;
   font-weight: 700;
@@ -7090,6 +7105,10 @@ details.beast > .beast__body {
     flex: 0 0 auto;
     min-width: 56px;
     text-align: right;
+  }
+
+  .combat__save-options button {
+    min-height: 32px;
   }
 
   .combat__end--mobile {

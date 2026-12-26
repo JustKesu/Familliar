@@ -1,27 +1,25 @@
-# Report: AI summoning action for monsters (26. 12. 2026, D468)
+# Report: DM leftovers (26. 12. 2026, D470)
 
-"Write with AI" and "Use this" can now give one monster a once-a-day action that summons bestiary creatures.
+Checked SCL-PLAN, AI-GEN-PLAN, QUESTIONS and DECISIONS against the code. Built what needed no decision:
 
-- `src/encounters/aiSummon.ts`: strength limit (`summonableCount`), rules text, summoned group, `withPossibleSummons` for XP
-- `src/encounters/aiNotes.ts`: `summon` in the schema and prompt (list of allowed creatures only when some group qualifies),
-  `allowedSummon` validation; the list makes the prompt longer, more so for high-CR summoners
-- `src/encounters/combat.ts`: `Combat.summoned`, `fightGroups`, `summonIntoFight`, `dismissSummoned`
-- `encounterStore.ts` schema 9: `group.aiSummon`, `group.summonedBy`, `combat.summoned`; migration passes entries through
-- UI: SUMMON in Tracked uses, "Summoned by ... / Dismiss" in the turn order, AI action in the setup card and stat block
-- `scripts/investigate-monster-summons.mjs` lists the printed summoning actions; DECISIONS D468 added on the user's choices
+- `src/encounters/combat.ts`: `resistLegendary`, `rollSecondDie`; `SaveResult.secondDie` (optional, only on a failed save of a
+  creature with Magic Resistance rolled without ADV; no schema change)
+- `trackedUses.ts`: `legendaryResistance`, `hasMagicResistance`; `npcStats.ts`: `NpcStats.slots`, `slotLine`
+- `EncounterRun.tsx`: `FailedSaveOptions` in the row, slot line in the NPC row
+- Mobile: the short save bonuses wrap instead of running under the save result
 
-Verified: typecheck, validate-data, all unit tests, full e2e. New unit file `aiSummon.test.ts`, new e2e `dmAiSummon`.
-Setup, card and fight looked at in 1366 and 390 px.
-Not verified: a real Gemini answer. There is no key here, so whether the AI picks fitting creatures is untested.
+Verified: typecheck, validate-data, unit tests, full e2e. New `saveHelp.test.ts` and e2e `dmSaveHelp` (1366 and 390 px).
+Both widths looked at in screenshots.
 
 Rozhodnutí v kódu:
-- Limit: half the CR, a quarter of the XP, at most 6 creatures
-- Possible summons count in the difficulty and the fight estimate from the start
-- A dead summoner does not remove its creatures; the DM dismisses them
-- "Save to my monsters" does not keep the action, same as AI traits
-- NPCs with a full sheet do not get the action; they have spells
+- Both buttons only appear on a failed save; the app never spends Legendary Resistance on its own
+- Magic Resistance is offered, not applied, because the app cannot tell a spell from another save
+- NPC slots are read-only in the row. Other NPC pools are left out: their maxima are assembled only in CharacterSheet,
+  and copying that logic is what NPC-2 ruled out
 
-For the user to decide: nothing new.
+For the user to decide (cards are in the project):
+- Conditions with a round count: remove at zero, remind, or leave as is
+- SCL-4: recommend an NPC level, or rescale its numbers in the fight
+- "Boss for two sessions" in the AI generator: two linked fights, or one boss with two phases
 
-Manual browser check for the user:
-- Generate a fight with a necromancer using the real key and judge whether the summoning fits
+Manual browser check for the user: nothing.
