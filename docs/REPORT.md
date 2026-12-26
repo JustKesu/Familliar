@@ -1,25 +1,28 @@
-# Report: 11 level-up findings fixed (26. 12. 2026, D462)
+# Report: three missing choices added (26. 12. 2026, D463)
 
-Daniel picked "Opravit všech 11" for `docs/REPORT-BUGS-levelup.md` (its 1, 3–6 were fixed with the wizard findings, D461; 10, 11 and
-Blessed Strikes follow as a separate task). Numbers are that report's.
+Daniel picked "Dodělat všechny tři" (findings 10, 11 and the Blessed Strikes conflict of `docs/REPORT-BUGS-levelup.md`).
 
-- 2: `lockedFeatAsiLevels` in WizardStepConditions; a locked incomplete feat card says "in Edit Character"
-- 7: `replaceableExpertise` passed to `overwrittenHeldPicks`; `keepRecordedLevels` pairs replacements in a level up too;
-  ExpertisePicker words a skill with Expertise from elsewhere correctly (`takenElsewhere`)
-- 8: `levelsOf` in levelRemoval.ts counts the damaging-cantrip clause as met on both sides
-- 9: `key` on both CharacterWizards, the Edit wizard and LevelUpWizardGate in CharacterManager.tsx
-- 12: `setSubclass` has `withoutSpellcasting`; the Spells tab shows a notice for a class with picks and no spell counts
-- 13: `takenStyles` on FightingStylePicker. 14: `heldFeatSkills` in the subclass, multiclass and Khoravar slots
-- 15: `heldToolNames` in levelGains.ts. 16: `endLostConcentration` in levelRemoval.ts. 17: `parseRoute` catches URIError
-- 18: `asksClassSkills` in CharacterWizard.tsx
+- Blessed Strikes: `UNMARKED_CHOICES` in classFeatureChoiceData.ts; grantedClassFeatures.ts leaves the parent and both options out
+- Mystic Arcanum: four choices in `classFeatureChoicesFrom` (`spellLevel`), stored in `classFeatureChoices` with `optionSource`
+  (schema 77, tag only); `MysticArcanumPicker` in the Class step; `loadArcanumGrants` in combinedSpells.ts feeds the sheet, the
+  encounter and level removal; usage `onceFreePerLongRest` with `slotless`, so no slot cast row
+- Arcanum swap: `overwrittenHeldPicks` allows one per level up
+- Champion 7: `subclassStyleProgression` turns the subclass `featProgression` into a subclass option group `FS:C`; the two style
+  pickers block each other's pick; `hasFightingStyle` and Manage Feats read subclass styles too (College of Swords included)
+- A class step is walked when an earlier level still owes a class feature choice or an arcanum is held (`withClassStepSwap`)
+- Features tab: "Not chosen yet" for an owed choice; a subclass style sits under the subclass feature
+- Review lists class feature choices among the added and removed options
 
-Verified on this tree: typecheck, validate-data, 3924 unit tests, full e2e in three shards (1013 passed).
-New: `e2e/fixesLevelUp.spec.ts` (one test per finding except 8, which is a unit test).
+Found on the way and fixed: since D461 every College of Swords style was disabled ("Requires the Fighting Style feature").
+
+Verified: typecheck, validate-data, 3933 unit tests, full e2e in three shards: 1011 passed, 10 failed. All 10 built a Champion 7+
+without the new pick; `createFighter` in `e2e/wizard.ts` now takes Interception, and those 10 pass (only they were rerun).
+New: `e2e/missingChoices.spec.ts`, `src/calculation/subclassStyle.test.ts`.
 
 Rozhodnutí v kódu:
-- 2: the extra ritual spell is added in Edit Character, not on the locked card
-- 16: a spell list that fails to load ends no concentration (D43)
-- 18: the level up skips the question instead of asking for the first class's skills
+- the arcanum is picked in the Class step, not the Spells step
+- the Champion's second style cannot be replaced at a level up; the text gives that only to the Fighter 1 feature
+- an older Champion without the pick gets no notice on the sheet; the next level up and Edit Character ask for it
 
 For the user to decide: nothing.
 

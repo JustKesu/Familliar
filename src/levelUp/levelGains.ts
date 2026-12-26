@@ -31,7 +31,7 @@
 
 import { wildShapeLimits } from '../beasts/wildShapeData'
 import { computeSpellCounts } from '../calculation/spellCounts'
-import { classFeatureChoicesFrom } from '../classFeatureChoices/classFeatureChoiceData'
+import { classFeatureChoicesFrom, isArcanumChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import { WIZARD_STEPS, type WizardStep } from '../creation/wizardState'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { expertiseEligibilityFor } from '../expertise/expertiseData'
@@ -257,6 +257,7 @@ export function levelGainsFor(
 				),
 				character,
 				characterClass,
+				resolverData,
 			),
 			species: never('A species, its variant, its skills and its spellcasting ability are all chosen at creation; nothing in species.json is keyed to character level.'),
 			background: never('A background, its ability-bonus distribution and its tool proficiency are all chosen at creation.'),
@@ -512,7 +513,12 @@ function spellsStepGain(
 }
 
 /** D345 (F-20b): the Fighter's own style, rune or maneuver can be replaced at any Fighter level up, so the class step is walked even when it adds nothing. */
-function withClassStepSwap(gain: LevelGain, character: Character, characterClass: CharacterClass): LevelGain {
+function withClassStepSwap(gain: LevelGain, character: Character, characterClass: CharacterClass, resolverData: ResolverData): LevelGain {
+	const { className, classSource, level } = characterClass
+	// D463: an arcanum can be replaced at any Warlock level, and a choice an earlier level still owes is asked for.
+	const picks = (character.classFeatureChoices ?? []).filter((pick) => pick.className === className && pick.classSource === classSource)
+	const owed = classFeatureChoicesFrom(resolverData.classFeatures, resolverData, className, classSource, level).some((choice) => !picks.some((pick) => pick.featureName === choice.featureName))
+	if (owed || picks.some(isArcanumChoice)) return { ...gain, swappable: true }
 	if (characterClass.className !== SWAPPABLE_STYLE_CLASS || characterClass.level === 0) return gain
 	const holdsStyle = swappableFightingStyle(character.fightingStyles, characterClass) !== undefined
 	const holdsOption = SWAPPABLE_SUBCLASS_OPTION_TYPES.some((featureType) => holdsSwappableSubclassOption(character.optionalFeatureChoices, featureType))

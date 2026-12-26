@@ -94,6 +94,16 @@ export function fightingStyleCategoriesFrom(parsedClasses: unknown, className: s
 	return categories.includes('FS') ? categories : ['FS', ...categories]
 }
 
+/** D463: the code a subclass's extra Fighting Style feat is stored under in optionalFeatureChoices, like College of Swords' FS:B. */
+export const SUBCLASS_STYLE_CODE = 'FS:C'
+
+/** D463: a subclass that grants a Fighting Style feat through `featProgression` (Champion 7), read as a one-row option progression. */
+export function subclassStyleProgression(subclass: unknown): { featureType: string[]; progression: unknown } | null {
+	const progression = isRecord(subclass) && Array.isArray(subclass['featProgression']) ? subclass['featProgression'] : []
+	const row: unknown = progression.find((candidate) => isRecord(candidate) && Array.isArray(candidate['category']) && candidate['category'].includes('FS'))
+	return isRecord(row) ? { featureType: [SUBCLASS_STYLE_CODE], progression: row['progression'] } : null
+}
+
 /** Extracts every feats.json entry in `categories` — by default "FS", the fighting styles open to every class. */
 export function fightingStyleOptionsFrom(parsedFeats: unknown, categories: readonly string[] = ['FS']): FightingStyleOption[] {
 	if (!Array.isArray(parsedFeats)) {

@@ -38,6 +38,7 @@
  *      forbids. Revisit cosmetically once a real sheet is reviewed.
  */
 
+import { isUnmarkedChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import {
 	featureIdForRef,
@@ -243,7 +244,7 @@ export function grantedClassFeaturesFrom(character: Character, parsedClasses: un
 		if (visited.has(record.id)) return
 		visited.add(record.id)
 		if (gainSubclassIds.has(record.id.toLowerCase())) return // rule 4
-		if (isChoiceContainer(record.entries)) return // rule 3
+		if (isChoiceContainer(record.entries) || isUnmarkedChoice(record.name, record.className, record.classSource)) return // rule 3, D463
 		result.set(record.id, {
 			id: record.id,
 			name: record.name,

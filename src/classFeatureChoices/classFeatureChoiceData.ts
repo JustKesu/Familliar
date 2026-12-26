@@ -18,7 +18,9 @@
  * select exactly these three, with no mixed-kind node to break them.
  */
 
+import { loadDataFile } from '../dataLoader/dataLoader'
 import { loadResolverData, resolveRef, type ResolverData } from '../featureResolver'
+import { extractClassSpellList } from '../spells/classSpellListData'
 import { compareText } from '../text/compareText'
 // Type-only: this module still fetches nothing on anyone's behalf (D38).
 import type { CharacterClassFeatureChoice } from '../storage/character'
@@ -27,10 +29,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * D463 manual table: features that offer "one of the following options of your choice" while their node carries no
+ * `count`, so the structural test above misses them and rule 3 of D87 would grant every option.
+ */
+const UNMARKED_CHOICES: ReadonlySet<string> = new Set(['Blessed Strikes|Cleric|XPHB'])
+
+export function isUnmarkedChoice(featureName: string, className: string, classSource: string): boolean {
+	return UNMARKED_CHOICES.has(`${featureName}|${className}|${classSource}`)
+}
+
+/** D463 (PHB 2024): Mystic Arcanum gives one Warlock spell of this level at each of these Warlock levels. */
+export const MYSTIC_ARCANUM = 'Mystic Arcanum'
+const ARCANUM_SPELL_LEVELS: Readonly<Record<number, number>> = { 11: 6, 13: 7, 15: 8, 17: 9 }
+
+function arcanumSpellLevel(featureName: unknown, className: string, classSource: string, level: number): number | null {
+	return featureName === MYSTIC_ARCANUM && className === 'Warlock' && classSource === 'XPHB' ? (ARCANUM_SPELL_LEVELS[level] ?? null) : null
+}
+
+/** The stored name says the spell level: one class's choices are told apart by featureName alone. */
+export function arcanumFeatureName(spellLevel: number): string {
+	return `${MYSTIC_ARCANUM} (level ${spellLevel} spell)`
+}
+
+export function isArcanumChoice(choice: { featureName: string }): boolean {
+	return choice.featureName.startsWith(`${MYSTIC_ARCANUM} (`)
+}
+
 /** One alternative the player may pick, with the text of the feature it points at (D51 resolves it; D43 keeps an unresolved one visible). */
 export interface ClassFeatureChoiceOption {
 	uid: string
 	name: string
+	/** Set for a spell option only: the stored pick then names the spell's source too. */
+	source?: string
 	entries: unknown[]
 	found: boolean
 }
@@ -45,6 +76,34 @@ export interface ClassFeatureChoice {
 	options: ClassFeatureChoiceOption[]
 	/** The parent feature's own text — the Features tab's row for it (D184), since D87 rule 3 keeps the parent out of the granted list. */
 	featureEntries?: unknown[]
+	/** D463: set for a Mystic Arcanum choice, whose options are the Warlock spells of this level. */
+	spellLevel?: number
+}
+
+/** The refs of an UNMARKED_CHOICES feature: the first nested list holding nothing but class feature pointers. */
+function findRefList(node: unknown): string[] | null {
+	const children = Array.isArray(node) ? node : isRecord(node) ? (Array.isArray(node['entries']) ? node['entries'] : []) : []
+	const uids = children.map(classFeatureRefUid)
+	if (uids.length > 0 && uids.every((uid): uid is string => uid !== null)) return uids
+	for (const child of children) {
+		const found = findRefList(child)
+		if (found) return found
+	}
+	return null
+}
+
+/** What a feature's text offers to choose from, or null when it offers no choice of class features. */
+function offeredRefs(feature: Record<string, unknown>, className: string, classSource: string): { count: number; uids: string[] } | null {
+	if (isUnmarkedChoice(String(feature['name']), className, classSource)) {
+		const uids = findRefList(feature['entries'])
+		return uids && { count: 1, uids }
+	}
+	const node = findOptionsNode(feature['entries'])
+	const count = node?.['count']
+	const entries = node?.['entries']
+	if (typeof count !== 'number' || !Array.isArray(entries) || entries.length === 0) return null
+	const uids = entries.map(classFeatureRefUid)
+	return uids.every((uid): uid is string => uid !== null) ? { count, uids } : null
 }
 
 function findOptionsNode(node: unknown): Record<string, unknown> | null {
@@ -73,7 +132,8 @@ function classFeatureRefUid(entry: unknown): string | null {
 
 /**
  * Pure (D38): every file this reads is passed in. `classFeatures` is
- * class-features.json, `resolverData` the four files a ref* may point into.
+ * class-features.json, `resolverData` the four files a ref* may point into, `spells`
+ * spells.json — needed only for the options of a Mystic Arcanum choice, empty without it.
  */
 export function classFeatureChoicesFrom(
 	classFeatures: unknown,
@@ -81,6 +141,7 @@ export function classFeatureChoicesFrom(
 	className: string,
 	classSource: string,
 	level: number,
+	spells: unknown = null,
 ): ClassFeatureChoice[] {
 	if (!Array.isArray(classFeatures)) return []
 
@@ -92,15 +153,22 @@ export function classFeatureChoicesFrom(
 		const grantedAtLevel = feature['level']
 		if (typeof grantedAtLevel !== 'number' || grantedAtLevel > level) continue
 
-		const node = findOptionsNode(feature['entries'])
-		if (!node) continue
-		const count = node['count']
-		if (typeof count !== 'number') continue
+		const spellLevel = arcanumSpellLevel(feature['name'], className, classSource, grantedAtLevel)
+		if (spellLevel !== null) {
+			choices.push({
+				featureName: arcanumFeatureName(spellLevel),
+				className,
+				classSource,
+				grantedAtLevel,
+				count: 1,
+				options: arcanumOptions(spells, className, classSource, spellLevel),
+				spellLevel,
+			})
+			continue
+		}
 
-		const entries = node['entries']
-		if (!Array.isArray(entries) || entries.length === 0) continue
-		const uids = entries.map(classFeatureRefUid)
-		if (uids.some((uid) => uid === null)) continue
+		const offered = offeredRefs(feature, className, classSource)
+		if (!offered) continue
 
 		const featureName = feature['name']
 		if (typeof featureName !== 'string') continue
@@ -110,8 +178,8 @@ export function classFeatureChoicesFrom(
 			className,
 			classSource,
 			grantedAtLevel,
-			count,
-			options: (uids as string[]).map((uid) => {
+			count: offered.count,
+			options: offered.uids.map((uid) => {
 				const resolved = resolveRef({ kind: 'classFeature', uid }, resolverData)
 				// D43: an unresolved target still shows under its uid's own name rather than vanishing from the list.
 				return resolved
@@ -125,10 +193,27 @@ export function classFeatureChoicesFrom(
 	return choices.sort((a, b) => a.grantedAtLevel - b.grantedAtLevel || compareText(a.featureName, b.featureName))
 }
 
+function arcanumOptions(spells: unknown, className: string, classSource: string, spellLevel: number): ClassFeatureChoiceOption[] {
+	if (!Array.isArray(spells)) return []
+	return extractClassSpellList(spells, className, classSource)
+		.filter((spell) => spell.level === spellLevel)
+		.map((spell) => {
+			const raw: unknown = spells.find((entry) => isRecord(entry) && entry['name'] === spell.name && entry['source'] === spell.source)
+			const entries = isRecord(raw) && Array.isArray(raw['entries']) ? raw['entries'] : null
+			return { uid: `${spell.name}|${spell.source}`, name: spell.name, source: spell.source, entries: entries ?? [], found: entries !== null }
+		})
+		.sort((a, b) => compareText(a.name, b.name))
+}
+
+/** spells.json only for a Warlock high enough to have an arcanum. */
+async function loadArcanumSpells(classes: readonly { className: string; classSource: string; level: number }[]): Promise<unknown> {
+	return classes.some((entry) => entry.className === 'Warlock' && entry.classSource === 'XPHB' && entry.level >= 11) ? loadDataFile('data/spells.json') : null
+}
+
 /** class-features.json is read straight off ResolverData — loadResolverData already fetches it, so there is no second request to make (D39). */
 export async function loadClassFeatureChoices(className: string, classSource: string, level: number): Promise<ClassFeatureChoice[]> {
-	const resolverData = await loadResolverData()
-	return classFeatureChoicesFrom(resolverData.classFeatures, resolverData, className, classSource, level)
+	const [resolverData, spells] = await Promise.all([loadResolverData(), loadArcanumSpells([{ className, classSource, level }])])
+	return classFeatureChoicesFrom(resolverData.classFeatures, resolverData, className, classSource, level, spells)
 }
 
 /**
@@ -151,6 +236,8 @@ export interface ChosenClassFeatureChoice {
 	found: boolean
 	/** The parent feature's text; empty when the class no longer offers the choice. */
 	featureEntries: unknown[]
+	/** D463: the class offers this choice and nothing is stored for it (a character made before the choice existed). */
+	unchosen?: true
 }
 
 /**
@@ -162,18 +249,18 @@ export interface ChosenClassFeatureChoice {
  * changed) is kept with `found: false` rather than dropped: D43 — the sheet
  * says the text is missing instead of quietly showing one fewer feature.
  */
-export function chosenClassFeatureChoicesFrom(character: ChoiceBearingCharacter, resolverData: ResolverData): ChosenClassFeatureChoice[] {
+export function chosenClassFeatureChoicesFrom(character: ChoiceBearingCharacter, resolverData: ResolverData, spells: unknown = null): ChosenClassFeatureChoice[] {
 	const stored = character.classFeatureChoices ?? []
 	if (stored.length === 0) return []
 
 	return stored.map((pick) => {
 		const characterClass = character.classes.find((entry) => entry.className === pick.className && entry.classSource === pick.classSource)
 		const offered = characterClass
-			? classFeatureChoicesFrom(resolverData.classFeatures, resolverData, pick.className, pick.classSource, characterClass.level).find(
+			? classFeatureChoicesFrom(resolverData.classFeatures, resolverData, pick.className, pick.classSource, characterClass.level, spells).find(
 					(choice) => choice.featureName === pick.featureName,
 				)
 			: undefined
-		const option = offered?.options.find((candidate) => candidate.name === pick.optionName)
+		const option = offered?.options.find((candidate) => candidate.name === pick.optionName && (pick.optionSource === undefined || candidate.source === pick.optionSource))
 		return {
 			featureName: pick.featureName,
 			className: pick.className,
@@ -193,6 +280,25 @@ interface ChoiceBearingCharacter {
 }
 
 export async function loadChosenClassFeatureChoices(character: ChoiceBearingCharacter): Promise<ChosenClassFeatureChoice[]> {
-	const resolverData = await loadResolverData()
-	return chosenClassFeatureChoicesFrom(character, resolverData)
+	const [resolverData, spells] = await Promise.all([loadResolverData(), loadArcanumSpells(character.classes)])
+	return [...chosenClassFeatureChoicesFrom(character, resolverData, spells), ...unchosenClassFeatureChoicesFrom(character, resolverData)]
+}
+
+/** D463: the choices the character's levels offer and nothing is stored for, so the sheet can say so (D43). */
+export function unchosenClassFeatureChoicesFrom(character: ChoiceBearingCharacter, resolverData: ResolverData): ChosenClassFeatureChoice[] {
+	const stored = character.classFeatureChoices ?? []
+	return character.classes.flatMap(({ className, classSource, level }) =>
+		classFeatureChoicesFrom(resolverData.classFeatures, resolverData, className, classSource, level)
+			.filter((choice) => !stored.some((pick) => pick.className === className && pick.classSource === classSource && pick.featureName === choice.featureName))
+			.map((choice) => ({
+				featureName: choice.featureName,
+				className,
+				grantedAtLevel: choice.grantedAtLevel,
+				optionName: 'Not chosen yet',
+				entries: [],
+				found: false,
+				featureEntries: choice.featureEntries ?? [],
+				unchosen: true as const,
+			})),
+	)
 }

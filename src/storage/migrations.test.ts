@@ -989,11 +989,25 @@ describe('the migration chain (D69)', () => {
 				name: 'Aria',
 				classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 3 }],
 			}
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 76 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 77 })
+		})
+	})
+
+	/* D463: a version-76 Warlock has no arcanum chosen. */
+	describe('version 76 to 77', () => {
+		it('only tags and keeps the class feature choices as they are', () => {
+			const before = {
+				schemaVersion: 76,
+				id: '1',
+				name: 'Aria',
+				classes: [{ className: 'Warlock', classSource: 'XPHB', subclass: null, level: 11 }],
+				classFeatureChoices: [{ className: 'Cleric', classSource: 'XPHB', featureName: 'Divine Order', grantedAtLevel: 1, optionName: 'Protector' }],
+			}
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 77 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(76)
+			expect(CURRENT_SCHEMA_VERSION).toBe(77)
 		})
 	})
 

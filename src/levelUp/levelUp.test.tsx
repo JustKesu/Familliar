@@ -7,8 +7,8 @@ import { CLASSES, RESOLVER } from './levelGains.fixtures'
 import { levelUpStepConditions, unknownLevelUpSteps } from './levelUpSteps'
 import { heldPicksFrom, overwrittenHeldPicks } from './heldPicks'
 import { LevelUpButton } from './LevelUpButton'
-import { isStepComplete, saveCharacter, visibleSteps, wizardDataFromCharacter } from '../creation/wizardState'
-import type { Character, FeatAsiChoice } from '../storage/character'
+import { emptyWizardData, isStepComplete, saveCharacter, visibleSteps, wizardDataFromCharacter } from '../creation/wizardState'
+import type { Character, CharacterClassFeatureChoice, FeatAsiChoice } from '../storage/character'
 import type { CharacterStore } from '../storage/characterStore'
 
 /* Build order step 8, slice 8d3: the Level up button and the walk it opens. */
@@ -337,6 +337,16 @@ describe('saving a level up', () => {
 			expect(
 				overwrittenHeldPicks(character, { ...data, classFeatureChoices: [{ ...character.classFeatureChoices![0], optionName: 'Second' }] }),
 			).toEqual(['Test Order First'])
+		})
+
+		it('D463: one arcanum may be replaced by another of its level, never two and never left empty', () => {
+			const WARLOCK = { className: 'Warlock', classSource: 'XPHB' }
+			const arcanum = (spellLevel: number, optionName: string) => ({ ...WARLOCK, featureName: `Mystic Arcanum (level ${spellLevel} spell)`, grantedAtLevel: 2 * spellLevel - 1, optionName, optionSource: 'XPHB' })
+			const warlock: Character = { id: 'w', name: 'Vera', classes: [{ ...WARLOCK, subclass: null, level: 13 }], classFeatureChoices: [arcanum(6, 'Eyebite'), arcanum(7, 'Plane Shift')] }
+			const now = (choices: CharacterClassFeatureChoice[]) => ({ ...emptyWizardData(), classChoice: { ...WARLOCK, level: 14 }, classFeatureChoices: choices })
+			expect(overwrittenHeldPicks(warlock, now([arcanum(6, 'True Seeing'), arcanum(7, 'Plane Shift')]))).toEqual([])
+			expect(overwrittenHeldPicks(warlock, now([arcanum(6, 'True Seeing'), arcanum(7, 'Forcecage')]))).toHaveLength(2)
+			expect(overwrittenHeldPicks(warlock, now([arcanum(7, 'Plane Shift')]))).toHaveLength(1)
 		})
 
 		it('D345 (F-20b): the Fighter may replace its own style, a Paladin may not', () => {

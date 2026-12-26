@@ -115,6 +115,8 @@ Wanderer; Bladesinger Acrobatics/Athletics/Performance/Persuasion); nástroje `c
 = řádek v tabulce, vzor RB-1. Jednovolbové pole podtřídy (vzor `elegantCourtierSave` D344, `genieKind` D407 — `src/genie/`, `divineSoulAffinity` D460).
 Stav při hraní na postavě (vzor `concentratingOn`, `play.circleLand` D455).
 Styly boje podle třídy: kategorie z `featProgression` třídy (D419, Paladin FS:P, Ranger FS:R).
+Druhý styl Championa: `subclassStyleProgression` (fightingStyleData.ts), uložený jako volba podtřídy `FS:C` (D463).
+Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `MysticArcanumPicker`), kouzla na sheet `loadArcanumGrants` (combinedSpells.ts, D463).
 
 ### Ruční tabulky bonusů a poolů
 Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402); zbraně

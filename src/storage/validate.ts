@@ -853,6 +853,7 @@ export function describeClassFeatureChoicesError(value: unknown): string | null 
 			return `classFeatureChoices[${i}].grantedAtLevel must be a whole number from 1 to 20`
 		}
 		if (!isNonEmptyString(entry['optionName'])) return `classFeatureChoices[${i}].optionName is missing or not a string`
+		if (!isOptionalNonEmptyString(entry['optionSource'])) return `classFeatureChoices[${i}].optionSource must be a non-empty string`
 	}
 	return null
 }
@@ -1312,6 +1313,7 @@ function toCharacterClassFeatureChoices(value: unknown[]): CharacterClassFeature
 			featureName: record['featureName'] as string,
 			grantedAtLevel: record['grantedAtLevel'] as number,
 			optionName: record['optionName'] as string,
+			...(typeof record['optionSource'] === 'string' ? { optionSource: record['optionSource'] } : {}),
 		}
 	})
 }

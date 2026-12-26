@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chosenClassFeatureChoicesFrom, classFeatureChoicesFrom } from './classFeatureChoiceData'
+import { chosenClassFeatureChoicesFrom, classFeatureChoicesFrom, unchosenClassFeatureChoicesFrom } from './classFeatureChoiceData'
 import type { ResolverData } from '../featureResolver'
 
 /** Mirrors the real shape: a counted `options` node of refClassFeature pointers, with the targets as their own class-features.json records (D33 ids). */
@@ -157,5 +157,52 @@ describe('chosenClassFeatureChoicesFrom', () => {
 		expect(chosenClassFeatureChoicesFrom(stale, data)).toEqual([
 			{ featureName: 'Divine Order', className: 'Cleric', grantedAtLevel: 1, optionName: 'Gone', entries: [], found: false, featureEntries: classFeatures[0].entries },
 		])
+	})
+})
+
+describe('D463: choices the options test misses', () => {
+	const record = (name: string, className: string, level: number, entries: unknown[]) => ({
+		name,
+		className,
+		classSource: 'XPHB',
+		level,
+		source: 'XPHB',
+		id: `cf|${name.toLowerCase()}|${className.toLowerCase()}|xphb|${level}|xphb`,
+		entries,
+	})
+	const features = [
+		record('Blessed Strikes', 'Cleric', 7, [
+			'You gain one of the following options of your choice.',
+			{ type: 'entries', entries: ['Divine Strike', 'Potent Spellcasting'].map((name) => ({ type: 'refClassFeature', classFeature: `${name}|Cleric|XPHB|7` })) },
+		]),
+		record('Divine Strike', 'Cleric', 7, ['Strike text.']),
+		record('Potent Spellcasting', 'Cleric', 7, ['Potent text.']),
+		...[11, 13, 15, 17].map((level) => record('Mystic Arcanum', 'Warlock', level, ['Arcanum text.'])),
+	]
+	const resolver: ResolverData = { ...data, classFeatures: features }
+	const spell = (name: string, level: number, className = 'Warlock') => ({ name, source: 'XPHB', level, entries: [`${name} text.`], availableTo: { classes: [{ name: className, classSource: 'XPHB' }] } })
+	const spells = [spell('True Seeing', 6), spell('Eyebite', 6), spell('Heal', 6, 'Cleric'), spell('Plane Shift', 7)]
+
+	it('offers one of the two Blessed Strikes options at Cleric 7', () => {
+		expect(classFeatureChoicesFrom(features, resolver, 'Cleric', 'XPHB', 6)).toEqual([])
+		const [choice] = classFeatureChoicesFrom(features, resolver, 'Cleric', 'XPHB', 7)
+		expect(choice).toMatchObject({ featureName: 'Blessed Strikes', count: 1, grantedAtLevel: 7 })
+		expect(choice.options.map((option) => option.name)).toEqual(['Divine Strike', 'Potent Spellcasting'])
+	})
+
+	it('gives one arcanum each at Warlock 11, 13, 15 and 17, of Warlock spells of that level only', () => {
+		expect(classFeatureChoicesFrom(features, resolver, 'Warlock', 'XPHB', 10, spells)).toEqual([])
+		const choices = classFeatureChoicesFrom(features, resolver, 'Warlock', 'XPHB', 17, spells)
+		expect(choices.map((choice) => [choice.grantedAtLevel, choice.spellLevel])).toEqual([[11, 6], [13, 7], [15, 8], [17, 9]])
+		expect(choices[0].options.map((option) => option.name)).toEqual(['Eyebite', 'True Seeing'])
+	})
+
+	it('names every choice the character still owes, for the sheet to say so', () => {
+		const warlock = {
+			classes: [{ className: 'Warlock', classSource: 'XPHB', level: 13 }],
+			classFeatureChoices: [{ className: 'Warlock', classSource: 'XPHB', featureName: 'Mystic Arcanum (level 6 spell)', grantedAtLevel: 11, optionName: 'Eyebite', optionSource: 'XPHB' }],
+		}
+		expect(chosenClassFeatureChoicesFrom(warlock, resolver, spells)[0]).toMatchObject({ found: true, entries: ['Eyebite text.'] })
+		expect(unchosenClassFeatureChoicesFrom(warlock, resolver).map((choice) => choice.featureName)).toEqual(['Mystic Arcanum (level 7 spell)'])
 	})
 })

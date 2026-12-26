@@ -2378,3 +2378,13 @@ Counted over data/monsters.json (648):
 Z options, které dávají podtřídy, mají strukturovanou podmínku úrovně jen runy `RN`: 2 ze 6 (Hill Rune, Storm Rune),
 tvar `prerequisite[].level` se třídou Fighter, podtřídou Rune Knight a úrovní 7. Manévry `MV:B` a Arcane Shot `AS`
 podmínku nemají žádnou.
+
+## Choices without the usual marker: Blessed Strikes, Mystic Arcanum, Champion 7 (D463)
+
+- Blessed Strikes (Cleric XPHB 7) says "one of the following options" but holds its two `refClassFeature` in a plain nested
+  `entries` node, with no `options` node and no `count`, unlike Divine Order, Primal Order and Elemental Fury.
+- Champion XPHB is the only subclass with `featProgression`: `category: ["FS"], progression: {"7": 1}`. It has no
+  `optionalfeatureProgression`, so a reader of that field alone sees no choice.
+- Warlock XPHB lists the arcana in the class field `spellsKnownProgressionFixedByLevel` (`{"11":{"6":1}, … "17":{"9":1}}`). There are
+  four features named "Mystic Arcanum" (11, 13, 15, 17). The rule that one may be replaced per level is only in the text at 11.
+- Every FS feat carries the prerequisite `feature: ["Fighting Style"]`, also when a subclass grants it.

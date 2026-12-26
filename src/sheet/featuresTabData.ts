@@ -3,7 +3,7 @@
  * Feats. Pure (D38) over records the sheet already loads — no second resolution.
  */
 
-import type { ChosenClassFeatureChoice } from '../classFeatureChoices/classFeatureChoiceData'
+import { isArcanumChoice, MYSTIC_ARCANUM, type ChosenClassFeatureChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import type { Ability } from '../abilities/abilityScores'
 import { ABILITY_ABBREVIATIONS } from '../calculation/abilityAbbreviations'
 import { skillLabel } from '../calculation/skills'
@@ -203,6 +203,23 @@ function featRowsWithAsi(input: FeaturesTabInput): FeatureTabRow[] {
 	return keyed.sort((a, b) => a.sortKey - b.sortKey).map(({ row }) => row)
 }
 
+/** The feature whose text offers the option. A Fighting Style is offered by the class and by a subclass alike; 'FS' is the class's own pick. */
+function hostFor<T extends { record?: GrantedFeature }>(items: readonly T[], featureType: string): T | undefined {
+	const hosts = items.filter((item) => item.record && grantsFeatureType(item.record.entries, featureType))
+	if (!featureType.startsWith('FS')) return hosts[0]
+	const kind = featureType === 'FS' ? 'class' : 'subclass'
+	return hosts.find((item) => item.record?.kind === kind) ?? hosts[0]
+}
+
+function classFeatureOptionItem(pick: ChosenClassFeatureChoice) {
+	return {
+		key: pick.optionName,
+		name: pick.optionName,
+		entries: pick.found ? pick.entries : null,
+		...(pick.found ? {} : { missing: pick.unchosen ? 'Choose it in Edit Character.' : `No text found for "${pick.optionName}" (${pick.featureName}).` }),
+	}
+}
+
 /** A chosen option no feature could be linked to becomes its own row at the end of a class group. */
 export function featuresTabGroups(input: FeaturesTabInput): FeatureTabGroup[] {
 	const classGroups = input.classes.map((characterClass) => {
@@ -228,6 +245,12 @@ export function featuresTabGroups(input: FeaturesTabInput): FeatureTabGroup[] {
 		const byParent = new Map<string, ChosenClassFeatureChoice[]>()
 		for (const choice of input.classFeatureChoices) {
 			if (choice.className !== characterClass.className) continue
+			// D463: Mystic Arcanum has its own row at each level; the spell goes under it.
+			const arcanumRow = isArcanumChoice(choice) ? items.find((item) => item.record?.name === MYSTIC_ARCANUM && item.level === choice.grantedAtLevel) : undefined
+			if (arcanumRow) {
+				arcanumRow.row.options.push(classFeatureOptionItem(choice))
+				continue
+			}
 			const key = `${choice.featureName}|${choice.grantedAtLevel}`
 			byParent.set(key, [...(byParent.get(key) ?? []), choice])
 		}
@@ -241,12 +264,7 @@ export function featuresTabGroups(input: FeaturesTabInput): FeatureTabGroup[] {
 					source: `${characterClass.className} ${grantedAtLevel}`,
 					entries: featureEntries,
 					resourceName: null,
-					options: picks.map((pick) => ({
-						key: pick.optionName,
-						name: pick.optionName,
-						entries: pick.found ? pick.entries : null,
-						...(pick.found ? {} : { missing: `No text found for "${pick.optionName}" (${featureName}).` }),
-					})),
+					options: picks.map(classFeatureOptionItem),
 				},
 			})
 		}
@@ -259,7 +277,7 @@ export function featuresTabGroups(input: FeaturesTabInput): FeatureTabGroup[] {
 	for (const option of input.chosenOptions) {
 		const featureType = option.featureType
 		const host = featureType
-			? classGroups.flatMap((group) => group.items).find((item) => item.record && grantsFeatureType(item.record.entries, featureType))
+			? hostFor(classGroups.flatMap((group) => group.items), featureType)
 			: undefined
 		if (host) host.row.options.push(optionItem(option))
 		else unlinked.push(option)

@@ -668,6 +668,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 76 adds Character.divineSoulAffinity (D460). A version-75 Divine Soul has no affinity chosen — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 76 }),
 	},
+	{
+		from: 76,
+		to: 77,
+		/* 77 adds classFeatureChoices[].optionSource (Mystic Arcanum, D463). A version-76 Warlock has no arcanum chosen — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 77 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

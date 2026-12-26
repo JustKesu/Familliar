@@ -1,4 +1,5 @@
 import type { AbilityAbbreviation } from '../calculation/abilityAbbreviations'
+import { isArcanumChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import type { ClassSpellSlotsData } from '../calculation/spellSlots'
 import { genieEntryFor } from '../genie/genie'
 import { landEntryFor } from '../land/land'
@@ -35,6 +36,20 @@ export interface ClassSpellInfo {
 	spells: AlwaysPreparedSpell[]
 }
 
+/** D463: each Mystic Arcanum spell is cast once per Long Rest without a slot; never with one, no Pact slot reaches its level. */
+async function loadArcanumGrants(character: Character, held: { className: string; classSource: string; level: number }): Promise<AlwaysPreparedSpell[]> {
+	const picks = (character.classFeatureChoices ?? []).filter(
+		(pick) => isArcanumChoice(pick) && pick.className === held.className && pick.classSource === held.classSource && pick.grantedAtLevel <= held.level,
+	)
+	if (picks.length === 0) return []
+	const details = await loadSpellDetails()
+	return picks.flatMap((pick) => {
+		const detail = findSpellDetail(details, pick.optionName, pick.optionSource ?? 'XPHB')
+		if (!detail) return []
+		return [{ name: detail.name, source: detail.source, level: detail.level, grantedAtLevel: pick.grantedAtLevel, ritual: detail.ritual, concentration: detail.concentration, origin: 'class' as const, usage: { kind: 'onceFreePerLongRest', slotless: true } as const }]
+	})
+}
+
 /** D438: shared by the sheet and the encounter, so an NPC row's AC (Mage Armor) reads the same spell list the sheet does. */
 export async function loadClassAndSubclassSpellInfo(
 	character: Character,
@@ -43,7 +58,7 @@ export async function loadClassAndSubclassSpellInfo(
 	const classesWithSubclass = character.classes.filter((c): c is typeof c & { subclass: string } => c.subclass !== null)
 	// D192: the class record's own grants apply to every class, subclass or not (Druid 1, Ranger 1).
 	const classGrants = Promise.all(
-		character.classes.map(async (c) => ({ className: c.className, spells: await loadClassAlwaysPreparedSpells(c.className, c.classSource, c.level) })),
+		character.classes.map(async (c) => ({ className: c.className, spells: [...(await loadClassAlwaysPreparedSpells(c.className, c.classSource, c.level)), ...(await loadArcanumGrants(character, c))] })),
 	)
 	const subclassGrants = Promise.all(
 		classesWithSubclass.map(async (c) => {

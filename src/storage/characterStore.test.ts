@@ -443,6 +443,7 @@ describe('CharacterStore.create with optionalFeatureChoices', () => {
 	it('reloads a classFeatureChoices entry intact and rejects a malformed one', () => {
 		const classFeatureChoices = [
 			{ className: 'Cleric', classSource: 'XPHB', featureName: 'Divine Order', grantedAtLevel: 1, optionName: 'Thaumaturge' },
+			{ className: 'Warlock', classSource: 'XPHB', featureName: 'Mystic Arcanum (level 6 spell)', grantedAtLevel: 11, optionName: 'Eyebite', optionSource: 'XPHB' },
 		]
 		const good = new MemoryStorage()
 		good.setItem(STORAGE_KEY, JSON.stringify([{ schemaVersion: CURRENT_SCHEMA_VERSION, id: '1', name: 'Aria', classes: [], classFeatureChoices }]))

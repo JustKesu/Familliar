@@ -257,7 +257,9 @@ export function ManageFeatsPanel({
 		const feat = findPicked(styleFeats, style)
 		return feat ? [{ style, feat }] : []
 	})
-	const held: FeatRef[] = [...instances, ...fightingStyles.map(({ feat }) => feat)]
+	// D463: a subclass's extra style (Champion 7, College of Swords) is the same feat, held already.
+	const subclassStyles = (character.optionalFeatureChoices ?? []).filter((entry) => entry.featureType.startsWith('FS:')).flatMap((entry) => entry.choices.flatMap((choice) => findPicked(styleFeats, choice) ?? []))
+	const held: FeatRef[] = [...instances, ...fightingStyles.map(({ feat }) => feat), ...subclassStyles]
 
 	/** D160: what the character has apart from the feat at `key` — same shape FeatAsiPicker's heldForFeat builds for the wizard, but read straight off the saved character instead of wizard draft state. */
 	function heldForFeat(key: FeatInstanceKey): FeatChoiceHeld {

@@ -40,12 +40,12 @@ const CLASSES = [
 		source: 'XPHB',
 		classFeatureIds: [
 			'cf|channel divinity|cleric|xphb|2|xphb',
-			'cf|blessed strikes|cleric|xphb|7|xphb',
+			'cf|sacred might|cleric|xphb|7|xphb',
 			'cf|cleric subclass|cleric|xphb|3|xphb', // gainSubclassFeature placeholder
 		],
 		classFeatures: [
 			'Channel Divinity|Cleric|XPHB|2',
-			'Blessed Strikes|Cleric|XPHB|7',
+			'Sacred Might|Cleric|XPHB|7',
 			{ gainSubclassFeature: true, classFeature: 'Cleric Subclass|Cleric|XPHB|3' },
 		],
 	},
@@ -101,8 +101,8 @@ const CF = [
 	{ id: 'cf|cleric subclass|cleric|xphb|3|xphb', name: 'Cleric Subclass', className: 'Cleric', classSource: 'XPHB', level: 3, source: 'XPHB', entries: ['You gain a subclass.'] },
 	// Plain-text ref to ONE specific "Potent Spellcasting" by uid (D87 rule 2 — id/uid, never name).
 	{
-		id: 'cf|blessed strikes|cleric|xphb|7|xphb',
-		name: 'Blessed Strikes',
+		id: 'cf|sacred might|cleric|xphb|7|xphb',
+		name: 'Sacred Might',
 		className: 'Cleric',
 		classSource: 'XPHB',
 		level: 7,
@@ -211,6 +211,22 @@ describe('grantedClassFeaturesFrom', () => {
 		expect(names).not.toContain('Elemental Fury')
 	})
 
+	it('D463: leaves out Blessed Strikes and both of its options, though its text carries no counted options node', () => {
+		const options = ['Divine Strike', 'Potent Spellcasting'].map((name) => ({ id: `cf|${name.toLowerCase()}|cleric|xphb|7|xphb`, name, className: 'Cleric', classSource: 'XPHB', level: 7, source: 'XPHB', entries: ['Text.'] }))
+		const parent = {
+			...options[0],
+			id: 'cf|blessed strikes|cleric|xphb|7|xphb',
+			name: 'Blessed Strikes',
+			entries: ['You gain one of the following options.', { type: 'entries', entries: options.map(({ name }) => ({ type: 'refClassFeature', classFeature: `${name}|Cleric|XPHB|7` })) }],
+		}
+		const classes = [{ entryType: 'class', name: 'Cleric', source: 'XPHB', classFeatureIds: ['cf|blessed strikes|cleric|xphb|7|xphb'], classFeatures: ['Blessed Strikes|Cleric|XPHB|7'] }]
+		const cleric = makeCharacter({ classes: [{ className: 'Cleric', classSource: 'XPHB', subclass: null, level: 7 }] })
+		expect(grantedClassFeaturesFrom(cleric, classes, { ...RESOLVER, classFeatures: [parent, ...options] })).toEqual([])
+		// The same shape under another name is granted whole: only the manual table makes it a choice.
+		const other = { ...parent, name: 'Holy Strikes' }
+		expect(grantedClassFeaturesFrom(cleric, classes, { ...RESOLVER, classFeatures: [other, ...options] })).toHaveLength(3)
+	})
+
 	it('does not seed subclass features before a subclass is stored', () => {
 		const fighter = makeCharacter({ classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 5 }] })
 		expect(resolvedNames(fighter)).toEqual(['Second Wind'])
@@ -219,7 +235,7 @@ describe('grantedClassFeaturesFrom', () => {
 	it('respects the level gate on the seed', () => {
 		const cleric = makeCharacter({ classes: [{ className: 'Cleric', classSource: 'XPHB', subclass: 'Life Domain', level: 5 }] })
 		const names = resolvedNames(cleric)
-		expect(names).not.toContain('Blessed Strikes')
+		expect(names).not.toContain('Sacred Might')
 		expect(names).not.toContain('Potent Spellcasting')
 	})
 
@@ -231,7 +247,7 @@ describe('grantedClassFeaturesFrom', () => {
 			['Disciple of Life', 3, 'subclass'],
 			['Life Domain', 3, 'subclass'],
 			['Preserve Life', 3, 'subclass'],
-			['Blessed Strikes', 7, 'class'],
+			['Sacred Might', 7, 'class'],
 			['Potent Spellcasting', 17, 'class'],
 		])
 	})

@@ -225,7 +225,8 @@ export interface Character {
 	/**
 	 * Optional for the same reason as abilityScores above. The "pick one
 	 * version of this feature" choices a class feature's own text offers
-	 * (D21) — Cleric's Divine Order, Druid's Primal Order and Elemental Fury.
+	 * (D21) — Cleric's Divine Order and Blessed Strikes, Druid's Primal Order and
+	 * Elemental Fury — and the Warlock's Mystic Arcanum spells (D463).
 	 * Distinct from optionalFeatureChoices: those come from an
 	 * optionalfeatureProgression and grow a list with level, these replace a
 	 * feature with one of its named alternatives exactly once.
@@ -919,6 +920,8 @@ export interface CharacterClassFeatureChoice {
 	featureName: string
 	grantedAtLevel: number
 	optionName: string
+	/** D463: the source of a spell option (Mystic Arcanum); absent for a feature option. */
+	optionSource?: string
 }
 
 /** One class's spell picks. `spells` names each pick (name + source) only — level, ritual, concentration etc. are re-derived from spells.json when needed (sheet display, slice d4), not duplicated here. */
@@ -1187,7 +1190,7 @@ export interface ConcentrationRef {
  * not rejected. Versions 15 and older are still rejected outright with
  * UnknownSchemaVersionError — D69 explicitly does not backfill the chain.
  */
-export const CURRENT_SCHEMA_VERSION = 76
+export const CURRENT_SCHEMA_VERSION = 77
 
 export interface CharacterLevelOrderEntry {
 	className: string

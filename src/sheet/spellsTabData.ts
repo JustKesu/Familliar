@@ -56,6 +56,10 @@ function isPlainClassGrant(grant: SpellGrant): boolean {
 	return (grant.origin === 'class' || grant.origin === 'subclass' || grant.origin === 'optionalFeature') && grant.usage === null
 }
 
+function isSlotless(grant: SpellGrant): boolean {
+	return grant.usage?.kind === 'onceFreePerLongRest' && grant.usage.slotless === true
+}
+
 function keyOf(entry: SheetSpellEntry): string {
 	return spellEntryKey(entry)
 }
@@ -188,7 +192,7 @@ export function spellsTabActionSections({
 			continue
 		}
 
-		const cast = hasSlots && (entry.chosen || entry.grants.some((grant) => isPlainClassGrant(grant) || alsoCastableWithSlot(grant.originName)))
+		const cast = hasSlots && (entry.chosen || entry.grants.some((grant) => isPlainClassGrant(grant) || (!isSlotless(grant) && alsoCastableWithSlot(grant.originName))))
 		if (cast) {
 			const inPact = pactLevel !== null && detail.level <= pactLevel
 			const castLevel = inPact ? pactLevel : detail.level

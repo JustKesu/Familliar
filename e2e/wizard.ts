@@ -175,6 +175,8 @@ export async function fillUpToBackground(page: Page, options: FighterOptions): P
     await chooseButton(page, 'Defense').click()
   }
   if (options.level >= 3) await chooseButton(page, options.subclass ?? 'Champion').click()
+  // D463: a Champion takes a second Fighting Style at 7; the Fighter's own list comes first on the page and holds Defense.
+  if (options.level >= 7 && (options.subclass ?? 'Champion') === 'Champion') await chooseButton(page, 'Interception').last().click()
   await options.onClassStep?.(page)
   await next(page)
 

@@ -45,6 +45,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 
 ## Pasti v selektorech
 
+  Od úrovně 7 bere Champion druhý styl Interception (D463).
 - Level up: klik na Level up otevře okno, teprve klik na třídu („Fighter 4 → 5“) pokračuje.
 - Short Rest má na mobilu aria-label „Short rest“, na desktopu „Short Rest“: `/^short rest$/i`.
 - Záložka sheetu: `getByRole('tabpanel', { name: 'Spells' })`, holé `[role=tabpanel]` najde šest panelů.

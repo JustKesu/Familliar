@@ -180,7 +180,8 @@ import { subclassLevelFor } from '../subclass/subclassData'
  */
 export type SpellUsage =
 	| { kind: 'atWill' }
-	| { kind: 'onceFreePerLongRest' }
+	/** `slotless`: never castable with a slot, whatever its source allows for other spells (Mystic Arcanum, D463). */
+	| { kind: 'onceFreePerLongRest'; slotless?: true }
 	| { kind: 'onceFreePerShortOrLongRest' }
 	| { kind: 'freePerLongRestByAbility'; ability: AbilityAbbreviation }
 	| { kind: 'freePerLongRestByProficiencyBonus'; casts: number }

@@ -38,6 +38,7 @@ import {
 	loadClassOptionalFeatureGroups,
 	type ClassOptionalFeatureGroup,
 } from '../optionalFeatures/optionalFeatureData'
+import { MysticArcanumPicker } from '../classFeatureChoices/MysticArcanumPicker'
 import { ClassFeatureChoicePicker } from '../classFeatureChoices/ClassFeatureChoicePicker'
 import { areClassFeatureChoicesComplete, loadClassFeatureChoices, type ClassFeatureChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import { WildShapeFormPicker } from '../beasts/WildShapeFormPicker'
@@ -209,6 +210,11 @@ function stepLabel(step: WizardStep, classOptionalFeatureGroups: ClassOptionalFe
 	return names.length > 0 ? names.join(' / ') : STEP_LABELS.classOptionalFeatures
 }
 
+/** A subclass (or its stored picks) whose options are Fighting Style feats: College of Swords, Champion (D463). */
+function isStyleOption(entry: { featureType: string | null } | null): boolean {
+	return entry?.featureType?.startsWith('FS:') ?? false
+}
+
 export function CharacterWizard({
 	store,
 	character,
@@ -262,6 +268,7 @@ export function CharacterWizard({
 	const multiclassLevelUp = levelUp !== undefined && character !== undefined && (isMulticlass(character.classes) || enteringClass)
 	const activeClassScope = multiclassLevelUp ? { className: levelUp.className, classSource: levelUp.classSource, featureTypes: state.data.activeClassFeatureTypes ?? [] } : undefined
 	const held = levelUp && character ? heldPicksFrom(character, state.data.subclass?.featureType ?? null, activeClassScope) : null
+	const heldClassFeatureChoices = levelUp ? character?.classFeatureChoices?.filter((choice) => state.data.classChoice !== null && isClass(choice, state.data.classChoice)) : undefined
 	const wizardClassChoice = wizardClass(state.data)
 	const ownDraftClass: CharacterClass | null = wizardClassChoice
 		? { className: wizardClassChoice.className, classSource: wizardClassChoice.classSource, subclass: wizardClassChoice.subclass, level: wizardClassChoice.level }
@@ -1348,11 +1355,19 @@ export function CharacterWizard({
 	/** A Fighting Style is a feat without "repeatable": the other classes' styles and the ones taken as feats are not offered again. */
 	const takenFightingStyles = [
 		...(multiclassEdit
-			? (state.data.otherClasses ?? []).flatMap((stash) => (stash.fightingStyle ? [{ name: stash.fightingStyle, from: stash.classChoice.className }] : []))
+			? (state.data.otherClasses ?? []).flatMap((stash) => [
+					...(stash.fightingStyle ? [{ name: stash.fightingStyle, from: stash.classChoice.className }] : []),
+					...(isStyleOption(stash.subclass) ? stash.optionalFeatureChoices.map((name) => ({ name, from: stash.subclass!.name })) : []),
+				])
 			: levelUp && character
-				? (character.fightingStyles ?? []).flatMap((style) =>
-						style.className !== undefined && style.className !== state.data.classChoice?.className ? [{ name: style.name, from: style.className }] : [],
-					)
+				? [
+						...(character.fightingStyles ?? []).flatMap((style) =>
+							style.className !== undefined && style.className !== state.data.classChoice?.className ? [{ name: style.name, from: style.className }] : [],
+						),
+						...(character.optionalFeatureChoices ?? [])
+							.filter((entry) => isStyleOption(entry) && entry.featureType !== state.data.subclass?.featureType)
+							.flatMap((entry) => choiceNames(entry.choices).map((name) => ({ name, from: 'another class' }))),
+					]
 				: []),
 		...draftFeatInstances.map((instance) => ({ name: instance.name, from: 'a feat' })),
 	]
@@ -2230,7 +2245,7 @@ export function CharacterWizard({
 									value={state.data.fightingStyle}
 									onChange={(style) => dispatch({ type: 'setFightingStyle', style })}
 									heldStyle={held?.swappableFightingStyle ?? null}
-									takenStyles={takenFightingStyles}
+									takenStyles={[...takenFightingStyles, ...(isStyleOption(state.data.subclass) ? state.data.optionalFeatureChoices.map((name) => ({ name, from: state.data.subclass!.name })) : [])]}
 									spells={state.data.fightingStyleSpells}
 									onSpellsChange={(spells) => dispatch({ type: 'setFightingStyleSpells', spells })}
 									alreadyKnown={alreadyKnownSpells}
@@ -2244,6 +2259,14 @@ export function CharacterWizard({
 								value={state.data.classFeatureChoices}
 								onChange={(choices) => dispatch({ type: 'setClassFeatureChoices', choices })}
 								lockedFeatureNames={held?.classFeatureChoices}
+							/>
+							<MysticArcanumPicker
+								className={state.data.classChoice.className}
+								classSource={state.data.classChoice.classSource}
+								level={state.data.classChoice.level}
+								value={state.data.classFeatureChoices}
+								onChange={(choices) => dispatch({ type: 'setClassFeatureChoices', choices })}
+								heldChoices={heldClassFeatureChoices}
 							/>
 							{(held === null || held.subclass === null) && (
 								<SubclassPicker
@@ -2274,6 +2297,11 @@ export function CharacterWizard({
 									onChange={(choices) => dispatch({ type: 'setOptionalFeatureChoices', choices })}
 									lockedValues={held?.subclassOptionalFeatures}
 									replaceable={SWAPPABLE_SUBCLASS_OPTION_TYPES.includes(state.data.subclass.featureType ?? '')}
+									takenOptions={
+										isStyleOption(state.data.subclass)
+											? [...takenFightingStyles, ...(state.data.fightingStyle !== null ? [{ name: state.data.fightingStyle, from: state.data.classChoice.className }] : [])]
+											: undefined
+									}
 								/>
 							)}
 							{/* After the subclass picker on purpose: Circle of the Moon raises the CR cap, so the legal pool is not known until the subclass is. */}

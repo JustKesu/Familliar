@@ -7,7 +7,7 @@ const XPHB = 'XPHB'
 
 function seeded(id: string, className: string, level: number, extra: Record<string, unknown> = {}, classSource = XPHB, subclass: string | null = null) {
   return {
-    schemaVersion: 76,
+    schemaVersion: 77,
     id,
     name: id,
     classes: [{ className, classSource, subclass, level }],

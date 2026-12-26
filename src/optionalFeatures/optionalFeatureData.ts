@@ -15,7 +15,7 @@
  */
 
 import { loadDataFile } from '../dataLoader/dataLoader'
-import { isClassFightingStyleCategory } from '../fightingStyle/fightingStyleData'
+import { isClassFightingStyleCategory, subclassStyleProgression } from '../fightingStyle/fightingStyleData'
 import { itemInvocationGrants, type ItemInvocationGrant } from '../inventory/customItemGrants'
 import { choiceNames, type CharacterInventoryItem, type CharacterOptionalFeaturePick } from '../storage/character'
 import { findPicked, type StoredPick } from '../storage/choiceMatch'
@@ -216,7 +216,7 @@ export function optionalFeatureChoicesFor(
 	level: number,
 ): OptionalFeatureChoice | null {
 	const subclass = findSubclass(parsedClasses, className, classSource, subclassName, subclassSource)
-	const progression = subclass?.optionalfeatureProgression?.[0]
+	const progression = subclass?.optionalfeatureProgression?.[0] ?? subclassStyleProgression(subclass)
 	if (!progression) return null
 
 	const featureTypes = Array.isArray(progression.featureType) ? progression.featureType : []
@@ -525,7 +525,7 @@ export function evaluateOptionalFeaturePrerequisites(
 
 /**
  * A subclass option's unmet prerequisites (Hill Rune and Storm Rune ask for Fighter 7). Only class levels are judged:
- * no subclass option asks for anything else that these inputs could answer (DATA.md).
+ * apart from the Fighting Style feature no subclass option asks for anything else that these inputs could answer (DATA.md).
  */
 export function subclassOptionPrerequisites(option: OptionalFeatureOption, className: string, level: number, subclassName: string): OptionalFeaturePrerequisiteResult {
 	return evaluateOptionalFeaturePrerequisites(option, {
@@ -533,7 +533,8 @@ export function subclassOptionPrerequisites(option: OptionalFeatureOption, class
 		knownSpellNames: [],
 		chosenOptions: [],
 		availableOptions: [],
-		hasFightingStyleFeature: false,
+		// D463: a subclass that offers Fighting Style feats is itself the feature their prerequisite asks for (College of Swords, Champion 7).
+		hasFightingStyleFeature: true,
 	})
 }
 

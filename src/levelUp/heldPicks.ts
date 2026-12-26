@@ -1,4 +1,5 @@
 import type { WizardData } from '../creation/wizardState'
+import { isArcanumChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import { lostCopies, SWAPPABLE_CLASS_OPTION_TYPES, SWAPPABLE_SUBCLASS_OPTION_TYPES, swappableFightingStyle } from '../optionalFeatures/optionSwap'
 import { choiceNames, fightingStyleFor, type Character, type CharacterOptionalFeatureChoice, type FeatAsiChoice } from '../storage/character'
 
@@ -98,9 +99,17 @@ export function overwrittenHeldPicks(character: Character, data: WizardData, act
 	if (lostOptions.length > (SWAPPABLE_SUBCLASS_OPTION_TYPES.includes(data.subclass?.featureType ?? '') ? 1 : 0)) {
 		missing('option', held.subclassOptionalFeatures, data.optionalFeatureChoices)
 	}
-	for (const stored of (character.classFeatureChoices ?? []).filter((choice) => sameClass(choice, active))) {
+	const changedChoices = (character.classFeatureChoices ?? []).filter((stored) => {
 		const now = data.classFeatureChoices.find((choice) => choice.featureName === stored.featureName)
-		if (now?.optionName !== stored.optionName) problems.push(`${stored.featureName} ${stored.optionName}`)
+		return sameClass(stored, active) && (now?.optionName !== stored.optionName || now.optionSource !== stored.optionSource)
+	})
+	// D463 (PHB 2024): "Whenever you gain a Warlock level, you can replace one of your arcanum spells" — one, by another of its level.
+	const swappedArcanum = changedChoices.filter(
+		(stored) => isArcanumChoice(stored) && data.classChoice?.className === stored.className && data.classFeatureChoices.some((choice) => choice.featureName === stored.featureName),
+	)
+	for (const stored of changedChoices) {
+		if (swappedArcanum.length === 1 && swappedArcanum[0] === stored) continue
+		problems.push(`${stored.featureName} ${stored.optionName}`)
 	}
 	for (const heldEntry of held.classOptionalFeatureChoices) {
 		const nowNames = choiceNames(data.classOptionalFeatureChoices.find((entry) => entry.featureType === heldEntry.featureType)?.choices)

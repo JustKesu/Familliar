@@ -275,6 +275,7 @@ export function ReviewStep({
 		),
 		...lostCopies(data.optionalFeatureChoices, baseline.optionalFeatureChoices),
 		...(data.fightingStyle !== null && baseline.fightingStyle !== data.fightingStyle ? [data.fightingStyle] : []),
+		...lostCopies(data.classFeatureChoices.map((choice) => choice.optionName), baseline.classFeatureChoices.map((choice) => choice.optionName)),
 	])
 
 	// D390: what a swap took away, per copy; WizardData does not store which pick replaced which (D378).
@@ -284,6 +285,7 @@ export function ReviewStep({
 		),
 		...lostCopies(baseline.optionalFeatureChoices, data.optionalFeatureChoices),
 		...(baseline.fightingStyle !== null && baseline.fightingStyle !== data.fightingStyle ? [baseline.fightingStyle] : []),
+		...lostCopies(baseline.classFeatureChoices.map((choice) => choice.optionName), data.classFeatureChoices.map((choice) => choice.optionName)),
 	])
 
 	const increaseText = (increases: AbilityIncreaseMap): string =>

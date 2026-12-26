@@ -23,7 +23,7 @@ type LoadState =
 
 const NO_LOCKED_VALUES: readonly string[] = []
 
-const SUBCLASS_OPTION_NOUN: Record<string, string> = { 'Battle Master': 'Maneuvers', 'Rune Knight': 'Runes' }
+const SUBCLASS_OPTION_NOUN: Record<string, string> = { 'Battle Master': 'Maneuvers', 'Rune Knight': 'Runes', Champion: 'Fighting Style', 'College of Swords': 'Fighting Style' }
 
 function optionKey(option: OptionalFeatureOption): string {
 	return `${option.name}|${option.source}`
@@ -49,6 +49,7 @@ export function OptionalFeaturePicker({
 	onChange,
 	lockedValues = NO_LOCKED_VALUES,
 	replaceable = false,
+	takenOptions = [],
 }: {
 	className: string
 	classSource: string
@@ -61,6 +62,8 @@ export function OptionalFeaturePicker({
 	lockedValues?: readonly string[]
 	/** D345: offer "Replace one" of the locked picks (Rune Knight runes, Battle Master maneuvers). */
 	replaceable?: boolean
+	/** Fighting Styles the character already has from elsewhere, with where from; shown disabled. */
+	takenOptions?: readonly { name: string; from: string }[]
 }): ReactNode {
 	const [state, setState] = useState<LoadState>({ status: 'loading' })
 	const [resolverData, setResolverData] = useState<ResolverData | null>(null)
@@ -123,6 +126,7 @@ export function OptionalFeaturePicker({
 		const taken = value.includes(option.name)
 		const checked = taken && options.find((candidate) => candidate.name === option.name) === option
 		const swappedOut = replaceable && !taken && lockedValues.includes(option.name)
+		const elsewhere = checked ? undefined : takenOptions.find((candidate) => candidate.name === option.name)
 		// D19/D461: an option above this level is shown with its reason; one already held stays uncheckable.
 		const { eligible, reasons } = subclassOptionPrerequisites(option, className, level, subclassName)
 		return {
@@ -131,8 +135,8 @@ export function OptionalFeaturePicker({
 			book: option.source,
 			detail: resolverData ? <ResolvedEntries entries={option.entries} data={resolverData} /> : <Entries entries={option.entries} />,
 			selected: checked,
-			disabled: !checked && (taken || remaining <= 0 || swappedOut || !eligible),
-			...(swappedOut ? { disabledReason: 'Being replaced in this level up.' } : eligible ? {} : { disabledReason: reasons.join(' or ') }),
+			disabled: !checked && (taken || remaining <= 0 || swappedOut || !eligible || elsewhere !== undefined),
+			...(swappedOut ? { disabledReason: 'Being replaced in this level up.' } : elsewhere ? { disabledReason: `Already have it from ${elsewhere.from}.` } : eligible ? {} : { disabledReason: reasons.join(' or ') }),
 			locked: checked && lockedValues.includes(option.name),
 		}
 	})

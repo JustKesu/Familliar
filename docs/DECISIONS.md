@@ -6355,3 +6355,16 @@ v multiclass a podtřídních volbách nenabízejí (14).
 z featu, stylu nebo podtřídy (16). Rozšiřuje D347 a D352.
 (g) Artificer 3 se na náhradní nástroj ptá i po zvolení podtřídy (15). Přechod adresou na jinou postavu otevře nový průvodce
 (9). Poškozená adresa otevře seznam (17).
+
+## D463 — Tři chybějící volby: Mystic Arcanum, druhý styl Championa, Blessed Strikes
+
+Rozhodl Daniel 25. 12. 2026 (volba „Dodělat všechny tři“).
+(a) Blessed Strikes (Cleric 7) je volba jedné ze dvou možností jako Elemental Fury. Data u ní nemají `count`, proto ruční
+tabulka `UNMARKED_CHOICES`. Doplňuje D21 a D87: sheet už neukazuje obě možnosti jako získané.
+(b) Mystic Arcanum (Warlock 11 / 13 / 15 / 17): jedno warlockovské kouzlo 6. / 7. / 8. / 9. úrovně, volí se v kroku Class,
+nepočítá se do připravených. Na sheetu má jedno použití na Long Rest a nejde seslat za slot. Každý level up Warlocka smí
+vyměnit jedno arcanum za jiné téže úrovně. Uloženo v `classFeatureChoices` s `optionSource`, schema 77, migrace jen tag.
+(c) Champion 7 volí druhý Fighting Style (kategorie FS), jiný, než už má. Uložen mezi volbami podtřídy pod kódem `FS:C`;
+při dalších levelech se nemění, výměna D345 platí jen pro styl z Fighter 1.
+(d) Starší postava, která volbu ještě nemá, vidí ve Features „Not chosen yet“ (a, b); doplní ji další level up nebo Edit Character.
+(e) Podmínka „Fighting Style feature“ je u stylů z podtřídy splněná; od D461 blokovala i College of Swords.

@@ -40,6 +40,7 @@
  */
 
 import { loadDataFile } from '../dataLoader/dataLoader'
+import { subclassStyleProgression } from '../fightingStyle/fightingStyleData'
 import { compareText } from '../text/compareText'
 
 const ALLOWED_CLASS_SOURCES = ['XPHB', 'EFA']
@@ -174,7 +175,7 @@ export interface SubclassOption {
 
 /** The featureType code of `sc`'s own optionalfeatureProgression, or null if it has none (see SubclassOption.featureType). */
 function subclassFeatureType(sc: RawSubclass): string | null {
-	const progression = Array.isArray(sc.optionalfeatureProgression) ? sc.optionalfeatureProgression[0] : undefined
+	const progression = Array.isArray(sc.optionalfeatureProgression) ? sc.optionalfeatureProgression[0] : subclassStyleProgression(sc)
 	if (!isRecord(progression)) return null
 	const featureTypes = progression['featureType']
 	if (!Array.isArray(featureTypes)) return null

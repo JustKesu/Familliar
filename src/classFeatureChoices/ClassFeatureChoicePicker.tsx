@@ -75,7 +75,9 @@ export function ClassFeatureChoicePicker({
 
 	if (state.status === 'loading') return <p>Loading feature choices…</p>
 	if (state.status === 'error') return <p className="error">Could not load feature choices: {state.message}</p>
-	if (state.choices.length === 0) return null
+	// Mystic Arcanum picks spells, so it has its own picker (D463).
+	const choices = state.choices.filter((choice) => choice.spellLevel === undefined)
+	if (choices.length === 0) return null
 
 	/**
 	 * SPREADS the entry being replaced rather than rebuilding it from a subset
@@ -109,7 +111,7 @@ export function ClassFeatureChoicePicker({
 
 	return (
 		<div className="class-feature-choice-picker">
-			{state.choices.map((choice) => {
+			{choices.map((choice) => {
 				const chosen = value.find((entry) => entry.featureName === choice.featureName)?.optionName ?? null
 				const locked = chosen !== null && lockedFeatureNames.includes(choice.featureName)
 				return (
