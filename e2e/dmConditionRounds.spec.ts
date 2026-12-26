@@ -92,6 +92,20 @@ test('D485: rounds count down per creature, survive a reload and end as a highli
   await expect(chips(page, 'Wolf 1')).toHaveText(['Frightened· 3 rounds×', 'Prone×'])
 })
 
+test('D489: a creature at 0 HP is skipped, but its rounds still pass', async ({ page }) => {
+  await begin(page)
+  await add(page, ['Mira'], 'Poisoned', '3')
+  await page.getByRole('checkbox', { name: 'Select Mira' }).check()
+  await page.getByRole('spinbutton', { name: 'Amount' }).fill('20')
+  await page.getByRole('button', { name: 'Damage', exact: true }).click()
+  await next(page)
+  await next(page)
+  await expect(chips(page, 'Mira')).toHaveText(['Poisoned· 2 rounds×'])
+  // Wolf 2 to Wolf 1, over Mira.
+  await next(page)
+  await expect(chips(page, 'Mira')).toHaveText(['Poisoned· 1 round×'])
+})
+
 test.describe('at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

@@ -32,6 +32,8 @@ export interface HitPointProps {
 	deathSaves: CharacterDeathSaves | undefined
 	/** D484: bonuses to every saving throw from what the character still wears; a death save has no ability modifier. */
 	deathSaveBonuses?: readonly Contribution[]
+	/** D489: the lowest die that counts as a 20; 20 when absent. */
+	deathSaveRegainsFrom?: number
 	onEditHitPoints?: (hitPoints: HitPointFields) => void
 	/** D117: the rolled number goes up to the sheet, which logs it and keeps it readable after a natural 20 ends the dying. */
 	onDeathSaveRolled?: (result: DeathSaveRollResult) => void
@@ -94,7 +96,7 @@ function deathSaveBonus(hp: HitPointProps): number {
 }
 
 function applyDeathSave(hp: HitPointProps, rolled: number): void {
-	const result = applyDeathSaveRoll(hp.deathSaves ?? NO_DEATH_SAVES, rolled, deathSaveBonus(hp))
+	const result = applyDeathSaveRoll(hp.deathSaves ?? NO_DEATH_SAVES, rolled, deathSaveBonus(hp), hp.deathSaveRegainsFrom)
 	hp.onDeathSaveRolled?.(result)
 	// A natural 20 is a heal like any other: 1 hit point back, and the progress goes with the dying.
 	writeDeathSaves(hp, { currentHp: result.regainsHitPoint ? 1 : 0, deathSaves: result.regainsHitPoint ? undefined : result.progress })
@@ -319,6 +321,7 @@ function DeathSaveRecord(hp: HitPointProps): ReactNode {
 			</p>
 			<p className="sheet__death-save-state">Damage at 0 HP adds one failure automatically. Critical hit: add one more with Failure. Damage left over at 0 HP that reaches the HP maximum kills outright.</p>
 			{bonuses.length > 0 && <p className="sheet__death-save-state">Added to the roll: {bonuses.map((row) => `${row.source} ${row.amount > 0 ? '+' : ''}${row.amount}`).join(', ')}</p>}
+			{(hp.deathSaveRegainsFrom ?? 20) < 20 && <p className="sheet__death-save-state">A roll of {hp.deathSaveRegainsFrom}–20 counts as a 20 (Survivor).</p>}
 			<p>
 				<button type="button" disabled={finished} onClick={() => writeDeathSaves(hp, { currentHp: 0, deathSaves: recordSuccesses(progress) })}>
 					Success

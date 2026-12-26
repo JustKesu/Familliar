@@ -84,3 +84,19 @@ test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ p
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+for (const [label, className, subclass, level, roll, text] of [
+  ['Monk 14 adds the Proficiency Bonus', 'Monk', null, 14, 'd20+5', 'Rolled 5 + 5 = 10 — a success.'],
+  ['Champion 18 is back up on an 18', 'Fighter', 'Champion', 18, 'd20', 'Rolled 18, which counts as a 20 — back up on 1 hit point.'],
+] as const) {
+  test(`e: death save, ${label} (D489)`, async ({ page }) => {
+    await page.addInitScript((value) => {
+      Math.random = () => value
+    }, className === 'Monk' ? 0.22 : 0.87)
+    await open(page, [], { classes: [{ className, classSource: 'XPHB', subclass, level }], currentHp: 0, maxHpOverride: 90 })
+    const button = page.getByRole('button', { name: 'Roll death save' })
+    await expect(button).toHaveText(roll)
+    await button.click()
+    await expect(page.getByText(text).first()).toBeVisible()
+  })
+}

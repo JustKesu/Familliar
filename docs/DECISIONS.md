@@ -6639,3 +6639,11 @@ Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál
 Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustředící se postavy ukáže Constitution save a jeho DC (10,
 nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla
 zůstávají na hráči, připomínka na ně má tlačítka. Neukládá se a další zranění ji přepíše. Ruční přepis HP ji nevyvolá.
+
+## D489 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D484 (ať rozhodnou pravidla) a D485.
+(a) Monk od úrovně 14 přičte k death savu Proficiency Bonus: Disciplined Survivor dává zdatnost ve všech saving throws.
+(b) Champion od úrovně 18 (Survivor) se na 18 až 20 vrátí na 1 HP, jako při hozené 20.
+(c) Výhoda na death save (Durable, Survivor, Reborn) se dál jen píše pod Saving Throws, hod ji nepočítá (D117). Durable tam chybělo.
+(d) Tvorovi na 0 HP, kterého Next turn přeskočí, kola stavu ubývají také. Počet kol se zahodí, když stav zmizel ze sheetu NPC.

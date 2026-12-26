@@ -26,8 +26,9 @@ export const NO_DEATH_SAVES: DeathSaveProgress = { successes: 0, failures: 0 }
  */
 export type DeathSaveRollOutcome = 'regainsHitPoint' | 'success' | 'failure' | 'twoFailures'
 
-export function classifyDeathSaveRoll(roll: number, bonus = 0): DeathSaveRollOutcome {
-	if (roll === 20) return 'regainsHitPoint'
+/** `regainsFrom`: the lowest die that counts as a 20 (D489, Champion 18 lowers it to 18). */
+export function classifyDeathSaveRoll(roll: number, bonus = 0, regainsFrom = 20): DeathSaveRollOutcome {
+	if (roll >= regainsFrom) return 'regainsHitPoint'
 	if (roll === 1) return 'twoFailures'
 	return roll + bonus >= 10 ? 'success' : 'failure'
 }
@@ -81,8 +82,8 @@ export interface DeathSaveRollResult {
 	readonly regainsHitPoint: boolean
 }
 
-export function applyDeathSaveRoll(progress: DeathSaveProgress, roll: number, bonus = 0): DeathSaveRollResult {
-	const outcome = classifyDeathSaveRoll(roll, bonus)
+export function applyDeathSaveRoll(progress: DeathSaveProgress, roll: number, bonus = 0, regainsFrom = 20): DeathSaveRollResult {
+	const outcome = classifyDeathSaveRoll(roll, bonus, regainsFrom)
 	if (outcome === 'regainsHitPoint') return { roll, bonus, outcome, progress: NO_DEATH_SAVES, regainsHitPoint: true }
 	const next =
 		outcome === 'success' ? recordSuccesses(progress) : recordFailures(progress, outcome === 'twoFailures' ? 2 : 1)
@@ -95,7 +96,7 @@ export function describeDeathSaveRoll(result: DeathSaveRollResult): string {
 	const total = bonus === 0 ? String(roll) : `${roll} ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)} = ${roll + bonus}`
 	switch (result.outcome) {
 		case 'regainsHitPoint':
-			return `Rolled ${result.roll} — back up on 1 hit point.`
+			return `Rolled ${roll}${roll < 20 ? ', which counts as a 20' : ''} — back up on 1 hit point.`
 		case 'twoFailures':
 			return `Rolled ${result.roll} — two failures.`
 		case 'success':

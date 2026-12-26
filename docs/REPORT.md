@@ -1,31 +1,25 @@
-# Report: the Armorer's armor model, two rolls of one hit in the estimate, the Concentration reminder (26. 12. 2026)
+# Report: bug hunt in the evening features (26. 12. 2026)
 
-D486 and D487. The first two were left over from D479.
-- New play state `Character.play.armorModel` (schema 81, tag-only step), a select "Armor model" on the Actions tab, pattern of
-  Circle of the Land (D455). D83 already named the model as play state, so nothing Daniel decided is reversed.
-- The model's weapon is an attack line: Intelligence when higher, Improved Arsenal +1 from 9, Perfected Armor dice from 15,
-  proficiency, Extra Attack and the fight estimate like any other weapon. Needs worn armour, else the sheet says so.
-- With a model chosen the worn suit counts as Arcane Armor: no Strength requirement penalty. Infiltrator adds 5 ft. and cancels
-  the armour's Stealth disadvantage.
-- An AI-built Armorer gets a model; Remove level and a change of subclass drop it.
-- The fight estimate adds both rolls of Ice Storm, Flame Strike, Destructive Wave, Jallarzi's Storm of Radiance and Meteor Swarm.
-- Concentration reminder (D487, Daniel said yes): Damage on a concentrating character shows the DC, a roll button and one that ends
-  the spell, under the header on every tab. A second hit replaces the first reminder.
+Read: everything pushed to main on 26. 12. from about 17:30 UTC (D477 to D485): portrait library and monster pictures, condition
+rounds, 22 standing effects, Roving, magic item texts, death saves, the level of an AI character. Fixes are D489.
 
-Verified: typecheck, unit tests, validate-data, full e2e (then main moved twice: unit and the touched e2e again). New: `armorModel.test.ts`, `e2e/armorModel.spec.ts` (1366 and 390 px),
-`e2e/concentrationReminder.spec.ts` (same widths), `ConcentrationReminder.test.ts`,
-cases in `npcCr.test.ts`, `buildNpc.test.ts`, `migrations.test.ts`. Looked at the Actions tab and the reminder at both widths.
+Fixed:
+- Death save of a Monk 14+ left out the Proficiency Bonus (`deathSaveProficiency` in `savingThrows.ts`).
+- Champion 18+: 18 or 19 on a death save counted as a plain success (`deathSaveRegainsFrom`, `regainsFrom` in `deathSaves.ts`).
+- Durable's Advantage on death saves was missing under Saving Throws.
+- `tickConditions` paused for a creature at 0 HP, because Next turn skips it; its rounds now pass too.
+- `dropStaleRounds`: a count left behind by a condition removed on the NPC's sheet came back when the condition was added there again.
+  Dropped on Next turn. Removed and added on the sheet between two Next turn clicks, it still inherits the old count.
 
-Rozhodnutí v kódu:
-- once a model is chosen the worn armour is taken for the Arcane Armor; there is no separate switch
-- the Strength requirement is lifted only with a model chosen
-- the extra 1d6 of the Lightning Launcher is a note, the damage button does not roll it
+Checked by reading the code, no bug found: species to picture group for every species name, pictures of renamed and rescaled monsters,
+level rules in create / Change it / Undo, item texts against armour, shield and unarmed options, NPC stats using the same calculation.
 
-Not done:
-- the counter of Giant Stature shows for every Armorer, whatever the model; the counters of Perfected Armor (Guardian's pull,
-  Infiltrator's flight) are still missing
-- Infiltrator's Advantage on Stealth without a disadvantage to cancel is only in the feature text
+Verified: typecheck, unit tests, validate-data, full e2e. Extended e2e: `itemTextEffects` (e), `dmConditionRounds` (0 HP).
 
-For the user to decide: nothing.
+Rozhodnutí v kódu: removed the Nature's Ward line from QUESTIONS.md, it was built in D471.
 
-Manual browser check for the user: from D483 (another task), with the real AI key: "fire mage" (asks for a level), "fire mage, level 5".
+For the user to decide: should the death save button roll with Advantage by itself when the character always has it (D117 says no)?
+Gap left as is: Copy item drops what a custom item has no field for (base AC, unarmed bonus, movement equal to Speed).
+Phantom 9 (Tokens of the Departed) also gives Advantage on death saves while holding a trinket; it is not listed under Saving Throws.
+
+Manual browser check for the user: nothing.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Character } from '../storage/character'
 import type { FeatEffectEntry } from './featEffects'
-import { type ClassSavingThrowProficiencies, computeSavingThrow, computeSavingThrows } from './savingThrows'
+import { type ClassSavingThrowProficiencies, computeSavingThrow, computeSavingThrows, deathSaveProficiency, deathSaveRegainsFrom } from './savingThrows'
 
 const fighterProficiencies: ClassSavingThrowProficiencies = { className: 'Fighter', classSource: 'XPHB', abilities: ['str', 'con'] }
 const barbarianProficiencies: ClassSavingThrowProficiencies = { className: 'Barbarian', classSource: 'XPHB', abilities: ['str', 'con'] }
@@ -202,5 +202,18 @@ describe('D321: multiclass saves come from the first class only', () => {
 	it('Sorcerer first: CON and CHA, even though classes lists Warlock first', () => {
 		const character = { ...base, levelOrder: [...Array(3).fill(sorcerer), ...Array(6).fill(warlock)] }
 		expect(proficient(character)).toEqual(['constitution', 'charisma'])
+	})
+})
+
+describe('death saves (D489)', () => {
+	const cls = (className: string, level: number, subclass: string | null = null) => ({ className, classSource: 'XPHB', subclass, level })
+	it('Disciplined Survivor adds the Proficiency Bonus of the total level, from Monk 14 on', () => {
+		expect(deathSaveProficiency([cls('Monk', 13)])).toEqual([])
+		expect(deathSaveProficiency([cls('Rogue', 15)])).toEqual([])
+		expect(deathSaveProficiency([cls('Monk', 14), cls('Fighter', 3)])).toEqual([{ source: 'Proficiency Bonus (Disciplined Survivor)', amount: 6 }])
+	})
+	it('Survivor lowers the roll that counts as a 20', () => {
+		const from = (level: number) => deathSaveRegainsFrom({ classes: [cls('Fighter', level, 'Champion')] } as unknown as Character)
+		expect([from(17), from(18)]).toEqual([20, 18])
 	})
 })

@@ -422,6 +422,11 @@ export function removeCondition(combat: Combat, memberId: string, condition: str
 	return setConditionRounds({ ...combat, conditions }, [memberId], condition, null)
 }
 
+/** An NPC's condition can go away on its sheet, so its count is dropped here, or the same condition added there later would inherit it. */
+export function dropStaleRounds(combat: Combat, npcId: string, conditions: readonly string[]): Combat {
+	return Object.keys(combat.conditionRounds?.[npcId] ?? {}).reduce((next, name) => (conditions.includes(name) ? next : setConditionRounds(next, [npcId], name, null)), combat)
+}
+
 /** `rounds` null drops the count, so a condition added again later does not inherit it. */
 export function setConditionRounds(combat: Combat, ids: string[], condition: string, rounds: number | null): Combat {
 	const conditionRounds = { ...combat.conditionRounds }
@@ -435,11 +440,16 @@ export function setConditionRounds(combat: Combat, ids: string[], condition: str
 	return Object.keys(conditionRounds).length === 0 ? rest : { ...rest, conditionRounds }
 }
 
-/** D485: the end of the acting creature's turn. Not part of nextTurn, which also runs when a creature is taken out of the fight. */
-export function tickConditions(combat: Combat, groups: EncounterGroup[]): Combat {
-	const acting = combat.order[combat.turn]
-	if (!acting || !combat.conditionRounds) return combat
-	const ids = acting.kind === 'npc' ? [acting.npcId] : entryMemberIds(acting, groups)
+/**
+ * D485: the end of the acting creature's turn, and of the turns nextTurn skips because their creature is down: its rounds pass too.
+ * Not part of nextTurn, which also runs when a creature is taken out of the fight.
+ */
+export function tickConditions(combat: Combat, groups: EncounterGroup[], npcDown?: (npcId: string) => boolean): Combat {
+	const count = combat.order.length
+	if (count === 0 || !combat.conditionRounds) return combat
+	let ended = 1
+	while (ended < count && isEntryDown(combat, combat.order[(combat.turn + ended) % count]!, groups, npcDown)) ended++
+	const ids = Array.from({ length: ended }, (_, step) => combat.order[(combat.turn + step) % count]!).flatMap((entry) => (entry.kind === 'npc' ? [entry.npcId] : entryMemberIds(entry, groups)))
 	const ticked = ids.flatMap((id) => {
 		const rounds = combat.conditionRounds?.[id]
 		return rounds ? [[id, Object.fromEntries(Object.entries(rounds).map(([name, left]) => [name, Math.max(0, left - 1)]))] as const] : []

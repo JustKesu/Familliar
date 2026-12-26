@@ -15,6 +15,7 @@ import {
 	removeCondition,
 	setConditionRounds,
 	tickConditions,
+	dropStaleRounds,
 	rollSaves,
 	sortInitiative,
 	startCombat,
@@ -201,6 +202,16 @@ describe('D485 condition rounds', () => {
 		expect(twice.conditionRounds).toEqual(once.conditionRounds)
 		expect(twice.conditions).toEqual({ w1: ['Poisoned'], w2: ['Poisoned'] })
 		expect(tickConditions({ ...once, turn: 1 }, [wolves]).conditionRounds).toEqual({ w1: { Poisoned: 0 }, n1: { Poisoned: 0 } })
+	})
+
+	it('a creature skipped because it is down loses its round too', () => {
+		const down = (id: string) => id === 'n1'
+		expect(tickConditions(poisoned, [wolves], down).conditionRounds).toEqual({ w1: { Poisoned: 0 }, n1: { Poisoned: 0 } })
+	})
+
+	it('a count whose condition is gone from the NPC sheet is dropped', () => {
+		expect(dropStaleRounds(poisoned, 'n1', ['Poisoned'])).toBe(poisoned)
+		expect(dropStaleRounds(poisoned, 'n1', []).conditionRounds).toEqual({ w1: { Poisoned: 1 } })
 	})
 
 	it('nextTurn alone does not count, so taking a creature out of the fight costs nobody a round', () => {

@@ -27,6 +27,7 @@ import {
 	nextTurn,
 	removeCondition,
 	setConditionRounds,
+	dropStaleRounds,
 	tickConditions,
 	resistLegendary,
 	rollRecharge,
@@ -991,7 +992,8 @@ function CombatScreen({
 	if (mobile && cards.length > 0) return cards[0]
 
 	const goNext = () => {
-		const after = nextTurn(tickConditions(combat, groups), groups, npcDown)
+		const fresh = [...npcs.values()].reduce((next, info) => (info.character ? dropStaleRounds(next, info.npc.id, info.conditions) : next), combat)
+		const after = nextTurn(tickConditions(fresh, groups, npcDown), groups, npcDown)
 		commit(after)
 		setReminders(rechargeReminders(after, groups, members))
 	}

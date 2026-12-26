@@ -40,7 +40,7 @@ import { canSpendResource, freeCastResources, remainingUses, withFreeCastResourc
 import { computeCharacterResources, shortRestRecovery, subLimitKeys, type ResourceFeature } from '../calculation/resources'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
-import { computeSavingThrows, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
+import { computeSavingThrows, deathSaveProficiency, deathSaveRegainsFrom, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
 import { computePassiveInsight, computePassiveInvestigation, computePassivePerception, computeSkills, SKILL_ABILITIES, SKILL_LABELS, SKILLS, type Skill, type SkillValue } from '../calculation/skills'
 import { ABILITY_ABBREVIATIONS, type AbilityAbbreviation } from '../calculation/abilityAbbreviations'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting, type ClassSpellcastingAbility } from '../calculation/spellcasting'
@@ -3032,7 +3032,8 @@ function CharacterSheetBody({
 		maxHpOverride: character.maxHpOverride,
 		temporaryHitPoints: character.play?.temporaryHitPoints,
 		deathSaves: character.play?.deathSaves,
-		deathSaveBonuses: buildDeathSaveBonuses(character.inventory ?? [], itemRefs ?? []),
+		deathSaveBonuses: [...deathSaveProficiency(character.classes), ...buildDeathSaveBonuses(character.inventory ?? [], itemRefs ?? [])],
+		deathSaveRegainsFrom: deathSaveRegainsFrom(character),
 		onEditHitPoints,
 		onDeathSaveRolled: recordDeathSaveRoll,
 		onDamaged: (damage) => setConcentrationHit(concentratingOn !== null ? { characterId: character.id, spell: concentratingOn.name, damage } : null),
