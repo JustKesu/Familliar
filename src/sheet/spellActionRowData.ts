@@ -375,14 +375,15 @@ export function spellActionRows(
 	extraRows: SpellActionData[] = [],
 	subclassEntries: SpellcastingEntry[] = [],
 	agonizingBlast = false,
-	affinity: SpellDamageAffinity | null = null,
+	/** D479: what the character's features add to this spell, built by the caller. */
+	extraNotes: (entry: SheetSpellEntry, detail: SpellDetail) => string[] = () => [],
 ): SpellActionData[] {
 	const rows: SpellActionData[] = [...extraRows]
 
 	for (const entry of entries) {
 		const detail = findSpellDetail(details, entry.name, entry.source)
 		if (!detail) continue
-		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast, affinity)
+		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast, extraNotes(entry, detail))
 		// D325: with two casting classes a pick's row names its class, so a spell both chose reads as two rows.
 		if (row && entry.chosen && entry.chosenBy && classEntries.length > 1) row.origin = entry.chosenBy.className
 		if (row) rows.push(row)
@@ -400,7 +401,7 @@ export function spellActionData(
 	characterLevel: number,
 	castLevel = detail.level,
 	agonizingBlast = false,
-	affinity: SpellDamageAffinity | null = null,
+	extraNotes: string[] = [],
 ): SpellActionData | null {
 	const hasAttack = (detail.spellAttack?.length ?? 0) > 0
 	const saveAbilities = detail.savingThrow ?? []
@@ -408,7 +409,7 @@ export function spellActionData(
 
 	const caster = casterOf()
 	const resolved = 'reason' in caster ? null : caster
-	const notes = [beamNote(detail, characterLevel), affinityNote(detail, affinity)].filter((note) => note !== null).join(' · ')
+	const notes = [beamNote(detail, characterLevel), ...extraNotes].filter((note) => note !== null).join(' · ')
 	const timeUnit = detail.time[0]?.unit
 	return {
 		...(notes ? { notes } : {}),

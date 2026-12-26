@@ -116,10 +116,14 @@ export function storedNames(character: Character): string[] {
 	const names: string[] = []
 	const walk = (value: unknown): void => {
 		if (typeof value === 'string') names.push(value)
-		else if (typeof value === 'object' && value !== null) Object.values(value).forEach(walk)
+		// A language's grantedBy reads "creation", which is also a spell.
+		else if (typeof value === 'object' && value !== null) Object.entries(value).forEach(([key, entry]) => key !== 'grantedBy' && walk(entry))
 	}
 	// Expertise and masteries are ranked against the same names elsewhere, prepared spells against the rest of the book.
-	;[expertiseSkills, masteries, spellChoices, rest, inventory].forEach(walk)
+	// Feats choose their spells before the class does, so their own picks stand first, or they would take the prepared ones.
+	const featPicks = [character.grantedFeats, character.featAsiChoices]
+	const bookPicks = character.spellbooks?.flatMap((book) => [book.mastery, book.signature])
+	;[expertiseSkills, masteries, featPicks, bookPicks, spellChoices, rest, inventory].forEach(walk)
 	return [...new Set(names)]
 }
 
@@ -221,7 +225,8 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 	setJob({ step: 'Choosing what to change…' })
 
 	const heldBy = async (owner: Character) => [...storedNames(owner), ...(await heldEnchantments(owner)), ...(await heldEquipmentText(owner))]
-	const same = await buildNpc({ ...current, wanted: await heldBy(character) })
+	const bookSpells = character.spellbooks?.flatMap((book) => book.spells.map((spell) => spell.name))
+	const same = await buildNpc({ ...current, bookSpells, wanted: await heldBy(character) })
 	const bonuses = handBonuses(character.inventory ?? [], same.input.inventory ?? [])
 	// A bonus typed by hand comes back on its own row, so it must not also ask for a "+2 Weapon".
 	const typed = (row: CharacterInventoryItem) => bonuses.some((bonus) => bonus.name === row.name && bonus.source === row.source && bonus.magicBonus === row.magicBonus)
@@ -232,7 +237,7 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 		feats: (character.grantedFeats ?? []).filter((feat) => feat.origin === 'manual'),
 		bonuses,
 	}
-	const { offers } = await buildNpc({ ...concept, wanted: held })
+	const { offers } = await buildNpc({ ...concept, bookSpells, wanted: held })
 	const answer = await ask(
 		picksPrompt('', concept, lists, offers, { request, held: heldKeys, notes: character.notes ?? '', appearance: character.appearance ?? '', backstory: character.backstory ?? '' }),
 		picksSchema(concept.forPlayer),
@@ -241,7 +246,7 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 			return picks && { picks, texts: validateTexts(value) }
 		},
 	)
-	const build = await buildNpc({ ...concept, wanted: [...answer.picks.wanted, ...held], kept })
+	const build = await buildNpc({ ...concept, bookSpells, wanted: [...answer.picks.wanted, ...held], kept })
 	const asked = new Set(answer.picks.wanted.map(nameKey))
 	const refused = [...answer.picks.invalid, ...build.unused.filter((name) => asked.has(nameKey(name)))]
 	const builtKeys = keysOf({ ...build.input, id } as Character)

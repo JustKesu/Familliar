@@ -96,13 +96,13 @@ describe('subclassSpellChoiceShape', () => {
 		])
 	})
 
-	it('Evoker: 2 slots at level 3 (cap 0-2), then 1 more at each of 5 and 7 (growing cap), all class=Wizard AND school=V', () => {
+	it('Evoker: 2 slots at level 3 (cap 1-2, no cantrips, D479), then 1 more at each of 5 and 7 (growing cap), all class=Wizard AND school=V', () => {
 		const shape = subclassSpellChoiceShape(classes, 'Evoker', 'XPHB', 'Wizard', 'XPHB')
 		expect(shape.map((s) => ({ grantedAtLevel: s.grantedAtLevel, slotIndex: s.slotIndex, levels: s.levels }))).toEqual([
-			{ grantedAtLevel: 3, slotIndex: 0, levels: [0, 1, 2] },
-			{ grantedAtLevel: 3, slotIndex: 1, levels: [0, 1, 2] },
-			{ grantedAtLevel: 5, slotIndex: 0, levels: [0, 1, 2, 3] },
-			{ grantedAtLevel: 7, slotIndex: 0, levels: [0, 1, 2, 3, 4] },
+			{ grantedAtLevel: 3, slotIndex: 0, levels: [1, 2] },
+			{ grantedAtLevel: 3, slotIndex: 1, levels: [1, 2] },
+			{ grantedAtLevel: 5, slotIndex: 0, levels: [1, 2, 3] },
+			{ grantedAtLevel: 7, slotIndex: 0, levels: [1, 2, 3, 4] },
 		])
 		expect(shape[0].filter).toEqual({ kind: 'class', classes: [{ className: 'Wizard', classSource: 'XPHB' }], schools: ['V'] })
 	})
@@ -146,10 +146,10 @@ const spells = [
 ]
 
 describe('offeredSpellsForSlot (reused from featSpellChoiceData.ts) applied to a subclass slot', () => {
-	it('Evoker level-3 slot: only school=V Wizard spells at level 0-2', () => {
+	it('Evoker level-3 slot: only school=V Wizard spells at level 1-2', () => {
 		const shape = subclassSpellChoiceShape(classes, 'Evoker', 'XPHB', 'Wizard', 'XPHB')
 		const offered = offeredSpellsForSlot(spells, shape[0])
-		expect(offered.map((s) => s.name).sort()).toEqual(['Fire Bolt', 'Burning Hands'].sort())
+		expect(offered.map((s) => s.name).sort()).toEqual(['Burning Hands'])
 	})
 
 	it('College of Lore level-6 slot: any Cleric/Druid/Wizard spell at level 0-3, unioned and deduplicated', () => {

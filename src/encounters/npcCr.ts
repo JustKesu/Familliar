@@ -212,7 +212,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 
 	const atWill = options.reduce<NpcOffence | null>((best, option) => (best === null || option.dpr > best.dpr ? option : best), null)
 
-	/** Several dice lines can be alternatives or later turns, so only the largest one counts. */
+	/** Several dice lines can be alternatives or later turns, so only the largest one counts; the same line twice is one hit with two rolls (D478). */
 	const strongestAt = (slotLevel: number): SpellTurn | null => {
 		let best: SpellTurn | null = null
 		for (const entry of spells.entries) {
@@ -221,7 +221,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 			const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), level, slotLevel)
 			const roll = row?.attack ? { bonus: row.attack.bonus, kind: 'attack' as const } : row?.save ? { bonus: row.save.dc, kind: 'save' as const } : null
 			if (!row || !roll) continue
-			const dpr = Math.max(0, ...row.damage.map((line) => diceLineAverage(line) ?? 0))
+			const dpr = Math.max(0, ...row.damage.map((line) => (diceLineAverage(line) ?? 0) * row.damage.filter((other) => other === line).length))
 			const area = (detail.areaTags ?? []).some((tag) => tag !== 'ST' && tag !== 'MT')
 			if (dpr > 0 && (best === null || dpr * (area ? 2 : 1) > best.dpr * (best.area ? 2 : 1))) best = { dpr, ...roll, area }
 		}

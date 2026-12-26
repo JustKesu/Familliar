@@ -21,8 +21,11 @@ Rozhodnutí v kódu:
 
 For the user to decide:
 - should the app add item and aura bonuses to saving throws to the death save roll too (D117 says it has no modifier)?
+- still open from the previous report: a reminder of the Constitution save when a concentrating character is hurt
 
 Known gaps left: Ioun Stone of Mastery raises no number (stated in the breakdown); charges of real items are not counted (D218);
 an attuned item works in the backpack too (D216); Sword of Kas's critical range is only in its text.
+Left from the previous report: the Armorer's model weapons have no attack line (needs a stored armour model); the fight estimate counts
+one line of a spell with two different rolls (Ice Storm).
 
 Manual browser check for the user: nothing.

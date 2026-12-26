@@ -75,6 +75,8 @@ export interface SpellDetail {
 	name: string
 	source: string
 	level: number
+	/** 5etools letter; "V" is Evocation. */
+	school?: string
 	ritual: boolean
 	concentration: boolean
 	time: SpellTime[]
@@ -109,6 +111,7 @@ interface RawSpell {
 	name: string
 	source: string
 	level: number
+	school?: unknown
 	time?: unknown
 	range?: unknown
 	components?: unknown
@@ -155,6 +158,7 @@ export function extractSpellDetails(parsed: unknown): SpellDetail[] {
 		name: spell.name,
 		source: spell.source,
 		level: spell.level,
+		...(typeof spell.school === 'string' ? { school: spell.school } : {}),
 		ritual: spell.meta?.ritual === true,
 		concentration: hasConcentration(spell.duration),
 		time: (Array.isArray(spell.time) ? spell.time : []) as SpellTime[],

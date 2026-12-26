@@ -27,7 +27,7 @@ import { computeProficiencies, extractFeatProficiencyEntries, type Proficiencies
 import type { HeldWeapon, ResolvedWeapon } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat } from '../featAsi/featInstances'
-import { buildInventoryResolver, inventoryRowKey, isWeapon, itemMagicBonusOf, loadItemRefs, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, inventoryRowKey, isMagicItem, isWeapon, itemMagicBonusOf, loadItemRefs, type ItemRef } from '../inventory/inventoryData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
 import {
 	extractFeatWeaponProficiencyEntries,
@@ -78,6 +78,7 @@ export function buildHeldWeapons(inventory: CharacterInventoryItem[], itemRefs: 
 				attuned: isAttuned(item),
 			}),
 			...(item.pactWeapon ? { pactWeapon: true } : {}),
+			...((ref && isMagicItem(ref)) || item.magicBonus ? { magic: true } : {}),
 		})
 	}
 	return held
