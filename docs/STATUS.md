@@ -53,6 +53,7 @@ spodní lišta. Každá nová vizuální změna sheetu / wizardu / DM musí poč
 unchanged, check 390x844 too“ a e2e s `test.use({ viewport: { width: 390, height: 844 } })`.
 Tablet (761–1100 px) má desktopový sheet, jen levý sloupec je jeden (280 px, Skills pod Proficiencies); žádná záložka nesmí
 sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`).
+Nejužší hlídaná šířka je 360 px (e2e `mobileNarrow`): popisky voleb a selecty ve wizardu a v drawerech se tam zalamují a nesmí stránku roztáhnout.
 Na mobilu má Short Rest aria-label „Short rest“ (malé r), na desktopu „Short Rest“ — v zz specu `/^short rest$/i`.
 
 ### Kniha kouzel Wizarda (D422–D426, D454)
