@@ -6550,3 +6550,16 @@ Jallarzi's Storm of Radiance), má dva hody. D207 dál platí pro kostky, které
 (d) Abyssal Tiefling má Darkvision 60 stop: 120 v datech je chyba, jejich vlastní text i kniha říkají 60. Oprava je při extrakci.
 (e) Formy Moon Druida ukazují AC z Circle Forms (13 + WIS), když je vyšší než AC zvířete, a řádek to napíše.
 (f) Varování při Remove level píše název skupiny voleb („Eldritch Invocations“), ne kód z dat.
+
+## D480 — Magické předměty podle svého textu
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Brána se nemění (D216): předmět s naladěním platí jen naladěný.
+(a) Bonus, který podle textu platí jen někdy, se nepřičítá a rozpis řekne kdy: Arrow-Catching Shield, Quarterstaff of the Acrobat,
+Rod of Alertness, Teeth of Dahlver-Nar.
+(b) Nově se počítají stálé účinky, které data neměla jako číslo: základ AC (Robe of the Archmagi, Barrier Tattoo), rychlosti, smysly,
+odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw Tattoo u Unarmed Strike, Gloves of Thievery.
+Účinek, který se musí zapnout (Winged Boots, Boots of Speed), se dál nepočítá (D76).
+(c) Výhoda na hod se jen píše: u iniciativy a dovednosti v rozpisu, u záchran pod Saving Throws.
+(d) Bonus ke všem ability checks platí i pro iniciativu, je to Dexterity check. Platí i pro custom předmět.
+(e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
+(f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.

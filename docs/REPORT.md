@@ -1,28 +1,28 @@
-# Report: playthrough with ready-made characters (26. 12. 2026)
+# Report: magic items against their own text (26. 12. 2026)
 
-12 characters (every class but the Artificer, levels 1 to 20) were loaded and compared with the 2024 rules at desktop width and 390 px, then
-levelled up, given a new class, reduced again, edited, rested, and one DM fight was played. Six bugs fixed (D478):
-- Bracers of Defense added +2 AC over armour or a Shield
-- Meteor Swarm, Flame Strike, Destructive Wave and Jallarzi's Storm of Radiance rolled half their damage
-- Spare the Dying always showed 15 feet
-- Abyssal Tiefling Darkvision 120 instead of 60 (error in the source data, corrected in `extract-data.js`)
-- Moon Druid forms showed the beast's AC, not Circle Forms' 13 + WIS when higher (`circleFormsArmourClass`)
-- the Remove level warning said "EI option" instead of "Eldritch Invocations"
+Every item in items.json with a bonus, resistance, speed, sense, immunity or Advantage in its fields or text was compared with what the
+sheet does. Clear bugs fixed (D480), all in one hand table `src/inventory/itemTextEffects.ts`:
+- Added too much: Quarterstaff of the Acrobat +5 AC all the time, Rod of Alertness +1 AC and saves, Arrow-Catching Shield +2 against
+  everything, Teeth of Dahlver-Nar +2 AC, Ring of Warmth Resistance to Cold, speed of one custom item split in two rows
+- Added nothing: base AC of the Robe of the Archmagi and Barrier Tattoos; Wraps of Unarmed Power and Eldritch Claw Tattoo; steady
+  climb / swim / fly speeds; Boots of Striding; Goggles of Night and other senses; condition immunities; Armor of Invulnerability,
+  Sword of Kas, Book of Exalted Deeds resistances; Gloves of Thievery; Harkon's Bite checks; Axe of the Dwarvish Lords Constitution
+- Stone of Good Luck (any bonus to all ability checks) did not reach Initiative
+- Staff, Wooden Staff and Wand of Orcus could not be held or attacked with
+- Advantage from items is written at Initiative, the skill, or under Saving Throws
 
-Verified: typecheck, unit tests, validate-data, full e2e. New: `e2e/playthroughFixes.spec.ts` (Circle Forms at 390 px too)
-and unit tests beside each change. No page error and no sideways overflow on any character.
-Not tried by hand: an NPC built by AI inside a fight (`dmNpcCombat.spec.ts` covers the fight).
+Verified: typecheck, unit tests, validate-data, full e2e. New: `itemTextEffects.test.ts` (each row against the real text),
+`e2e/itemTextEffects.spec.ts` (one scenario at 390 px).
 
 Rozhodnutí v kódu:
-- `diceTags` marks two rolls of one hit only by "X damage and X damage"; every other repeat stays one line (D207)
-- the raised AC goes into the stat block opened from Extras too; Manage Extras shows none, it is a picker
-- the option group's name comes from the data, "Class option" when the data has none
+- the Belt of Dwarvenkind's extras for non-dwarves are given to everyone: a dwarf has them from the species already
+- a copy of a real item (Copy item) carries the new steady effects and drops the conditional bonuses
+- proficiencies from real items now load with the item list (`loadWeaponAttackData`)
 
-For the user to decide (nothing built):
-- a reminder of the Constitution save and its DC when a concentrating character takes damage
+For the user to decide:
+- should the app add item and aura bonuses to saving throws to the death save roll too (D117 says it has no modifier)?
 
-Left for later, no decision needed: Disciple of Life (Life Domain) and Empowered Evocation (Evoker) are not noted at the
-spells they raise; the fight estimate (D476 c) counts one half of Meteor Swarm; a high-level Wizard built by AI gets no
-Spell Mastery or Signature Spells.
+Known gaps left: Ioun Stone of Mastery raises no number (stated in the breakdown); charges of real items are not counted (D218);
+an attuned item works in the backpack too (D216); Sword of Kas's critical range is only in its text.
 
 Manual browser check for the user: nothing.

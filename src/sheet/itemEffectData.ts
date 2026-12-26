@@ -22,13 +22,14 @@
 
 import { isAttuned } from '../calculation/attunement'
 import { magicItemLabel } from '../calculation/magicBonus'
-import type { GrantedDarkvision, GrantedSpeedMode } from '../calculation/speciesTraits'
+import type { GrantedDarkvision, GrantedSpeedMode, SpeedMinimum } from '../calculation/speciesTraits'
 import type { GrantedSense } from './grantedSenses'
 import type { Contribution } from '../calculation/types'
-import { buildInventoryResolver, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, repeatCopyDetector, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 const NOT_ATTUNED = 'requires attunement and you are not attuned to it'
+const SECOND_COPY = 'another copy of this item already counts'
 
 function signed(amount: number): string {
 	return amount >= 0 ? `+${amount}` : `-${Math.abs(amount)}`
@@ -38,12 +39,12 @@ function signed(amount: number): string {
 function* effectRows(
 	inventory: readonly CharacterInventoryItem[],
 	itemRefs: readonly ItemRef[],
-): Generator<{ ref: ItemRef; label: string; withheld: boolean }> {
+): Generator<{ item: CharacterInventoryItem; ref: ItemRef; label: string; withheld: boolean }> {
 	const resolve = buildInventoryResolver(itemRefs)
 	for (const item of inventory) {
 		const { ref } = resolve(item)
 		if (!ref) continue
-		yield { ref, label: magicItemLabel(ref.name, item.magicBonus ?? 0), withheld: ref.requiresAttunement === true && !isAttuned(item) }
+		yield { item, ref, label: magicItemLabel(ref.name, item.magicBonus ?? 0), withheld: ref.requiresAttunement === true && !isAttuned(item) }
 	}
 }
 
@@ -55,15 +56,29 @@ function* effectRows(
  */
 export function buildItemSpeedAdjustments(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): Contribution[] {
 	const contributions: Contribution[] = []
-	for (const { ref, label, withheld } of effectRows(inventory, itemRefs)) {
+	const isRepeatCopy = repeatCopyDetector()
+	for (const { item, ref, label, withheld } of effectRows(inventory, itemRefs)) {
 		if (ref.speedBonus === undefined || ref.speedBonus === 0) continue
+		// D457: two rows of one item, a split stack for example, are still one bonus.
+		const reason = withheld ? NOT_ATTUNED : isRepeatCopy(item) ? SECOND_COPY : null
 		contributions.push(
-			withheld
-				? { source: label, amount: 0, note: `considered (${signed(ref.speedBonus)} ft.) — not applied: ${NOT_ATTUNED}` }
+			reason
+				? { source: label, amount: 0, note: `considered (${signed(ref.speedBonus)} ft.) — not applied: ${reason}` }
 				: { source: label, amount: ref.speedBonus },
 		)
 	}
 	return contributions
+}
+
+/** D480: the walking speeds carried items do not let the character drop below. */
+export function buildItemSpeedMinimums(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): SpeedMinimum[] {
+	return [...effectRows(inventory, itemRefs)].flatMap(({ ref, label, withheld }) => (ref.minimumSpeed === undefined ? [] : [{ range: ref.minimumSpeed, name: label, ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) }]))
+}
+
+/** D480: heavy armour's Speed penalty, turned into a note when a carried item (Boots of Striding and Springing) cancels it. */
+export function armourPenaltyAfterItems(penalty: Contribution[], inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): Contribution[] {
+	const row = [...effectRows(inventory, itemRefs)].find(({ ref, withheld }) => ref.ignoresArmourSpeedPenalty === true && !withheld)
+	return row ? penalty.map(({ source, amount }) => ({ source, amount: 0, note: `considered (${amount} ft.) — not applied: ${row.label}` })) : penalty
 }
 
 /** R14a2: the fixed fly / swim / climb speeds carried items grant, for computeSpeed's fourth parameter. */
@@ -74,6 +89,7 @@ export function buildItemSpeedModeGrants(inventory: readonly CharacterInventoryI
 			if (range === undefined || range <= 0) continue
 			grants.push({ mode, range, name: label, ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) })
 		}
+		for (const mode of ref.speedEqualToWalk ?? []) grants.push({ mode, range: 'walk', name: label, ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) })
 	}
 	return grants
 }
@@ -103,7 +119,7 @@ export function buildItemDarkvisionGrants(inventory: readonly CharacterInventory
 	const grants: GrantedDarkvision[] = []
 	for (const { ref, label, withheld } of effectRows(inventory, itemRefs)) {
 		if (ref.darkvision === undefined || ref.darkvision <= 0) continue
-		grants.push({ range: ref.darkvision, origin: 'item', name: label, ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) })
+		grants.push({ range: ref.darkvision, origin: 'item', name: label, ...(ref.darkvisionAdditive ? { additive: true as const } : {}), ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) })
 	}
 	return grants
 }

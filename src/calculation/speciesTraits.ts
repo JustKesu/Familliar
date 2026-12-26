@@ -85,6 +85,13 @@ export interface SpeedValue {
 export type SpeedMode = 'fly' | 'swim' | 'climb'
 
 /** A fixed fly/swim/climb speed an item grants (R14a2), passed in per D38. `withheldReason` marks an attunement item that is not attuned (D76). */
+/** D480: a walking speed an item does not let the character drop below. */
+export interface SpeedMinimum {
+	range: number
+	name: string
+	withheldReason?: string
+}
+
 export interface GrantedSpeedMode {
 	mode: SpeedMode
 	/** 'walk' = "equal to your Speed", a class feature's or feat's wording. */
@@ -124,6 +131,7 @@ export function computeSpeed(
 	adjustments: Contribution[] = [],
 	modeGrants: GrantedSpeedMode[] = [],
 	speedConditions: SpeedConditions = { conditions: [], exhaustion: 0 },
+	minimums: readonly SpeedMinimum[] = [],
 ): Calculated<SpeedValue> {
 	const lookup = findCharacterSpeciesEntry(character, speciesData)
 	if (!lookup) return unknown('Species has not been chosen for this character yet.')
@@ -135,10 +143,19 @@ export function computeSpeed(
 	const raw = resolved.value
 	const base = typeof raw === 'number' ? raw : raw.walk
 	const breakdown: Contribution[] = [{ source: resolved.source, amount: base }, ...adjustments]
-	const walk = Math.max(
+	let walk = Math.max(
 		0,
 		breakdown.reduce((sum, contribution) => sum + contribution.amount, 0),
 	)
+	// "Your Speed becomes 30 feet unless your Speed is higher" (Boots of Striding and Springing).
+	for (const { range, name, withheldReason } of minimums) {
+		if (withheldReason !== undefined) breakdown.push({ source: name, amount: 0, note: `considered (Speed ${range} ft.) — not applied: ${withheldReason}` })
+		else if (walk >= range) breakdown.push({ source: name, amount: 0, note: `Speed ${range} ft. — yours is not lower` })
+		else {
+			breakdown.push({ source: name, amount: range - walk, note: `Speed becomes ${range} ft.` })
+			walk = range
+		}
+	}
 
 	const value: SpeedValue = { walk }
 	if (typeof raw === 'object') {

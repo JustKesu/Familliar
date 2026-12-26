@@ -60,6 +60,8 @@ export interface EquippedShield {
 export interface EquippedGear {
 	armour: EquippedArmour | null
 	shield: EquippedShield | null
+	/** D480: base Armour Classes items set while no armour is worn (Robe of the Archmagi, Barrier Tattoo). */
+	itemBases?: { name: string; base: number; dexCap: number | null; withheldReason?: string }[]
 	/** Equipped items whose (name, source) matched nothing in items.json (D43). */
 	unresolved: { name: string; source: string }[]
 	/** Names of armour the character owns but is not wearing — so a low AC has a stated reason rather than looking like a bug. */
@@ -279,6 +281,22 @@ export function computeArmourClass(
 		if (wornArmourName) candidate.notAppliedReason = `not available while wearing ${wornArmourName}`
 		else if (shieldName && !AC_FORMULAS[key].shieldAllowed) candidate.notAppliedReason = `not available while wielding ${shieldName}`
 		candidates.push(candidate)
+	}
+
+	for (const item of gear.itemBases ?? []) {
+		const dexterity = item.dexCap === null ? 0 : Math.min(item.dexCap, modifiers.dexterity)
+		const total = item.base + dexterity
+		const reason = item.withheldReason ?? (wornArmourName ? `not available while wearing ${wornArmourName}` : undefined)
+		candidates.push({
+			label: item.name,
+			total,
+			rows: [
+				{ source: `${item.name} base`, amount: item.base },
+				...(item.dexCap === null ? [] : [{ source: 'dexterity modifier', amount: dexterity, ...(modifiers.dexterity > dexterity ? { note: `capped at +${item.dexCap} by ${item.name}` } : {}) }]),
+			],
+			formula: item.dexCap === null ? `${item.base}` : `${item.base} + Dex = ${total}`,
+			...(reason ? { notAppliedReason: reason } : {}),
+		})
 	}
 
 	// D357: natural armour competes with worn armour and the formulas; the best one wins.

@@ -2431,6 +2431,19 @@ Checked and already right: attacks per action, hit point maximum, attunement lim
 Left as text: effects of a form, a state or a choice made each rest (Bestial Soul, Aspect of the Wilds, Stride of the Elements,
 Dragon Wings, Bladesong, Durable Magic), and once-per-turn damage riders.
 
+## Magic items: fields against text (D480)
+
+`items.json` fields say less, or more, than the item's own text. `src/inventory/itemTextEffects.ts` holds the corrections by name and
+its test holds every row against the text.
+- Bonus stated flatly, true only sometimes: `bonusAc` of Arrow-Catching Shield (ranged attacks), Quarterstaff of the Acrobat (one
+  Reaction), Rod of Alertness (Protective Aura, `bonusSavingThrow` too), Teeth of Dahlver-Nar (one tooth of the set)
+- Wrong for 2024: Ring of Warmth `resist: cold` (the text takes 2d8 off the damage). Missing: Armor of Invulnerability, Sword of Kas
+  and Book of Exalted Deeds have no `resist`; Harkon's Bite has no `bonusAbilityCheck`; Axe of the Dwarvish Lords has no `ability`
+- `modifySpeed` (12 items) mixes steady effects with potions and effects that are switched on, so it is not read; the steady ones are
+  in the table. Darkvision, Truesight, Blindsight, condition immunities, languages and Advantage have no usable field at all
+- `Staff`, `Wooden Staff` (type SCF) and `Wand of Orcus` (WD) carry `dmg1` and `weaponCategory`: weapons without a weapon type code
+- `bonusWeapon` on the Wraps of Unarmed Power and the Eldritch Claw Tattoo is for Unarmed Strikes
+
 ## Nature's Ward (Circle of the Land 10, XPHB)
 
 One printing, prose plus a prose table, no structured field: Arid fire, Polar cold, Temperate lightning, Tropical poison, and

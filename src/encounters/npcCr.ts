@@ -12,7 +12,7 @@ import { loadItemRefs } from '../inventory/inventoryData'
 import { loadCombinedSpellParts } from '../sheet/combinedSpells'
 import { buildEquippedGear } from '../sheet/armourClassData'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
-import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
+import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
 import { itemSpellActionRows, itemSpells as buildItemSpells } from '../sheet/itemSpellRows'
 import { pactWeaponInvocations } from '../sheet/pactWeapon'
 import { casterFor, hasAgonizingBlast, spellActionData, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
@@ -161,7 +161,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const options: NpcOffence[] = []
 
 	const held = buildHeldWeapons(inventory, itemRefs)
-	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, buildEquippedGear(inventory, itemRefs)))
+	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, buildEquippedGear(inventory, itemRefs)), buildUnarmedItemBonus(inventory, itemRefs))
 	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
 	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
 	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))
