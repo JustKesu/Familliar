@@ -2396,3 +2396,19 @@ magic items in `items.json` by rarity: 61 common, 136 uncommon, 163 rare, 108 ve
 "+1 Armor" or "+1 Shield" record, only named ones (Moon Sickle, Wraps of Unarmed Power), so `npcGear.ts` adds those and
 writes `magicBonus` on the row. An attunement condition is prose and can hold markup; only a class named in it is judged.
 Species sizes are the codes S and M. Counts: `node scripts/investigate-npc-magic-items.js`.
+
+## Always-on bonuses written only in feature text (sheet hunt, 2026-12-26)
+
+No structured field on any of these; found by matching the stripped text of class, subclass, feat and optional features.
+Counted, in the hand tables of `featureModifierBonuses.ts`, `featureSpeed.ts`, `grantedSenses.ts`, `armourClass.ts`:
+- Skills: Thaumaturge (Cleric, Arcana and Religion) and Magician (Druid, Arcana and Nature) +WIS, minimum +1;
+  Otherworldly Glamour (Fey Wanderer 3) +WIS to every Charisma check, minimum +1; Elegant Courtier (Samurai 7) +WIS to Persuasion
+- Initiative: Rakish Audacity (Swashbuckler 3) +CHA; Tactical Wit (War Magic) +INT, level 2 in the data, 3 in the app (D176)
+- Constitution saves: Hungering Might (Hollow Warden 7) +WIS, minimum +1. AC: Soul of the Forge (Forge Domain 6) +1 in heavy armour
+- Speed: Boon of Speed 30, Mark of Passage 5, Squat Nimbleness 5, Aura of Alacrity (Glory 7) 10, Superior Mobility
+  (Scout 9) 10, Windswept (Rocborne 7) 5
+- Truesight 60 ft.: Sight Beyond Sight (Way of the Aether 17)
+- Potent Spellcasting (Cleric 7, Druid 7): +WIS to the damage of that class's cantrips; Magic Stone already carries the modifier
+
+Not counted: Climb, Swim and Fly Speeds from features (Roving is accepted in KNOWN-ACCEPTED), Infiltrator's 5 ft. (an armour
+model the app does not track), and bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).

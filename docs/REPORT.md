@@ -1,28 +1,30 @@
-# Report: NPC from one sentence (26. 12. 2026, D466, D467)
+# Report: bug hunt in the unhunted parts of the sheet (26. 12. 2026, D469)
 
-DM > NPCs has a field that turns one sentence into a finished NPC with a full sheet, and a field that changes it.
+Read: hit points, death saves, rests, conditions, extras, Wild Shape, senses, species traits, features tab, Manage Feats,
+header, dice, and the new Mystic Arcanum, Blessed Strikes, Champion 7, Divine Soul swap and Portent. Then every class,
+subclass and feat text was scanned for always-on bonuses and compared with the code (DATA.md, last section).
 
-- `src/npcGen/buildNpc.ts` runs the wizard's own steps without screens and refuses to return an NPC any step would call
-  unfinished. Every choice goes through `NamePicker`: wanted names first, then defaults. It returns the offers the AI chooses from
-- `src/npcGen/aiNpc.ts`: concept call, picks-and-texts call, correction call (only when the texts name a refused pick)
-- `src/npcGen/npcJob.ts`: job state outside React, change with the present choices as fallback, undo
-- `src/npcGen/npcGear.ts`: magic items by level, attunement, armour, shield and weapon in use, `+N` bonus on the row
-- UI `src/dm/NpcGenerator.tsx`; `AiSettingsPanel` moved out of `EncounterGenerator`; card menu "Change with AI"
-- DECISIONS D466, D467 added on the user's choices; QUESTIONS, STATUS, DATA updated. No schema change
+Fixed:
+- Thaumaturge, Magician, Otherworldly Glamour, Elegant Courtier: +WIS to their skills, passives included
+- Potent Spellcasting (Cleric and Druid 7): +WIS to that class's cantrip damage on Actions, Spells and in the NPC CR
+- Rakish Audacity, Tactical Wit (initiative); Hungering Might (CON save); Soul of the Forge (AC)
+- Speed: Boon of Speed, Mark of Passage, Squat Nimbleness, Aura of Alacrity, Superior Mobility, Windswept
+- Senses: Blind Fighting picked as a class or subclass style; Sight Beyond Sight (Monk 17)
+- Long Rest ends temporary hit points (XPHB); the old code comment and test said the opposite
+- Manage Feats lists the subclass's extra Fighting Style
+- D469 (Daniel's choice): 0 HP ends Concentration, leftover damage of at least the HP maximum is death
 
-Verified: typecheck, validate-data, all unit tests, full e2e (two shards). New unit tests build every class and subclass
-and run create, change, undo and failures with a mocked AI. New e2e `dmNpcAi` a-d. Panel looked at in 1366 and 390 px.
-Not verified: a real Gemini answer. There is no key here, so the quality of the picks is untested.
+Verified: typecheck, validate-data, all unit tests, full e2e. New `featureModifierBonuses.test.ts`, e2e `sheetHuntFixes` a-d.
+No schema change.
 
 Rozhodnutí v kódu:
-- Standard Array, average hit points, no extra gold from the higher-level table
-- A failed AI call saves nothing; a failed correction call keeps the texts and lists the refused picks
-- A change resets hit points and spent uses; the panel says so
-- Items on the sheet that a rebuild would not give count as added by hand and stay
-- Lessons of the First Ones is never picked: its feat would need a slot of its own
-- A second hand-set `+N` on another plain weapon is lost by a change; Undo brings it back
+- Bonuses worded "you can" (Rakish Audacity, Tactical Wit) never go below 0; Elegant Courtier keeps a negative modifier
+- Instant death is stored as three failed death saves; healing or a typed HP value undoes it
+- A style from a subclass has the chip "From subclass"
+
+Known and left: a raw ability check has no modifier line for Otherworldly Glamour, only the four skills; feature Climb,
+Swim and Fly Speeds; Infiltrator's 5 ft.
 
 For the user to decide: nothing new.
 
-Manual browser check for the user:
-- Create two or three NPCs with the real key and judge whether the picks and notes are good
+Manual browser check for the user: nothing.

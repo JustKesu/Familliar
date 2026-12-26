@@ -63,7 +63,7 @@ export function hasSubclass(character: Character, className: string, subclass: s
 	return character.classes.some((cls) => cls.className === className && cls.classSource === 'XPHB' && cls.subclass === subclass && cls.level >= level)
 }
 
-function hasChoice(character: Character, className: string, featureName: string, optionName: string): boolean {
+export function hasClassFeatureChoice(character: Character, className: string, featureName: string, optionName: string): boolean {
 	return (character.classFeatureChoices ?? []).some(
 		(choice) => choice.className === className && choice.classSource === 'XPHB' && choice.featureName === featureName && choice.optionName === optionName,
 	)
@@ -74,14 +74,14 @@ export const FEATURE_GRANTS: FeatureGrant[] = [
 	{
 		className: 'Cleric',
 		source: { kind: 'classFeatureChoice', name: 'Cleric — Protector' },
-		applies: (character) => hasChoice(character, 'Cleric', 'Divine Order', 'Protector'),
+		applies: (character) => hasClassFeatureChoice(character, 'Cleric', 'Divine Order', 'Protector'),
 		armor: ['heavy'],
 		weapons: [MARTIAL],
 	},
 	{
 		className: 'Druid',
 		source: { kind: 'classFeatureChoice', name: 'Druid — Warden' },
-		applies: (character) => hasChoice(character, 'Druid', 'Primal Order', 'Warden'),
+		applies: (character) => hasClassFeatureChoice(character, 'Druid', 'Primal Order', 'Warden'),
 		armor: ['medium'],
 		weapons: [MARTIAL],
 	},

@@ -103,6 +103,11 @@ describe('A4 speed from features', () => {
 		expect(featureSpeedAdjustments(['Unarmored Movement'], 15, leather, null)[0]?.amount).toBe(0)
 	})
 
+	it('feats and subclass features with a flat bonus apply in any armour', () => {
+		const names = ['Boon of Speed', 'Mark of Passage', 'Squat Nimbleness', 'Aura of Alacrity', 'Superior Mobility', 'Windswept']
+		expect(featureSpeedAdjustments(names, null, chainMail, shield).map((row) => row.amount)).toEqual([30, 5, 5, 10, 10, 5])
+	})
+
 	it('Fast Movement and Roving stop in heavy armour only; Speedy always applies', () => {
 		expect(featureSpeedAdjustments(['Fast Movement', 'Roving', 'Speedy'], null, leather, null).map((row) => row.amount)).toEqual([10, 10, 10])
 		expect(featureSpeedAdjustments(['Fast Movement', 'Roving', 'Speedy'], null, chainMail, null).map((row) => row.amount)).toEqual([0, 0, 10])

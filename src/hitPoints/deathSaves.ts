@@ -66,6 +66,9 @@ export function deathSavesAfterDamageAtZero(progress: DeathSaveProgress): DeathS
 	return recordFailures(base)
 }
 
+/** Dead without a roll (D469) is stored as three failures, the one way the app records death. */
+export const INSTANT_DEATH: DeathSaveProgress = { successes: 0, failures: DEATH_SAVE_BOXES }
+
 export interface DeathSaveRollResult {
 	readonly roll: number
 	readonly outcome: DeathSaveRollOutcome

@@ -469,6 +469,11 @@ export function ManageFeatsPanel({
 					</FeatRow>
 				))
 			: []),
+		...subclassStyles.map((feat, index) => (
+			<FeatRow key={`subclass-style|${index}`} name={feat.name} chip="From subclass">
+				<FeatText entries={textOf(feat)} name={feat.name} resolverData={resolverData} />
+			</FeatRow>
+		)),
 		...instances.filter((instance) => instance.origin === 'manual').map(instanceRow),
 		...invocationInstances.map(instanceRow),
 		...Array.from({ length: pendingInvocationFeats(character) }, (_, i) => (

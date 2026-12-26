@@ -23,6 +23,7 @@ import type { Character, CharacterClass } from '../storage/character'
 import { ABILITY_ABBREVIATIONS, type AbilityAbbreviation } from './abilityAbbreviations'
 import { computeAbilityScore } from './abilityScores'
 import type { FeatEffectEntry } from './featEffects'
+import { hasClassFeatureChoice } from './featureGrants'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { computeProficiencyBonus } from './proficiencyBonus'
 import { type Calculated, type Contribution, known, unknown } from './types'
@@ -52,6 +53,8 @@ export interface SpellcastingEntry {
 	ability: Ability
 	/** D361: the casting ability's modifier, kept as a number so spell damage need not parse the breakdown. */
 	abilityModifier?: number
+	/** Cleric / Druid 7 Potent Spellcasting: this class's cantrips add the modifier to their damage. */
+	potentSpellcasting?: true
 	spellAttackBonus: number
 	spellAttackBreakdown: Contribution[]
 	spellSaveDC: number
@@ -72,6 +75,13 @@ function findSubclassSpellcastingAbility(
 ): SubclassSpellcastingAbility | undefined {
 	if (!characterClass.subclass) return undefined
 	return classEntry.subclasses?.find((s) => s.subclassName === characterClass.subclass)
+}
+
+const POTENT_SPELLCASTING_FEATURE: Record<string, string> = { Cleric: 'Blessed Strikes', Druid: 'Elemental Fury' }
+
+function hasPotentSpellcasting(character: Character, cls: CharacterClass): boolean {
+	const feature = POTENT_SPELLCASTING_FEATURE[cls.className]
+	return feature !== undefined && cls.classSource === 'XPHB' && cls.level >= 7 && hasClassFeatureChoice(character, cls.className, feature, 'Potent Spellcasting')
 }
 
 /*
@@ -114,7 +124,7 @@ export function computeSpellcasting(
 		const numbers = computeAbilitySpellcasting(character, ABILITY_BY_ABBREVIATION[abilityAbbreviation], feats, spellAttackItemBonuses, spellSaveDcItemBonuses, itemAbilityGrants, characterClass.className)
 		if (numbers.status === 'unknown') return numbers
 
-		value.push({ className: characterClass.className, classSource: characterClass.classSource, ...numbers.value })
+		value.push({ className: characterClass.className, classSource: characterClass.classSource, ...(hasPotentSpellcasting(character, characterClass) ? { potentSpellcasting: true as const } : {}), ...numbers.value })
 		breakdown.push({ source: characterClass.className, amount: numbers.value.spellAttackBonus })
 	}
 

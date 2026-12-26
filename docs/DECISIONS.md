@@ -6411,3 +6411,11 @@ Rozhodl Daniel 26. 12. 2026 (volba „Vždy pár podle úrovně“). Počty jsou
 (PHB 2024): úroveň 5–10 jeden Common a jeden Uncommon; 11–16 dva Common, tři Uncommon, jeden Rare; 17–20 dva Common, čtyři
 Uncommon, tři Rare, jeden Very Rare. Úrovně 1–4 mají jeden Common, i když kniha na 1. úrovni nedává nic. Attunement
 nejvýš tři. AI smí vybrat i „+1 Weapon“, „+1 Armor“ nebo „+1 Shield“ (a vyšší podle vzácnosti); bonus jde na věc, kterou NPC drží.
+
+## D469 — Pád na 0 HP ukončí koncentraci a pozná okamžitou smrt
+
+Rozhodl Daniel 26. 12. 2026 (volba „Obojí automaticky“). Navazuje na D110, D111, D169.
+(a) Každý zápis životů, po kterém má postava 0 HP, ukončí koncentraci (bezvědomí = Incapacitated). Platí i pro NPC.
+(b) Když poškození zbylé po dočasných a současných životech dosáhne maxima HP, postava je rovnou mrtvá. Platí i pro
+poškození na 0 HP. Uloží se jako tři neúspěšné záchrany; léčení nebo ručně zapsané HP smrt zruší. Bez známého maxima se
+smrt nevyhodnotí (D43).

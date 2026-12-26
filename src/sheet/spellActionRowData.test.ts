@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { FeatSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
 import type { SpellDetail, SpellScalingLevelDiceEntry } from '../spells/spellDetailData'
 import type { SheetSpellEntry } from './SpellList'
-import { agonizingBlastFor, beamNote, cantripDamage, cantripDamageAtLevel, casterFor, diceTags, hasAgonizingBlast,isScaledHealing, leveledSpellDice, spellActionRows, toCaster, withSpellcastingModifier } from './spellActionRowData'
+import { agonizingBlastFor, beamNote, cantripAddsModifier, cantripDamage, cantripDamageAtLevel, casterFor, diceTags, hasAgonizingBlast,isScaledHealing, leveledSpellDice, spellActionRows, toCaster, withSpellcastingModifier } from './spellActionRowData'
 
 function detail(over: Partial<SpellDetail> & { name: string }): SpellDetail {
 	return {
@@ -385,5 +385,23 @@ describe('spellcasting ability modifier in damage and healing (D361)', () => {
 			"Mordenkainen's Sword",
 			'Spiritual Weapon',
 		])
+	})
+})
+
+describe('Potent Spellcasting (Cleric / Druid 7)', () => {
+	const numbers = { abilityModifier: 3, spellAttackBonus: 6, spellAttackBreakdown: [], spellSaveDC: 14, spellSaveDCBreakdown: [] }
+	const sacredFlame = { name: 'Sacred Flame', source: 'XPHB' }
+
+	it('reaches the cantrips cast with that class only', () => {
+		expect(cantripAddsModifier(toCaster({ ...numbers, className: 'Cleric', potentSpellcasting: true }), sacredFlame, false)).toBe(true)
+		expect(cantripAddsModifier(toCaster({ ...numbers, className: 'Cleric' }), sacredFlame, true)).toBe(false)
+	})
+
+	it('goes on every dice line, not on a flat or already raised one', () => {
+		const lines: { label: string; scaling: Record<string, string> }[] = [
+			{ label: 'Necrotic damage', scaling: { '1': '1d8', '5': '2d8' } },
+			{ label: 'fire damage', scaling: { '1': '{{spellcasting_mod}}' } },
+		]
+		expect(cantripDamageAtLevel(lines, 7, 3, true)).toEqual(['2d8 + 3 Necrotic damage', '3 fire damage'])
 	})
 })

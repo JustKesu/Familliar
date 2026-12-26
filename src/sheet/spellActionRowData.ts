@@ -79,7 +79,7 @@ export interface SpellActionData {
  * — that ability is not what the species casts with — so it resolves to the
  * stated reason instead, and the row appears saying so (D43/D58).
  */
-export type SpellCaster = { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; className?: string } | { reason: string }
+export type SpellCaster = { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; className?: string; potentSpellcasting?: true } | { reason: string }
 
 /** D361: null where no ability stands behind the numbers (an unresolved caster, an item's fixed DC). */
 export function casterAbilityModifier(caster: SpellCaster): number | null {
@@ -89,6 +89,11 @@ export function casterAbilityModifier(caster: SpellCaster): number | null {
 /** D379: Agonizing Blast reaches only rows cast with the Warlock class's numbers, not a feat's, a species', an item's or another class's. */
 export function agonizingBlastFor(caster: SpellCaster, held: boolean): boolean {
 	return held && !('reason' in caster) && caster.className === 'Warlock'
+}
+
+/** Whether the caster's modifier goes on top of this cantrip's dice: Agonizing Blast (Eldritch Blast only) or the class's Potent Spellcasting. */
+export function cantripAddsModifier(caster: SpellCaster, detail: Pick<SpellDetail, 'name' | 'source'>, agonizingBlast: boolean): boolean {
+	return (!('reason' in caster) && caster.potentSpellcasting === true) || (isEldritchBlast(detail) && agonizingBlastFor(caster, agonizingBlast))
 }
 
 /**
@@ -164,13 +169,14 @@ export function unresolvedCaster(entry: SheetSpellEntry): { reason: string } {
 }
 
 export function toCaster(
-	source: Pick<SpellcastingEntry, 'abilityModifier' | 'spellAttackBonus' | 'spellAttackBreakdown' | 'spellSaveDC' | 'spellSaveDCBreakdown'> & { className?: string },
-): { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; className?: string } {
+	source: Pick<SpellcastingEntry, 'abilityModifier' | 'spellAttackBonus' | 'spellAttackBreakdown' | 'spellSaveDC' | 'spellSaveDCBreakdown'> & { className?: string; potentSpellcasting?: true },
+): { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; className?: string; potentSpellcasting?: true } {
 	return {
 		attack: { bonus: source.spellAttackBonus, breakdown: source.spellAttackBreakdown },
 		save: { dc: source.spellSaveDC, breakdown: source.spellSaveDCBreakdown, abilities: [] },
 		abilityModifier: source.abilityModifier ?? null,
 		...(source.className !== undefined ? { className: source.className } : {}),
+		...(source.potentSpellcasting ? { potentSpellcasting: source.potentSpellcasting } : {}),
 	}
 }
 
@@ -212,7 +218,7 @@ function resolveModifierPlaceholder(dice: string, modifier: number | null): stri
  * 5/11/17 for a second entry that only starts existing at 5) — an entry whose
  * lowest threshold is above the character's level contributes nothing.
  */
-export function cantripDamageAtLevel(scalingLevelDice: SpellScalingLevelDiceEntry[], characterLevel: number, abilityModifier: number | null = null): string[] {
+export function cantripDamageAtLevel(scalingLevelDice: SpellScalingLevelDiceEntry[], characterLevel: number, abilityModifier: number | null = null, addModifier = false): string[] {
 	const lines: string[] = []
 	for (const entry of scalingLevelDice) {
 		const reached = Object.keys(entry.scaling)
@@ -224,7 +230,8 @@ export function cantripDamageAtLevel(scalingLevelDice: SpellScalingLevelDiceEntr
 		// Green-Flame Blade is "0" below level 5: the weapon's own damage, so a "0 damage" line is noise; the secondary line stays.
 		if (entry.scaling[String(at)] === '0') continue
 		// Green-Flame Blade TCE is the one `{{spellcasting_mod}}` placeholder in spells.json (DATA.md).
-		lines.push(`${resolveModifierPlaceholder(entry.scaling[String(at)]!, abilityModifier)} ${entry.label}`)
+		const dice = resolveModifierPlaceholder(entry.scaling[String(at)]!, abilityModifier)
+		lines.push(`${addModifier && /^\d+d\d+$/.test(dice) ? withSpellcastingModifier(dice, abilityModifier) : dice} ${entry.label}`)
 	}
 	// Data lists Green-Flame Blade's secondary-creature entry first; show the on-hit damage before it.
 	return [...lines.filter((l) => !l.includes('secondary creature')), ...lines.filter((l) => l.includes('secondary creature'))]
@@ -235,13 +242,12 @@ export function cantripDamageAtLevel(scalingLevelDice: SpellScalingLevelDiceEntr
  * carry no `scalingLevelDice`, only a `{@damage}` tag in entries (DATA.md), so
  * those dice are shown with the one damage type.
  */
-export function cantripDamage(detail: SpellDetail, characterLevel: number, abilityModifier: number | null = null, agonizingBlast = false): string[] {
-	if (detail.scalingLevelDice.length > 0) return cantripDamageAtLevel(detail.scalingLevelDice, characterLevel, abilityModifier)
+export function cantripDamage(detail: SpellDetail, characterLevel: number, abilityModifier: number | null = null, addModifier = false): string[] {
+	if (detail.scalingLevelDice.length > 0) return cantripDamageAtLevel(detail.scalingLevelDice, characterLevel, abilityModifier, addModifier)
 	const type = detail.damageInflict.length === 1 ? ` ${detail.damageInflict[0]!.charAt(0).toUpperCase()}${detail.damageInflict[0]!.slice(1)}` : ''
-	const plusModifier = agonizingBlast && isEldritchBlast(detail)
 	const dice = diceTags(detail.entries)
 		.filter((tag) => tag.kind === 'damage')
-		.map((tag) => (tag.plusModifier || plusModifier ? withSpellcastingModifier(tag.dice, abilityModifier) : tag.dice))
+		.map((tag) => (tag.plusModifier || addModifier ? withSpellcastingModifier(tag.dice, abilityModifier) : tag.dice))
 	return [...new Set(dice)].map((line) => `${line}${type}`)
 }
 
@@ -399,7 +405,7 @@ export function spellActionData(
 		range: formatRange(detail.range),
 		attack: hasAttack && resolved ? resolved.attack : null,
 		save: saveAbilities.length > 0 && resolved ? { ...resolved.save, abilities: saveAbilities } : null,
-		damage: detail.level === 0 ? cantripDamage(detail, characterLevel, resolved?.abilityModifier ?? null, agonizingBlastFor(caster, agonizingBlast)) : leveledSpellDice(detail, castLevel, resolved?.abilityModifier ?? null),
+		damage: detail.level === 0 ? cantripDamage(detail, characterLevel, resolved?.abilityModifier ?? null, cantripAddsModifier(caster, detail, agonizingBlast)) : leveledSpellDice(detail, castLevel, resolved?.abilityModifier ?? null),
 		unresolved: 'reason' in caster ? caster.reason : null,
 	}
 }

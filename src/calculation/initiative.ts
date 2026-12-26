@@ -1,13 +1,13 @@
 /*
  * Initiative (build order step 4/4a): DEX modifier, plus the Proficiency Bonus
- * when the character has Alert (F-5, from any origin), plus item bonuses.
+ * when the character has Alert (F-5, from any origin), plus subclass and item bonuses.
  */
 
 import type { Character } from '../storage/character'
 import { computeAbilityScore } from './abilityScores'
 import type { FeatEffectEntry } from './featEffects'
 import { characterFeats } from './featEffects'
-import { hasSubclass } from './featureGrants'
+import { initiativeFeatureBonuses } from './featureModifierBonuses'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { computeProficiencyBonus } from './proficiencyBonus'
 import { type Calculated, type Contribution, known, unknown } from './types'
@@ -17,13 +17,6 @@ function alertInitiative(character: Character, feats: readonly FeatEffectEntry[]
 	if (!characterFeats(character, feats).some((feat) => feat.name === 'Alert' && feat.source === 'XPHB')) return []
 	const bonus = computeProficiencyBonus(character.classes)
 	return [bonus.status === 'known' ? { source: 'feat (Alert)', amount: bonus.value } : { source: 'feat (Alert)', amount: 0, note: `Proficiency Bonus not known: ${bonus.reason}` }]
-}
-
-/** D449, XPHB Gloom Stalker 3 Dread Ambusher: "When you roll Initiative, you can add your Wisdom modifier to the roll." */
-function dreadAmbusherInitiative(character: Character, feats: FeatEffectEntry[], itemAbilityGrants: readonly ItemAbilityGrant[]): Contribution[] {
-	if (!hasSubclass(character, 'Ranger', 'Gloom Stalker', 3)) return []
-	const wisdom = computeAbilityScore('wisdom', character, feats, itemAbilityGrants)
-	return [wisdom.status === 'known' ? { source: 'Dread Ambusher', amount: wisdom.value.modifier } : { source: 'Dread Ambusher', amount: 0, note: `Wisdom not known: ${wisdom.reason}` }]
 }
 
 /** `itemBonuses`: a custom item's initiative bonus (R14a1), each its own line. */
@@ -39,7 +32,7 @@ export function computeInitiative(
 	const breakdown: Contribution[] = [
 		{ source: 'dexterity modifier', amount: dexterity.value.modifier },
 		...alertInitiative(character, feats),
-		...dreadAmbusherInitiative(character, feats, itemAbilityGrants),
+		...initiativeFeatureBonuses(character, feats, itemAbilityGrants),
 		...itemBonuses,
 	]
 	const total = breakdown.reduce((sum, contribution) => sum + contribution.amount, 0)

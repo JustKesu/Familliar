@@ -19,6 +19,11 @@ export function applyDamage(pools: HitPointPools, amount: number): HitPointPools
 	return { currentHp: Math.max(0, pools.currentHp - remainder), temporaryHitPoints }
 }
 
+/** D469, XPHB "Instant Death": damage left over after reaching 0, or taken at 0, that equals or exceeds the maximum kills outright. */
+export function isInstantDeath(pools: HitPointPools, amount: number, maxHitPoints: number): boolean {
+	return maxHitPoints > 0 && amount - pools.temporaryHitPoints - pools.currentHp >= maxHitPoints
+}
+
 /** Healing stops at `maxHitPoints` and never restores temporary hit points — they are not damage taken (D110). */
 export function applyHealing(pools: HitPointPools, amount: number, maxHitPoints: number): HitPointPools {
 	const healed = Math.min(maxHitPoints, pools.currentHp + Math.max(0, amount))

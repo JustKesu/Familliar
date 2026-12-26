@@ -19,6 +19,7 @@ import { ABILITY_ABBREVIATIONS, type AbilityAbbreviation } from './abilityAbbrev
 import { computeAbilityScore } from './abilityScores'
 import { firstClass } from './characterLevel'
 import { featSavingThrowProficiencyNames, type FeatEffectEntry } from './featEffects'
+import { saveFeatureBonuses } from './featureModifierBonuses'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { itemSaveProficiency, type ItemProficiencyGrant } from './itemProficiencies'
 import { computeProficiencyBonus } from './proficiencyBonus'
@@ -150,6 +151,7 @@ export function computeSavingThrow(
 		if (charisma.status === 'unknown') return unknown(charisma.reason)
 		breakdown.push({ source: 'Aura of Protection (while conscious)', amount: Math.max(1, charisma.value.modifier) })
 	}
+	breakdown.push(...saveFeatureBonuses(ability, character, feats, itemAbilityGrants))
 	breakdown.push(...fromItems.withheld)
 	breakdown.push(...itemBonuses)
 
