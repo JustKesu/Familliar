@@ -1450,7 +1450,7 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		})
 	})
 
-	describe('picked damage types (D472)', () => {
+	describe('picked damage types (D473)', () => {
 		const sorcerer = { className: 'Sorcerer', classSource: 'XPHB', subclass: 'Draconic Sorcery', level: 6 }
 
 		it('sets, replaces and clears one, and a Long Rest keeps it', () => {

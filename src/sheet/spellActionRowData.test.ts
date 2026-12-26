@@ -261,7 +261,7 @@ describe('cantripDamage', () => {
 	})
 })
 
-describe('Elemental Affinity note (D472)', () => {
+describe('Elemental Affinity note (D473)', () => {
 	it('names one damage roll of a spell that deals the chosen type', () => {
 		expect(affinityNote({ damageInflict: ['cold', 'fire'] }, { damageType: 'fire', modifier: 4 })).toBe('+4 to one Fire damage roll')
 		expect(affinityNote({ damageInflict: ['cold'] }, { damageType: 'fire', modifier: 4 })).toBeNull()

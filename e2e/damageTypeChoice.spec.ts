@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/* D472: features that resist one damage type the player picks, chosen in the Defenses drawer. Seeded at schema 78. */
+/* D473: features that resist one damage type the player picks, chosen in the Defenses drawer. Seeded at schema 78. */
 const STORAGE_KEY = 'familliar:characters'
 
 const seeded = (className: string, subclass: string, level: number, extra: object = {}) => ({

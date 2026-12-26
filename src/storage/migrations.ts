@@ -683,7 +683,7 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 	{
 		from: 78,
 		to: 79,
-		/* 79 adds Character.play.damageTypeChoices (D472). A version-78 character has no type picked — the step only tags. */
+		/* 79 adds Character.play.damageTypeChoices (D473). A version-78 character has no type picked — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 79 }),
 	},
 ]

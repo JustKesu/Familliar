@@ -94,7 +94,7 @@ describe('buildNpc', () => {
 		expect(unused).not.toContain('Fireball')
 	})
 
-	it('picks the damage type or god of its subclass and a land, the wanted one first (D472)', async () => {
+	it('picks the damage type or god of its subclass and a land, the wanted one first (D473)', async () => {
 		const play = async (className: string, name: string, level: number, wanted: string[] = []) =>
 			(await buildNpc(plan({ className, level, wanted, subclass: await subclassOf(className, 'XPHB', name) }))).input.play
 		expect((await play('Sorcerer', 'Draconic Sorcery', 6))?.damageTypeChoices).toEqual({ 'Elemental Affinity': 'Fire' })

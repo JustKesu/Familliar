@@ -18,7 +18,7 @@
  *    kind). Listing all of a feature's
  *    branches would claim resistances the character does not have. Nature's
  *    Ward left this group once the land was stored (D455): see damageTypesByLand.
- *    The features in damageTypeChoices.ts left it with D472: see chosenType.
+ *    The features in damageTypeChoices.ts left it with D473: see chosenType.
  *  - The text describes an OBJECT's immunity, not the character's — Eldritch
  *    Cannon, Genie's Vessel, and the 11 items whose prose is a summoned
  *    object's statblock.
@@ -52,7 +52,7 @@ export interface FeatureDamageResponse {
 	damageTypes: string[]
 	/** Read instead of `damageTypes` when the type follows the Circle of the Land's current land (D455). */
 	damageTypesByLand?: Record<CircleLand, string[]>
-	/** Read instead of `damageTypes` when the player picks the type (D472, damageTypeChoices.ts). */
+	/** Read instead of `damageTypes` when the player picks the type (D473, damageTypeChoices.ts). */
 	chosenType?: true
 	/** Set only for a response the app cannot see the state of; shown, never counted (D76). */
 	condition?: string

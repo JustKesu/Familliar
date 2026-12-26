@@ -2,7 +2,7 @@
 
 Five features let the player pick the damage type they resist and nothing stored it. The pick is now in the Defenses drawer:
 Elemental Affinity, Fiendish Resilience, Aura of Elemental Shielding, Dread Allegiance, and Elemental Epitome (not in the task,
-same rule). Stored as `play.damageTypeChoices`, schema 79; the 78 to 79 step only tags. Recorded as D472, chosen without Daniel.
+same rule). Stored as `play.damageTypeChoices`, schema 79; the 78 to 79 step only tags. Recorded as D473, chosen without Daniel.
 
 - Table and helpers `src/damageResponses/damageTypeChoices.ts`, guarded by a test against the data
 - Changing subclass or removing the level drops the pick (store and `levelRemoval`)
@@ -11,7 +11,7 @@ same rule). Stored as `play.damageTypeChoices`, schema 79; the 78 to 79 step onl
 - NPC and one-sentence characters pick it in `buildNpc`; a generated Circle of the Land druid now also gets a land (it had
   none, so no Circle Spells)
 
-Verified: typecheck, unit tests, validate-data, full e2e. New e2e `damageTypeChoice` (1280 and 390 px).
+Verified: typecheck, unit tests, validate-data, full e2e; after merging D472 all but the full e2e again, plus the touched specs. New e2e `damageTypeChoice` (1280 and 390 px).
 
 Rozhodnutí v kódu:
 - the bonus is a note, not added to the dice: the rule covers one roll, not every ray

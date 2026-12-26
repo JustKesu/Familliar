@@ -7,7 +7,7 @@ type Subclass = { entryType: string; name: string; shortName?: string; className
 
 const read = <T,>(file: string): T[] => Object.values(JSON.parse(readFileSync(`data/${file}`, 'utf8')) as Record<string, T>).flat() as T[]
 
-describe('damage type choices against the data (D472)', () => {
+describe('damage type choices against the data (D473)', () => {
 	const features = read<Feature>('subclass-features.json')
 	const subclasses = read<Subclass>('classes.json').filter((entry) => entry.entryType === 'subclass')
 

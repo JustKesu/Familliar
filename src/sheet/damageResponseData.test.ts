@@ -303,7 +303,7 @@ describe('buildFeatureGrants', () => {
 		expect(buildFeatureConditionGrants(["Nature's Ward"])).toEqual([{ sourceName: "Nature's Ward (Druid (Circle of the Land))", kind: 'immune', condition: 'Poisoned' }])
 	})
 
-	it('a feature with a picked type resists that type only, with its condition (D472)', () => {
+	it('a feature with a picked type resists that type only, with its condition (D473)', () => {
 		const choices = { 'Elemental Affinity': 'Fire', 'Dread Allegiance': 'Bane', 'Aura of Elemental Shielding': 'Thunder' }
 		expect(buildFeatureGrants(['Elemental Affinity', 'Dread Allegiance'], undefined, choices).map((grant) => grant.damageTypes)).toEqual([['fire'], ['psychic']])
 		expect(buildFeatureGrants(['Aura of Elemental Shielding'], undefined, choices)).toMatchObject([{ damageTypes: ['thunder'], condition: 'while in your Aura of Protection' }])

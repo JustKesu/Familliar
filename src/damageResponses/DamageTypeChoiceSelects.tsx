@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { damageTypeOptionLabel, type DamageTypeChoice, type DamageTypeChoices } from './damageTypeChoices'
 
-/** D472: one select per feature whose resisted damage type the player picks; saved at once, no rest check (as D455's land). */
+/** D473: one select per feature whose resisted damage type the player picks; saved at once, no rest check (as D455's land). */
 export function DamageTypeChoiceSelects({
 	offered,
 	chosen,

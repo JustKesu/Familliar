@@ -363,7 +363,7 @@ export function levelRemovalCore(
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
-	// D472: a picked damage type goes with its feature.
+	// D473: a picked damage type goes with its feature.
 	const damageTypeChoices = character.play?.damageTypeChoices
 	const keptDamageTypeChoices = damageTypeChoicesWithin(damageTypeChoices, reducedClasses)
 	for (const [feature, option] of Object.entries(damageTypeChoices ?? {})) if (keptDamageTypeChoices?.[feature] === undefined) dropped.push(`${feature}: ${option}`)

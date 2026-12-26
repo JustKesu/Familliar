@@ -265,7 +265,7 @@ export function beamNote(detail: Pick<SpellDetail, 'name' | 'source'>, character
 	return beams > 1 ? `${beams} beams` : null
 }
 
-/** D472: Elemental Affinity's chosen type and the Sorcerer's Charisma modifier. */
+/** D473: Elemental Affinity's chosen type and the Sorcerer's Charisma modifier. */
 export interface SpellDamageAffinity {
 	damageType: string
 	modifier: number

@@ -1021,7 +1021,7 @@ describe('the migration chain (D69)', () => {
 		})
 	})
 
-	/* D472: a version-78 Draconic Sorcerer has no damage type picked. */
+	/* D473: a version-78 Draconic Sorcerer has no damage type picked. */
 	describe('version 78 to 79', () => {
 		it('only tags and picks no type', () => {
 			const before = { schemaVersion: 78, id: '1', name: 'Aria', classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Draconic Sorcery', level: 6 }], play: { heroicInspiration: true } }

@@ -1,4 +1,5 @@
 import type { KeyValueStorage } from './characterStore'
+import { notifyStored } from './syncItems'
 
 /*
  * App settings (D150): a separate key, never part of a character, so no
@@ -18,6 +19,15 @@ export interface AppSettings {
 export const SETTINGS_KEY = 'familliar:settings'
 
 export const DEFAULT_SETTINGS: AppSettings = { theme: 'dark', flame: true, dismissedSavantNotices: [] }
+
+/** False until the user changes a setting: defaults are never worth uploading. */
+export function hasStoredSettings(storage: KeyValueStorage | null = browserStorage()): boolean {
+	try {
+		return storage?.getItem(SETTINGS_KEY) != null
+	} catch {
+		return false
+	}
+}
 
 function browserStorage(): KeyValueStorage | null {
 	try {
@@ -55,7 +65,9 @@ export function saveSettings(settings: AppSettings, storage: KeyValueStorage | n
 		storage?.setItem(SETTINGS_KEY, JSON.stringify(settings))
 	} catch {
 		// Storage full or blocked: the theme still applies for this session.
+		return
 	}
+	notifyStored()
 }
 
 export function applyTheme(theme: Theme, root: HTMLElement = document.documentElement): void {

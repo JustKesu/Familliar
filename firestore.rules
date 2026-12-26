@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Paste into Firebase console > Firestore > Rules after every change here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/items/{key} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function isItem(item) {
+        return item.keys().hasOnly(['kind', 'id', 'schema', 'rev', 'version', 'changedAt', 'deleted', 'data'])
+          && item.keys().hasAll(['kind', 'id', 'schema', 'rev', 'version', 'changedAt', 'deleted', 'data'])
+          && item.kind in ['character', 'encounter', 'monster', 'settings']
+          && item.id is string && item.schema is int && item.rev is string && item.version is int
+          && item.changedAt is int && item.deleted is bool && item.data is string;
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && isItem(request.resource.data) && request.resource.data.version == 1;
+      // One step at a time, so no device can overwrite a version it has not seen.
+      allow update: if isOwner() && isItem(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1;
+      // The app deletes by writing a marker; nothing ever removes a document.
+      allow delete: if false;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import type { CharacterClass } from '../storage/character'
 
-/** D472: the features that resist one damage type the player picks. By hand, the choice is prose in the data. */
+/** D473: the features that resist one damage type the player picks. By hand, the choice is prose in the data. */
 export interface DamageTypeChoice {
 	feature: string
 	className: string

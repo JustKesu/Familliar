@@ -1215,7 +1215,7 @@ function SpellsSection({
 	characterLevel: number
 	/** D372: adds the modifier to Eldritch Blast's damage. */
 	agonizingBlast: boolean
-	/** D472: Elemental Affinity's note. */
+	/** D473: Elemental Affinity's note. */
 	affinity: SpellDamageAffinity | null
 	castingClassName: string | null
 	multiclass: boolean
@@ -1659,7 +1659,7 @@ function DefensesCard({
 	dataError,
 	onOpen,
 }: {
-	/** D472: features still waiting for their damage type; the drawer has the selects. */
+	/** D473: features still waiting for their damage type; the drawer has the selects. */
 	notChosen: readonly string[]
 	responses: DamageResponses
 	conditionImmunities: readonly ConditionDefense[]

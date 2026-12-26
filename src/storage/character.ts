@@ -475,7 +475,7 @@ export interface CharacterPlayState {
 	exhaustion?: number
 	/** D455: the Circle of the Land's current land, the name of its additionalSpells entry. Changes after a Long Rest, so play state (D83); absent means none chosen. */
 	circleLand?: CircleLand
-	/** D472: the picked option of each feature in damageTypeChoices.ts ("Fire", "Bane"), by feature name; most change on a rest. Absent means none picked. */
+	/** D473: the picked option of each feature in damageTypeChoices.ts ("Fire", "Bane"), by feature name; most change on a rest. Absent means none picked. */
 	damageTypeChoices?: Record<string, string>
 	/** D459: the Diviner's Portent d20s by place, null where none is entered yet. A Long Rest clears them; absent means none entered. */
 	portentDice?: (CharacterPortentDie | null)[]
@@ -1170,7 +1170,7 @@ export interface ConcentrationRef {
 
 /**
  * Schema version for the persisted/exported character wire format
- * (see wireFormat.ts). Bumped to 79 for Character.play.damageTypeChoices (D472); 78 for Character.divineSoulSpell (D465); 76 for Character.divineSoulAffinity (D460); 75 for Character.play.portentDice (D459); 74 for Character.play.circleLand (LAND-1, D455); 73 for Character.npc (NPC-1, D437); 70 for CharacterFightingStyle.filterChoiceSpells (FS-1, D419); 69 for the 'charisma' attackAbility value (PC-1, D417); 68 for Character.genieKind (GN-1, D407); 67 for CharacterInventoryItem.pactWeapon (PW-1, D401); 64 for CharacterBackground.abilityChoices (CB-1, D383); 63 for CharacterFamiliar.chainMasterForm and .chainMasterDamage (C-1, D380); 62 for the 'invocation' grantedFeats origin (B-4b, D376); 61 for Character.kenseiWeapons and .elegantCourtierSave (F-19, D344); 60 for Character.multiclassPicks (M7b, D330); 59 for play.concentratingOn's source and manual feat ids (M1c, D319); 57 for Character.levelOrder (M1a, D317); 56 for Character.speciesCantrip (S2); 55 for Character.portrait (W-8); 54 for CustomItemDefinition.bonuses (R14a1,
+ * (see wireFormat.ts). Bumped to 79 for Character.play.damageTypeChoices (D473); 78 for Character.divineSoulSpell (D465); 76 for Character.divineSoulAffinity (D460); 75 for Character.play.portentDice (D459); 74 for Character.play.circleLand (LAND-1, D455); 73 for Character.npc (NPC-1, D437); 70 for CharacterFightingStyle.filterChoiceSpells (FS-1, D419); 69 for the 'charisma' attackAbility value (PC-1, D417); 68 for Character.genieKind (GN-1, D407); 67 for CharacterInventoryItem.pactWeapon (PW-1, D401); 64 for CharacterBackground.abilityChoices (CB-1, D383); 63 for CharacterFamiliar.chainMasterForm and .chainMasterDamage (C-1, D380); 62 for the 'invocation' grantedFeats origin (B-4b, D376); 61 for Character.kenseiWeapons and .elegantCourtierSave (F-19, D344); 60 for Character.multiclassPicks (M7b, D330); 59 for play.concentratingOn's source and manual feat ids (M1c, D319); 57 for Character.levelOrder (M1a, D317); 56 for Character.speciesCantrip (S2); 55 for Character.portrait (W-8); 54 for CustomItemDefinition.bonuses (R14a1,
  * D216); 53 for the 'manual' grantedFeats origin
  * (R13a, D215); 52 for Character.play.conditions and
  * .exhaustion (R12, D214); 51 for CharacterFamiliar.currentHp and

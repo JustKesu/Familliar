@@ -2429,7 +2429,7 @@ A later scan for "you have / gain resistance or immunity to" found eight feature
 
 ## Damage types the player picks
 
-Prose only, held by hand in `damageTypeChoices.ts` (D472; `scripts/investigate-damage-type-choice.mjs` prints the texts):
+Prose only, held by hand in `damageTypeChoices.ts` (D473; `scripts/investigate-damage-type-choice.mjs` prints the texts):
 Elemental Affinity (Draconic 6, permanent), Fiendish Resilience (Fiend 10, Short or Long Rest), Aura of Elemental Shielding
 (Noble Genies 7) and Elemental Epitome (Elements 17), both each turn, Dread Allegiance (Scion of the Three 3, Long Rest).
 Scion's `additionalSpells` offers its three cantrips as a free choice; the feature's table ties each one to a god.

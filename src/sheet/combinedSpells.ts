@@ -51,7 +51,7 @@ async function loadArcanumGrants(character: Character, held: { className: string
 	})
 }
 
-/** D472: the data offers Dread Allegiance's cantrip as a free choice; the rules tie it to the chosen god. */
+/** D473: the data offers Dread Allegiance's cantrip as a free choice; the rules tie it to the chosen god. */
 async function loadAllegianceCantrip(character: Character, held: CharacterClass): Promise<AlwaysPreparedSpell[]> {
 	const god = damageTypeChoicesWithin(character.play?.damageTypeChoices, [held])?.['Dread Allegiance']
 	const detail = god ? findSpellDetail(await loadSpellDetails(), ALLEGIANCE_CANTRIPS[god]!, 'XPHB') : undefined

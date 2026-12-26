@@ -609,7 +609,7 @@ describe('Circle of the Land land on a level removal (D455)', () => {
 	})
 })
 
-describe('a picked damage type on a level removal (D472)', () => {
+describe('a picked damage type on a level removal (D473)', () => {
 	const play = { damageTypeChoices: { 'Elemental Affinity': 'Fire' }, heroicInspiration: true }
 
 	it('goes with Sorcerer level 6, keeping the rest of play', () => {

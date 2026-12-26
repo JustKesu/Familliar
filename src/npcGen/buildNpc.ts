@@ -546,7 +546,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const store = new CharacterStore({ getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value), removeItem: (key) => void memory.delete(key) })
 	const saved = saveCharacter(store, data, background.skillProficiencies, conditions, starting, undefined, undefined, undefined, await loadPickSourceLookup())
 	const magic = await pickNpcMagicItems(saved, backgroundFeat, picker, plan.forPlayer ? playerItemCounts(level) : npcItemCounts(level))
-	// D455, D472: play state the wizard has no step for.
+	// D455, D473: play state the wizard has no step for.
 	const damageTypeChoices = Object.fromEntries(
 		damageTypeChoicesFor([cls]).map(({ feature, options }) => [feature, picker.pick(`${feature} (resistance)`, Object.keys(options), 1, ['Fire'])[0]!]),
 	)
