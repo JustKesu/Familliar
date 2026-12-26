@@ -26,7 +26,7 @@
 import { isAttuned } from '../calculation/attunement'
 import type { DamageResponseGrant } from '../calculation/damageResponses'
 import type { FeatEffectEntry } from '../calculation/featEffects'
-import { chosenDamageType, DAMAGE_TYPE_NOT_CHOSEN, type DamageTypeChoices } from '../damageResponses/damageTypeChoices'
+import { chosenDamageType, DAMAGE_TYPE_NOT_CHOSEN, ENERGY_BOON_COUNT, ENERGY_BOON_NOT_CHOSEN, isEnergyBoon, type DamageTypeChoices } from '../damageResponses/damageTypeChoices'
 import { FEAT_DAMAGE_RESPONSES, FEATURE_CONDITION_IMMUNITIES, featureDamageResponsesAmong } from '../damageResponses/featureDamageResponses'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat, type FeatRef } from '../featAsi/featInstances'
@@ -164,7 +164,7 @@ export function buildSpeciesGrants(character: Character, parsedSpecies: unknown)
 	return grantsFromEntry(entry, character.species.name)
 }
 
-/** The grants of the character's feats (featInstances, D156). Only Boon of Energy Resistance carries the field, and it carries the choice shape. */
+/** The grants of the character's feats (featInstances, D156). Boon of Energy Resistance carries the choice shape and reads the stored picks (D474). */
 export function buildFeatGrants(character: Character, parsedFeats: unknown, backgroundOriginFeat: FeatRef | null): DamageResponseGrant[] {
 	const chosen = featInstances(character, backgroundOriginFeat)
 	if (chosen.length === 0) return []
@@ -175,6 +175,12 @@ export function buildFeatGrants(character: Character, parsedFeats: unknown, back
 		const entry = parsedFeats.find((candidate) => isRecord(candidate) && candidate['name'] === choice.name && candidate['source'] === choice.source)
 		if (!isRecord(entry)) {
 			grants.push({ kind: 'resistance', sourceName: choice.name, damageTypes: [], unresolvedReason: `no feat data for "${choice.name}" (${choice.source})` })
+			continue
+		}
+		if (isEnergyBoon(choice)) {
+			const picked = character.play?.energyResistances ?? []
+			if (picked.length > 0) grants.push({ kind: 'resistance', sourceName: choice.name, damageTypes: picked })
+			if (picked.length < ENERGY_BOON_COUNT) grants.push({ kind: 'resistance', sourceName: choice.name, damageTypes: [], withheldReason: ENERGY_BOON_NOT_CHOSEN })
 			continue
 		}
 		const structured = grantsFromEntry(entry, choice.name)

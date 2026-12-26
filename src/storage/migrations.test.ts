@@ -1025,11 +1025,19 @@ describe('the migration chain (D69)', () => {
 	describe('version 78 to 79', () => {
 		it('only tags and picks no type', () => {
 			const before = { schemaVersion: 78, id: '1', name: 'Aria', classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Draconic Sorcery', level: 6 }], play: { heroicInspiration: true } }
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 79 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D474: a version-79 character has no types picked for Boon of Energy Resistance. */
+	describe('version 79 to 80', () => {
+		it('only tags', () => {
+			const before = { schemaVersion: 79, id: '1', name: 'Aria', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: 'Champion', level: 19 }], play: { heroicInspiration: true } }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 80 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(79)
+			expect(CURRENT_SCHEMA_VERSION).toBe(80)
 		})
 	})
 

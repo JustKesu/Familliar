@@ -48,7 +48,7 @@ import {
 import { isValidAbilityIncrease } from '../featAsi/featAsiData'
 import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { hasLand } from '../land/land'
-import { damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
+import { damageTypeChoicesWithin, isEnergyBoonPick } from '../damageResponses/damageTypeChoices'
 import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from './syncItems'
 import { isPortentValue, portentDiceWithin } from '../portent/portent'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
@@ -403,6 +403,7 @@ function storedPlayState(currentHp: number | undefined, play: CharacterPlayState
 		...(play?.exhaustion ? { exhaustion: play.exhaustion } : {}),
 		...(play?.circleLand ? { circleLand: play.circleLand } : {}),
 		...(play?.damageTypeChoices && Object.keys(play.damageTypeChoices).length > 0 ? { damageTypeChoices: play.damageTypeChoices } : {}),
+		...(play?.energyResistances && play.energyResistances.length > 0 ? { energyResistances: [...play.energyResistances] } : {}),
 		...(play?.portentDice?.some((die) => die !== null) ? { portentDice: play.portentDice } : {}),
 	}
 	return Object.keys(stored).length > 0 ? stored : undefined
@@ -1294,6 +1295,12 @@ export class CharacterStore {
 		if (!character) throw new CharacterNotFoundError(id)
 		const { [feature]: _previous, ...others } = character.play?.damageTypeChoices ?? {}
 		this.writePlay(id, { damageTypeChoices: damageTypeChoicesWithin(option === null ? others : { ...others, [feature]: option }, character.classes) })
+	}
+
+	/** D474: replaces the types picked for Boon of Energy Resistance; an empty list clears the field. */
+	setEnergyResistances(id: string, types: string[]): void {
+		if (!isEnergyBoonPick(types)) throw new Error(`Invalid damage types: ${types.join(', ')}`)
+		this.writePlay(id, { energyResistances: types })
 	}
 
 	/** D459: replaces the Diviner's Portent rolls; all empty clears the field. */

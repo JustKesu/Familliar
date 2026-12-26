@@ -102,6 +102,12 @@ describe('buildNpc', () => {
 		expect((await play('Druid', 'Circle of the Land', 3, ['Polar Land']))?.circleLand).toBe('Polar Land')
 	})
 
+	it('picks two types for Boon of Energy Resistance, never the one its subclass resists (D474)', async () => {
+		const { input } = await buildNpc(plan({ level: 19, subclass: await subclassOf('Sorcerer', 'XPHB', 'Draconic Sorcery'), wanted: ['Boon of Energy Resistance', 'Fire', 'thunder'] }))
+		expect(input.play?.damageTypeChoices).toEqual({ 'Elemental Affinity': 'Fire' })
+		expect(input.play?.energyResistances).toEqual(['thunder', 'cold'])
+	})
+
 	it('puts on the armour, shield and weapon and starts at full hit points', async () => {
 		const { input } = await buildNpc(plan({ className: 'Paladin', level: 6, subclass: await subclassOf('Paladin', 'XPHB', 'Oath of Devotion'), abilityPriority: ['strength', 'charisma', 'constitution', 'wisdom', 'dexterity', 'intelligence'] }))
 		const inUse = input.inventory!.filter((item) => item.equipped).map((item) => item.name)

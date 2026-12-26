@@ -43,7 +43,7 @@ import type {
 } from './character'
 import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
 import { isPortentValue } from '../portent/portent'
-import { DAMAGE_TYPE_CHOICES } from '../damageResponses/damageTypeChoices'
+import { DAMAGE_TYPE_CHOICES, isEnergyBoonPick } from '../damageResponses/damageTypeChoices'
 import { CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
 import { canMigrateToCurrent } from './migrations'
 import type { StoredCharacter } from './wireFormat'
@@ -1157,6 +1157,9 @@ export function describePlayError(value: unknown): string | null {
 		}
 	}
 
+	const energyResistances = value['energyResistances']
+	if (energyResistances !== undefined && !isEnergyBoonPick(energyResistances)) return 'play.energyResistances must hold at most two different damage types the boon offers'
+
 	const portentDice = value['portentDice']
 	if (portentDice !== undefined) {
 		if (!Array.isArray(portentDice) || portentDice.length > 3) return 'play.portentDice must be an array of at most 3 rolls'
@@ -1302,6 +1305,7 @@ function toCharacterPlayState(value: Record<string, unknown>): CharacterPlayStat
 		...(typeof value['exhaustion'] === 'number' ? { exhaustion: value['exhaustion'] } : {}),
 		...(typeof value['circleLand'] === 'string' ? { circleLand: value['circleLand'] as CircleLand } : {}),
 		...(isRecord(value['damageTypeChoices']) ? { damageTypeChoices: { ...(value['damageTypeChoices'] as Record<string, string>) } } : {}),
+		...(Array.isArray(value['energyResistances']) ? { energyResistances: [...(value['energyResistances'] as string[])] } : {}),
 		...(Array.isArray(value['portentDice']) ? { portentDice: (value['portentDice'] as CharacterPlayState['portentDice'])!.map((die) => (die ? { ...die } : null)) } : {}),
 	}
 }

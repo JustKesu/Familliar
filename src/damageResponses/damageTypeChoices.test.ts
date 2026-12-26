@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ALLEGIANCE_CANTRIPS, DAMAGE_TYPE_CHOICES, damageTypeOptionLabel } from './damageTypeChoices'
+import { ALLEGIANCE_CANTRIPS, DAMAGE_TYPE_CHOICES, damageTypeOptionLabel, ENERGY_BOON_COUNT, ENERGY_BOON_TYPES, isEnergyBoon } from './damageTypeChoices'
 
 type Feature = { name: string; className: string; level: number; subclassShortName: string; entries: unknown }
 type Subclass = { entryType: string; name: string; shortName?: string; className: string }
@@ -19,6 +19,11 @@ describe('damage type choices against the data (D473)', () => {
 		// Fiendish Resilience names no list, only "other than Force".
 		if (name === 'Fiendish Resilience') expect([text.includes('other than Force'), Object.keys(choice.options).length]).toEqual([true, 12])
 		else for (const [option, type] of Object.entries(choice.options)) expect(text.toLowerCase()).toMatch(new RegExp(`${option.toLowerCase()}[^]*${type}|${type}`))
+	})
+
+	it('Boon of Energy Resistance offers the types and the count of its resist field (D474)', () => {
+		const boon = read<{ name: string; source: string; resist?: unknown }>('feats.json').find(isEnergyBoon)!
+		expect(boon.resist).toEqual([{ choose: { from: ENERGY_BOON_TYPES, count: ENERGY_BOON_COUNT } }])
 	})
 
 	it('each of the Dead Three has its cantrip in the data', () => {

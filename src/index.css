@@ -7234,6 +7234,11 @@ details.beast > .beast__body {
 	margin-bottom: 0.75rem;
 }
 
+.sheet__damage-type-choice label + label {
+	display: block;
+	margin-top: 0.5rem;
+}
+
 .sheet__damage-type-choice-note {
 	margin: 0.25rem 0 0;
 	font-size: 0.85rem;
