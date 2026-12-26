@@ -1,29 +1,28 @@
-# Report: phone layout hunt (26. 12. 2026, MN-1)
+# Report: bug hunt in plain weapons, armour and gear (26. 12. 2026)
 
-Six generated level 20 characters (Wizard, Warlock, Fighter, Druid, Paladin, Sorcerer), all sheet tabs, the buttons and drawers on them, Edit, four level ups
-(up to the first step that needs a choice no script made), home, Create with AI, NPCs, bestiary, generator, setup and a running fight, with long names.
-Measured at 360x640 and 390 px: page width, clipped or overlapping content, covered buttons, windows that do not close.
+Scope: non-magic weapons, armour, shields, ammunition, money, proficiency. Magic items had their own hunt. Fixes are D494.
 
-Fixed, all in the phone media queries of `src/index.css` unless noted:
-- Background step (up to 452 px wide at 360) and the wizard's Savant spell lists (429 px) made the page scroll sideways: labels wrap and selects are capped
-  in the wizard and in drawers
-- TEMP was cut off beside three-digit hit points
-- Extras: "Uses your HP" ran into Transform
-- Inventory: narrow Name column broke words in half
-- Manage Spells: the slot summary overflowed; two buttons beside a copied spell squeezed its name to one letter per line
-- Ability scores: the select arrow covered the second digit
-- Bestiary header row was wider than the list (`box-sizing`, also desktop)
-- Small tap targets: card menu, roll result close, fight checkboxes (now 24 px)
+Fixed:
+- Martial Arts (die, Dexterity) applied in armour, with a Shield and next to a non-Monk weapon. `martialArtsBlockedBy`.
+- A Shield without Armor Training gave its AC; armour without training was not mentioned at all. `EquippedGear.training`, also for NPCs.
+- Heavy weapons below Strength / Dexterity 13 did not mention the Disadvantage. The rule text is not in `data/`, checked on the web.
+- Great Weapon Fighting and Great Weapon Master were not mentioned anywhere on the attack.
+- Aarakocra and Fairy flew in medium and heavy armour. Steel Hawk 7 kept the Stealth Disadvantage.
+- Blowgun printed "1 + 3 piercing" and counted 0 for its die in the CR estimate.
+- An unfinished custom suit did not stop Unarmored Movement, although it stops Unarmored Defense (D449).
 
-No window was found that cannot be closed or scrolled, and no button that something permanently covers.
+Checked, no bug found: dice, properties, ranges and masteries of all 49 plain weapons, AC / Strength / Stealth of all 13 plain suits;
+Finesse, Versatile, hands, Two-Weapon Fighting row, weapon proficiency of every class and feat, mastery counts and pools, Dexterity
+caps, heavy armour speed penalty, ammunition and packs, coins, starting equipment. Carrying capacity is not computed (D10).
 
-Rozhodnutí v kódu:
-- The selects in the phone ability table have no arrow; there is no room for it
-- 360 px is the narrowest width checked, 320 is not
-- No D entry: nothing here changes an earlier decision
+Verified: typecheck, 4255 unit tests, validate-data (198 checks) and the full e2e (1133) passed; after merging main (CSS only) typecheck and the phone and sheetCalculations specs (41).
 
-Verified: typecheck, unit tests, validate-data, full e2e after merging main (D493); new `mobileNarrow` at 360 px.
+Rozhodnutí v kódu: a Shield without training loses its magic bonus too; the wording of the notes; before the proficiency data load
+the Shield counts for a moment; a held item missing from the item data does not stop Martial Arts.
 
-For the user to decide: use boxes on phones are 16 px, proposed 26 px. The question is on a card in the thread, with a picture in the project files.
+Open (the first two wait on the user):
+- From MN-1 (phone layout, same day): use boxes on phones are 16 px, proposed 26 px. Card and picture are in that thread.
+- Dueling: +2 is named but not counted (D76). The app knows what is in both hands, so it could count it. Recommended: count it.
+- Weapon Master feat: its mastery pick cannot be made anywhere. Claude decided to build it next as its own task.
 
-Manual browser check for the user: the bigger checkboxes in a fight on a real phone.
+Manual browser check for the user: from MN-1, the bigger checkboxes in a fight on a real phone.

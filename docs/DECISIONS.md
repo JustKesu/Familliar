@@ -6705,3 +6705,15 @@ změnu nahradí. HP, inventář, peníze, poznámky a stav hry wizard neupravuje
 (c) Když se zranění, léčení nebo stav nepodaří zapsat na sheet NPC, boj zůstane beze změny. Dřív uložený boj hlášku o chybě smazal.
 (d) Souboje uložené novější verzí appky nejdou smazat tlačítkem „Clear encounter data“, stačí obnovit stránku (jako postavy, D354).
 (e) Na mobilu je hláška o neuloženém kroku u sheetu připnutá nad spodní lištou, předtím zůstala nahoře mimo obraz.
+
+## D494 — Zbroje, štíty a zbraně podle svých pravidel
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Opravy z lovu chyb u nemagického vybavení.
+(a) Martial Arts (kostka i Dexterity) neplatí ve zbroji, se štítem, ani když postava drží zbraň, která není Monk weapon. Řádek
+útoku napíše proč. Doplňuje D77. Nedokončená custom zbroj se počítá jako nasazená (D449), i pro Unarmored Movement.
+(b) Štít bez Armor Training nedá žádné AC, ani svůj magický bonus. Zbroj bez Armor Training AC dá, karta AC píše „no training“ a
+rozpis postih: Disadvantage na D20 Testy se Strength nebo Dexterity a žádné sesílání. Kouzla appka neblokuje. Platí i pro NPC.
+(c) Heavy zbraň při Strength (na blízko) nebo Dexterity (střelná) pod 13 má v poznámkách Disadvantage. Hod sám se nemění.
+(d) Great Weapon Fighting a Great Weapon Master jsou v rozpisu jako nezapočítané (D76); hod na zranění styl připomene.
+(e) Aarakocra a Fairy ve střední a těžké zbroji nelétají. Steel Hawk od úrovně 7 nemá ve zbroji nevýhodu na Stealth.
+(f) Zbraň s pevným zraněním (Blowgun) ukazuje součet („4 piercing“), ne „1 + 3“, a odhad CR ho počítá.

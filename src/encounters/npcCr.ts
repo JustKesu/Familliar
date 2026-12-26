@@ -167,7 +167,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const gear = buildEquippedGear(inventory, itemRefs)
 	const modelWeapon = armorModelWeapon(character, gear)
 	const held = [...(modelWeapon ? [modelWeapon] : []), ...buildHeldWeapons(inventory, itemRefs)]
-	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear), buildUnarmedItemBonus(inventory, itemRefs))
+	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear), buildUnarmedItemBonus(inventory, itemRefs), gear)
 	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
 	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
 	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))

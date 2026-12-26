@@ -48,6 +48,7 @@ function otherSpeeds(speed: SpeedValue): string {
 function armourClassNote(ac: ArmourClassValue, formulaError: string | null): string {
 	const flags: string[] = []
 	if (ac.incomplete.length > 0 || ac.armourNotSet.length > 0 || formulaError) flags.push('⚠ incomplete')
+	if (ac.untrained.length > 0) flags.push('⚠ no training')
 	if (ac.stealthDisadvantage.length > 0) flags.push('Stealth disadv.')
 	return flags.join(' · ')
 }
@@ -61,6 +62,11 @@ export function ArmourClassNotes({ armourClass, formulaError }: { armourClass: A
 			)}
 			{/* A worn custom suit with no Armour Class on it. Named rather than left to read as "no armour equipped" (slice e2b). */}
 			{armourClass.armourNotSet.length > 0 && <p className="error sheet__armour-not-set">Incomplete — {armourClass.armourNotSet.join('; ')}.</p>}
+			{armourClass.untrained.map((line) => (
+				<p key={line} className="error">
+					{line}.
+				</p>
+			))}
 			{/* A Stealth penalty is shown, never computed into anything. */}
 			{armourClass.stealthDisadvantage.length > 0 && (
 				<p className="sheet__stealth-note">Disadvantage on Stealth checks ({armourClass.stealthDisadvantage.join(', ')}).</p>

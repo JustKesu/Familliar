@@ -1,4 +1,4 @@
-import type { EquippedArmour, EquippedShield } from './armourClass'
+import type { EquippedArmour, EquippedGear, EquippedShield } from './armourClass'
 import type { GrantedSpeedMode } from './speciesTraits'
 import type { Contribution } from './types'
 
@@ -45,10 +45,12 @@ export function featureSpeedModes(names: readonly string[]): GrantedSpeedMode[] 
 	return SPEED_MODE_FEATURES.filter((entry) => names.includes(entry.name))
 }
 
-function blockedBy(condition: SpeedCondition, armour: EquippedArmour | null, shield: EquippedShield | null): string | null {
+function blockedBy(condition: SpeedCondition, armour: EquippedArmour | null, shield: EquippedShield | null, incomplete: EquippedGear['incompleteArmour']): string | null {
 	if (condition === 'noArmourNoShield') {
 		if (armour) return `not while wearing ${armour.name}`
 		if (shield) return `not while wielding ${shield.name}`
+		// D449: a custom suit or shield with no numbers yet is still worn.
+		if (incomplete.length > 0) return `not while ${incomplete[0].kind === 'armour' ? 'wearing' : 'wielding'} ${incomplete[0].name}`
 	}
 	if (condition === 'notHeavyArmour' && armour?.category === 'heavy') return `not while wearing ${armour.name} (heavy armour)`
 	return null
@@ -60,13 +62,14 @@ export function featureSpeedAdjustments(
 	unarmoredMovement: number | null,
 	armour: EquippedArmour | null,
 	shield: EquippedShield | null,
+	incomplete: EquippedGear['incompleteArmour'] = [],
 ): Contribution[] {
 	const rows: Contribution[] = []
 	for (const feature of SPEED_FEATURES) {
 		if (!featureNames.includes(feature.name)) continue
 		const amount = feature.amount === 'table' ? (unarmoredMovement ?? 0) : feature.amount
 		if (amount <= 0) continue
-		const blocked = blockedBy(feature.condition, armour, shield)
+		const blocked = blockedBy(feature.condition, armour, shield, incomplete)
 		rows.push(blocked ? { source: feature.name, amount: 0, note: `considered (+${amount} ft.) — not applied: ${blocked}` } : { source: feature.name, amount })
 	}
 	return rows

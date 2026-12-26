@@ -361,7 +361,7 @@ vi.mock('./weaponAttackData', async (importOriginal) => {
 					{ key: 'common', label: 'Common', sources: [{ kind: 'creation' as const, name: 'Every character' }] },
 					{ key: 'sylvan', label: 'Sylvan', sources: [{ kind: 'creation' as const, name: 'Chosen at creation' }] },
 				],
-				armor: [],
+				armor: ['light', 'medium', 'heavy', 'shield'].map((key) => ({ key, label: key, sources: [{ kind: 'class' as const, name: 'Fighter' }] })),
 				weapons: [
 					{
 						key: 'martial',
@@ -869,7 +869,7 @@ describe('CharacterSheet', () => {
 		const card = document.querySelector<HTMLElement>('.sheet__proficiencies')!
 		await waitFor(() => expect(card.textContent).toContain('Martial weapons'))
 		const rows = Array.from(card.querySelectorAll('li')).map((li) => li.textContent)
-		expect(rows).toEqual(['ARMORNone', 'WEAPONSMartial weapons', 'TOOLSGaming Set', 'LANGUAGESCommon, Sylvan'])
+		expect(rows).toEqual(['ARMORlight, medium, heavy, shield', 'WEAPONSMartial weapons', 'TOOLSGaming Set', 'LANGUAGESCommon, Sylvan'])
 
 		await user.click(screen.getByRole('button', { name: 'Proficiencies details' }))
 		const open = screen.getByRole('dialog', { name: 'Proficiencies' })

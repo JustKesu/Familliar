@@ -132,6 +132,8 @@ export function computeSpeed(
 	modeGrants: GrantedSpeedMode[] = [],
 	speedConditions: SpeedConditions = { conditions: [], exhaustion: 0 },
 	minimums: readonly SpeedMinimum[] = [],
+	/** D494, MPMM Aarakocra and Fairy, the only flying species: "You can't use this flying speed if you're wearing medium or heavy armor." */
+	flightBlockedBy: string | null = null,
 ): Calculated<SpeedValue> {
 	const lookup = findCharacterSpeciesEntry(character, speciesData)
 	if (!lookup) return unknown('Species has not been chosen for this character yet.')
@@ -159,7 +161,8 @@ export function computeSpeed(
 
 	const value: SpeedValue = { walk }
 	if (typeof raw === 'object') {
-		if (raw.fly) value.fly = walk
+		if (raw.fly && flightBlockedBy) breakdown.push({ source: 'Flight', amount: 0, note: `considered (fly ${walk} ft.) — not applied: not while wearing ${flightBlockedBy}` })
+		else if (raw.fly) value.fly = walk
 		if (raw.swim) value.swim = walk
 		if (raw.climb) value.climb = walk
 	}

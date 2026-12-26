@@ -128,3 +128,42 @@ test('F-7a f: Sorcerer 3 Draconic — Draconic Resilience adds +3 to max HP', as
   await open(page, seeded('f7a-draconic', 'Sorcerer', 3, 'Draconic Sorcery'))
   await expect(await breakdown(page, 'Hit points details')).toContainText('Draconic Resilience (+1 per Sorcerer level): +3')
 })
+
+test('D494 a: Monk 6 in Leather Armor — Unarmed Strike without Martial Arts, the row says why', async ({ page }) => {
+  await open(page, seeded('d494-monk', 'Monk', 6, 'Warrior of the Open Hand', { inventory: [item('Leather Armor', 'worn')] }))
+  await page.getByRole('tab', { name: 'Actions' }).click()
+  // STR +2, PB +3; Martial Arts would use DEX +3.
+  await expect(page.getByRole('button', { name: 'Roll Unarmed Strike to hit' })).toHaveText('+5')
+  await expect(actionRow(page, 'Unarmed Strike')).toContainText('Martial Arts does not apply: wearing Leather Armor')
+})
+
+for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test(`D494 b: Wizard 1 with a Shield and Chain Mail at ${size.width} px — AC 16, no training named`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await open(page, seeded('d494-wizard', 'Wizard', 1, null, { inventory: [item('Shield', 'held'), item('Chain Mail', 'worn')] }))
+    await expect(page.locator('.sheet__armour-class-value')).toHaveText('16')
+    await expect(page.locator('.sheet__armour-class')).toContainText('no training')
+    const drawer = await breakdown(page, 'Armour Class breakdown')
+    await expect(drawer).toContainText('Shield gives no Armour Class bonus')
+    await expect(drawer).toContainText("you can't cast spells")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
+
+test('D494 c: Fighter 1 with a Shield keeps its AC 18', async ({ page }) => {
+  await open(page, seeded('d494-fighter', 'Fighter', 1, null, { inventory: [item('Shield', 'held'), item('Chain Mail', 'worn')] }))
+  await expect(page.locator('.sheet__armour-class-value')).toHaveText('18')
+  await expect(page.locator('.sheet__armour-class')).not.toContainText('no training')
+})
+
+test('D494 d: a Greatsword with Strength 10 names the Heavy Disadvantage', async ({ page }) => {
+  await open(page, seeded('d494-heavy', 'Fighter', 1, null, { inventory: [item('Greatsword', 'held')] }, { strength: 10 }))
+  await page.getByRole('tab', { name: 'Actions' }).click()
+  await expect(actionRow(page, 'Greatsword')).toContainText('Heavy needs Strength 13, you have 10')
+})
+
+test('D494 e: a Fairy does not fly in medium armour', async ({ page }) => {
+  await open(page, seeded('d494-fairy', 'Fighter', 1, null, { species: { name: 'Fairy', source: 'MPMM' }, speciesSize: 'S', inventory: [item('Half Plate Armor', 'worn')] }))
+  await expect(page.locator('.sheet__speed')).not.toContainText('fly')
+  await expect(await breakdown(page, 'Speed breakdown')).toContainText('not while wearing Half Plate Armor')
+})

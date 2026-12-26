@@ -74,6 +74,8 @@ export interface EquippedGear {
 	 * item is named and the missing field stated instead (same principle as D43).
 	 */
 	incompleteArmour: { name: string; reason: string; kind: 'armour' | 'shield' }[]
+	/** D494: the armour categories (and 'shield') the character has training with; absent = not known, so nothing is withheld. */
+	training?: readonly string[]
 }
 
 export type AcFormulaKey = 'barbarian-unarmored-defense' | 'monk-unarmored-defense' | 'draconic-resilience' | 'dance-unarmored-defense' | 'genies-splendor' | 'dragon-hide' | 'mage-armor'
@@ -152,6 +154,8 @@ export interface ArmourClassValue {
 	stealthDisadvantage: string[]
 	/** One sentence per worn item that declares no Armour Class — see EquippedGear.incompleteArmour. */
 	armourNotSet: string[]
+	/** D494: one sentence per worn suit or held shield the character has no training with. */
+	untrained: string[]
 }
 
 /** One way of arriving at an Armour Class, before the shield is added. */
@@ -318,7 +322,16 @@ export function computeArmourClass(
 		const reason = candidate.notAppliedReason ?? `${winner.label} gives ${winner.total}`
 		breakdown.push({ source: candidate.label, amount: 0, note: `considered (${candidate.formula}) — not applied: ${reason}` })
 	}
-	if (gear.shield) {
+	const untrained: string[] = []
+	if (gear.armour && gear.training && !gear.training.includes(gear.armour.category)) {
+		untrained.push(`No training with ${CATEGORY_LABELS[gear.armour.category]} (${gear.armour.name}): Disadvantage on every D20 Test that involves Strength or Dexterity, and you can't cast spells`)
+	}
+	if (gear.shield && gear.training && !gear.training.includes('shield')) {
+		// XPHB Armor Training: "If you use a Shield and lack training with it, you don't gain its AC bonus."
+		const withheld = gear.shield.acBonus + gear.shield.magicBonus.applied
+		breakdown.push({ source: gear.shield.name, amount: 0, note: `considered (+${withheld}) — not applied: no training with Shields` })
+		untrained.push(`No training with Shields: ${gear.shield.name} gives no Armour Class bonus`)
+	} else if (gear.shield) {
 		breakdown.push({ source: gear.shield.name, amount: gear.shield.acBonus })
 		breakdown.push(...gear.shield.magicBonus.contributions)
 	}
@@ -339,8 +352,10 @@ export function computeArmourClass(
 		{
 			value,
 			incomplete: gear.unresolved.map((item) => `${item.name} (${item.source})`),
-			stealthDisadvantage: gear.armour && gear.armour.stealthDisadvantage ? [gear.armour.name] : [],
+			// Steel Hawk 7, Steel Grace: "wearing armor doesn't impose disadvantage on your Dexterity (Stealth) checks."
+			stealthDisadvantage: gear.armour?.stealthDisadvantage && !hasSubclass(character, 'Fighter', 'Steel Hawk', 7) ? [gear.armour.name] : [],
 			armourNotSet: gear.incompleteArmour.map(describeIncompleteArmour),
+			untrained,
 		},
 		breakdown,
 	)

@@ -14,6 +14,7 @@ import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import { buildItemProficiencyGrants } from '../sheet/itemProficiencyData'
 import { loadFeatEffectEntries, loadSavingThrowClassData } from '../sheet/sheetData'
+import { loadWeaponAttackData } from '../sheet/weaponAttackData'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import type { Character } from '../storage/character'
 import { SAVE_ABILITIES } from './combat'
@@ -33,13 +34,14 @@ export interface NpcStats {
 }
 
 export async function loadNpcStats(character: Character): Promise<NpcStats> {
-	const [itemRefs, classData, feats, spells, maxHp, slotData] = await Promise.all([
+	const [itemRefs, classData, feats, spells, maxHp, slotData, weaponData] = await Promise.all([
 		loadItemRefs(),
 		loadSavingThrowClassData(),
 		loadFeatEffectEntries(),
 		loadCombinedSpells(character),
 		loadCharacterMaxHp(character),
 		loadSpellSlotsClassData(),
+		loadWeaponAttackData(character),
 	])
 	const inventory = character.inventory ?? []
 	const acFormulaKeys = await loadAcFormulaKeys(character, hasMageArmor(spells))
@@ -55,7 +57,7 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		itemAbilityGrants,
 	)
 	const initiative = computeInitiative(character, feats, [...itemFlatBonuses.abilityCheck, ...itemFlatBonuses.initiative], itemAbilityGrants)
-	const ac = computeArmourClass(character, buildEquippedGear(inventory, itemRefs), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
+	const ac = computeArmourClass(character, buildEquippedGear(inventory, itemRefs, weaponData.proficiencies.armor.map((entry) => entry.key)), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
 	const saves = Object.fromEntries(
 		SAVE_ABILITIES.map((key, index) => {
 			const save = savingThrows[ABILITIES[index]]

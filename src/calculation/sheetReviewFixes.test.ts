@@ -10,7 +10,7 @@ import { freeCastCounter, withLegacyFreeCastUses } from './freeCastResources'
 import { noMagicBonus } from './magicBonus'
 import { computeSavingThrow, type ClassSavingThrowProficiencies } from './savingThrows'
 import { computeFeatSpellcasting } from './spellcasting'
-import { computeWeaponAttacks, damageText, type HeldWeapon, type ResolvedWeapon, type WeaponAttack } from './weaponAttacks'
+import { averageOf, computeWeaponAttacks, damageText, type HeldWeapon, type ResolvedWeapon, type WeaponAttack } from './weaponAttacks'
 
 function character(className: string, level: number, scores: Partial<Record<Ability, number>> = {}, over: Partial<Character> = {}): Character {
 	return {
@@ -84,7 +84,7 @@ describe('D449 a worn custom suit or shield with no numbers', () => {
 
 describe('A3 Martial Arts die on Monk weapons', () => {
 	it('uses the larger of the weapon die and the Martial Arts die, with its own row', () => {
-		const damage = named(computeWeaponAttacks(character('Monk', 5), [held(dagger), held(longsword)], grants, [], '1d8'), 'Dagger').damage
+		const damage = named(computeWeaponAttacks(character('Monk', 5), [held(dagger)], grants, [], '1d8'), 'Dagger').damage
 		expect(damage.status === 'known' && damage.value.text).toBe('1d8 + 3 piercing')
 		expect(damage.status === 'known' && damage.breakdown[0]).toEqual({ source: 'Martial Arts die', amount: 0, note: '1d8 (in place of 1d4)' })
 	})
@@ -111,6 +111,76 @@ describe('A4 speed from features', () => {
 	it('Fast Movement and Roving stop in heavy armour only; Speedy always applies', () => {
 		expect(featureSpeedAdjustments(['Fast Movement', 'Roving', 'Speedy'], null, leather, null).map((row) => row.amount)).toEqual([10, 10, 10])
 		expect(featureSpeedAdjustments(['Fast Movement', 'Roving', 'Speedy'], null, chainMail, null).map((row) => row.amount)).toEqual([0, 0, 10])
+	})
+})
+
+describe('D494 armour, shields and weapons against their own rules', () => {
+	const bonus = (attack: WeaponAttack) => (attack.toHit.status === 'known' ? attack.toHit.value : null)
+	const text = (attack: WeaponAttack) => (attack.damage.status === 'known' ? attack.damage.value.text : null)
+	const monk = character('Monk', 5)
+	const monkAttacks = (rows: HeldWeapon[], worn: EquippedGear) => computeWeaponAttacks(monk, rows, grants, [], '1d8', undefined, [], undefined, [], [], undefined, worn)
+	const club: ResolvedWeapon = { name: 'Club', source: 'XPHB', typeCode: 'M', weaponCategory: 'simple', dmg1: '1d4', dmgTypeFull: 'bludgeoning', propertyFull: ['Light'] }
+	const greatsword: ResolvedWeapon = { name: 'Greatsword', source: 'XPHB', typeCode: 'M', weaponCategory: 'martial', dmg1: '2d6', dmgTypeFull: 'slashing', propertyFull: ['Heavy', 'Two-Handed'] }
+
+	it('Martial Arts applies unarmoured with Monk weapons only', () => {
+		const attacks = monkAttacks([held(club)], gear())
+		expect([bonus(named(attacks, 'Club')), text(named(attacks, 'Club')), text(named(attacks, 'Unarmed Strike'))]).toEqual([6, '1d8 + 3 bludgeoning', '1d8 + 3 bludgeoning'])
+	})
+
+	it.each([
+		['armour', [held(club)], gear({ armour: leather }), 'wearing Leather Armor'],
+		['a Shield', [held(club)], gear({ shield }), 'wielding Shield'],
+		['an unfinished custom suit', [held(club)], gear({ incompleteArmour: [{ name: 'Bark Plate', reason: '', kind: 'armour' }] }), 'wearing Bark Plate'],
+		['another weapon', [held(club), held(longsword)], gear(), 'wielding Longsword, not a Monk weapon'],
+	])('Martial Arts stops with %s', (_, rows, worn, reason) => {
+		const attacks = monkAttacks(rows, worn)
+		// STR +0, PB +3.
+		expect([bonus(named(attacks, 'Club')), text(named(attacks, 'Club')), text(named(attacks, 'Unarmed Strike'))]).toEqual([3, '1d4 bludgeoning', '1 bludgeoning'])
+		for (const name of ['Club', 'Unarmed Strike']) expect(named(attacks, name).notes).toContain(`Martial Arts does not apply: ${reason}`)
+	})
+
+	it('a Shield without training gives no AC, armour without training is named', () => {
+		const wizard = character('Wizard', 1)
+		const result = computeArmourClass(wizard, gear({ armour: chainMail, shield, training: ['light'] }))
+		expect(result.status === 'known' && result.value.value).toBe(16)
+		expect(result.status === 'known' && result.value.untrained).toHaveLength(2)
+		expect(result.status === 'known' && result.breakdown.find((row) => row.source === 'Shield')?.note).toMatch(/no training with Shields/)
+		const trained = computeArmourClass(wizard, gear({ armour: chainMail, shield, training: ['heavy', 'shield'] }))
+		expect(trained.status === 'known' && [trained.value.value, trained.value.untrained]).toEqual([18, []])
+		const notKnown = computeArmourClass(wizard, gear({ armour: chainMail, shield }))
+		expect(notKnown.status === 'known' && [notKnown.value.value, notKnown.value.untrained]).toEqual([18, []])
+	})
+
+	it('Steel Grace (Steel Hawk 7) lifts the Stealth penalty', () => {
+		const hawk = (level: number) => computeArmourClass(character('Fighter', level, {}, { classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: 'Steel Hawk', level }] }), gear({ armour: chainMail }))
+		expect([6, 7].map((level) => { const result = hawk(level); return result.status === 'known' && result.value.stealthDisadvantage })).toEqual([['Chain Mail'], []])
+	})
+
+	it('Heavy: a melee weapon asks for Strength 13, a ranged one for Dexterity 13', () => {
+		const notes = (scores: Partial<Record<Ability, number>>, weapon: ResolvedWeapon) => named(computeWeaponAttacks(character('Fighter', 1, scores), [held(weapon)], grants), weapon.name).notes.join()
+		expect(notes({ strength: 12, dexterity: 18 }, greatsword)).toContain('Heavy needs Strength 13, you have 12')
+		expect(notes({ strength: 13, dexterity: 8 }, greatsword)).not.toContain('Heavy needs')
+		expect(notes({ strength: 18, dexterity: 12 }, longbow)).toContain('Heavy needs Dexterity 13, you have 12')
+	})
+
+	it('Great Weapon Fighting and Great Weapon Master are named, not counted', () => {
+		const feats = [{ name: 'Great Weapon Master', source: 'XPHB' }]
+		const fighter = character('Fighter', 5, {}, { fightingStyles: [{ name: 'Great Weapon Fighting' }], featAsiChoices: [{ level: 4, kind: 'feat', name: 'Great Weapon Master', source: 'XPHB' }] })
+		const rows = [held(greatsword), held(longsword), { ...held({ ...longsword, name: 'Two-hand Longsword' }), grip: 'two-handed' as const }]
+		const attacks = computeWeaponAttacks(fighter, rows, grants, feats)
+		const damage = (name: string) => { const result = named(attacks, name).damage; return result.status === 'known' ? result : null }
+		expect(damage('Greatsword')?.value.modifier).toBe(0)
+		expect(damage('Greatsword')?.breakdown.find((row) => row.source === 'Great Weapon Master')?.note).toMatch(/considered \(\+3\)/)
+		expect(['Greatsword', 'Longsword', 'Two-hand Longsword'].map((name) => damage(name)?.value.rollNote !== undefined)).toEqual([true, false, true])
+	})
+
+	it('a flat-damage weapon (Blowgun) prints the sum', () => {
+		expect(damageText('1', 3, 'piercing')).toBe('4 piercing')
+		expect(averageOf('1')).toBe(1)
+	})
+
+	it('an unfinished custom suit stops Unarmored Movement', () => {
+		expect(featureSpeedAdjustments(['Unarmored Movement'], 15, null, null, [{ name: 'Bark Plate', reason: '', kind: 'armour' }])[0]).toMatchObject({ amount: 0, note: 'considered (+15 ft.) — not applied: not while wearing Bark Plate' })
 	})
 })
 
