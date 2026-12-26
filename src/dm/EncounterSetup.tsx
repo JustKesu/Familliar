@@ -8,7 +8,7 @@ import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monster
 import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
 import { EncounterStore, groupName, withAiSummon, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
-import { loadNpcCr, loadNpcOffence } from '../encounters/npcCr'
+import { loadNpcCr, loadNpcTurns } from '../encounters/npcCr'
 import { levelsForFight } from '../encounters/npcLevel'
 import { classLine, loadNpcStats } from '../encounters/npcStats'
 import { groupMonster, loadScalingTables, type ScalingTables } from '../encounters/scaleMonster'
@@ -104,8 +104,9 @@ export function storedNpcs(): Character[] {
 /** D441: a sheet's numbers for the fight estimate; null = it cannot give them or a data file failed. */
 export async function loadSheetCombatant(character: Character): Promise<Combatant | null> {
 	try {
-		const [stats, offence] = await Promise.all([loadNpcStats(character), loadNpcOffence(character)])
-		return sheetCombatant(stats, offence)
+		const [stats, turns] = await Promise.all([loadNpcStats(character), loadNpcTurns(character)])
+		// D476: a player saves slots for later fights, an NPC does not.
+		return sheetCombatant(stats, turns.atWill, character.npc ? turns.spells : [])
 	} catch {
 		return null
 	}

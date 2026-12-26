@@ -87,3 +87,31 @@ test.describe('phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
 })
+
+/* D476. Wizard 7 (INT 15): Fire Bolt 2d10 = 11 at +5, Fireball DC 13, eleven slots, HP 37. Without a prepared Fireball only the cantrip counts. */
+test('D476: the leveled spells of an NPC make the fight more dangerous', async ({ page }) => {
+  const mage = (id: string, spells: string[]) => ({
+    schemaVersion: 73,
+    id,
+    name: id,
+    classes: [{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 7 }],
+    abilityScores: { method: 'standardArray', scores: { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 } },
+    species: { name: 'Elf', source: 'XPHB' },
+    spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: spells.map((name) => ({ name, source: 'XPHB' })) }],
+    npc: true,
+  })
+  const enemyDamage = async (id: string) => {
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [ENCOUNTERS, JSON.stringify({ schemaVersion: 4, encounters: [{ ...encounter, groups: [], npcs: [{ id: 'npc-1', characterId: id, name: id, cr: '4' }] }] })],
+    )
+    await page.goto('/#/dm')
+    await page.goto(`/#/dm/encounter/${ID}`)
+    await expect(details(page)).toHaveText(/Enemy damage \d+$/)
+    return Number(/\d+$/.exec((await details(page).textContent())!)![0])
+  }
+  await page.goto('/')
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHARACTERS, JSON.stringify([mage('plain', ['Fire Bolt']), mage('burning', ['Fire Bolt', 'Fireball'])])])
+  const plain = await enemyDamage('plain')
+  expect(await enemyDamage('burning')).toBeGreaterThan(3 * plain)
+})

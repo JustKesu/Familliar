@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { SpellTurn } from './npcCr'
 import { dieThreshold, estimateFight, estimatedMember, fightEstimate, hitChance, monsterCombatant, sheetCombatant, type Combatant } from './fightEstimate'
 import type { CrStatRow } from './npcCr'
 
@@ -111,5 +112,23 @@ describe('fightEstimate', () => {
 		const result = fightEstimate({ ...base, party: { size: 4, level: 2 }, monsters: [undefined, WOLF], npcs: [npc] })
 		expect(result.estimate!.enemyHp).toBe(11)
 		expect(result.notes).toEqual(['1 monster without stats left out', '1 NPC without max HP, AC or damage left out'])
+	})
+})
+
+describe('spell slots of an enemy NPC (D476)', () => {
+	const hero: Combatant = { hp: 50, ac: 15, dpr: 10, bonus: 14, kind: 'attack' }
+	const mage = (spells: SpellTurn[]): Combatant => ({ hp: 54, ac: 15, dpr: 10, bonus: 13, kind: 'save', spells })
+	const fireball: SpellTurn = { dpr: 28, bonus: 15, kind: 'save', area: true }
+
+	it('spends the strongest spells first, an area on two targets, then falls back to its cantrip', () => {
+		// The party deals 2 × 10 × 0.95 = 19 a round: 54 HP = 3 rounds. Rounds weigh 3/3, 2/3, 1/3.
+		expect(estimateFight([hero, hero], [mage([])])!.enemyDamage).toBeCloseTo(6.5 * 2)
+		expect(estimateFight([hero, hero], [mage([{ ...fireball, dpr: 14, area: false }, fireball])])!.enemyDamage).toBeCloseTo(36.4 + (9.1 * 2) / 3 + 6.5 / 3)
+		// One hero: 54 / 9.5 = 6 rounds and the area hits only that one.
+		expect(estimateFight([hero], [mage([fireball])])!.enemyDamage).toBeCloseTo(18.2 + (6.5 * 15) / 6)
+	})
+
+	it('a spell weaker than the at-will turn changes nothing', () => {
+		expect(estimateFight([hero, hero], [mage([{ dpr: 5, bonus: 13, kind: 'save', area: false }])])!.enemyDamage).toBeCloseTo(13)
 	})
 })
