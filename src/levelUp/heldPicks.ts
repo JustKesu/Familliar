@@ -75,7 +75,7 @@ function describeFeatAsi(choice: FeatAsiChoice): string {
 }
 
 /** Every held pick `data` would drop or change, worded for an error message. Empty when the walk only adds. */
-export function overwrittenHeldPicks(character: Character, data: WizardData, active?: ActiveClass): string[] {
+export function overwrittenHeldPicks(character: Character, data: WizardData, active?: ActiveClass, replaceableExpertise: readonly string[] = []): string[] {
 	const held = heldPicksFrom(character, data.subclass?.featureType ?? null, active)
 	const problems: string[] = []
 
@@ -92,7 +92,7 @@ export function overwrittenHeldPicks(character: Character, data: WizardData, act
 	}
 	missing('class skill', held.classSkills, data.classSkills)
 	missing('weapon mastery', held.masteries, data.masteries)
-	missing('expertise', held.expertiseSkills, data.expertiseSkills)
+	missing('expertise', held.expertiseSkills.filter((skill) => !replaceableExpertise.includes(skill)), data.expertiseSkills)
 	const lostOptions = held.subclassOptionalFeatures.filter((name) => !data.optionalFeatureChoices.includes(name))
 	// D345 (F-20b): one rune or maneuver may be replaced per level up.
 	if (lostOptions.length > (SWAPPABLE_SUBCLASS_OPTION_TYPES.includes(data.subclass?.featureType ?? '') ? 1 : 0)) {

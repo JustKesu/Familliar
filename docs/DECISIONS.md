@@ -6324,3 +6324,34 @@ kouzla) je ve wizardu v kroku Proficiencies, při level upu na úrovni, kde podt
 uložená bez volby nemá žádné z pěti kouzel, na záložce Spells má poznámku a volbu dostane při každém dalším level upu.
 Změna podtřídy Sorcerera pryč a Remove level pod úroveň podtřídy pole maže; okno Remove level ho vypíše. Rozšíření
 nabídky o kouzla Clerica se nemění. Rozhodl Daniel 25. 12. 2026 (volba „Vybrat jednu“).
+
+## D461 — Opravy wizardu podle REPORT-BUGS-wizard.md
+
+Rozhodl Daniel 25. 12. 2026 (volba „Opravit všech 22“, čtyři otázky reportu podle doporučení agenta).
+(a) Snížení úrovně nové postavy odebere i Expertise, kouzla podtřídy z vyšší úrovně, nezapsaná kouzla a zápisy v knize
+nad nejvyšší slot a runy nad úroveň; rozšiřuje D251 a D256. Edit dál nemaže a jen označuje (D106).
+(b) Nepovolená forma Wild Shape (úroveň nebo podtřída) zůstává v seznamu jako „no longer allowed“ a drží Next; D341 platí.
+(c) Options podtřídy s podmínkou úrovně (Hill Rune, Storm Rune: Fighter 7) jsou do té doby nedostupné s důvodem.
+(d) Stampy v Editu: nová class option dědí úroveň té, kterou nahradila, po kopiích (rozšiřuje D334, D382). Po změně třídy,
+nebo když podtřída přinese nový druh options, dostanou volby úrovně, na kterých je nová třída dává, v pořadí výběru;
+co spadá do `createdAtLevel`, je bez úrovně (D97), a `createdAtLevel` se nemění (D104). Neúspěšné načtení = bez úrovně.
+(e) Remove level, které odebere celou třídu nebo podtřídu, vezme všechny jejich options bez ohledu na úroveň.
+(f) Review multiclassu ukazuje kouzla všech tříd. Edit multiclassu se na druh Genie, spřízněnost Divine Soul a save
+Elegant Courtier ptá, ať je aktivní kterákoli třída.
+(g) Hody a rozdělané vlastnosti přežijí přepnutí metody i odchod z kroku; neukládají se.
+
+## D462 — Opravy level upu podle REPORT-BUGS-levelup.md
+
+Rozhodl Daniel 25. 12. 2026 (volba „Opravit všech 11“). Čísla v závorce jsou z reportu.
+(a) Zamčená karta featu z dřívější úrovně nedrží Next; když feat něco dluží (Ritual Caster po růstu proficiency bonusu),
+karta pošle do Edit Character (2). Rozšiřuje D110 a D254.
+(b) Expertise, kterou krok žádá vyměnit (D284), smí level up vyměnit i při uložení; náhrada dědí úroveň původní volby (7).
+(c) Kouzla po podtřídě, která jako jediná dávala kouzlení (Eldritch Knight, Arcane Trickster), po Remove level zůstávají
+(D104), sheet o nich napíše. Volba podtřídy bez kouzlení je smaže, tatáž podtřída je vrátí (12). Upřesňuje D338 a D342.
+(d) Fighting Style, který postava má z jiné třídy nebo z featu, je nedostupný s důvodem (13). Dovednosti z featů se
+v multiclass a podtřídních volbách nenabízejí (14).
+(e) Level up druhé třídy se neptá na startovní dovednosti; starému uložení bez nich je doplní Edit (18). Naplňuje D321.
+(f) Remove level bere invokace s podmínkou „Warlock cantrip“ podle jejich úrovně (8) a končí koncentraci i na kouzle
+z featu, stylu nebo podtřídy (16). Rozšiřuje D347 a D352.
+(g) Artificer 3 se na náhradní nástroj ptá i po zvolení podtřídy (15). Přechod adresou na jinou postavu otevře nový průvodce
+(9). Poškozená adresa otevře seznam (17).

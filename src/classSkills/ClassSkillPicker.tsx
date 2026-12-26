@@ -103,7 +103,8 @@ export function ClassSkillPicker({
 								<input
 									type="checkbox"
 									checked={checked}
-									disabled={Boolean(disabled) || atLimit}
+									// D461: a pick made before the other source granted it can still be taken off.
+									disabled={!checked && (Boolean(disabled) || atLimit)}
 									onChange={() => toggle(skill)}
 								/>
 								{skillLabel(skill)}

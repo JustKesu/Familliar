@@ -72,6 +72,16 @@ async function openList(user: ReturnType<typeof userEvent.setup>): Promise<void>
 }
 
 describe('WildShapeFormPicker', () => {
+	it('D461: a held form outside the pool is listed with its reason and can be taken out', async () => {
+		const user = userEvent.setup()
+		const { onChange } = renderPicker({ value: [{ name: 'Wolf', source: 'XMM' }, { name: 'Brown Bear', source: 'XMM' }] })
+		await openList(user)
+		expect(screen.getByText(/no longer allowed/)).toBeTruthy()
+		expect(isChosen(chooseButton('Brown Bear'))).toBe(true)
+		await user.click(chooseButton('Brown Bear'))
+		expect(onChange).toHaveBeenCalledWith([{ name: 'Wolf', source: 'XMM' }])
+	})
+
 	it('renders nothing for a class without Wild Shape, and fetches nothing', async () => {
 		const { container } = renderPicker({ className: 'Fighter', level: 20 })
 		expect(container.textContent).toBe('')

@@ -523,6 +523,20 @@ export function evaluateOptionalFeaturePrerequisites(
 	return { eligible, reasons: eligible ? [] : reasons }
 }
 
+/**
+ * A subclass option's unmet prerequisites (Hill Rune and Storm Rune ask for Fighter 7). Only class levels are judged:
+ * no subclass option asks for anything else that these inputs could answer (DATA.md).
+ */
+export function subclassOptionPrerequisites(option: OptionalFeatureOption, className: string, level: number, subclassName: string): OptionalFeaturePrerequisiteResult {
+	return evaluateOptionalFeaturePrerequisites(option, {
+		classLevels: [{ className, level, subclassName }],
+		knownSpellNames: [],
+		chosenOptions: [],
+		availableOptions: [],
+		hasFightingStyleFeature: false,
+	})
+}
+
 export interface EvaluatedOptionalFeatureOption {
 	option: OptionalFeatureOption
 	eligible: boolean

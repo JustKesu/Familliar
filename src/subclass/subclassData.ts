@@ -181,6 +181,15 @@ function subclassFeatureType(sc: RawSubclass): string | null {
 	return featureTypes.find((ft): ft is string => typeof ft === 'string') ?? null
 }
 
+/** The option kinds (runes, maneuvers) a subclass brings. Read by name alone: a stored class keeps no subclass source. */
+export function subclassFeatureTypesFor(parsedClasses: unknown, className: string, classSource: string, subclassName: string): string[] {
+	if (!Array.isArray(parsedClasses)) return []
+	return parsedClasses
+		.filter(isRawSubclass)
+		.filter((sc) => sc.className === className && sc.classSource === classSource && sc.name === subclassName)
+		.flatMap((sc) => subclassFeatureType(sc) ?? [])
+}
+
 /**
  * The legal subclasses for `className`/`classSource` (D27, D28, and the
  * reprintedAs dedup above), each carrying the feature text granted at the

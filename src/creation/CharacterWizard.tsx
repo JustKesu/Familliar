@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { ClassPicker } from '../classes/ClassPicker'
 import { WizardPortrait } from '../portrait/WizardPortrait'
-import { ReviewStep, type ReviewProficiencies } from './review/ReviewStep'
+import { ReviewStep, type ReviewProficiencies, type ReviewSpellClass } from './review/ReviewStep'
 import { SpeciesPicker } from '../species/SpeciesPicker'
 import { findSpeciesSelection, formatSpeciesName, loadSpeciesOptions, type SpeciesOption } from '../species/speciesData'
 import { BackgroundPicker } from '../backgrounds/BackgroundPicker'
-import { AbilityScorePicker } from '../abilities/AbilityScorePicker'
+import { AbilityScorePicker, type AbilityScoreDraft } from '../abilities/AbilityScorePicker'
 import { LanguagePicker } from '../languages/LanguagePicker'
 import { FeatureLanguageSlots } from '../languages/FeatureLanguageSlots'
 import { classFeatureLanguageGrantsFor } from '../languages/classFeatureLanguages'
@@ -41,7 +41,9 @@ import {
 import { ClassFeatureChoicePicker } from '../classFeatureChoices/ClassFeatureChoicePicker'
 import { areClassFeatureChoicesComplete, loadClassFeatureChoices, type ClassFeatureChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import { WildShapeFormPicker } from '../beasts/WildShapeFormPicker'
-import { wildShapeLimits } from '../beasts/wildShapeData'
+import { loadBeasts, type Beast } from '../beasts/beastData'
+import { isLegalWildShapeForm, wildShapeLimits } from '../beasts/wildShapeData'
+import { highestSlotLevel } from '../spells/spellLevelFilter'
 import { damagingAttackCantripsAmong, damagingCantripsAmong, findSpellDetail, loadSpellDetails, type SpellDetail } from '../spells/spellDetailData'
 import { hasSpellbook } from '../sheet/manageSpellsData'
 import { spellIdentityKey } from '../spells/subclassPreparedSpells'
@@ -55,7 +57,7 @@ import { CUSTOM_BACKGROUND_EQUIPMENT, resolveBackgroundEntry } from '../backgrou
 import { loadSubclassLevelFor, loadSubclassesFor } from '../subclass/subclassData'
 import { loadMasteryCountFor } from '../masteries/masteryData'
 import { loadFightingStyleGrantLevel } from '../fightingStyle/fightingStyleData'
-import { loadOptionalFeatureChoicesFor } from '../optionalFeatures/optionalFeatureData'
+import { loadOptionalFeatureChoicesFor, subclassOptionPrerequisites } from '../optionalFeatures/optionalFeatureData'
 import { loadPickSourceLookup, type PickSourceLookup } from '../optionalFeatures/pickSources'
 import { SpeciesCard } from '../species/SpeciesCard'
 import { StartingEquipmentPicker } from '../inventory/StartingEquipmentPicker'
@@ -104,18 +106,19 @@ import { computeSpellCounts } from '../calculation/spellCounts'
 import { computeSpellSlots } from '../calculation/spellSlots'
 import type { ClassSpellCountData } from '../calculation/spellCounts'
 import { hasOwnSpellcasting, type ClassSpellSlotsData } from '../calculation/spellSlots'
-import { choiceNames, CUSTOM_BACKGROUND_SOURCE, type Character, type CharacterBackground, type CharacterClass, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { choiceNames, CUSTOM_BACKGROUND_SOURCE, type Character, type CharacterBackground, type CharacterClass, type CharacterFightingStyle, type CharacterOptionalFeatureChoice } from '../storage/character'
 import type { CharacterStore } from '../storage/characterStore'
 import { loadLevelGainsFor, type LevelGains } from '../levelUp/levelGains'
 import { levelUpStepConditions, MAX_CHARACTER_LEVEL, unknownLevelUpSteps } from '../levelUp/levelUpSteps'
 import { heldPicksFrom } from '../levelUp/heldPicks'
 import { classesAfterLevelUp, isClass, levelOrderBeforeLevelUp, resourceUsesAfterLevelUp } from '../levelUp/multiclassLevelUp'
-import { ownedPicks } from './heldClassPicks'
+import { classKey, ownedPicks } from './heldClassPicks'
+import { loadClassGrantSlots, type ClassGrantSlots } from './grantSlots'
 import { loadMulticlassPickShape, multiclassSkillSources, type MulticlassPickShape } from '../multiclass/multiclassPicks'
 import { MulticlassPickSlots } from '../multiclass/MulticlassPickSlots'
 import { HeldClassPrerequisiteNotes } from '../multiclass/HeldClassPrerequisiteNotes'
 import { ClassSwitcher } from './ClassSwitcher'
-import { ELEGANT_COURTIER_LEVEL, hasElegantCourtier, loadKenseiWeaponOptions } from '../kensei/kensei'
+import { ELEGANT_COURTIER_LEVEL, hasElegantCourtier, heldKenseiWeapons, loadKenseiWeaponOptions } from '../kensei/kensei'
 import { KenseiWeaponSlots } from '../kensei/KenseiWeaponSlots'
 import { ElegantCourtierChoice } from '../kensei/ElegantCourtierChoice'
 import { GenieKindChoice } from '../genie/GenieKindChoice'
@@ -136,6 +139,7 @@ import {
 	sameWizardData,
 	saveCharacter,
 	unfinishedHeldClasses,
+	classesNeedingGrantSlots,
 	activeClassPicks,
 	type ClassPickRequirements,
 	type HeldClassConditions,
@@ -299,6 +303,8 @@ export function CharacterWizard({
 	/** Editing only: false until the seed's own data (subclass sources/featureTypes, spell levels) has loaded and been dispatched. */
 	const [seeded, setSeeded] = useState(character === undefined)
 	const [seedError, setSeedError] = useState<string | null>(null)
+	/** D461: the ability step's input per method, kept outside WizardData because it is never saved. */
+	const [abilityDraft, setAbilityDraft] = useState<AbilityScoreDraft | null>(null)
 	const [backgrounds, setBackgrounds] = useState<BackgroundEntry[]>([])
 	const [originFeatLinks, setOriginFeatLinks] = useState<BackgroundOriginFeatLink[] | null>(null)
 	const [originFeatLinksError, setOriginFeatLinksError] = useState<string | null>(null)
@@ -436,7 +442,10 @@ export function CharacterWizard({
 		}
 	}, [character, seeded, levelUp])
 
+	// D461: this and the two loads below run again on each step while they have failed, as the pickers do when their step opens.
+	const backgroundsMissing = backgrounds.length === 0
 	useEffect(() => {
+		if (!backgroundsMissing) return
 		let cancelled = false
 		loadBackgrounds()
 			.then((loaded) => {
@@ -448,7 +457,7 @@ export function CharacterWizard({
 		return () => {
 			cancelled = true
 		}
-	}, [])
+	}, [backgroundsMissing, state.step])
 
 	/** What computeProficiencies reads, for the tools and languages a feat's picker must not offer again (D160). */
 	const [proficiencyData, setProficiencyData] = useState<{ classes: unknown; feats: FeatProficiencyEntry[]; fixedExpertise: Record<string, string[]>; fixedSkills: Record<string, string[]> }>({ classes: [], feats: [], fixedExpertise: {}, fixedSkills: {} })
@@ -474,11 +483,15 @@ export function CharacterWizard({
 		}
 	}, [])
 
+	const originFeatLinksMissing = originFeatLinks === null
 	useEffect(() => {
+		if (!originFeatLinksMissing) return
 		let cancelled = false
 		loadBackgroundOriginFeatLinks()
 			.then((links) => {
-				if (!cancelled) setOriginFeatLinks(links)
+				if (cancelled) return
+				setOriginFeatLinks(links)
+				setOriginFeatLinksError(null)
 			})
 			.catch((error: unknown) => {
 				// The sheet shows the background feat's own failure once saved; here it only blocks the species feat's clash check (finding 5).
@@ -487,7 +500,7 @@ export function CharacterWizard({
 		return () => {
 			cancelled = true
 		}
-	}, [])
+	}, [originFeatLinksMissing, state.step])
 
 	/** D156: the feat the chosen background grants (D205: or the Dark Gift taken instead), and the background as the draft Characters below need it. */
 	const derivedBackgroundFeat = backgroundOriginFeatFrom(originFeatLinks ?? [], state.data.backgroundChoice)
@@ -504,12 +517,12 @@ export function CharacterWizard({
 			}
 		: undefined
 	const draftGrantedFeats = state.data.grantedFeats.length > 0 ? state.data.grantedFeats : undefined
-	// D379: the Lessons of the First Ones feats wake only with the invocation held, so the draft carries the options of the active class, the stashed classes and, for a type neither holds, the stored ones.
+	// D379: the Lessons of the First Ones feats wake only with the invocation held, so the draft carries the options of the active class and the stashed classes. A level up seeds only the raised class, so there the stored ones of other types count too.
 	const draftOptionalFeatureChoices = useMemo(() => {
 		const drafted = [...state.data.classOptionalFeatureChoices, ...(state.data.otherClasses ?? []).flatMap((stash) => stash.classOptionalFeatureChoices)]
-		const stored = (character?.optionalFeatureChoices ?? []).filter((entry) => !drafted.some((entry2) => entry2.featureType === entry.featureType))
+		const stored = (levelUp ? (character?.optionalFeatureChoices ?? []) : []).filter((entry) => !drafted.some((entry2) => entry2.featureType === entry.featureType))
 		return [...drafted, ...stored]
-	}, [state.data.classOptionalFeatureChoices, state.data.otherClasses, character?.optionalFeatureChoices])
+	}, [state.data.classOptionalFeatureChoices, state.data.otherClasses, character?.optionalFeatureChoices, levelUp])
 	const draftFeatInstances = useMemo(
 		() =>
 			featInstances(
@@ -556,19 +569,21 @@ export function CharacterWizard({
 		}
 	}, [])
 
+	const speciesOptionsMissing = speciesOptions.length === 0
 	useEffect(() => {
+		if (!speciesOptionsMissing) return
 		let cancelled = false
 		loadSpeciesOptions()
 			.then((loaded) => {
 				if (!cancelled) setSpeciesOptions(loaded)
 			})
 			.catch(() => {
-				/* SpeciesPicker surfaces the same load's failure; with no list here an outstanding species choice cannot be judged, and the step is left to its own picker. */
+				/* SpeciesPicker surfaces the same load's failure; with no list here an outstanding species choice cannot be judged, so the step waits for it. */
 			})
 		return () => {
 			cancelled = true
 		}
-	}, [])
+	}, [speciesOptionsMissing, state.step])
 
 	const speciesName = state.data.speciesChoice?.name ?? null
 	const speciesSource = state.data.speciesChoice?.source ?? null
@@ -715,7 +730,8 @@ export function CharacterWizard({
 			pickSubclass ? loadOptionalFeatureChoicesFor(pickClassName, pickClassSource, pickSubclass.name, pickSubclass.source, pickLevel) : Promise.resolve(null),
 			loadClassSkillChoice(pickClassName, pickClassSource),
 			loadClassFeatureChoices(pickClassName, pickClassSource, pickLevel),
-		]).then(([subclassLevel, styleLevel, masteryCount, optional, skills, featureChoices]) => {
+			loadExpertiseEligibility(pickClassName, pickClassSource, pickLevel),
+		]).then(([subclassLevel, styleLevel, masteryCount, optional, skills, featureChoices, expertise]) => {
 			if (cancelled) return
 			// F-1: a failed loader relaxes only its own pick (null); its picker shows the error.
 			const requirements: ClassPickRequirements = {
@@ -723,8 +739,16 @@ export function CharacterWizard({
 				fightingStyle: styleLevel.status === 'fulfilled' ? styleLevel.value !== null && pickLevel >= styleLevel.value : null,
 				masteryCount: masteryCount.status === 'fulfilled' ? (masteryCount.value ?? 0) : null,
 				optionalFeatureCount: optional.status === 'fulfilled' ? (optional.value?.count ?? 0) : null,
+				...(optional.status === 'fulfilled' && optional.value && pickSubclass
+					? {
+							ineligibleOptionalFeatures: optional.value.options
+								.filter((option) => !subclassOptionPrerequisites(option, pickClassName, pickLevel, pickSubclass.name).eligible && !held?.subclassOptionalFeatures.includes(option.name))
+								.map((option) => option.name),
+						}
+					: {}),
 				skillCount: skills.status === 'fulfilled' ? skills.value.count : null,
 				classFeatureNames: featureChoices.status === 'fulfilled' ? featureChoices.value.map((choice) => choice.featureName) : null,
+				expertiseCount: expertise.status === 'fulfilled' ? (expertise.value?.count ?? 0) : null,
 			}
 			setClassPickShape({ key: classPickKey, requirements })
 			// D251: only a new character's level can change; Edit Character and level up keep theirs.
@@ -1076,10 +1100,22 @@ export function CharacterWizard({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [preparedOthersKey, spellSlotsClassData, character?.genieKind, state.data.genieKind, state.data.divineSoulAffinity, character?.play?.circleLand])
 
+	/** D419: the cantrips a class Fighting Style teaches (Blessed / Druidic Warrior), of every class this draft holds. The wizard keeps a style by name, its source is looked up as saveCharacter does. */
+	const draftStyleSpells: CharacterFightingStyle[] = [
+		...[state.data, ...(state.data.otherClasses ?? [])].flatMap(({ classChoice, fightingStyle, fightingStyleSpells }) => {
+			const source = fightingStyle === null ? undefined : pickSources?.('FS', fightingStyle)
+			return classChoice && fightingStyle !== null && fightingStyleSpells !== null && source !== undefined
+				? [{ className: classChoice.className, classSource: classChoice.classSource, name: fightingStyle, source, filterChoiceSpells: fightingStyleSpells }]
+				: []
+		}),
+		...(multiclassLevelUp ? (character.fightingStyles ?? []).filter((style) => style.filterChoiceSpells && (style.className !== levelUp.className || style.classSource !== levelUp.classSource)) : []),
+	]
+	const draftStyleSpellsKey = JSON.stringify(draftStyleSpells)
+
 	/** Feat-granted spells — fixed grants AND the player's own Magic Initiate / filter-choice picks, both keyed to the granting feat by featSpells.ts. */
 	useEffect(() => {
 		let cancelled = false
-		if (state.data.featAsiChoices.length === 0 && !draftBackground) {
+		if (draftFeatInstances.length === 0 && draftStyleSpells.length === 0) {
 			setFeatGrantedSpells([])
 			setFeatGrantedSpellsError(null)
 			return
@@ -1091,6 +1127,9 @@ export function CharacterWizard({
 			featAsiChoices: state.data.featAsiChoices,
 			...(draftBackground ? { background: draftBackground } : {}),
 			...(draftGrantedFeats ? { grantedFeats: draftGrantedFeats } : {}),
+			...(draftOptionalFeatureChoices.length > 0 ? { optionalFeatureChoices: draftOptionalFeatureChoices } : {}),
+			...(character?.inventory !== undefined ? { inventory: character.inventory } : {}),
+			fightingStyles: draftStyleSpells,
 		})
 			.then((spells) => {
 				if (cancelled) return
@@ -1105,7 +1144,7 @@ export function CharacterWizard({
 			cancelled = true
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `name` only rides along on the draft Character; refetching when the player types would be pure waste.
-	}, [state.data.featAsiChoices, state.data.classChoice, state.data.subclass, draftBackground?.name, draftBackground?.source, backgroundFeatOverride, draftGrantedFeats])
+	}, [state.data.featAsiChoices, state.data.classChoice, state.data.subclass, draftBackground?.name, draftBackground?.source, backgroundFeatOverride, draftGrantedFeats, draftOptionalFeatureChoices, character?.inventory, draftFeatInstances.length, draftStyleSpellsKey])
 
 	/**
 	 * Optional-feature-granted spells, from BOTH progressions at once: the
@@ -1243,6 +1282,9 @@ export function CharacterWizard({
 	/** D18/D44: what the class step has already granted, shown to the species and background steps. */
 	// D321: class skills are the first class's, whichever class this level up raises or enters.
 	const classSkillsClass = (levelUp || multiclassEdit) && character ? firstClass(character) : undefined
+	/** D321: a level up of a later class never asks for class skills — a save without them gets the first class's in Edit Character. */
+	const asksClassSkills =
+		held === null || (held.classSkills.length === 0 && (!classSkillsClass || !state.data.classChoice || isClass(classSkillsClass, state.data.classChoice)))
 	const classSkillsSource = classSkillsClass ? classSkillsClass.className : state.data.classChoice?.className
 	const classSkillsAsDisabled: DisabledSkill[] = classSkillsSource ? state.data.classSkills.map((skill) => ({ skill, source: classSkillsSource })) : []
 
@@ -1255,6 +1297,12 @@ export function CharacterWizard({
 	const speciesSkillsAsDisabled: DisabledSkill[] = state.data.speciesChoice
 		? state.data.speciesSkills.map((skill) => ({ skill, source: state.data.speciesChoice!.name }))
 		: []
+
+	/** D330/D177: the later classes' multiclass skill picks and Khoravar's own skill are held like the three above. */
+	const otherSkillsAsDisabled: DisabledSkill[] = [
+		...(state.data.speciesExtraSkill && state.data.speciesChoice ? [{ skill: state.data.speciesExtraSkill, source: state.data.speciesChoice.name }] : []),
+		...multiclassSkillSources(state.data.multiclassPicks),
+	]
 
 	/**
 	 * Every skill the character is already proficient in, from all three
@@ -1295,6 +1343,19 @@ export function CharacterWizard({
 		...heldSubclassGrants.flatMap((grant) => (grant.fixed ?? []).map((skill) => ({ skill, source: subclassSkillGrantOwner(grant) }))),
 		...featSkillSources(draftFeatInstances, proficiencyData.fixedSkills),
 	].filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)
+	/** Skills the feats already give: never offered in a class, subclass or species slot, like the feat tools beside them. */
+	const heldFeatSkills = featSkillSources(draftFeatInstances, proficiencyData.fixedSkills).map((entry) => entry.skill)
+	/** A Fighting Style is a feat without "repeatable": the other classes' styles and the ones taken as feats are not offered again. */
+	const takenFightingStyles = [
+		...(multiclassEdit
+			? (state.data.otherClasses ?? []).flatMap((stash) => (stash.fightingStyle ? [{ name: stash.fightingStyle, from: stash.classChoice.className }] : []))
+			: levelUp && character
+				? (character.fightingStyles ?? []).flatMap((style) =>
+						style.className !== undefined && style.className !== state.data.classChoice?.className ? [{ name: style.name, from: style.className }] : [],
+					)
+				: []),
+		...draftFeatInstances.map((instance) => ({ name: instance.name, from: 'a feat' })),
+	]
 	/** D335: one class's Expertise pool leaves out the skills another held class already took. */
 	const classExpertisePool = (restrictedTo: readonly string[] | null | undefined, own: readonly string[], others: readonly string[]) =>
 		expertisePoolOf({ sourceSkills: expertiseSourceSkills.filter((entry) => !others.includes(entry.skill)), fixedExpertise, feats: draftFeatInstances, restrictedTo, picked: own })
@@ -1319,6 +1380,7 @@ export function CharacterWizard({
 		: expertiseEligibility
 			? Math.min(expertiseEligibility.count + expertiseOffset, expertisePool.length)
 			: null
+	const replaceableExpertise = held?.expertiseSkills.filter((skill) => !expertisePool.some((entry) => entry.skill === skill))
 	const expertiseSkillsAvailable = ownExpertise.every((skill) => expertisePool.some((entry) => entry.skill === skill))
 
 	/**
@@ -1370,6 +1432,8 @@ export function CharacterWizard({
 		...(state.data.featAsiChoices.length > 0 ? { featAsiChoices: state.data.featAsiChoices } : {}),
 		...(draftBackground ? { background: draftBackground } : {}),
 		...(draftGrantedFeats ? { grantedFeats: draftGrantedFeats } : {}),
+		// D376: a feat from Lessons of the First Ones counts only while the draft holds the invocation.
+		...(draftOptionalFeatureChoices.length > 0 ? { optionalFeatureChoices: draftOptionalFeatureChoices } : {}),
 		/* R14b: HitPointsPicker adds the carried items' max-HP bonuses to the maximum it shows, as the sheet does. */
 		...(character?.inventory !== undefined ? { inventory: character.inventory } : {}),
 	}
@@ -1380,8 +1444,8 @@ export function CharacterWizard({
 			const { inventory: _inventory, ...draft } = draftCharacterForHitPoints
 			return draft
 		},
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- draftCharacterForHitPoints is rebuilt every render; only these parts of it reach a score (the name, hit points and classes do not).
-		[state.data.abilityScores, state.data.backgroundChoice, state.data.grantedFeats, state.data.featAsiChoices, draftBackground?.name, draftBackground?.source, backgroundFeatOverride],
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- draftCharacterForHitPoints is rebuilt every render; only these parts of it reach a score (the name and hit points do not; the classes do through the level 20 capstones, D449).
+		[state.data.abilityScores, state.data.backgroundChoice, state.data.grantedFeats, state.data.featAsiChoices, draftBackground?.name, draftBackground?.source, backgroundFeatOverride, draftOptionalFeatureChoices, JSON.stringify(draftClasses)],
 	)
 	// D379: a Lessons of the First Ones feat that is awake blocks a repeat like a manual one, under its own label.
 	const featAsiManualFeats = useMemo(
@@ -1431,6 +1495,13 @@ export function CharacterWizard({
 	const draftCharacterForProficiencies: Character = {
 		...draftCharacterForHitPoints,
 		toolChoices: state.data.toolChoices,
+		// Divine Order, Primal Order and the Kensei weapons grant proficiencies; the wizard holds one class's choices at a time.
+		classFeatureChoices: [
+			...state.data.classFeatureChoices,
+			...(state.data.otherClasses ?? []).flatMap((stash) => stash.classFeatureChoices),
+			...(multiclassLevelUp ? (character.classFeatureChoices ?? []).filter((choice) => !isClass(choice, levelUp)) : []),
+		],
+		kenseiWeapons: heldKenseiWeapons(draftClasses, state.data.kenseiWeapons),
 		...(state.data.multiclassPicks ? { multiclassPicks: state.data.multiclassPicks } : {}),
 		languages: [
 			{ ...AUTOMATIC_LANGUAGE, grantedBy: 'automatic' },
@@ -1457,15 +1528,21 @@ export function CharacterWizard({
 	}, [kenseiWanted, kenseiRangedWeapons])
 	const courtierClass = wizardClass(state.data)
 	// D344: a level up asks only on the level that brings Elegant Courtier.
-	const courtierOffered = courtierClass !== null && hasElegantCourtier([courtierClass]) && (!levelUp || courtierClass.level === ELEGANT_COURTIER_LEVEL)
+	// D461: a multiclass Edit reads every held class, or a choice left empty could be reached from one class only.
+	const choiceClasses = heldClassesCondition ?? (courtierClass ? [courtierClass] : [])
+	const courtierOffered = courtierClass !== null && hasElegantCourtier(choiceClasses) && (!levelUp || courtierClass.level === ELEGANT_COURTIER_LEVEL)
 	const wisdomSaveHeld = useWisdomSaveHeld(draftCharacterForProficiencies, courtierOffered)
 	useEffect(() => {
 		if (wisdomSaveHeld === false && state.data.elegantCourtierSave !== null) dispatch({ type: 'setElegantCourtierSave', save: null })
 	}, [wisdomSaveHeld, state.data.elegantCourtierSave])
 	// D407: a level up asks only when it brings the subclass; creation and Edit always ask. D408: or when the stored Genie has no kind yet.
-	const genieOffered = courtierClass !== null && isGenieClass(courtierClass) && (held === null || held.subclass === null || character?.genieKind === undefined)
+	const genieOffered = choiceClasses.some(isGenieClass) && (held === null || held.subclass === null || character?.genieKind === undefined)
 	// D460: the affinity is asked for in the same places.
-	const affinityOffered = courtierClass !== null && isDivineSoulClass(courtierClass) && (held === null || held.subclass === null || character?.divineSoulAffinity === undefined)
+	const affinityOffered = choiceClasses.some(isDivineSoulClass) && (held === null || held.subclass === null || character?.divineSoulAffinity === undefined)
+
+	/** Every tool held apart from the class, subclass and species picks themselves; feats are left out (D174). */
+	const toolsHeldApartFromPicks = (): string[] =>
+		toolsHeldElsewhere(computeProficiencies({ ...draftCharacterForProficiencies, toolChoices: [] }, proficiencyData.classes, [], proficiencyData.feats).tools, null)
 
 	/** D160: everything the character has apart from the feat at `key` — the other feats' picks included. */
 	function heldForFeat(key: FeatInstanceKey): FeatChoiceHeld {
@@ -1496,7 +1573,7 @@ export function CharacterWizard({
 	 */
 	// W-9: Constitution reaches the maximum, hence the scores and bonus in the key. F-6: a result is only used while its key still matches, so a Save or Review never reads the previous inputs' maximum.
 	const maxHpKey = JSON.stringify([
-		draftCharacterForMaxHp.classes.map(({ className, classSource, level }) => [className, classSource, level]),
+		draftCharacterForMaxHp.classes.map(({ className, classSource, subclass, level }) => [className, classSource, subclass, level]),
 		draftCharacterForMaxHp.levelOrder,
 		draftCharacterForMaxHp.species?.name,
 		draftCharacterForMaxHp.background?.source === CUSTOM_BACKGROUND_SOURCE ? '' : draftCharacterForMaxHp.background?.name, // D384: a typed custom name never reaches max HP
@@ -1507,6 +1584,7 @@ export function CharacterWizard({
 		draftCharacterForMaxHp.hitPointLevels,
 		draftCharacterForMaxHp.maxHpOverride,
 		draftGrantedFeats,
+		draftOptionalFeatureChoices,
 		backgroundFeatOverride,
 	])
 	useEffect(() => {
@@ -1579,6 +1657,11 @@ export function CharacterWizard({
 	const spellCountsResult = computeSpellCounts(draftCharacterForSpells, spellCountClassData)
 	const spellSlotsEntry = spellSlotsResult.status === 'known' ? spellSlotsResult.value[0] : undefined
 	const spellCountEntry = spellCountsResult.status === 'known' ? spellCountsResult.value[0] : undefined
+	// D461: the class table may be unknown (no slots entry), which prunes nothing. Edit keeps what the player sees marked instead (D106).
+	const maxOwnSpellLevel = character === undefined && spellSlotsEntry ? highestSlotLevel(spellSlotsEntry) : null
+	useEffect(() => {
+		if (maxOwnSpellLevel !== null) dispatch({ type: 'pruneSpellsAboveLevel', maxSpellLevel: maxOwnSpellLevel })
+	}, [maxOwnSpellLevel])
 	const spellRequirement: SpellRequirement | null = spellCountEntry
 		? { cantripCount: spellCountEntry.cantripCount, leveledSpellCount: spellCountEntry.leveledSpellCount, label: spellCountEntry.label }
 		: null
@@ -1683,7 +1766,8 @@ export function CharacterWizard({
 	 */
 	const speciesSelection = findSpeciesSelection(speciesOptions, state.data.speciesChoice)
 	const speciesVariantChoiceComplete =
-		speciesSelection === null || speciesSelection.option.variants.length === 0 || speciesSelection.variant !== null
+		(state.data.speciesChoice === null || !speciesOptionsMissing) &&
+		(speciesSelection === null || speciesSelection.option.variants.length === 0 || speciesSelection.variant !== null)
 
 	/**
 	 * The species' skill proficiencies, which the panel has always offered but
@@ -1721,6 +1805,29 @@ export function CharacterWizard({
 		? (wildShapeLimits(state.data.classChoice.className, state.data.classChoice.level, state.data.subclass?.name ?? null)
 				?.knownForms ?? 0)
 		: 0
+	const [wildShapeBeasts, setWildShapeBeasts] = useState<Beast[] | 'error' | null>(null)
+	const needsWildShapeBeasts = wildShapeFormCount > 0
+	useEffect(() => {
+		if (!needsWildShapeBeasts) return
+		let cancelled = false
+		loadBeasts()
+			.then((beasts) => {
+				if (!cancelled) setWildShapeBeasts(beasts)
+			})
+			.catch(() => {
+				if (!cancelled) setWildShapeBeasts('error')
+			})
+		return () => {
+			cancelled = true
+		}
+	}, [needsWildShapeBeasts])
+	/** A failed load asks for nothing (F-1); the picker shows its own error. */
+	const wildShapeFormsLegalFor = (cls: Pick<WizardData, 'classChoice' | 'subclass' | 'wildShapeForms'>): boolean => {
+		const limits = cls.classChoice ? wildShapeLimits(cls.classChoice.className, cls.classChoice.level, cls.subclass?.name ?? null) : null
+		if (!limits || cls.wildShapeForms.length === 0 || wildShapeBeasts === 'error') return true
+		return wildShapeBeasts !== null && cls.wildShapeForms.every((form) => isLegalWildShapeForm(wildShapeBeasts, limits, form))
+	}
+	const wildShapeFormsLegal = wildShapeFormsLegalFor(state.data)
 
 	/** Read from the loaded offers, the same ones the picker renders from, so the gate and the UI can never disagree. */
 	const startingEquipmentCategoryPicksComplete =
@@ -1735,7 +1842,7 @@ export function CharacterWizard({
 				? {
 						...classPickShape.requirements,
 						// D333 (D321): a multiclass Edit's class skills are the first class's.
-						skillCount: multiclassEdit ? (heldData?.firstSkillCount ?? null) : held && held.classSkills.length > 0 ? null : classPickShape.requirements.skillCount,
+						skillCount: multiclassEdit ? (heldData?.firstSkillCount ?? null) : !asksClassSkills ? null : classPickShape.requirements.skillCount,
 						// D329: the other classes' masteries are held on top of the raised class's own count. D335: a multiclass Edit asks the active class's own count.
 						...(multiclassLevelUp
 							? { masteryCount: classPickShape.requirements.masteryCount === null || previousCounts?.mastery == null ? null : classPickShape.requirements.masteryCount + masteryOffset }
@@ -1774,9 +1881,9 @@ export function CharacterWizard({
 	}
 	const unfinishedClasses = multiclassEdit
 		? unfinishedHeldClasses(state.data, (cls) => {
-				if (isActiveClass(cls.classChoice)) return activeHeldConditions
+				if (isActiveClass(cls.classChoice)) return { ...activeHeldConditions, wildShapeFormsLegal }
 				const recorded = recordedHeldConditions[heldConditionsKey(cls.classChoice, cls.subclass)]
-				if (recorded !== undefined) return { ...(JSON.parse(recorded) as HeldClassConditions), ...heldPickConditions(cls.classChoice) }
+				if (recorded !== undefined) return { ...(JSON.parse(recorded) as HeldClassConditions), ...heldPickConditions(cls.classChoice), wildShapeFormsLegal: wildShapeFormsLegalFor(cls) }
 				// Never active in this run: its picks are as stored, unless its subclass was changed and not yet loaded.
 				return {
 					...(heldDraftClasses([{ ...cls.classChoice, subclass: null }], baseline)[0]?.subclass === (cls.subclass?.name ?? null)
@@ -1801,6 +1908,30 @@ export function CharacterWizard({
 	const writtenBookKeys = new Set(spellbookEntries.filter((entry) => entry.origin === null).map((entry) => spellIdentityKey(entry.name, entry.source)))
 	const savantRun = spellbookMode !== null && state.data.subclass !== null && isSavantSubclass(state.data.subclass.name, state.data.subclass.source)
 
+	/** D461: which level each pick slot of a class or subclass new in this Edit came at. */
+	const [newGrantSlots, setNewGrantSlots] = useState<{ key: string; slots: Record<string, ClassGrantSlots> } | null>(null)
+	const newGrantClasses = character !== undefined && levelUp === undefined && seeded ? classesNeedingGrantSlots(character, state.data) : []
+	const newGrantKey = newGrantClasses.length === 0 ? null : JSON.stringify(newGrantClasses.map(({ classChoice, subclass }) => [classChoice, subclass]))
+	const grantSlotsPending = newGrantKey !== null && newGrantSlots?.key !== newGrantKey
+	useEffect(() => {
+		if (newGrantKey === null || !character) return
+		let cancelled = false
+		void Promise.allSettled(
+			newGrantClasses.map(async ({ classChoice, subclass }) => {
+				const order = character.classes.length > 1 ? (character.levelOrder ?? []) : Array.from({ length: classChoice.level }, () => classChoice)
+				return [classKey(classChoice), await loadClassGrantSlots(classChoice, subclass, order)] as const
+			}),
+		).then((loaded) => {
+			// A failed load leaves that class's picks without a level, as before D461, rather than blocking the save.
+			if (!cancelled) setNewGrantSlots({ key: newGrantKey, slots: Object.fromEntries(loaded.flatMap((entry) => (entry.status === 'fulfilled' ? [entry.value] : []))) })
+		})
+		return () => {
+			cancelled = true
+		}
+		// newGrantClasses is read through newGrantKey.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [newGrantKey, character])
+
 	/** Assembled once so navigation, the Next gate and the save gate cannot drift apart. */
 	const stepConditions: WizardStepConditions = {
 		expertiseRequiredCount,
@@ -1808,6 +1939,8 @@ export function CharacterWizard({
 		featAsiEligibleLevelCount,
 		featsRequiringAbilityChoice: featsNeedingAbilityChoice,
 		featAsiChoicesValid,
+		lockedFeatAsiLevels: heldFeatAsiLevels,
+		replaceableExpertise,
 		spellRequirement,
 		subclassSpellChoiceSlotCount,
 		classOptionalFeaturesComplete,
@@ -1819,6 +1952,7 @@ export function CharacterWizard({
 		speciesSpellcastingAbilityComplete,
 		speciesCantripComplete,
 		wildShapeFormCount,
+		wildShapeFormsLegal,
 		// D411: the Class step waits until the level's gains with the chosen subclass are known.
 		classPickRequirements: subclassGainsPending ? null : classPickRequirements,
 		startingEquipmentCategoryPicksComplete,
@@ -1878,6 +2012,7 @@ export function CharacterWizard({
 				computedCurrentHp(),
 				pickSources,
 				levelUp && character ? resourceUsesAfterLevelUp(character, draftClasses, proficiencyData.classes) : undefined,
+				newGrantSlots?.slots,
 			)
 			setSaveError(null)
 			onSaved(saved)
@@ -1887,7 +2022,7 @@ export function CharacterWizard({
 	}
 
 	const canGoNext = isStepComplete(state.step, state.data, stepConditions)
-	const readyToSave = state.step === 'review' && grantLoadError === null && isReadyToSave(state.data, stepConditions)
+	const readyToSave = state.step === 'review' && grantLoadError === null && !grantSlotsPending && isReadyToSave(state.data, stepConditions)
 	const reachable = reachableSteps(state.step, state.data, stepConditions)
 
 	function handleCancel(): void {
@@ -1969,6 +2104,26 @@ export function CharacterWizard({
 		}
 	}
 
+	/** The spells of every class but the active one, for the Review's Spells card; null for a single-class character. */
+	function reviewOtherSpellClasses(): ReviewSpellClass[] | null {
+		if (state.data.otherClasses) return state.data.otherClasses.map((stash) => ({ ...stash, className: stash.classChoice.className }))
+		if (!multiclassLevelUp) return null
+		const levelOf = (pick: { name: string; source: string }): number | undefined => spellDetails.find((spell) => spell.name === pick.name && spell.source === pick.source)?.level
+		return character.classes
+			.filter((entry) => !isClass(entry, levelUp))
+			.map((entry) => ({
+				className: entry.className,
+				spellChoices: (character.spellChoices ?? []).filter((record) => isClass(record, entry)).flatMap((record) => record.spells.flatMap((spell) => {
+					const level = levelOf(spell)
+					return level === undefined ? [] : [{ ...spell, level }]
+				})),
+				subclassSpellChoices: (character.subclassSpellChoices ?? []).filter((record) => isClass(record, entry)).flatMap((record) => record.picks),
+				// Only Warlock invocations carry spell picks (Pact of the Tome).
+				classOptionalFeatureChoices: entry.className === 'Warlock' ? (character.optionalFeatureChoices ?? []).filter((choice) => choice.featureType === 'EI') : [],
+				fightingStyleSpells: (character.fightingStyles ?? []).find((style) => style.className === entry.className && style.classSource === entry.classSource)?.filterChoiceSpells ?? null,
+			}))
+	}
+
 	return (
 		<div className="wizard">
 			<div className="wizard__bar">
@@ -2032,16 +2187,16 @@ export function CharacterWizard({
 					{state.data.classChoice && (
 						<>
 							{/* D108: a level up never reopens a single-value pick the character already has — it is hidden, not shown editable. */}
-							{(held === null || held.classSkills.length === 0) && multiclassEdit && classSkillsClass && classSkillsClass.className !== state.data.classChoice.className && (
+							{asksClassSkills && multiclassEdit && classSkillsClass && classSkillsClass.className !== state.data.classChoice.className && (
 								<h3>{classSkillsClass.className} skills (first class)</h3>
 							)}
-							{(held === null || held.classSkills.length === 0) && (
+							{asksClassSkills && (
 								<ClassSkillPicker
 									className={multiclassEdit && classSkillsClass ? classSkillsClass.className : state.data.classChoice.className}
 									classSource={multiclassEdit && classSkillsClass ? classSkillsClass.classSource : state.data.classChoice.classSource}
 									value={state.data.classSkills}
 									onChange={(skills) => dispatch({ type: 'setClassSkills', skills })}
-									disabledSkills={backgroundSkillsAsDisabled}
+									disabledSkills={[...backgroundSkillsAsDisabled, ...speciesSkillsAsDisabled, ...otherSkillsAsDisabled]}
 								/>
 							)}
 							{multiclassEdit ? (
@@ -2075,6 +2230,7 @@ export function CharacterWizard({
 									value={state.data.fightingStyle}
 									onChange={(style) => dispatch({ type: 'setFightingStyle', style })}
 									heldStyle={held?.swappableFightingStyle ?? null}
+									takenStyles={takenFightingStyles}
 									spells={state.data.fightingStyleSpells}
 									onSpellsChange={(spells) => dispatch({ type: 'setFightingStyleSpells', spells })}
 									alreadyKnown={alreadyKnownSpells}
@@ -2100,7 +2256,9 @@ export function CharacterWizard({
 										dispatch({
 											type: 'setSubclass',
 											subclass: found ? { name: found.name, source: found.source, featureType: found.featureType } : null,
-											...(entry && !hasOwnSpellcasting(entry) ? { subclassOnlyCaster: true } : {}),
+											...(entry && !hasOwnSpellcasting(entry)
+												? { subclassOnlyCaster: true, withoutSpellcasting: found !== null && !(entry.subclasses ?? []).some((own) => own.subclassName === found.name) }
+												: {}),
 										})
 									}}
 								/>
@@ -2146,7 +2304,7 @@ export function CharacterWizard({
 							speciesSource={state.data.speciesChoice.source}
 							value={state.data.speciesSkills}
 							onChange={(skills) => dispatch({ type: 'setSpeciesSkills', skills })}
-							disabledSkills={[...classSkillsAsDisabled, ...backgroundSkillsAsDisabled]}
+							disabledSkills={[...classSkillsAsDisabled, ...backgroundSkillsAsDisabled, ...otherSkillsAsDisabled]}
 						/>
 					)}
 					{state.data.speciesChoice && speciesVariantChoiceComplete && (
@@ -2183,7 +2341,7 @@ export function CharacterWizard({
 						<BackgroundPicker
 							value={state.data.backgroundChoice}
 							onChange={(choice) => dispatch({ type: 'setBackgroundChoice', choice })}
-							disabledSkills={[...classSkillsAsDisabled, ...speciesSkillsAsDisabled]}
+							disabledSkills={[...classSkillsAsDisabled, ...speciesSkillsAsDisabled, ...otherSkillsAsDisabled]}
 						/>
 						{selectedBackground && (
 							<ToolProficiencyPicker
@@ -2255,6 +2413,7 @@ export function CharacterWizard({
 								value={state.data.expertiseSkills}
 								onChange={(skills) => dispatch({ type: 'setExpertiseSkills', skills })}
 								lockedValues={held?.expertiseSkills}
+								takenElsewhere={expertiseTaken}
 								{...(multiclassLevelUp && held ? { countOffset: expertiseOffset, restrictionExempt: held.expertiseSkills } : {})}
 							/>
 						)}
@@ -2295,6 +2454,7 @@ export function CharacterWizard({
 						grants={toolGrants}
 						value={state.data.toolChoices}
 						known={[
+							...toolsHeldApartFromPicks(),
 							...(state.data.backgroundToolProficiency ? [state.data.backgroundToolProficiency] : []),
 							...(state.data.multiclassPicks ?? []).flatMap((pick) => (pick.kind === 'tool' ? [pick.name] : [])),
 						]}
@@ -2311,6 +2471,7 @@ export function CharacterWizard({
 							...state.data.speciesSkills,
 							...(state.data.speciesExtraSkill ? [state.data.speciesExtraSkill] : []),
 							...heldSubclassGrants.flatMap((grant) => grant.fixed ?? []),
+							...heldFeatSkills,
 							...(state.data.multiclassPicks ?? []).flatMap((pick) => (pick.kind === 'skill' ? [pick.name] : [])),
 						]}
 						knownLanguages={[AUTOMATIC_LANGUAGE.name, ...state.data.languageChoice.map((language) => language.name), ...featureLanguageGrants.flatMap((grant) => (grant.fixed ? [grant.fixed] : []))]}
@@ -2340,6 +2501,7 @@ export function CharacterWizard({
 								...(state.data.speciesExtraSkill ? [state.data.speciesExtraSkill] : []),
 								...state.data.subclassSkills.map((pick) => pick.name),
 								...heldSubclassGrants.flatMap((grant) => grant.fixed ?? []),
+								...heldFeatSkills,
 							]}
 							heldTools={[
 								...(state.data.backgroundToolProficiency ? [state.data.backgroundToolProficiency] : []),
@@ -2369,6 +2531,7 @@ export function CharacterWizard({
 										...(state.data.speciesExtraSkill ? [state.data.speciesExtraSkill] : []),
 										...state.data.subclassSkills.map((pick) => pick.name),
 										...heldSubclassGrants.flatMap((grant) => grant.fixed ?? []),
+										...heldFeatSkills,
 									]}
 									heldTools={[
 										...(state.data.backgroundToolProficiency ? [state.data.backgroundToolProficiency] : []),
@@ -2389,8 +2552,11 @@ export function CharacterWizard({
 								...backgroundSkillsAsDisabled.map((entry) => entry.skill),
 								...state.data.subclassSkills.map((pick) => pick.name),
 								...heldSubclassGrants.flatMap((grant) => grant.fixed ?? []),
+								...heldFeatSkills,
+								...multiclassSkillSources(state.data.multiclassPicks).map((entry) => entry.skill),
 							]}
 							heldTools={[
+								...toolsHeldApartFromPicks(),
 								...(state.data.backgroundToolProficiency ? [state.data.backgroundToolProficiency] : []),
 								...state.data.toolChoices.filter((choice) => choice.grantedBy !== 'khoravar').map((choice) => choice.name),
 							]}
@@ -2406,6 +2572,8 @@ export function CharacterWizard({
 					<section className="wizard__card">
 						<AbilityScorePicker
 							value={state.data.abilityScores}
+							draft={abilityDraft}
+							onDraftChange={setAbilityDraft}
 							onChange={(scores) => dispatch({ type: 'setAbilityScores', scores })}
 							background={state.data.backgroundChoice?.abilityBonus}
 						/>
@@ -2617,6 +2785,7 @@ export function CharacterWizard({
 					startingInventory={character === undefined ? buildStartingInventory(classEquipmentOffer, backgroundEquipmentOffer, state.data.startingEquipment) : null}
 					maxHpOverride={character?.maxHpOverride ?? null}
 					staleExpertise={staleExpertise}
+					otherSpellClasses={reviewOtherSpellClasses()}
 					steps={visibleSteps(stepConditions)}
 					onGoTo={(step) => dispatch({ type: 'goTo', step, conditions: stepConditions })}
 					saveError={saveError}

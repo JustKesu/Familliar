@@ -5,6 +5,7 @@ import type { FeatEffectEntry } from '../calculation/featEffects'
 import { ResolvedEntries, type ResolverData } from '../featureResolver'
 import { Entries } from '../markup'
 import { compareText } from '../text/compareText'
+import { isCompleteFeatAsiChoice } from '../creation/wizardState'
 import type { Character, FeatAsiChoice, FilterChoiceSpellsChoice } from '../storage/character'
 import {
 	isFilterChoiceFeat,
@@ -140,9 +141,11 @@ export function FeatAsiPicker({
 				const selectedFeat = current?.kind === 'feat' && current.name !== '' ? feats.find((f) => f.name === current.name && f.source === current.source) : undefined
 				const abilityOptions = selectedFeat ? featAbilityChoiceOptions(selectedFeat) : null
 				const campaignNote = selectedFeat ? featCampaignNote(selectedFeat) : null
-				const missing = locked ? [] : featAsiMissing(current, feats, featsRequiringAbilityChoice, level)
+				// A locked card asks only for what its feat still owes (Ritual Caster after the proficiency bonus rose), and Edit Character is where that is picked.
+				const complete = current !== undefined && isCompleteFeatAsiChoice(current, featsRequiringAbilityChoice, level)
+				const missing = locked && complete ? [] : featAsiMissing(current, feats, featsRequiringAbilityChoice, level)
 				const problem = featAsiChoiceProblem(levels, current)
-				const line = [...(problem ? [locked ? `${problem} Fix it in Edit Character.` : problem] : []), ...(missing.length > 0 ? [`Choose ${missing.join(', ')}.`] : [])].join(' ')
+				const line = [...(problem ? [locked ? `${problem} Fix it in Edit Character.` : problem] : []), ...(missing.length > 0 ? [locked ? `Not complete: choose ${missing.join(', ')} in Edit Character.` : `Choose ${missing.join(', ')}.`] : [])].join(' ')
 				const lineId = `feat-asi-${grant.level}-missing`
 				const selectValue = current?.kind === 'asi' ? 'asi' : current?.kind === 'feat' && current.name !== '' ? `${current.name}|${current.source}` : ''
 

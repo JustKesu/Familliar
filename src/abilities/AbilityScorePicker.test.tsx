@@ -2,12 +2,32 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AbilityScorePicker } from './AbilityScorePicker'
+import { useState, type ReactNode } from 'react'
+import { AbilityScorePicker, type AbilityScoreDraft } from './AbilityScorePicker'
+import type { CharacterAbilityScores } from './abilityScores'
 
 afterEach(() => {
 	cleanup()
 	vi.restoreAllMocks()
 })
+
+/** Holds what the wizard holds; `shown` false is the player on another step. */
+function Harness({ onChange, shown = true }: { onChange: (result: CharacterAbilityScores | null) => void; shown?: boolean }): ReactNode {
+	const [value, setValue] = useState<CharacterAbilityScores | null>(null)
+	const [draft, setDraft] = useState<AbilityScoreDraft | null>(null)
+	if (!shown) return null
+	return (
+		<AbilityScorePicker
+			value={value}
+			draft={draft}
+			onDraftChange={setDraft}
+			onChange={(result) => {
+				setValue(result)
+				onChange(result)
+			}}
+		/>
+	)
+}
 
 function inputValue(label: string): string {
 	return (screen.getByLabelText(label) as HTMLInputElement).value
@@ -20,7 +40,7 @@ describe('AbilityScorePicker — Manual / Rolled (W15)', () => {
 		vi.spyOn(Math, 'random').mockImplementation(() => (call++ % 6) / 6)
 		const onChange = vi.fn()
 		const user = userEvent.setup()
-		render(<AbilityScorePicker value={null} onChange={onChange} />)
+		render(<Harness onChange={onChange} />)
 
 		await user.click(screen.getByRole('button', { name: 'Manual / Rolled' }))
 		await user.click(screen.getByRole('button', { name: 'Roll' }))
@@ -43,7 +63,7 @@ describe('AbilityScorePicker — Manual / Rolled (W15)', () => {
 	it('reports the scores only once all six typed values are 3–18', async () => {
 		const onChange = vi.fn()
 		const user = userEvent.setup()
-		render(<AbilityScorePicker value={null} onChange={onChange} />)
+		render(<Harness onChange={onChange} />)
 		await user.click(screen.getByRole('button', { name: 'Manual / Rolled' }))
 		for (const label of ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom']) await user.type(screen.getByLabelText(label), '10')
 		await user.type(screen.getByLabelText('Charisma'), '19')
@@ -60,10 +80,34 @@ describe('AbilityScorePicker — Manual / Rolled (W15)', () => {
 describe('AbilityScorePicker — Standard Array (W14)', () => {
 	it('starts empty and swaps a value already held by another ability', async () => {
 		const user = userEvent.setup()
-		render(<AbilityScorePicker value={null} onChange={vi.fn()} />)
+		render(<Harness onChange={vi.fn()} />)
 		expect(inputValue('Strength')).toBe('')
 		await user.selectOptions(screen.getByLabelText('Strength'), '15')
 		await user.selectOptions(screen.getByLabelText('Dexterity'), '15')
 		expect([inputValue('Strength'), inputValue('Dexterity')]).toEqual(['', '15'])
+	})
+})
+
+describe('AbilityScorePicker — unfinished input (D461)', () => {
+	it('keeps a roll while another method or another step is open, and reports it again', async () => {
+		vi.spyOn(Math, 'random').mockReturnValue(0.5)
+		const onChange = vi.fn()
+		const user = userEvent.setup()
+		const { rerender } = render(<Harness onChange={onChange} />)
+		await user.click(screen.getByRole('button', { name: 'Manual / Rolled' }))
+		await user.click(screen.getByRole('button', { name: 'Roll' }))
+		await user.selectOptions(screen.getByLabelText('Assign result 1'), 'strength')
+
+		await user.click(screen.getByRole('button', { name: 'Point Buy' }))
+		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'pointBuy' }))
+		await user.click(screen.getByRole('button', { name: 'Manual / Rolled' }))
+		expect(onChange).toHaveBeenLastCalledWith(null)
+		expect(screen.getAllByRole('listitem')).toHaveLength(6)
+		expect(inputValue('Strength')).toBe('12')
+
+		rerender(<Harness onChange={onChange} shown={false} />)
+		rerender(<Harness onChange={onChange} />)
+		expect(screen.getAllByRole('listitem')).toHaveLength(6)
+		expect(inputValue('Strength')).toBe('12')
 	})
 })

@@ -3,7 +3,7 @@ import { loadMonsterData, monsterProficiencyBonus, type Monster, type MonsterDat
 import { loadEncounterRules, monsterRefKey, type CrXpRow } from './encounterDifficulty'
 import type { EncounterGroup } from './encounterStore'
 import { loadCrStatistics, type CrStatRow } from './npcCr'
-import { plainName } from './trackedUses'
+import { plainName, withoutParens } from './trackedUses'
 
 export interface ScalingTables {
 	crStats: CrStatRow[]
@@ -30,6 +30,7 @@ const ONE_TYPE = new RegExp(`\\bmakes (${WORD}) ([^.,]+?) attacks?\\b`)
 const ANOTHER_COUNT = new RegExp(`\\b(${WORD})\\b[^.]*\\battacks?\\b`)
 const ANY_COUNT = new RegExp(`\\b(${WORD})\\b`)
 const DAMAGE = /(?:(\d+) \()?\{@damage (\d+)d(\d+)(?: ([+-]) (\d+))?\}/g
+const FLAT_HIT = /\{@h\}(\d+) (?=\w+ damage)/g
 const HP_FORMULA = /^(\d+)d(\d+)(?: ([+-]) (\d+))?$/
 
 const mid = (min: number, max: number): number => (min + max) / 2
@@ -84,11 +85,30 @@ function scaleText(text: string, hit: number, dc: number, factor: number): strin
 		})
 }
 
+/** Most CR 0 attacks print a plain number, "{@h}1 Piercing damage". */
+const scaleFlatHit = (text: string, factor: number): string => text.replace(FLAT_HIT, (_, n: string) => `{@h}${Math.max(1, Math.round(Number(n) * factor))} `)
+
 function mapStrings(value: unknown, change: (text: string) => string): unknown {
 	if (typeof value === 'string') return change(value)
 	if (Array.isArray(value)) return value.map((item) => mapStrings(item, change))
 	if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapStrings(item, change)]))
 	return value
+}
+
+/** What the strongest attack of a CR 0 monster deals: the CR 0 row's 0-1 would multiply its dice by 23 on the way to CR 1. null = no attack with damage. */
+function printedDamage(actions: MonsterEntryBlock[]): number | null {
+	const totals = actions.flatMap((block) => {
+		const text = JSON.stringify(block.entries ?? [])
+		const hit = text.indexOf('{@h}')
+		if (hit < 0) return []
+		// "1 damage, or 2 damage if the goat moved": alternatives, not a sum.
+		return text.slice(hit).split(', or ').map((part) => {
+			const flat = [...part.matchAll(FLAT_HIT)].reduce((sum, match) => sum + Number(match[1]), 0)
+			return [...part.matchAll(DAMAGE)].reduce((sum, [, , x, y, sign, z]) => sum + (Number(x) * (Number(y) + 1)) / 2 + (sign === '-' ? -1 : 1) * Number(z ?? 0), flat)
+		})
+	})
+	const best = Math.max(0, ...totals)
+	return best > 0 ? best : null
 }
 
 function scaleHp(hp: Monster['hp'], own: CrStatRow, target: CrStatRow): Monster['hp'] {
@@ -146,11 +166,15 @@ export function scaleMonster(monster: Monster, targetCr: string, crStats: CrStat
 		}
 	}
 
-	const damage = mid(target.dprMin, target.dprMax) / mid(own.dprMin, own.dprMax)
+	const printed = own.crNumber === 0 ? printedDamage(monster.action ?? []) : null
+	// A CR 0 monster that already hits harder than the target row keeps its damage.
+	const damage = printed === null ? mid(target.dprMin, target.dprMax) / mid(own.dprMin, own.dprMax) : Math.max(1, mid(target.dprMin, target.dprMax) / (printed * current))
 	const scaleBlocks = (blocks: MonsterEntryBlock[] | undefined): MonsterEntryBlock[] | undefined =>
 		blocks?.map((block) => {
-			const factor = sharedAttack !== null && block.name !== undefined && plainName(block.name) === sharedAttack ? (damage * current) / count : damage
-			return block.entries ? { ...block, entries: mapStrings(block.entries, (text) => scaleText(text, hit, dc, factor)) as unknown[] } : block
+			// "Claw (Hunter Form Only)" is the "Claw" the Multiattack wording names.
+			const shared = sharedAttack !== null && block.name !== undefined && (plainName(block.name) === sharedAttack || withoutParens(block.name) === sharedAttack)
+			const factor = shared ? (damage * current) / count : damage
+			return block.entries ? { ...block, entries: mapStrings(block.entries, (text) => scaleText(printed === null ? text : scaleFlatHit(text, factor), hit, dc, factor)) as unknown[] } : block
 		})
 
 	const scaled: Monster = {

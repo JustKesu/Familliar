@@ -90,6 +90,14 @@ describe('ClassSkillPicker', () => {
 		expect(onChange).not.toHaveBeenCalled()
 	})
 
+	it('a skill granted elsewhere after it was chosen can still be taken off (D461)', async () => {
+		const user = userEvent.setup()
+		const onChange = vi.fn()
+		render(<ClassSkillPicker className="Barbarian" classSource="XPHB" value={['athletics', 'survival']} onChange={onChange} disabledSkills={[{ skill: 'athletics', source: 'Soldier' }]} />)
+		await user.click(await screen.findByRole('checkbox', { name: /Athletics/ }))
+		expect(onChange).toHaveBeenCalledWith(['survival'])
+	})
+
 	it('renders whatever value it is given', async () => {
 		render(
 			<ClassSkillPicker

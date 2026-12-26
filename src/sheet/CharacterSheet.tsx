@@ -3475,6 +3475,11 @@ function CharacterSheetBody({
 									<UnresolvedValue reason={limit.reason} />
 								</p>
 							)}
+							{limit.reason === null && !limit.counts && limit.cantripsStored + limit.leveledSpellsStored > 0 && (
+								<p className="sheet__spell-count-over">
+									Spells from a subclass this {limit.className} no longer has: {limit.cantripsStored + limit.leveledSpellsStored} kept, 0 allowed.
+								</p>
+							)}
 							{/* The count-only notice (D106): which spell is over the limit is unknowable (freely swapped, D104), so only how many is shown — never a guess at which one. */}
 							{limit.counts && limit.cantripsStored > limit.counts.cantripCount && (
 								<p className="sheet__spell-count-over">

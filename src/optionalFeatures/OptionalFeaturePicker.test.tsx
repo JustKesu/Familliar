@@ -42,6 +42,10 @@ vi.mock('./optionalFeatureData', async () => {
 					if (level < 3) return null
 					return { featureType: 'FS:B', count: 1, options: FIGHTING_STYLE_OPTIONS }
 				}
+				if (className === 'Fighter' && subclassName === 'Rune Knight') {
+					const hill = { name: 'Hill Rune', source: 'TCE', entries: [], prerequisite: [{ level: { level: 7, class: { name: 'Fighter' }, subclass: { name: 'Rune Knight' } } }] }
+					return { featureType: 'RN', count: 2, options: [{ name: 'Cloud Rune', source: 'TCE', entries: [] }, hill] }
+				}
 				if (className === 'Fighter' && subclassName === 'Champion') {
 					return null
 				}
@@ -54,6 +58,25 @@ vi.mock('./optionalFeatureData', async () => {
 afterEach(cleanup)
 
 describe('OptionalFeaturePicker', () => {
+	it('D461: a rune above the level is shown with its reason; one already held can only be taken off', async () => {
+		const user = userEvent.setup()
+		const onChange = vi.fn()
+		const picker = (level: number, value: string[]) => (
+			<OptionalFeaturePicker className="Fighter" classSource="XPHB" subclassName="Rune Knight" subclassSource="TCE" level={level} value={value} onChange={onChange} />
+		)
+		const { rerender } = render(picker(3, []))
+		await screen.findByText('Hill Rune')
+		expect((chooseButton('Hill Rune') as HTMLButtonElement).disabled).toBe(true)
+		expect(screen.getByText(/Requires .*7/)).toBeTruthy()
+
+		rerender(picker(3, ['Hill Rune']))
+		await user.click(chooseButton('Hill Rune'))
+		expect(onChange).toHaveBeenCalledWith([])
+
+		rerender(picker(7, []))
+		await waitFor(() => expect((chooseButton('Hill Rune') as HTMLButtonElement).disabled).toBe(false))
+	})
+
 	it('a level 3 Battle Master gets 3 picks from 23 maneuvers', async () => {
 		render(
 			<OptionalFeaturePicker

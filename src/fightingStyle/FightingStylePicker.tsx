@@ -43,6 +43,7 @@ export function FightingStylePicker({
 	value,
 	onChange,
 	heldStyle = null,
+	takenStyles = [],
 	spells = null,
 	onSpellsChange = () => {},
 	alreadyKnown = [],
@@ -55,6 +56,8 @@ export function FightingStylePicker({
 	onChange: (style: string | null) => void
 	/** D345: the style a level up already holds; the picker then offers "Replace one" and shows the list only while it is being replaced. */
 	heldStyle?: string | null
+	/** Styles the character already has from elsewhere, with where from; shown disabled. */
+	takenStyles?: readonly { name: string; from: string }[]
 	/** D419: the cantrips of a chosen style that teaches some (Blessed/Druidic Warrior). */
 	spells?: FilterChoiceSpellsChoice | null
 	onSpellsChange?: (spells: FilterChoiceSpellsChoice) => void
@@ -108,15 +111,18 @@ export function FightingStylePicker({
 
 	// The wizard holds the style by name and saveCharacter records the first same-named row's source (D318), so only that row reads as chosen; the other cannot be picked over it.
 	const chosenOption = options.find((option) => option.name === value)
-	const searchableOptions: SearchableOption[] = options.map((option) => ({
+	const searchableOptions: SearchableOption[] = options.map((option) => {
+		const taken = option === chosenOption ? undefined : takenStyles.find((style) => style.name === option.name)
+		return {
 		key: optionKey(option),
 		name: option.name,
 		book: option.source,
 		detail: resolverData ? <ResolvedEntries entries={option.entries} data={resolverData} /> : <Entries entries={option.entries} />,
 		selected: option === chosenOption,
-		disabled: option !== chosenOption && (option.name === value || option.name === heldStyle),
-		...(option !== chosenOption && option.name === heldStyle ? { disabledReason: 'Being replaced in this level up.' } : {}),
-	}))
+		disabled: option !== chosenOption && (option.name === value || option.name === heldStyle || taken !== undefined),
+		...(option !== chosenOption && option.name === heldStyle ? { disabledReason: 'Being replaced in this level up.' } : taken ? { disabledReason: `Already have it from ${taken.from}.` } : {}),
+		}
+	})
 
 	return (
 		<div className="fighting-style-picker">

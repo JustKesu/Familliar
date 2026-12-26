@@ -41,6 +41,7 @@ export function ExpertisePicker({
 	lockedValues = NO_LOCKED_VALUES,
 	countOffset = 0,
 	restrictionExempt = NO_LOCKED_VALUES,
+	takenElsewhere = NO_LOCKED_VALUES,
 }: {
 	className: string
 	classSource: string
@@ -54,6 +55,8 @@ export function ExpertisePicker({
 	countOffset?: number
 	/** D329: held picks another class granted, which this class's restriction (Scholar) does not apply to. */
 	restrictionExempt?: readonly string[]
+	/** D307: skills another source already gives Expertise in; a stale pick among them is worded as that, not as a lost proficiency. */
+	takenElsewhere?: readonly string[]
 }): ReactNode {
 	const [state, setState] = useState<LoadState>({ status: 'loading' })
 
@@ -93,6 +96,9 @@ export function ExpertisePicker({
 	// F-5: a stored pick outside the pool (not proficient any more) stays listed so it can be unchecked; the step stays incomplete until it is.
 	const stale = value.filter((skill) => !pool.some((p) => p.skill === skill))
 
+	const staleTaken = stale.filter((skill) => takenElsewhere.includes(skill))
+	const staleLost = stale.filter((skill) => !takenElsewhere.includes(skill))
+
 	if (pool.length === 0 && stale.length === 0) {
 		return <p className="expertise-picker__empty">No skill proficiencies to grant Expertise in yet — choose class, background or species skills first.</p>
 	}
@@ -120,7 +126,9 @@ export function ExpertisePicker({
 			)}
 			{stale.length > 0 ? (
 				<p className="expertise-picker__stale" role="alert">
-					Not proficient in {stale.map(skillLabel).join(', ')} any more — uncheck {stale.length === 1 ? 'it' : 'them'} and choose another skill for Expertise.
+					{staleLost.length > 0 && `Not proficient in ${staleLost.map(skillLabel).join(', ')} any more`}
+					{staleLost.length > 0 && staleTaken.length > 0 && '; '}
+					{staleTaken.length > 0 && `${staleTaken.map(skillLabel).join(', ')} already has Expertise from another source`} — uncheck {stale.length === 1 ? 'it' : 'them'} and choose another skill for Expertise.
 				</p>
 			) : (
 				<p className="expertise-picker__remaining">
@@ -135,7 +143,7 @@ export function ExpertisePicker({
 						<label>
 							<input type="checkbox" checked onChange={() => toggle(skill)} />
 							{skillLabel(skill)}
-							<span className="expertise-picker__source"> (not proficient)</span>
+							<span className="expertise-picker__source"> {staleTaken.includes(skill) ? '(Expertise from another source)' : '(not proficient)'}</span>
 						</label>
 					</li>
 				))}

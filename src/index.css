@@ -440,6 +440,8 @@ button:disabled {
   flex: 1;
   min-height: 0;
   box-sizing: border-box;
+  /* main's auto margins size this flex item by its content, so a wide table would push the page past the window. */
+  max-width: min(var(--page-max-width), 100%);
   padding: 0.75rem 1.5rem;
   display: flex;
   flex-direction: column;
@@ -2893,6 +2895,11 @@ label.wizard__field {
   border-top: 1px solid var(--line);
 }
 
+.review__class {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
 .review__label {
   font-size: 11px;
   font-weight: 600;
@@ -4807,6 +4814,20 @@ details.beast > .beast__body {
 
 .beast__block-name {
   color: var(--text);
+}
+
+/* Tablet: the 580px left column leaves the tabs too little room, so its two sub-columns stack (still scrolling as one). */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .sheet__left-column {
+    flex-basis: 280px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sheet__left-a,
+  .sheet__left-b {
+    flex: none;
+  }
 }
 
 /* ---- phone sheet (D428) — the elements below are rendered only at ≤ 760px (useMobileLayout) ---- */

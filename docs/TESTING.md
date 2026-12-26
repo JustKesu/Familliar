@@ -31,6 +31,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | level up a výměna voleb | `levelUpSwap`, `levelUpSubclassGains`, `subclassSpellcastingPrereq` |
 | Warlock | `pactWeapon`, `genieKind`, `reviewFixesQ` (`warlock3`, `warlock9`), `hexbladeDevilsSight`, `spellAliases` |
 | Wizard a kniha kouzel | `spellbookSB1`–`SB3`, `spellMasteryWM1b`, `sheetSpellsFSS`, `reviewFixesHLSB` (`evoker3`) |
+| Edit s nedokončenou volbou (Druid, Fighter / Warlock Genie) | `wizardFixesFW` |
 | Fighter | `poolGrantorTracker` (Battle Master), `proficiencyBonusUses` (Rune Knight), `abilityUses`, `psionicPools` |
 | Paladin, Cleric | `layOnHands`, `poolAmountLH2`, `fixesFSC`, `fightingStyleClassFeats` |
 | Druid, Bard, Ranger, Barbarian | `circleLand`, `twoLimits`, `rb2`, `primalHellbornRB1` |
@@ -38,6 +39,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | předměty | `fixesFSI`, `bracersOfArchery`, `itemSpellBonusClass`, `itemCostWeight` |
 | custom background | `customBackgroundCB1` |
 | mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3` |
+| tablet | `tabletSheet` |
 | DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
 | AI (mock) | `dmAiFill`, `dmAiNotes`, `dmBackToGenerator` |
 

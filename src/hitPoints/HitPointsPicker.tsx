@@ -86,11 +86,12 @@ export function HitPointsPicker({
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the class/species/feat identity via the parent's own draft-character rebuild, not on every keystroke.
 	}, [
-		character.classes.map((c) => `${c.className}|${c.classSource}|${c.level}`).join(),
+		character.classes.map((c) => `${c.className}|${c.classSource}|${c.subclass}|${c.level}`).join(),
 		character.species?.name,
 		character.background?.source === 'custom' ? '' : character.background?.name,
 		character.background?.source,
 		character.featAsiChoices,
+		character.optionalFeatureChoices,
 		character.inventory,
 		attempt,
 	])

@@ -50,6 +50,8 @@ s pilulkami; řádky Actions / Spells / Extras jako dvouřádkové bloky; wizard
 `[aria-controls="wizard-step-panel"]` (`WizardMobileStepBar` v `WizardShell.tsx`) a „Step navigation“ jako pevná
 spodní lišta. Každá nová vizuální změna sheetu / wizardu / DM musí počítat i s mobilem — do promptu „desktop
 unchanged, check 390x844 too“ a e2e s `test.use({ viewport: { width: 390, height: 844 } })`.
+Tablet (761–1100 px) má desktopový sheet, jen levý sloupec je jeden (280 px, Skills pod Proficiencies); žádná záložka nesmí
+sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`).
 Na mobilu má Short Rest aria-label „Short rest“ (malé r), na desktopu „Short Rest“ — v zz specu `/^short rest$/i`.
 
 ### Kniha kouzel Wizarda (D422–D426, D454)
@@ -158,7 +160,8 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
   Channel Divinity (`calculation/classPools.ts`), „From Wizard 4“ v Manage Feats.
 - Level up: okno výběru třídy, „+ New class…“ (s důvody zakázaných tříd). Remove level: `levelUp/levelRemoval.ts`
   (kaskáda D347–D352).
-- Edit: `ClassSwitcher.tsx`, Expertise a Mastery per třída (`creation/heldClassPicks.ts`).
+- Edit: `ClassSwitcher.tsx`, Expertise a Mastery per třída (`creation/heldClassPicks.ts`). Úrovně voleb po změně
+  třídy nebo podtřídy v Editu: `creation/grantSlots.ts` (D461).
 - M11 end-to-end e2e `e2e/multiclassEndToEnd.spec.ts`.
 
 ### AI generátor (Gemini)

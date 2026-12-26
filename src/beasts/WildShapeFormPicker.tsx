@@ -93,6 +93,22 @@ export function WildShapeFormPicker({
 	// Each option's stat block rides in `detail` as its own BeastStatBlock, which is a
 	// <details> collapsed by default — so filtering the list never forces twenty stat
 	// blocks open, it just narrows which collapsed summaries are shown.
+	// D461: a held form the current level or subclass no longer allows stays visible, so the player can see why Next is off and take it out.
+	const offeredKeys = new Set(offered.map(formKey))
+	const illegal: SearchableOption[] = value
+		.filter((form) => !offeredKeys.has(formKey(form)))
+		.map((form) => ({
+			key: formKey(form),
+			name: form.name,
+			label: (
+				<>
+					<strong>{form.name}</strong> — no longer allowed
+				</>
+			),
+			detail: 'Not a form this level and subclass allow; uncheck it to choose another.',
+			selected: true,
+			disabled: false,
+		}))
 	const options: SearchableOption[] = offered.map((beast) => {
 		const key = formKey(beast)
 		const isChosen = chosen.has(key)
@@ -118,7 +134,7 @@ export function WildShapeFormPicker({
 				name="wild-shape-form"
 				inputType="checkbox"
 				variant="choose"
-				options={options}
+				options={[...illegal, ...options]}
 				required={limits.knownForms}
 				renderCount={({ chosen: picked, required }) =>
 					`Choose ${required} Beast form${required === 1 ? '' : 's'} (chosen ${picked}).`
@@ -126,6 +142,7 @@ export function WildShapeFormPicker({
 				onToggle={(key) => {
 					const beast = offered.find((candidate) => formKey(candidate) === key)
 					if (beast) toggle(beast, !chosen.has(key))
+					else onChange(value.filter((form) => formKey(form) !== key))
 				}}
 			/>
 		</div>

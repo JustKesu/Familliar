@@ -1,28 +1,26 @@
-# Report: Divine Soul affinity (25. 12. 2026, D460)
+# Report: 11 level-up findings fixed (26. 12. 2026, D462)
 
-The user picked "Vybrat jednu": a Divine Soul Sorcerer chooses one affinity and gets only its spell, not all five.
+Daniel picked "Opravit všech 11" for `docs/REPORT-BUGS-levelup.md` (its 1, 3–6 were fixed with the wizard findings, D461; 10, 11 and
+Blessed Strikes follow as a separate task). Numbers are that report's.
 
-- `Character.divineSoulAffinity`, schema 76 (75 → 76 only tags), validate, store, export / import
-- New `src/divineSoul/` (helpers, radio picker). Asked on the Proficiencies step in creation and Edit, on the level up
-  that brings the subclass, and on any level up while a stored Divine Soul has none (pattern of `genieKind`, D407, D408)
-- `extractSubclassAlwaysPreparedSpells` reads only the chosen entry, for the sheet, the wizard and the notice about
-  another class's prepared spells
-- Subclass change or Remove level below Sorcerer 3 drops the field, and the dialog lists it
-- DECISIONS D460 and QUESTIONS.md (Nature's Ward stays open as its own item) changed on the user's choice; STATUS, DATA,
-  TESTING updated
+- 2: `lockedFeatAsiLevels` in WizardStepConditions; a locked incomplete feat card says "in Edit Character"
+- 7: `replaceableExpertise` passed to `overwrittenHeldPicks`; `keepRecordedLevels` pairs replacements in a level up too;
+  ExpertisePicker words a skill with Expertise from elsewhere correctly (`takenElsewhere`)
+- 8: `levelsOf` in levelRemoval.ts counts the damaging-cantrip clause as met on both sides
+- 9: `key` on both CharacterWizards, the Edit wizard and LevelUpWizardGate in CharacterManager.tsx
+- 12: `setSubclass` has `withoutSpellcasting`; the Spells tab shows a notice for a class with picks and no spell counts
+- 13: `takenStyles` on FightingStylePicker. 14: `heldFeatSkills` in the subclass, multiclass and Khoravar slots
+- 15: `heldToolNames` in levelGains.ts. 16: `endLostConcentration` in levelRemoval.ts. 17: `parseRoute` catches URIError
+- 18: `asksClassSkills` in CharacterWizard.tsx
 
-Merged with the parallel Portent task (D459, schema 75; its report is `git show d2bda4d:docs/REPORT.md`).
-
-Verified after the merge: typecheck, validate-data, unit 3899, full e2e 987 in two shards, all passed. New
-`e2e/divineSoulAffinity.spec.ts` (a creation and Edit, b level up 2 → 3, c schema-75 character and its next level up,
-d Remove level, e 390 px).
+Verified: VERIFIED_LINE
+New: `e2e/fixesLevelUp.spec.ts` (one test per finding except 8, which is a unit test).
 
 Rozhodnutí v kódu:
-- The radio labels name the spell, e.g. "Law (Bless)"; a unit test checks the names against the data
-- An already saved Divine Soul loses all five spells until the affinity is chosen; the Spells tab says so
+- 2: the extra ritual spell is added in Edit Character, not on the locked card
+- 16: a spell list that fails to load ends no concentration (D43)
+- 18: the level up skips the question instead of asking for the first class's skills
 
-For the user to decide:
-- XGE lets the affinity spell be replaced later by a Cleric spell. The app has no such swap, before or after this task
-- Nature's Ward by land (QUESTIONS.md)
+For the user to decide: nothing.
 
-Manual browser check for the user: none.
+Manual browser check for the user: nothing.

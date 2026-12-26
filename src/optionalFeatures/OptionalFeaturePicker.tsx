@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { loadOptionalFeatureChoicesFor, type OptionalFeatureOption } from './optionalFeatureData'
+import { loadOptionalFeatureChoicesFor, subclassOptionPrerequisites, type OptionalFeatureOption } from './optionalFeatureData'
 import { Entries } from '../markup'
 import { SearchableOptionList, type SearchableOption } from '../pickers/SearchableOptionList'
 import { ReplaceNamedPickControl } from './ReplaceOptionControl'
@@ -123,14 +123,16 @@ export function OptionalFeaturePicker({
 		const taken = value.includes(option.name)
 		const checked = taken && options.find((candidate) => candidate.name === option.name) === option
 		const swappedOut = replaceable && !taken && lockedValues.includes(option.name)
+		// D19/D461: an option above this level is shown with its reason; one already held stays uncheckable.
+		const { eligible, reasons } = subclassOptionPrerequisites(option, className, level, subclassName)
 		return {
 			key: optionKey(option),
 			name: option.name,
 			book: option.source,
 			detail: resolverData ? <ResolvedEntries entries={option.entries} data={resolverData} /> : <Entries entries={option.entries} />,
 			selected: checked,
-			disabled: !checked && (taken || remaining <= 0 || swappedOut),
-			...(swappedOut ? { disabledReason: 'Being replaced in this level up.' } : {}),
+			disabled: !checked && (taken || remaining <= 0 || swappedOut || !eligible),
+			...(swappedOut ? { disabledReason: 'Being replaced in this level up.' } : eligible ? {} : { disabledReason: reasons.join(' or ') }),
 			locked: checked && lockedValues.includes(option.name),
 		}
 	})

@@ -87,6 +87,18 @@ test('SCL-1 c, d: a CR 10 monster scaled to CR 1 has fewer attacks and less HP; 
   await expect(groupCard(page, 'Haunting Revenant').locator('.encounter-group__meta')).toHaveText('CR 10 · 5900 XP each')
 })
 
+test('BUGS-dm2: a CR 0 Commoner scaled to CR 1 hits for about the damage of CR 1', async ({ page }) => {
+  await seed(page, 8, [group('g-commoner', 'Commoner', 1)].map((g) => ({ ...g, oneInitiative: false })))
+  await page.evaluate((key) => {
+    const data = JSON.parse(localStorage.getItem(key)!)
+    data.encounters[0].notes = ''
+    localStorage.setItem(key, JSON.stringify(data))
+  }, KEY)
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await groupCard(page, 'Commoner').getByRole('combobox', { name: 'Commoner CR' }).selectOption('1')
+  await expect((await statBlock(page, 'Commoner')).getByRole('region', { name: 'Actions' })).toContainText('12 (5d4)')
+})
+
 test('SCL-1 e: a schema 4 encounter loads unchanged', async ({ page }) => {
   await seed(page, 4, [group('g-wolf', 'Wolf', 2)])
   await page.goto('/#/dm')

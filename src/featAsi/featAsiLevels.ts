@@ -174,12 +174,12 @@ export function grantedFeatsOf(
 /**
  * D253: the ability scores as they stand below `level` — base, background, every lower-level ASI/feat, the
  * background origin feat and manual feats, through the calculation layer. Items never count: the inventory
- * (attuned and custom items, item feats) is left out.
+ * (attuned and custom items, item feats) is left out. Neither do the level 20 capstones (D449): the classes, their only input, are left out too.
  */
 export function abilityScoresBelowLevel(draft: Character, feats: readonly FeatEntry[], level: number): Partial<Record<Ability, number>> {
 	const { inventory: _inventory, ...withoutItems } = draft
 	// loadFeats keeps each feats.json object whole, so it carries the ability fields the calculation layer reads.
-	const scores = computeAbilityScores({ ...withoutItems, featAsiChoices: (draft.featAsiChoices ?? []).filter((choice) => choice.level < level) }, feats as unknown as FeatEffectEntry[])
+	const scores = computeAbilityScores({ ...withoutItems, classes: [], featAsiChoices: (draft.featAsiChoices ?? []).filter((choice) => choice.level < level) }, feats as unknown as FeatEffectEntry[])
 	return Object.fromEntries(ABILITIES.flatMap((ability) => (scores[ability].status === 'known' ? [[ability, scores[ability].value.score]] : []))) as Partial<Record<Ability, number>>
 }
 
