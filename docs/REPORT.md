@@ -30,4 +30,4 @@ an attuned item works in the backpack too (D216); Sword of Kas's critical range 
 Left from the previous report: the Armorer's model weapons have no attack line (needs a stored armour model); the fight estimate counts
 one line of a spell with two different rolls (Ice Storm).
 
-Manual browser check for the user: nothing.
+Manual browser check for the user: from D483, with the real AI key: "fire mage" (asks for a level), "fire mage, level 5".

@@ -6449,8 +6449,8 @@ Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
 
 ## D471 — Hráčská postava z jedné věty
 
-Zvolil Claude 26. 12. 2026 podle bodu 9 v AI-GEN-PLAN, bez Daniela. Body (b), (c) a (d) má Daniel na kartách a může je
-změnit. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
+Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D483, ostatní
+zvolil Claude podle bodu 9 v AI-GEN-PLAN. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
 (a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
 třídou, ne NPC.
 (b) Když věta úroveň neřekne, postava má úroveň 1 a obrazovka to napíše. AI úroveň hráčské postavy neodhaduje, určuje ji družina.
@@ -6594,6 +6594,17 @@ odolnosti a imunity, jazyky a nástroje, Wraps of Unarmed Power a Eldritch Claw 
 (d) Bonus ke všem ability checks platí i pro iniciativu, je to Dexterity check. Platí i pro custom předmět.
 (e) Rychlost ze dvou řádků téhož předmětu se počítá jednou, jako ostatní bonusy (D457).
 (f) Staff, Wooden Staff a Wand of Orcus jdou držet a útočit s nimi.
+
+## D483 — Úroveň hráčské postavy z věty
+
+Mění D471 b. Rozhodl Daniel 26. 12. 2026 slovy: když úroveň neřekne, má mu appka napsat, že chybí a musí ji zadat, nebo může
+popsat, co od postavy čeká a jak má být silná, a AI podle toho postavu navrhne.
+(a) Věta s úrovní: platí ta úroveň.
+(b) Věta bez úrovně, která popisuje sílu, zkušenost, co má postava zvládnout, nebo jak silná je družina: AI úroveň navrhne a
+panel ji ukáže i s důvodem.
+(c) Věta bez obojího („ohnivý mág“): nic nevznikne, panel napíše, co doplnit, a popis zůstane v poli. Stojí to jedno volání AI.
+(d) Totéž čte „Change it“: „ať je silnější“ smí úroveň změnit, změna bez zmínky o síle ji nechá.
+(e) NPC zůstává podle D466 c a D475.
 
 ## D484 — Death save počítá bonusy ke všem savům
 
