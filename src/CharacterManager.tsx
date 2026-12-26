@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CharacterList } from './characters/CharacterList'
-import { CharacterStore, type CharacterTextField, type HitPointFields, type RestFields, type UnreadableCharacter } from './storage/characterStore'
+import { CHARACTERS_KEY, CharacterStore, type CharacterTextField, type HitPointFields, type RestFields, type UnreadableCharacter } from './storage/characterStore'
 import { StorageError } from './storage/errors'
+import { useStoredElsewhere } from './storage/useStoredElsewhere'
 import { download } from './app/download'
 import type {
 	AbilityIncreaseMap,
@@ -31,7 +32,6 @@ import { isMulticlass } from './calculation/characterLevel'
 import { editCharacterBlockedReason } from './levelUp/levelUpSteps'
 import type { CharacterRoute, DmRoute } from './navigation/route'
 import { NpcList } from './dm/NpcList'
-import { useCloudApplied } from './cloud/useCloudApplied'
 import { useNpcJob } from './npcGen/npcJob'
 import type { Navigate } from './navigation/useRoute'
 
@@ -84,7 +84,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 	/** D466: the AI saves the NPC on its own, whichever screen is open by then. */
 	const { result: npcResult } = useNpcJob()
 	useEffect(refresh, [store, npcResult])
-	useCloudApplied(refresh)
+	useStoredElsewhere(CHARACTERS_KEY, refresh)
 
 	/* Unknown/invalid id, or one that stopped existing (the character whose sheet/wizard was open got deleted) — back to the list, replacing rather than pushing (build order brief, R1b table). */
 	useEffect(() => {
@@ -496,15 +496,18 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 			<main>
 				{actionError && <p className="error">{actionError}</p>}
 				<div className="char-create">
-					<CharacterWizard
-						/* The wizard seeds itself once: without a key a hash-only move to another character would save this one's draft over it. */
-						key={`edit|${character.id}`}
-						store={characterStore}
-						character={character}
-						onSaved={handleWizardSaved}
-						/* Nothing has been written at this point — the stored character is untouched. */
-						onCancel={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
-					/>
+					{/* The wizard seeds itself once: without a key a hash-only move to another character would save this one's draft over it. */}
+					<AsOpened key={`edit|${character.id}`} character={character}>
+						{(opened) => (
+							<CharacterWizard
+								store={characterStore}
+								character={opened}
+								onSaved={handleWizardSaved}
+								/* Nothing has been written at this point — the stored character is untouched. */
+								onCancel={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
+							/>
+						)}
+					</AsOpened>
 				</div>
 			</main>
 		)
@@ -514,18 +517,27 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 		<main>
 			{actionError && <p className="error">{actionError}</p>}
 			<div className="char-create">
-				<LevelUpWizardGate
-					key={`${character.id}|${route.levelClass?.className ?? ''}|${route.levelClass?.classSource ?? ''}`}
-					store={characterStore}
-					character={character}
-					levelClass={route.levelClass}
-					onSaved={handleWizardSaved}
-					onCancel={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
-					onUnavailable={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
-				/>
+				<AsOpened key={`${character.id}|${route.levelClass?.className ?? ''}|${route.levelClass?.classSource ?? ''}`} character={character}>
+					{(opened) => (
+						<LevelUpWizardGate
+							store={characterStore}
+							character={opened}
+							levelClass={route.levelClass}
+							onSaved={handleWizardSaved}
+							onCancel={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
+							onUnavailable={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
+						/>
+					)}
+				</AsOpened>
 			</div>
 		</main>
 	)
+}
+
+/** D493: a wizard keeps the character it opened; one changed meanwhile would mix with the draft. The wizard compares the two when it saves. */
+function AsOpened({ character, children }: { character: Character; children: (opened: Character) => ReactNode }): ReactNode {
+	const [opened] = useState(character)
+	return children(opened)
 }
 
 /** D333: a typed #/edit/<id> for a multiclass character without a level history never shows the wizard. */

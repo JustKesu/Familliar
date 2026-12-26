@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useCloudApplied } from '../cloud/useCloudApplied'
+import { useStoredElsewhere } from '../storage/useStoredElsewhere'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { withPossibleSummons } from '../encounters/aiSummon'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
-import { EncounterStore, groupName, type Encounter } from '../encounters/encounterStore'
+import { ENCOUNTER_STORAGE_KEY, EncounterStore, groupName, type Encounter } from '../encounters/encounterStore'
 import { groupMonster, loadScaledMonsterData } from '../encounters/scaleMonster'
 import type { Navigate } from '../navigation/useRoute'
 import { useLoaded } from './Bestiary'
@@ -16,7 +16,7 @@ export function encounterSummary(encounter: Encounter): string {
 export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 	const store = useMemo(() => new EncounterStore(), [])
 	const [result, setResult] = useState(() => store.read())
-	useCloudApplied(() => setResult(store.read()))
+	useStoredElsewhere(ENCOUNTER_STORAGE_KEY, () => setResult(store.read()))
 	const [pendingDelete, setPendingDelete] = useState<Encounter | null>(null)
 	const [confirmClear, setConfirmClear] = useState(false)
 	const [writeError, setWriteError] = useState<string | null>(null)
@@ -61,9 +61,13 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 			{result.error && (
 				<div className="dm__error" role="alert">
 					<strong>Saved encounters could not be read.</strong> {result.error}{' '}
-					<button type="button" className="encounters__clear" onClick={() => setConfirmClear(true)}>
-						Clear encounter data
-					</button>
+					{result.newer ? (
+						'Reload the page to open them.'
+					) : (
+						<button type="button" className="encounters__clear" onClick={() => setConfirmClear(true)}>
+							Clear encounter data
+						</button>
+					)}
 				</div>
 			)}
 			{result.skipped > 0 && (

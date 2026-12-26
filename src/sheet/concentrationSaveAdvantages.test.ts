@@ -9,6 +9,10 @@ describe('concentrationSaveAdvantageLines', () => {
 		])
 	})
 
+	it('Durable gives its own line about death saves', () => {
+		expect(concentrationSaveAdvantageLines([], [{ name: 'Durable', source: 'XPHB' }])).toEqual(['Advantage on Death Saving Throws (Durable)'])
+	})
+
 	it('other sources and other names give none', () => {
 		expect(concentrationSaveAdvantageLines([{ name: 'Eldritch Mind', source: 'PHB' }, { name: 'Agonizing Blast', source: 'XPHB' }], [{ name: 'War Caster', source: 'PHB' }])).toEqual([])
 	})

@@ -40,7 +40,7 @@ import { canSpendResource, freeCastResources, remainingUses, withFreeCastResourc
 import { computeCharacterResources, shortRestRecovery, subLimitKeys, type ResourceFeature } from '../calculation/resources'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
-import { computeSavingThrows, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
+import { computeSavingThrows, deathSaveMode, deathSaveProficiency, deathSaveRegainsFrom, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
 import { computePassiveInsight, computePassiveInvestigation, computePassivePerception, computeSkills, SKILL_ABILITIES, SKILL_LABELS, SKILLS, type Skill, type SkillValue } from '../calculation/skills'
 import { ABILITY_ABBREVIATIONS, type AbilityAbbreviation } from '../calculation/abilityAbbreviations'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting, type ClassSpellcastingAbility } from '../calculation/spellcasting'
@@ -1716,7 +1716,7 @@ const TEXT_COMMIT_IDLE_MS = 500
 /**
  * One collapsible free-text field (slice 9d2). The <details> is uncontrolled like
  * every other on the sheet, so each section opens and closes on its own. The
- * displayed value is the local draft alone; the write to storage is debounced
+ * displayed value is the local draft; the write to storage is debounced
  * and flushed on blur, on unmount and when the page goes away (D116). The parent
  * keys this by character id.
  */
@@ -1736,6 +1736,10 @@ function TextSection({
 	useEffect(() => {
 		latestOnEdit.current = onEdit
 	})
+	// D493: text saved in another tab replaces the draft, or typing here would write the old text back.
+	useEffect(() => {
+		if (pending.current === null) setDraft(stored ?? '')
+	}, [stored])
 
 	function flush(): void {
 		const scheduled = pending.current
@@ -3042,7 +3046,9 @@ function CharacterSheetBody({
 		maxHpOverride: character.maxHpOverride,
 		temporaryHitPoints: character.play?.temporaryHitPoints,
 		deathSaves: character.play?.deathSaves,
-		deathSaveBonuses: buildDeathSaveBonuses(character.inventory ?? [], itemRefs ?? []),
+		deathSaveBonuses: [...deathSaveProficiency(character.classes), ...buildDeathSaveBonuses(character.inventory ?? [], itemRefs ?? [])],
+		deathSaveRegainsFrom: deathSaveRegainsFrom(character),
+		deathSaveMode: deathSaveMode(saveAdvantages),
 		onEditHitPoints,
 		onDeathSaveRolled: recordDeathSaveRoll,
 		onDamaged: (damage) => setConcentrationHit(concentratingOn !== null ? { characterId: character.id, spell: concentratingOn.name, damage } : null),

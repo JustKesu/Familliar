@@ -134,6 +134,8 @@ export interface EncounterReadResult {
 	skipped: number
 	/** Set when the whole key is unreadable. */
 	error: string | null
+	/** The data is fine, only this page is an older app version; never offered for clearing (as D354). */
+	newer?: true
 }
 
 const isString = (value: unknown): value is string => typeof value === 'string'
@@ -285,7 +287,7 @@ export class EncounterStore {
 		this.storage = storage ?? browserStorage()
 	}
 
-	private readRaw(): { entries: unknown[]; stored: unknown[] | null } | { error: string } {
+	private readRaw(): { entries: unknown[]; stored: unknown[] | null } | { error: string; newer?: true } {
 		if (!this.storage) return { error: 'Browser storage is not available.' }
 		let raw: string | null
 		try {
@@ -302,7 +304,7 @@ export class EncounterStore {
 		}
 		if (!isRecord(parsed) || !Array.isArray(parsed.encounters)) return { error: 'The saved data is not a list of encounters.' }
 		const version = parsed.schemaVersion
-		if (typeof version === 'number' && version > ENCOUNTER_SCHEMA_VERSION) return { error: `Saved with schema version ${version}; this app supports up to ${ENCOUNTER_SCHEMA_VERSION}.` }
+		if (typeof version === 'number' && version > ENCOUNTER_SCHEMA_VERSION) return { error: `Saved with schema version ${version}; this app supports up to ${ENCOUNTER_SCHEMA_VERSION}.`, newer: true }
 		if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return { error: 'The saved data has an unknown schema version.' }
 		return {
 			// D43: an entry that stays invalid is written back exactly as it was.
@@ -313,7 +315,7 @@ export class EncounterStore {
 
 	read(): EncounterReadResult {
 		const raw = this.readRaw()
-		if ('error' in raw) return { encounters: [], skipped: 0, error: raw.error }
+		if ('error' in raw) return { encounters: [], skipped: 0, ...raw }
 		const encounters = raw.entries.filter(isEncounter)
 		return { encounters, skipped: raw.entries.length - encounters.length, error: null }
 	}

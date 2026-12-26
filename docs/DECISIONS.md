@@ -6685,3 +6685,23 @@ případném snížení savem) a výjimku Radiant / Critical Hit. Tlačítka: ho
 (c) Troll, Troll Limb, Revenant a Relentless Juggernaut regenerují i z 0 HP a umírají, až když v tahu neregenerují. Jejich tah
 se proto na 0 HP nepřeskočí, dokud DM neklikne „Dies“. Mění D434 jen pro ně. Uloženo v `combat.uses`, schéma se nemění.
 (d) Typ zranění appka nezná, výjimky posoudí DM. Připomínky se po obnovení stránky neukážou znovu, jako u Recharge.
+
+## D492 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D484 (ať rozhodnou pravidla) a D485.
+(a) Monk od úrovně 14 přičte k death savu Proficiency Bonus: Disciplined Survivor dává zdatnost ve všech saving throws.
+(b) Champion od úrovně 18 (Survivor) se na 18 až 20 vrátí na 1 HP, jako při hozené 20.
+(c) Když má postava výhodu na death save vždy (Durable, Champion 18, Reborn), appka hodí dvě kostky a platí vyšší. Touch of Death
+dává stejně nevýhodu a obojí se vyruší. Mění D117. Výhoda jen za podmínky (Phantom 9 s trinketem) se nepočítá.
+(d) Tvorovi na 0 HP, kterého Next turn přeskočí, kola stavu ubývají také. Počet kol se zahodí, když stav zmizel ze sheetu NPC.
+
+## D493 — Appka otevřená ve dvou záložkách a odmítnuté uložení
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Opravy z lovu chyb v ukládání.
+(a) Obrazovky, které jen ukazují uložená data (sheet, seznamy, boj, knihovna monster), je po zápisu z jiné záložky načtou znovu.
+Dřív další klik zapsal starou hodnotu a změnu z druhé záložky vrátil (HP, inventář, poznámky, kolo boje).
+(b) Edit, level up a příprava souboje si drží svůj koncept. Když se mezitím totéž změnilo jinde, první Save to jen oznámí, druhý
+změnu nahradí. HP, inventář, peníze, poznámky a stav hry wizard neupravuje, bere je vždy aktuální.
+(c) Když se zranění, léčení nebo stav nepodaří zapsat na sheet NPC, boj zůstane beze změny. Dřív uložený boj hlášku o chybě smazal.
+(d) Souboje uložené novější verzí appky nejdou smazat tlačítkem „Clear encounter data“, stačí obnovit stránku (jako postavy, D354).
+(e) Na mobilu je hláška o neuloženém kroku u sheetu připnutá nad spodní lištou, předtím zůstala nahoře mimo obraz.

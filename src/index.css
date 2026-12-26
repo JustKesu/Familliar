@@ -1046,6 +1046,13 @@ label.wizard__field {
   font-size: 12px;
 }
 
+/* On its own line, so the button stays as narrow as without it (D492). */
+.sheet__death-save-mode {
+	display: block;
+	font-size: 9px;
+	line-height: 1.1;
+}
+
 .sheet__death-save-word {
   font: 700 13px/1 var(--font-heading);
   letter-spacing: 0.08em;
@@ -5087,6 +5094,20 @@ details.beast > .beast__body {
 
   .sheet-view > .sheet {
     display: block;
+  }
+
+  /* The page scrolls here, so an error above the sheet would be out of sight and a refused save would look saved. */
+  .sheet-view > .error {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    z-index: 60;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--damage);
+    border-radius: 12px;
+    background: var(--surface);
   }
 
   .sheet__mobile-header {

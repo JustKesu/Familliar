@@ -347,7 +347,7 @@ export function BestiaryBrowser({
 					<input
 						ref={fileInputRef}
 						type="file"
-						accept="application/json"
+						accept=".json,application/json"
 						aria-label="Import monsters file"
 						hidden
 						onChange={(event) => {

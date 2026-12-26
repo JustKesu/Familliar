@@ -4,7 +4,6 @@ Co není rozhodnuté. Rozhodnutá otázka se odsud smaže a zapíše do `docs/DE
 
 ## Větší
 
-- **Nature's Ward:** ukazovat na sheetu odolnost podle zvolené krajiny (Circle of the Land, Druid 10)?
 - **Plné e2e testy trvají v cloudu 9–10 minut** (lokálně 3). Rozdělit, zrychlit, nebo nechat?
 
 ## Drobné, s doporučením nechat být

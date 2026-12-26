@@ -129,6 +129,7 @@ import { DivineSoulAffinityChoice } from '../divineSoul/DivineSoulAffinityChoice
 import { AFFINITY_SWAP_LEVEL, affinityEntryFor, affinitySwapFor, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { useWisdomSaveHeld } from '../kensei/useWisdomSaveHeld'
 import { ConfirmDialog } from '../app/ConfirmDialog'
+import { buildText, withCarriedFrom } from './changedElsewhere'
 import { WizardMobileStepBar, WizardNavButtons, WizardStepList } from './WizardShell'
 import { useMobileLayout } from '../sheet/useMobileLayout'
 import {
@@ -298,6 +299,7 @@ export function CharacterWizard({
 	/** D175: the chosen species' sizes, tagged like speciesSkillShape — the completion check needs them before the picker's panel would mount. */
 	const [speciesSizeShape, setSpeciesSizeShape] = useState<{ key: string; sizes: string[] } | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
+	const [replacedBuild, setReplacedBuild] = useState<string | null>(null)
 	/** D337: held classes of a multiclass Edit whose Expertise or mastery grant failed to load; any blocks the save. */
 	const [failedGrantClasses, setFailedGrantClasses] = useState<{ className: string; classSource: string }[]>([])
 	const grantLoadMessages = failedGrantClasses.map((cls) => `${cls.className} data failed to load. Reload the page and try again.`)
@@ -2004,7 +2006,7 @@ export function CharacterWizard({
 	 * (D381); `maxHp` not resolved yet changes nothing, matching what leaving
 	 * this `undefined` already does in saveCharacter.
 	 */
-	function computedCurrentHp(): number | undefined {
+	function computedCurrentHp(character: Character | undefined): number | undefined {
 		if (!maxHp) return undefined
 		if (character === undefined) {
 			return maxHp.current.status === 'known' ? maxHp.current.value : undefined
@@ -2016,19 +2018,37 @@ export function CharacterWizard({
 		return maxHp.previous ? currentHpFollowingMaxHp(character.currentHp, maxHitPointsDelta(maxHp.previous, maxHp.current)) : undefined
 	}
 
+	/** D493: null = the build changed elsewhere since the wizard opened, and the user has not yet confirmed replacing it. */
+	function characterToSave(): Character | undefined | null {
+		if (character === undefined) return undefined
+		const stored = store.list().find((entry) => entry.id === character.id)
+		if (!stored) throw new Error('This character was deleted in another tab, so the changes have nowhere to go.')
+		const build = buildText(stored)
+		if (build !== buildText(character) && build !== replacedBuild) {
+			setReplacedBuild(build)
+			return null
+		}
+		return withCarriedFrom(character, stored)
+	}
+
 	function handleSave(): void {
 		try {
+			const existing = characterToSave()
+			if (existing === null) {
+				setSaveError('This character was changed in another tab while you were here. Save again to replace that change with yours, or cancel to keep it.')
+				return
+			}
 			const saved = saveCharacter(
 				store,
 				state.data,
 				selectedBackground?.skillProficiencies,
 				stepConditions,
 				buildStartingInventory(classEquipmentOffer, backgroundEquipmentOffer, state.data.startingEquipment),
-				character,
+				existing,
 				levelUp?.level,
-				computedCurrentHp(),
+				computedCurrentHp(existing),
 				pickSources,
-				levelUp && character ? resourceUsesAfterLevelUp(character, draftClasses, proficiencyData.classes) : undefined,
+				levelUp && existing ? resourceUsesAfterLevelUp(existing, draftClasses, proficiencyData.classes) : undefined,
 				newGrantSlots?.slots,
 			)
 			setSaveError(null)

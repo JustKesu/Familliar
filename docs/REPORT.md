@@ -1,22 +1,31 @@
-# Report: Undead Fortitude and Regeneration reminders in a fight (26. 12. 2026, D491)
+# Report: bug hunt in saving (26. 12. 2026)
 
-Added `src/encounters/survival.ts` (traits read from the monster's own text) and its UI in `EncounterRun.tsx`:
-- A drop from above 0 to 0 HP opens a CON save in the row: DC 5 + damage taken, exceptions, roll (respects ADV), Set to 1 HP, close
-- A turn start of a wounded monster with Regeneration shows a strip: amount, the printed exception, Heal N, close
-- Troll, Troll Limb, Revenant and Relentless Juggernaut regenerate from 0 HP, so `nextTurn` no longer skips them until "Dies";
-  the mark is `combat.uses[id].rises`, no schema change
+Scope: data in this browser only (characters, NPCs, encounters, monster library, settings). Online saving (D472) was left out.
+Fixes are D493.
 
-Checked first: no earlier decision or KNOWN-ACCEPTED entry left these two out on purpose.
+Fixed:
+- Two tabs: every screen kept its old copy and the next click wrote it back. New `src/storage/useStoredElsewhere.ts` re-reads on the
+  browser's `storage` event; used by CharacterManager, EncounterList, EncounterRun, its NPCs and `useMonsterLibrary`.
+- Notes, Appearance, Backstory (`TextSection`): the draft ignored a newer stored text and typing wrote the old one back.
+- Edit and level up replaced the whole character with the state from when the wizard opened, hit points and inventory included.
+  `src/creation/changedElsewhere.ts`; the wizard keeps the character it opened (`AsOpened`) and compares at save.
+- Encounter setup replaced a setup saved elsewhere without a word. First Save now warns, second replaces.
+- Fight: a refused write to an NPC's sheet was followed by a successful save of the fight, which cleared the error. Now nothing changes.
+- "Clear encounter data" was offered for data saved by a newer app version.
+- Phone: the error of a refused save stood above the sheet, out of sight after scrolling.
+- Export released the file right after the click, which Safari on iPhone may answer with an empty file. Precaution, not reproduced here.
+- Import file pickers accept `.json` by name too, some phones do not know its type. Precaution, not reproduced here.
 
-Rozhodnutí v kódu:
-- The roll never changes HP by itself; "Set to 1 HP" is offered before the roll too, for physical dice
-- An open Fortitude save survives Next turn but not a reload, like the recharge strip
-- A fight saved before this change keeps a troll already at 0 HP as dead
-- Lowering a troll's CR mid-fight to 0 HP (D464) does not mark it as able to rise
+Checked, no bug found:
+- Import and stored data: about 20 000 damaged variants of 4 built characters (every field, 11 wrong values, one-off script, not kept).
+  Each was refused with a readable message or loaded and stayed editable; export and import returned the same character.
+- Failed import leaves the store as it was. Damaged and newer characters survive every write. Read in code: migrations, NPC copy, delete.
 
-Verified: typecheck, unit tests (every holder in the data), validate-data, full e2e (new `dmSurvival`, desktop and 390 px); then main moved (D490, armor model
-counters): typecheck, unit tests and the touched e2e files again.
+Verified: typecheck, unit tests, validate-data, full e2e (1127). New `e2e/twoTabs.spec.ts`: every scenario fails on the old code.
 
-For the user to decide: nothing; D491 is Claude's choice and can be reverted.
+Rozhodnutí v kódu: English wording of the three new messages; theme and flame do not follow another tab, nothing is lost there.
 
-Manual browser check for the user: how the Undead Fortitude lines look in a row on a phone.
+For the user to decide: nothing.
+Gap left as is: a note refused on a full storage stays only in the text field; leaving the sheet loses it (the error says it was not saved).
+
+Manual browser check for the user: Export on an iPhone, if there is one at hand.

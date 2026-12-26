@@ -13,12 +13,14 @@
  */
 
 import { ABILITIES, type Ability } from '../abilities/abilityScores'
+import type { RollMode } from '../dice/roll'
 import { hasElegantCourtier } from '../kensei/kensei'
 import type { Character, CharacterClass } from '../storage/character'
 import { ABILITY_ABBREVIATIONS, type AbilityAbbreviation } from './abilityAbbreviations'
 import { computeAbilityScore } from './abilityScores'
 import { firstClass } from './characterLevel'
 import { featSavingThrowProficiencyNames, type FeatEffectEntry } from './featEffects'
+import { hasSubclass } from './featureGrants'
 import { saveFeatureBonuses } from './featureModifierBonuses'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { itemSaveProficiency, type ItemProficiencyGrant } from './itemProficiencies'
@@ -53,6 +55,23 @@ const CLASS_SAVE_GRANTS: readonly { className: string; level: number; featureNam
 
 /** A6, XPHB Paladin 6: "a bonus to saving throws equal to your Charisma modifier (minimum bonus of +1)"; inactive while Incapacitated. */
 const AURA_OF_PROTECTION = { className: 'Paladin', level: 6 }
+
+/** D492: "proficiency in all saving throws" covers a Death Saving Throw too, which is a saving throw without an ability. */
+export function deathSaveProficiency(classes: Character['classes']): Contribution[] {
+	const grant = CLASS_SAVE_GRANTS.find((entry) => entry.abilities === ABILITIES && classes.some((cls) => cls.className === entry.className && cls.classSource === 'XPHB' && cls.level >= entry.level))
+	const bonus = computeProficiencyBonus(classes)
+	return grant && bonus.status === 'known' ? [{ source: `Proficiency Bonus (${grant.featureName})`, amount: bonus.value }] : []
+}
+
+/** D492: read from the lines shown under Saving Throws, so a source listed there also counts; one of each cancels out. */
+export function deathSaveMode(saveLines: readonly string[]): RollMode {
+	const has = (word: string) => saveLines.some((line) => line.startsWith(`${word} on Death Saving Throws`))
+	if (has('Advantage') === has('Disadvantage')) return 'normal'
+	return has('Advantage') ? 'advantage' : 'disadvantage'
+}
+
+/** D492, XPHB Champion 18 (Survivor): "when you roll 18–20 on a Death Saving Throw, you gain the benefit of rolling a 20 on it." */
+export const deathSaveRegainsFrom = (character: Character): number => (hasSubclass(character, 'Fighter', 'Champion', 18) ? 18 : 20)
 
 /** Must tolerate a further status being added later (mirrors skills.ts's SkillProficiencyStatus, D45); not a boolean. */
 export type SavingThrowProficiencyStatus = 'none' | 'proficient'

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useStoredElsewhere } from '../storage/useStoredElsewhere'
 import type { KeyValueStorage } from '../storage/characterStore'
 import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from '../storage/syncItems'
 
@@ -173,9 +174,10 @@ export class MonsterLibraryStore {
 	}
 }
 
-/** The library as stored, re-read whenever any MonsterLibraryStore writes. */
+/** The library as stored, re-read whenever any MonsterLibraryStore writes, in this tab or another. */
 export function useMonsterLibrary(): MonsterLibraryReadResult {
 	const [result, setResult] = useState(() => new MonsterLibraryStore().read())
+	useStoredElsewhere(MONSTER_LIBRARY_KEY, () => setResult(new MonsterLibraryStore().read()))
 	useEffect(() => {
 		const reread = () => setResult(new MonsterLibraryStore().read())
 		globalThis.addEventListener(CHANGED_EVENT, reread)

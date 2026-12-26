@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { rollKeepOne } from '../dice/roll'
+import { rollKeepOne, type RollMode } from '../dice/roll'
 import { type Calculated, type Contribution } from '../calculation/types'
 import { applyDamage, applyHealing, grantTemporaryHitPoints, isInstantDeath, type HitPointPools } from '../hitPoints/damageHealing'
 import {
@@ -32,6 +32,10 @@ export interface HitPointProps {
 	deathSaves: CharacterDeathSaves | undefined
 	/** D484: bonuses to every saving throw from what the character still wears; a death save has no ability modifier. */
 	deathSaveBonuses?: readonly Contribution[]
+	/** D492: the lowest die that counts as a 20; 20 when absent. */
+	deathSaveRegainsFrom?: number
+	/** D492: Advantage or Disadvantage the character always has; normal when absent. */
+	deathSaveMode?: RollMode
 	onEditHitPoints?: (hitPoints: HitPointFields) => void
 	/** D117: the rolled number goes up to the sheet, which logs it and keeps it readable after a natural 20 ends the dying. */
 	onDeathSaveRolled?: (result: DeathSaveRollResult) => void
@@ -93,9 +97,9 @@ function deathSaveBonus(hp: HitPointProps): number {
 	return (hp.deathSaveBonuses ?? []).reduce((sum, row) => sum + row.amount, 0)
 }
 
-function applyDeathSave(hp: HitPointProps, rolled: number): void {
-	const result = applyDeathSaveRoll(hp.deathSaves ?? NO_DEATH_SAVES, rolled, deathSaveBonus(hp))
-	hp.onDeathSaveRolled?.(result)
+function applyDeathSave(hp: HitPointProps, rolled: number, dice: readonly number[] = []): void {
+	const result = applyDeathSaveRoll(hp.deathSaves ?? NO_DEATH_SAVES, rolled, deathSaveBonus(hp), hp.deathSaveRegainsFrom)
+	hp.onDeathSaveRolled?.(dice.length > 1 ? { ...result, dice } : result)
 	// A natural 20 is a heal like any other: 1 hit point back, and the progress goes with the dying.
 	writeDeathSaves(hp, { currentHp: result.regainsHitPoint ? 1 : 0, deathSaves: result.regainsHitPoint ? undefined : result.progress })
 }
@@ -174,11 +178,12 @@ function DeathSaveMarks({ label, count, className }: { label: string; count: num
 	)
 }
 
-/** D111 inside the HP card: the marks and the app's own d20 (no ability modifier and no advantage, D117; bonuses to every saving throw count, D484). */
+/** D111 inside the HP card: the marks and the app's own d20 (no ability modifier, D117; bonuses to every saving throw count, D484; so does an Advantage that always holds, D492). */
 function DeathSaveCard({ hp, onOpen }: { hp: HitPointProps; onOpen?: () => void }): ReactNode {
 	const progress = hp.deathSaves ?? NO_DEATH_SAVES
 	const state = deathSaveState(progress)
 	const bonus = deathSaveBonus(hp)
+	const mode = hp.deathSaveMode ?? 'normal'
 	return (
 		<div className="sheet__death-saves" role="group" aria-label="Death saving throws">
 			<HpLabel text="Death Saves" onOpen={onOpen} />
@@ -188,8 +193,12 @@ function DeathSaveCard({ hp, onOpen }: { hp: HitPointProps; onOpen?: () => void 
 					<DeathSaveMarks label="Failures" count={progress.failures} className="sheet__death-save-failures" />
 				</div>
 				{state === 'rolling' ? (
-					<button type="button" className="sheet__death-save-roll-button" aria-label="Roll death save" onClick={() => applyDeathSave(hp, rollKeepOne(20, 0, 'normal').kept)}>
+					<button type="button" className="sheet__death-save-roll-button" aria-label="Roll death save" onClick={() => {
+							const { kept, dice } = rollKeepOne(20, 0, mode)
+							applyDeathSave(hp, kept, dice)
+						}}>
 						d20{bonus === 0 ? '' : bonus > 0 ? `+${bonus}` : bonus}
+						{mode !== 'normal' && <span className="sheet__death-save-mode">{mode === 'advantage' ? ' ADV' : ' DIS'}</span>}
 					</button>
 				) : (
 					<span className="sheet__death-save-word" data-state={state}>
@@ -319,6 +328,7 @@ function DeathSaveRecord(hp: HitPointProps): ReactNode {
 			</p>
 			<p className="sheet__death-save-state">Damage at 0 HP adds one failure automatically. Critical hit: add one more with Failure. Damage left over at 0 HP that reaches the HP maximum kills outright.</p>
 			{bonuses.length > 0 && <p className="sheet__death-save-state">Added to the roll: {bonuses.map((row) => `${row.source} ${row.amount > 0 ? '+' : ''}${row.amount}`).join(', ')}</p>}
+			{(hp.deathSaveRegainsFrom ?? 20) < 20 && <p className="sheet__death-save-state">A roll of {hp.deathSaveRegainsFrom}–20 counts as a 20 (Survivor).</p>}
 			<p>
 				<button type="button" disabled={finished} onClick={() => writeDeathSaves(hp, { currentHp: 0, deathSaves: recordSuccesses(progress) })}>
 					Success

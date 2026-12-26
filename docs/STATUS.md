@@ -7,7 +7,7 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 75 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 81 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
@@ -146,7 +146,7 @@ Druhý styl Championa: `subclassStyleProgression` (fightingStyleData.ts), ulože
 Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `MysticArcanumPicker`), kouzla na sheet `loadArcanumGrants` (combinedSpells.ts, D463).
 
 ### Ruční tabulky bonusů a poolů
-Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478, `buildDeathSaveBonuses` D484); stálé
+Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478, `buildDeathSaveBonuses` D484, ze schopností `deathSaveProficiency`, `deathSaveRegainsFrom` v `savingThrows.ts` D492); stálé
 účinky známé jen z textu předmětu a opravy polí, která říkají víc než text: `src/inventory/itemTextEffects.ts` (D482); zbraně
 `weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402, Battle Ready D479; `abilityFor` s CHA u pakt zbraně D417,
 pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podle `magicBonus.applied`); HP
@@ -213,5 +213,6 @@ v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty N
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis
 přes `readForSync` / `applySync` skladů), `syncMeta.ts` (`familliar:sync`), `firebaseBackend.ts` (jediné místo s Firebase,
 načítá se až při použití), `heldItems.ts` (otevřené editory), `CloudAccount.tsx` (tlačítko v hlavičce). Nový sklad dat musí po
-zápisu volat `notifyStored` a mít řádek v `LOCAL_KINDS`; obrazovka, která si data pamatuje, volá `useCloudApplied`.
+zápisu volat `notifyStored` a mít řádek v `LOCAL_KINDS`; obrazovka, která si data pamatuje, volá `useStoredElsewhere(klíč, …)`
+(`src/storage/`, D493: zápis z jiné záložky i z účtu). Koncepty hlídají změnu jinde: `creation/changedElsewhere.ts`, `persist` v `EncounterSetup`. e2e `twoTabs`.
 Dokumenty `users/<uid>/items/<druh>_<id>`, pravidla `firestore.rules` (do konzole se vkládají ručně).

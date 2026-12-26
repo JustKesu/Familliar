@@ -5,5 +5,6 @@ export function download(filename: string, contents: string): void {
 	link.href = url
 	link.download = filename
 	link.click()
-	URL.revokeObjectURL(url)
+	// Safari on iPhone reads the file only after the click returns; revoked at once, the export would be empty.
+	setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

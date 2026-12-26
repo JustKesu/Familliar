@@ -42,6 +42,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3`; šířka 360: `mobileNarrow` |
 | tablet | `tabletSheet` |
 | DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
+| druhá záložka, odmítnutý zápis (plné úložiště) | `twoTabs` (`otherTab`, `refuseWrites`) |
 | AI (mock) | `dmAiFill`, `dmAiNotes`, `dmAiSummon`, `dmBackToGenerator` |
 
 ## Pasti v selektorech

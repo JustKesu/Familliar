@@ -112,6 +112,16 @@ describe('a bonus to every saving throw (D484)', () => {
 	})
 })
 
+describe('Survivor, Champion 18 (D492)', () => {
+	it('an 18 counts as a 20 only with the lowered limit, and a bonus never reaches it', () => {
+		const result = applyDeathSaveRoll({ successes: 1, failures: 2 }, 18, 0, 18)
+		expect(result.regainsHitPoint).toBe(true)
+		expect(describeDeathSaveRoll(result)).toBe('Rolled 18, which counts as a 20 — back up on 1 hit point.')
+		expect(applyDeathSaveRoll({ successes: 1, failures: 2 }, 17, 3, 18).outcome).toBe('success')
+		expect(applyDeathSaveRoll({ successes: 1, failures: 2 }, 18).outcome).toBe('success')
+	})
+})
+
 /* D117: the die moved to the shared roller (rollKeepOne), so it is covered by the dice tests and by SheetHeader's. */
 
 describe('damage at 0 hit points (D169)', () => {
