@@ -2518,3 +2518,12 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
   range, replaced dice (Shadow Blade, Elemental Weapon), the number of hits (Magic Missile, Scorching Ray, Spellfire Flare).
   Hand table `src/spells/spellAtSlot.ts`; its test reads the prose and fails on a spell that is missing there.
 - Saves named in the text but not made by a target (Haste, Slow, Enlarge/Reduce, …) are rightly absent from `savingThrow`.
+
+## Mundane weapons and armour against the rules (D494)
+
+- The 49 plain weapons and 13 plain suits (XPHB, XDMG) carry the right dice, properties, ranges, masteries, AC, Strength and Stealth.
+- The texts of the weapon properties (Heavy, Loading, Light…) are not in `data/`; only the names are, in `propertyFull`. Armor
+  Training is in `rules.json` (`variantrule`).
+- Blowgun is the only plain weapon whose `dmg1` is not dice: `"1"`.
+- Only two species have `speed.fly`: Aarakocra and Fairy (MPMM). Both texts forbid flying in medium or heavy armour, no field does.
+- Weapon Master (XPHB feat) gives one mastery property of a chosen weapon, in prose only. The app has no place to store the pick.

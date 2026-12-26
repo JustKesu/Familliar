@@ -183,10 +183,10 @@ function missingArmourFields(ref: ItemRef): string | null {
  * already refuses to leave two, and a hand-edited import taking the first is
  * better than an Armour Class that adds both.
  */
-export function buildEquippedGear(inventory: CharacterInventoryItem[], itemRefs: ItemRef[]): EquippedGear {
+export function buildEquippedGear(inventory: CharacterInventoryItem[], itemRefs: ItemRef[], training?: readonly string[]): EquippedGear {
 	const resolve = buildInventoryResolver(itemRefs)
 
-	const gear: EquippedGear = { armour: null, shield: null, unresolved: [], carriedArmourNotWorn: [], incompleteArmour: [] }
+	const gear: EquippedGear = { armour: null, shield: null, unresolved: [], carriedArmourNotWorn: [], incompleteArmour: [], ...(training ? { training } : {}) }
 	for (const item of inventory) {
 		const { ref } = resolve(item)
 		if (!ref) {

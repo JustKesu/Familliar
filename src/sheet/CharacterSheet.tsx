@@ -2526,7 +2526,9 @@ function CharacterSheetBody({
 	const passiveInvestigation = computePassiveInvestigation(character, feats, itemFlatBonuses.abilityCheck, itemFlatBonuses.skillFor, itemFlatBonuses.passiveFor.investigation, itemProficiencyGrants, itemAbilityGrants)
 	const passiveInsight = computePassiveInsight(character, feats, itemFlatBonuses.abilityCheck, itemFlatBonuses.skillFor, itemFlatBonuses.passiveFor.insight, itemProficiencyGrants, itemAbilityGrants)
 	/* Step 7 slice b: what the character has in use. itemRefs is null only while the item list is still loading — the AC section says so rather than reporting an unarmoured number it would then have to correct. */
-	const equippedGear = buildEquippedGear(character.inventory ?? [], itemRefs ?? [])
+	// After a failed load the training is not known, so nothing is withheld.
+	const armourTraining = weaponAttackDataError === null ? weaponAttackData?.proficiencies.armor.map((entry) => entry.key) : undefined
+	const equippedGear = buildEquippedGear(character.inventory ?? [], itemRefs ?? [], armourTraining)
 	const armourClass = computeArmourClass(character, gearInArmorModel(character, equippedGear), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
 	/* Step 7 slice e2b: an item's own speed adjustment arrives through the same `adjustments` parameter slice b's heavy-armour penalty does. */
 	const speed = computeSpeed(character, speciesTraitsData, [
@@ -2539,12 +2541,13 @@ function CharacterSheetBody({
 			weaponAttackData?.unarmoredMovement ?? null,
 			equippedGear.armour,
 			equippedGear.shield,
+			equippedGear.incompleteArmour,
 		),
 		...buildItemSpeedAdjustments(character.inventory ?? [], itemRefs ?? []),
 	], [
 		...buildItemSpeedModeGrants(character.inventory ?? [], itemRefs ?? []),
 		...featureSpeedModes([...(weaponAttackData?.featureNames ?? []), ...characterFeats(character, feats).map((choice) => choice.name), ...heldInvocations(character).map((pick) => pick.name)]),
-	], { conditions: character.play?.conditions ?? [], exhaustion: character.play?.exhaustion ?? 0 }, buildItemSpeedMinimums(character.inventory ?? [], itemRefs ?? []))
+	], { conditions: character.play?.conditions ?? [], exhaustion: character.play?.exhaustion ?? 0 }, buildItemSpeedMinimums(character.inventory ?? [], itemRefs ?? []), equippedGear.armour && equippedGear.armour.category !== 'light' ? equippedGear.armour.name : null)
 	/* Step 7 slice c: only the weapons in hand become attack lines; everything else stays in the inventory. */
 	const heldWeapons = buildHeldWeapons(character.inventory ?? [], itemRefs ?? [])
 	const pactInvocations = pactWeaponInvocations(character)
@@ -2552,7 +2555,7 @@ function CharacterSheetBody({
 	const weaponAttacks = computeWeaponAttacks(character, modelWeapon ? [modelWeapon, ...heldWeapons] : heldWeapons, weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
-	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []))
+	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear)
 	const attacksPerAction = computeAttacksPerAction(
 		weaponAttackData?.featureNames ?? [],
 		heldInvocations(character).map((pick) => pick.name),

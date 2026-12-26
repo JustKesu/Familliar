@@ -1,31 +1,27 @@
-# Report: bug hunt in saving (26. 12. 2026)
+# Report: bug hunt in plain weapons, armour and gear (26. 12. 2026)
 
-Scope: data in this browser only (characters, NPCs, encounters, monster library, settings). Online saving (D472) was left out.
-Fixes are D493.
+Scope: non-magic weapons, armour, shields, ammunition, money, proficiency. Magic items had their own hunt. Fixes are D494.
 
 Fixed:
-- Two tabs: every screen kept its old copy and the next click wrote it back. New `src/storage/useStoredElsewhere.ts` re-reads on the
-  browser's `storage` event; used by CharacterManager, EncounterList, EncounterRun, its NPCs and `useMonsterLibrary`.
-- Notes, Appearance, Backstory (`TextSection`): the draft ignored a newer stored text and typing wrote the old one back.
-- Edit and level up replaced the whole character with the state from when the wizard opened, hit points and inventory included.
-  `src/creation/changedElsewhere.ts`; the wizard keeps the character it opened (`AsOpened`) and compares at save.
-- Encounter setup replaced a setup saved elsewhere without a word. First Save now warns, second replaces.
-- Fight: a refused write to an NPC's sheet was followed by a successful save of the fight, which cleared the error. Now nothing changes.
-- "Clear encounter data" was offered for data saved by a newer app version.
-- Phone: the error of a refused save stood above the sheet, out of sight after scrolling.
-- Export released the file right after the click, which Safari on iPhone may answer with an empty file. Precaution, not reproduced here.
-- Import file pickers accept `.json` by name too, some phones do not know its type. Precaution, not reproduced here.
+- Martial Arts (die, Dexterity) applied in armour, with a Shield and next to a non-Monk weapon. `martialArtsBlockedBy`.
+- A Shield without Armor Training gave its AC; armour without training was not mentioned at all. `EquippedGear.training`, also for NPCs.
+- Heavy weapons below Strength / Dexterity 13 did not mention the Disadvantage. The rule text is not in `data/`, checked on the web.
+- Great Weapon Fighting and Great Weapon Master were not mentioned anywhere on the attack.
+- Aarakocra and Fairy flew in medium and heavy armour. Steel Hawk 7 kept the Stealth Disadvantage.
+- Blowgun printed "1 + 3 piercing" and counted 0 for its die in the CR estimate.
+- An unfinished custom suit did not stop Unarmored Movement, although it stops Unarmored Defense (D449).
 
-Checked, no bug found:
-- Import and stored data: about 20 000 damaged variants of 4 built characters (every field, 11 wrong values, one-off script, not kept).
-  Each was refused with a readable message or loaded and stayed editable; export and import returned the same character.
-- Failed import leaves the store as it was. Damaged and newer characters survive every write. Read in code: migrations, NPC copy, delete.
+Checked, no bug found: dice, properties, ranges and masteries of all 49 plain weapons, AC / Strength / Stealth of all 13 plain suits;
+Finesse, Versatile, hands, Two-Weapon Fighting row, weapon proficiency of every class and feat, mastery counts and pools, Dexterity
+caps, heavy armour speed penalty, ammunition and packs, coins, starting equipment. Carrying capacity is not computed (D10).
 
-Verified: typecheck, unit tests, validate-data, full e2e (1127). New `e2e/twoTabs.spec.ts`: every scenario fails on the old code.
+Verified: typecheck, 4255 unit tests, validate-data (198 checks) and the full e2e (1133) passed before the merge with main.
 
-Rozhodnutí v kódu: English wording of the three new messages; theme and flame do not follow another tab, nothing is lost there.
+Rozhodnutí v kódu: a Shield without training loses its magic bonus too; the wording of the notes; before the proficiency data load
+the Shield counts for a moment; a held item missing from the item data does not stop Martial Arts.
 
-For the user to decide: nothing.
-Gap left as is: a note refused on a full storage stays only in the text field; leaving the sheet loses it (the error says it was not saved).
+Open (the first waits on the user):
+- Dueling: +2 is named but not counted (D76). The app knows what is in both hands, so it could count it. Recommended: count it.
+- Weapon Master feat: its mastery pick cannot be made anywhere. Claude decided to build it next as its own task.
 
-Manual browser check for the user: Export on an iPhone, if there is one at hand.
+Manual browser check for the user: nothing.

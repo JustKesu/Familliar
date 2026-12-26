@@ -100,6 +100,10 @@ v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.se
 `Character.play.portentDice` (místo → `{ value, used? }` nebo null), `src/portent/` (`portentDieCount`, `portentDiceWithin`,
 `PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features místo políček použití.
 
+### Zbroj, štít a zbraně (D494)
+`EquippedGear.training` (chybí = neznámé) a `untrained` v `armourClass.ts`; `martialArtsBlockedBy`, `heavyNote` v `weaponAttacks.ts`;
+`flightBlockedBy` v `computeSpeed`. e2e `sheetCalculations`.
+
 ### Inventář (D456, D457)
 Klíč stohu custom předmětu `customDefinitionKey` (rekurzivně seřazené klíče). `splitOneOff` nekopíruje `pactWeapon`
 (D408), `attuned` ani `spellUses`; `returnToStack` slučuje `spellUses` maximem. Granty custom předmětu (kouzla, featy,

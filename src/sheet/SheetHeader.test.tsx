@@ -11,7 +11,7 @@ import type { SpeedValue } from '../calculation/speciesTraits'
 
 afterEach(cleanup)
 
-const ac: Calculated<ArmourClassValue> = known({ value: 16, incomplete: [], stealthDisadvantage: [], armourNotSet: [] }, [
+const ac: Calculated<ArmourClassValue> = known({ value: 16, incomplete: [], stealthDisadvantage: [], armourNotSet: [], untrained: [] }, [
 	{ source: 'base armour', amount: 14 },
 	{ source: 'Dexterity', amount: 2 },
 ])

@@ -199,6 +199,9 @@ const FINESSE = 'Finesse'
 const LIGHT = 'Light'
 const VERSATILE = 'Versatile'
 const THROWN = 'Thrown'
+const HEAVY = 'Heavy'
+const TWO_HANDED = 'Two-Handed'
+const GREAT_WEAPON_ROLL_NOTE = 'Great Weapon Fighting: count each 1 or 2 on a die as a 3'
 const RANGED_TYPE_CODE = 'R'
 const MELEE_TYPE_CODE = 'M'
 
@@ -216,8 +219,8 @@ function signed(amount: number): string {
 }
 
 export function damageText(dice: string | null, modifier: number, damageType: string): string {
-	// A8: a flat 1 + a modifier is shown as the sum, never below 0.
-	const withModifier = dice === null ? String(Math.max(0, 1 + modifier)) : modifier === 0 ? dice : `${dice} ${signed(modifier)}`
+	// A8: a flat 1 (Unarmed Strike, Blowgun) + a modifier is shown as the sum, never below 0.
+	const withModifier = dice === null || /^\d+$/.test(dice) ? String(Math.max(0, Number(dice ?? 1) + modifier)) : modifier === 0 ? dice : `${dice} ${signed(modifier)}`
 	return damageType ? `${withModifier} ${damageType}` : withModifier
 }
 
@@ -291,6 +294,27 @@ function abilityFor(
 	return { using: weapon.typeCode === RANGED_TYPE_CODE ? 'dexterity' : 'strength', choice: null, reason: null }
 }
 
+/** XPHB Martial Arts: "while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield." Null = its benefits apply. */
+function martialArtsBlockedBy(gear: EquippedGear | null, held: readonly HeldWeapon[], kenseiWeapons: readonly string[]): string | null {
+	const nameOf = (kind: 'armour' | 'shield'): string | undefined => gear?.[kind]?.name ?? gear?.incompleteArmour.find((entry) => entry.kind === kind)?.name
+	const armour = nameOf('armour')
+	if (armour) return `wearing ${armour}`
+	const shield = nameOf('shield')
+	if (shield) return `wielding ${shield}`
+	const other = held.find((row) => row.weapon !== null && !isMonkWeapon(row.weapon, kenseiWeapons))
+	return other ? `wielding ${other.magicBonus.label}, not a Monk weapon` : null
+}
+
+/** PHB 2024, Heavy: Disadvantage on attack rolls below 13 Strength (melee) or 13 Dexterity (ranged). */
+const HEAVY_MINIMUM = 13
+
+function heavyNote(weapon: ResolvedWeapon, scores: Partial<Record<Ability, number>>): string | null {
+	if (!hasProperty(weapon, HEAVY)) return null
+	const ability: Ability = weapon.typeCode === RANGED_TYPE_CODE ? 'dexterity' : 'strength'
+	const score = scores[ability]
+	return score !== undefined && score < HEAVY_MINIMUM ? `Disadvantage on attack rolls: Heavy needs ${ability === 'strength' ? 'Strength' : 'Dexterity'} ${HEAVY_MINIMUM}, you have ${score}` : null
+}
+
 /** R5a (D181): a weapon's mastery property applies only to a weapon kind the character has mastered (Character.masteries stores bare weapon names, D97). */
 function notesFor(weapon: ResolvedWeapon, proficient: boolean, masteredKinds: ReadonlySet<string>): string[] {
 	const notes: string[] = []
@@ -330,8 +354,9 @@ function toHitFor(
 }
 
 export function averageOf(dice: string): number {
-	const match = /^(\d+)d(\d+)$/.exec(dice.trim())
-	return match ? (Number(match[1]) * (Number(match[2]) + 1)) / 2 : 0
+	const match = /^(\d+)(?:d(\d+))?$/.exec(dice.trim())
+	if (!match) return 0
+	return match[2] === undefined ? Number(match[1]) : (Number(match[1]) * (Number(match[2]) + 1)) / 2
 }
 
 function damageFor(
@@ -374,7 +399,7 @@ function damageFor(
  * kept and named (D43) rather than dropped — the note says the attack could
  * not be worked out.
  *
- * `martialArtsDie` (e.g. "1d6") replaces the Unarmed Strike's flat 1 when the
+ * `monkDie` (e.g. "1d6") replaces the Unarmed Strike's flat 1 when the
  * character is a Monk; the caller reads it from the Monk's class table.
  */
 export function computeWeaponAttacks(
@@ -382,7 +407,7 @@ export function computeWeaponAttacks(
 	held: HeldWeapon[],
 	grants: WeaponProficiencyGrant[],
 	feats: FeatEffectEntry[] = [],
-	martialArtsDie: string | null = null,
+	monkDie: string | null = null,
 	/** R14a1: a custom item's bonus to every weapon attack's to-hit / damage — never the Unarmed Strike (D216). */
 	itemBonuses: { attack: readonly Contribution[]; damage: readonly Contribution[] } = { attack: [], damage: [] },
 	itemAbilityGrants: readonly ItemAbilityGrant[] = [],
@@ -391,9 +416,12 @@ export function computeWeaponAttacks(
 	bracers: readonly Contribution[] = [],
 	unarmedOptions: readonly UnarmedStrikeOption[] = [],
 	unarmedItems: UnarmedItemBonus = { contributions: [], notes: [] },
+	/** Worn armour and the held shield, which switch Martial Arts off; null = not known. */
+	gear: EquippedGear | null = null,
 ): WeaponAttack[] {
 	const abilities: Ability[] = ['strength', 'dexterity']
 	const modifiers = {} as Record<Ability, number>
+	const scores: Partial<Record<Ability, number>> = {}
 	let scoresUnknown: string | null = null
 	for (const ability of abilities) {
 		const result = computeAbilityScore(ability, character, feats, itemAbilityGrants)
@@ -402,6 +430,7 @@ export function computeWeaponAttacks(
 			modifiers[ability] = 0
 		} else {
 			modifiers[ability] = result.value.modifier
+			scores[ability] = result.value.score
 		}
 	}
 	// D417: only the pact weapon reads Charisma, so an unknown Charisma removes that option rather than every attack line.
@@ -411,12 +440,17 @@ export function computeWeaponAttacks(
 	modifiers.intelligence = intelligence.status === 'known' ? intelligence.value.modifier : 0
 	const arcaneEmpowerment = hasArcaneEmpowerment(character)
 	const proficiencyBonus = computeProficiencyBonus(character.classes)
-	// Same signal slice c reads for the die: a non-null die means at least one Monk level, so the ability clause and the die never disagree (D77).
-	const hasMartialArts = martialArtsDie !== null
 	const masteredKinds = new Set(choiceNames(character.masteries))
 	const kenseiWeapons = heldKenseiWeapons(character.classes, character.kenseiWeapons).map((pick) => pick.name)
+	const martialArtsOff = monkDie === null ? null : martialArtsBlockedBy(gear, held, kenseiWeapons)
+	// A non-null die means Martial Arts applies, so the ability clause and the die never disagree (D77).
+	const martialArtsDie = martialArtsOff === null ? monkDie : null
+	const hasMartialArts = martialArtsDie !== null
+	const martialArtsOffNotes = martialArtsOff === null ? [] : [`Martial Arts does not apply: ${martialArtsOff}`]
 	const archery = hasFightingStyle(character, feats, 'Archery')
 	const dueling = hasFightingStyle(character, feats, 'Dueling')
+	const greatWeaponFighting = hasFightingStyle(character, feats, 'Great Weapon Fighting')
+	const greatWeaponMaster = characterFeats(character, feats).some((feat) => feat.name === 'Great Weapon Master')
 	const thrownWeaponFighting = hasFightingStyle(character, feats, 'Thrown Weapon Fighting')
 
 	const attacks: WeaponAttack[] = held.map((row) => {
@@ -457,6 +491,12 @@ export function computeWeaponAttacks(
 				? [{ source: 'Thrown Weapon Fighting (Fighting Style)', amount: 0, note: 'considered (+2) — not included: only on a ranged attack made by throwing it' }]
 				: []),
 		]
+		// XPHB: the style asks for a melee weapon held in two hands; the feat for a Heavy weapon and the Attack action on your own turn (D76).
+		const greatWeaponStyle = greatWeaponFighting && weapon.typeCode === MELEE_TYPE_CODE && (hasProperty(weapon, TWO_HANDED) || (hasProperty(weapon, VERSATILE) && row.grip === 'two-handed'))
+		if (greatWeaponStyle) styleDamage.push({ source: 'Great Weapon Fighting (Fighting Style)', amount: 0, note: 'count each 1 or 2 on a damage die as a 3 — not included in the roll' })
+		if (greatWeaponMaster && hasProperty(weapon, HEAVY) && proficiencyBonus.status === 'known') {
+			styleDamage.push({ source: 'Great Weapon Master', amount: 0, note: `considered (+${proficiencyBonus.value}) — not included: only on a hit as part of the Attack action on your turn` })
+		}
 		// XGE Improved Pact Weapon: "+1 bonus to its attack and damage rolls, unless it is a magic weapon that already has a bonus to those rolls."
 		const improved: Contribution[] =
 			pactWeapon && pactEffects.improvedPactWeapon
@@ -468,12 +508,15 @@ export function computeWeaponAttacks(
 					]
 				: []
 		const damage = damageFor(weapon, using, modifiers, reason, row.magicBonus, row.grip, [...itemBonuses.damage, ...(BRACERS_BOWS.includes(weapon.name) && weapon.source === 'XPHB' ? bracers : []), ...styleDamage, ...improved], monkWeapon ? martialArtsDie : null)
+		if (greatWeaponStyle) damage.rollNote = GREAT_WEAPON_ROLL_NOTE
 		if (pactWeapon && pactEffects.lifedrinker) {
 			damage.extraDamage = LIFEDRINKER_DAMAGE
-			damage.rollNote = LIFEDRINKER_ROLL_NOTE
+			damage.rollNote = damage.rollNote ? `${LIFEDRINKER_ROLL_NOTE} · ${damage.rollNote}` : LIFEDRINKER_ROLL_NOTE
 			damage.text = `${damage.text} + ${LIFEDRINKER_DAMAGE}`
 			damage.breakdown.push({ source: 'Lifedrinker', amount: 0, note: `+ ${LIFEDRINKER_DAMAGE}, once per turn — not in the average` })
 		}
+		const heavy = heavyNote(weapon, scores)
+		const offNotes = isMonkWeapon(weapon, kenseiWeapons) ? martialArtsOffNotes : []
 		return {
 			key,
 			name: row.magicBonus.label,
@@ -481,16 +524,17 @@ export function computeWeaponAttacks(
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),
 			damage: scoresUnknown ? unknown(scoresUnknown) : noDice ? unknown(noDice) : known(damage, damage.breakdown),
-			notes: [...notesFor(weapon, proficient, masteredKinds), ...(row.notes ?? []), ...(noDice ? [noDice] : [])],
+			notes: [...notesFor(weapon, proficient, masteredKinds), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...(noDice ? [noDice] : [])],
 			abilityChoice: choice,
 			...(weapon.ammoType !== undefined ? { ammoType: weapon.ammoType } : {}),
 		}
 	})
 
-	attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, unarmedDamageTypeOf(character.species), null, unarmedOptions, unarmedItems))
+	const unarmedBonus: UnarmedItemBonus = { ...unarmedItems, notes: [...martialArtsOffNotes, ...unarmedItems.notes] }
+	attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, unarmedDamageTypeOf(character.species), null, unarmedOptions, unarmedBonus))
 	// D358: a species' natural weapon is its own row beside the plain Unarmed Strike.
 	const natural = naturalWeaponOf(character.species)
-	if (natural) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, natural.damageType, natural, [], unarmedItems))
+	if (natural) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, natural.damageType, natural, [], unarmedBonus))
 	const critical = criticalRangeNote(character)
 	const reach = reachBonusOf(character.species)
 	return attacks.map((attack) => ({
