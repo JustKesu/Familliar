@@ -1,31 +1,29 @@
-# Report: bug hunt in saving (26. 12. 2026)
+# Report: phone layout hunt (26. 12. 2026, MN-1)
 
-Scope: data in this browser only (characters, NPCs, encounters, monster library, settings). Online saving (D472) was left out.
-Fixes are D493.
+Six generated level 20 characters (Wizard, Warlock, Fighter, Druid, Paladin, Sorcerer), all sheet tabs, the buttons and drawers on them, Edit, four level ups
+(up to the first step that needs a choice no script made), home, Create with AI, NPCs, bestiary, generator, setup and a running fight, with long names.
+Measured at 360x640 and 390 px: page width, clipped or overlapping content, covered buttons, windows that do not close.
 
-Fixed:
-- Two tabs: every screen kept its old copy and the next click wrote it back. New `src/storage/useStoredElsewhere.ts` re-reads on the
-  browser's `storage` event; used by CharacterManager, EncounterList, EncounterRun, its NPCs and `useMonsterLibrary`.
-- Notes, Appearance, Backstory (`TextSection`): the draft ignored a newer stored text and typing wrote the old one back.
-- Edit and level up replaced the whole character with the state from when the wizard opened, hit points and inventory included.
-  `src/creation/changedElsewhere.ts`; the wizard keeps the character it opened (`AsOpened`) and compares at save.
-- Encounter setup replaced a setup saved elsewhere without a word. First Save now warns, second replaces.
-- Fight: a refused write to an NPC's sheet was followed by a successful save of the fight, which cleared the error. Now nothing changes.
-- "Clear encounter data" was offered for data saved by a newer app version.
-- Phone: the error of a refused save stood above the sheet, out of sight after scrolling.
-- Export released the file right after the click, which Safari on iPhone may answer with an empty file. Precaution, not reproduced here.
-- Import file pickers accept `.json` by name too, some phones do not know its type. Precaution, not reproduced here.
+Fixed, all in the phone media queries of `src/index.css` unless noted:
+- Background step (up to 452 px wide at 360) and the wizard's Savant spell lists (429 px) made the page scroll sideways: labels wrap and selects are capped
+  in the wizard and in drawers
+- TEMP was cut off beside three-digit hit points
+- Extras: "Uses your HP" ran into Transform
+- Inventory: narrow Name column broke words in half
+- Manage Spells: the slot summary overflowed; two buttons beside a copied spell squeezed its name to one letter per line
+- Ability scores: the select arrow covered the second digit
+- Bestiary header row was wider than the list (`box-sizing`, also desktop)
+- Small tap targets: card menu, roll result close, fight checkboxes (now 24 px)
 
-Checked, no bug found:
-- Import and stored data: about 20 000 damaged variants of 4 built characters (every field, 11 wrong values, one-off script, not kept).
-  Each was refused with a readable message or loaded and stayed editable; export and import returned the same character.
-- Failed import leaves the store as it was. Damaged and newer characters survive every write. Read in code: migrations, NPC copy, delete.
+No window was found that cannot be closed or scrolled, and no button that something permanently covers.
 
-Verified: typecheck, unit tests, validate-data, full e2e (1127). New `e2e/twoTabs.spec.ts`: every scenario fails on the old code.
+Rozhodnutí v kódu:
+- The selects in the phone ability table have no arrow; there is no room for it
+- 360 px is the narrowest width checked, 320 is not
+- No D entry: nothing here changes an earlier decision
 
-Rozhodnutí v kódu: English wording of the three new messages; theme and flame do not follow another tab, nothing is lost there.
+Verified: typecheck, unit tests, validate-data, full e2e after merging main (D493); new `mobileNarrow` at 360 px.
 
-For the user to decide: nothing.
-Gap left as is: a note refused on a full storage stays only in the text field; leaving the sheet loses it (the error says it was not saved).
+For the user to decide: use boxes on phones are 16 px, proposed 26 px. The question is on a card in the thread, with a picture in the project files.
 
-Manual browser check for the user: Export on an iPhone, if there is one at hand.
+Manual browser check for the user: the bigger checkboxes in a fight on a real phone.
