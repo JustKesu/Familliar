@@ -6614,7 +6614,15 @@ Ring of Protection, Stone of Good Luck, custom předmět). Nepočítá se předm
 vlastní Aura of Protection, ta je při Incapacitated neaktivní. Přirozená 1 a 20 se čtou z kostky. Bless a auru jiného Paladina
 appka nesleduje, hráč je dopočítá a použije tlačítka Success a Failure.
 
-## D485 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
+## D485 — Stavy s počtem kol jen připomínají, boss na dvě sezení zůstává
+
+Rozhodl Daniel 26. 12. 2026.
+(a) Stav v souboji může dostat počet kol. Odečítá se na konci tahu tvora, který stav má. Na nule stav nezmizí, jen se
+zvýrazní („time's up“) a DM ho odebere sám. Bez čísla funguje všechno jako dřív.
+(b) Nové číslo u stavu, který tvor už má, odpočet přepíše. Stavy přidané na sheetu NPC počet nemají. Zvolil Claude.
+(c) Generátor na větu typu „boss na dvě sezení“ dál vytvoří jeden souboj.
+
+## D486 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D206, D207 a D479.
 (a) Řádek kouzla z vyššího slotu ukazuje trvání a Concentration pro ten slot (Bestow Curse od 5, Major Image od 4 bez

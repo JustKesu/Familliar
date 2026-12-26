@@ -26,6 +26,8 @@ import {
 	isInLair,
 	nextTurn,
 	removeCondition,
+	setConditionRounds,
+	tickConditions,
 	resistLegendary,
 	rollRecharge,
 	rollSaves,
@@ -614,6 +616,18 @@ interface Controls {
 	summonedLine: (group: EncounterGroup) => ReactNode
 }
 
+function ConditionChip({ condition, rounds, name, onRemove }: { condition: string; rounds: number | undefined; name: string; onRemove: () => void }): ReactNode {
+	return (
+		<span className={rounds === 0 ? 'combat__condition combat__condition--over' : 'combat__condition'}>
+			{condition}
+			{rounds !== undefined && <span className="combat__condition-rounds">{rounds === 0 ? '· time’s up' : `· ${rounds} ${rounds === 1 ? 'round' : 'rounds'}`}</span>}
+			<button type="button" aria-label={`Remove ${condition} from ${name}`} onClick={onRemove}>
+				×
+			</button>
+		</span>
+	)
+}
+
 function MemberRow({ info, initiative, current, showSubtitle, controls }: { info: MemberInfo; initiative: number | null; current: boolean; showSubtitle: boolean; controls: Controls }): ReactNode {
 	const { member, group, monster, max } = info
 	const { combat, selected, toggle, update, openStats, mobile } = controls
@@ -624,12 +638,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	const chips = conditions.length > 0 && (
 		<span className="combat__conditions">
 			{conditions.map((condition) => (
-				<span key={condition} className="combat__condition">
-					{condition}
-					<button type="button" aria-label={`Remove ${condition} from ${member.name}`} onClick={() => update((c) => removeCondition(c, member.id, condition))}>
-						×
-					</button>
-				</span>
+				<ConditionChip key={condition} condition={condition} rounds={combat.conditionRounds?.[member.id]?.[condition]} name={member.name} onRemove={() => update((c) => removeCondition(c, member.id, condition))} />
 			))}
 		</span>
 	)
@@ -736,12 +745,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 	const chips = conditions.length > 0 && (
 		<span className="combat__conditions">
 			{conditions.map((condition) => (
-				<span key={condition} className="combat__condition">
-					{condition}
-					<button type="button" aria-label={`Remove ${condition} from ${label}`} onClick={() => npcControls.removeCondition(info, condition)}>
-						×
-					</button>
-				</span>
+				<ConditionChip key={condition} condition={condition} rounds={combat.conditionRounds?.[npc.id]?.[condition]} name={label} onRemove={() => npcControls.removeCondition(info, condition)} />
 			))}
 		</span>
 	)
@@ -850,6 +854,7 @@ function CombatScreen({
 	const mobile = useMobileLayout()
 	const [selected, setSelected] = useState<Set<string>>(() => new Set())
 	const [amount, setAmount] = useState('')
+	const [rounds, setRounds] = useState('')
 	const [ability, setAbility] = useState<AbilityKey | ''>('')
 	const [dc, setDc] = useState('')
 	const [onSuccess, setOnSuccess] = useState<OnSuccess>('half')
@@ -872,6 +877,7 @@ function CombatScreen({
 	const selectedIds = [...monsterIds, ...selectedNpcs.map((info) => info.npc.id)]
 	const amountValue = parsePositive(amount)
 	const dcValue = parsePositive(dc)
+	const roundsValue = parsePositive(rounds)
 	// Newest card first, at most two side by side.
 	const openStats = (memberId: string) => setStats((current) => [memberId, ...current.filter((id) => id !== memberId)].slice(0, 2))
 	const npcDown = (npcId: string) => npcs.get(npcId)?.down ?? true
@@ -905,7 +911,11 @@ function CombatScreen({
 	}
 	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine }
 	const npcControls: NpcControls = {
-		removeCondition: (info, name) => info.character && writeNpcs((store) => removeNpcCondition(store, info.character!, name)),
+		removeCondition: (info, name) => {
+			if (!info.character) return
+			writeNpcs((store) => removeNpcCondition(store, info.character!, name))
+			update((c) => setConditionRounds(c, [info.npc.id], name, null))
+		},
 		openSheet,
 		remove: (npcId) => {
 			const acting = combat.order[combat.turn]
@@ -950,7 +960,14 @@ function CombatScreen({
 	const condition = (name: string) => {
 		if (name === '') return
 		if (selectedNpcs.length > 0) writeNpcs((store) => selectedNpcs.forEach((info) => addNpcCondition(store, info.character, name)))
-		if (monsterIds.length > 0) update((c) => addCondition(c, monsterIds, name))
+		// An NPC's condition may have been removed on its sheet, which leaves its old count here.
+		const stale = selectedNpcs.filter((info) => !info.conditions.includes(name)).map((info) => info.npc.id)
+		update((c) => {
+			const added = addCondition(c, monsterIds, name)
+			return roundsValue === null ? setConditionRounds(added, stale, name, null) : setConditionRounds(added, selectedIds, name, roundsValue)
+		})
+		// Emptied so that the next condition does not get this one's count unnoticed.
+		setRounds('')
 	}
 	const selectAlive = (group: EncounterGroup) =>
 		setSelected((currentSet) => new Set([...currentSet, ...group.members.filter((member) => !isDown(combat, member.id)).map((member) => member.id)]))
@@ -974,7 +991,7 @@ function CombatScreen({
 	if (mobile && cards.length > 0) return cards[0]
 
 	const goNext = () => {
-		const after = nextTurn(combat, groups, npcDown)
+		const after = nextTurn(tickConditions(combat, groups), groups, npcDown)
 		commit(after)
 		setReminders(rechargeReminders(after, groups, members))
 	}
@@ -1016,6 +1033,19 @@ function CombatScreen({
 				</option>
 			))}
 		</select>
+	)
+	const roundsInput = (
+		<input
+			type="number"
+			inputMode="numeric"
+			min={1}
+			aria-label="Condition rounds"
+			placeholder="Rounds"
+			title="Optional: how many rounds the next added condition lasts"
+			className="combat__rounds"
+			value={rounds}
+			onChange={(event) => setRounds(event.target.value)}
+		/>
 	)
 	const saveFields = (
 		<>
@@ -1227,6 +1257,7 @@ function CombatScreen({
 						<button type="button" className="combat__save-toggle" aria-expanded={panelOpen} onClick={() => setPanelOpen((open) => !open)}>
 							{saveSummary}
 						</button>
+						{roundsInput}
 						{conditionSelect}
 					</div>
 					<div className="combat__bottom-row">
@@ -1269,6 +1300,7 @@ function CombatScreen({
 						{amountField}
 						{saveFields}
 						{damageButtons}
+						{roundsInput}
 						{conditionSelect}
 						{clearButton}
 					</div>

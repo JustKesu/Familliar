@@ -6838,6 +6838,24 @@ details.beast > .beast__body {
   font-size: 11px;
 }
 
+.combat__condition--over {
+  border-color: var(--warning);
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.combat__rounds {
+  box-sizing: border-box;
+  width: 76px;
+  appearance: textfield;
+}
+
+.combat__rounds::-webkit-inner-spin-button,
+.combat__rounds::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
 .combat__condition button {
   min-width: 24px;
   padding: 0 4px;
@@ -7283,6 +7301,21 @@ details.beast > .beast__body {
 
   .combat__bottom-row .combat__count {
     margin-right: auto;
+    white-space: nowrap;
+  }
+
+  .combat__bottom-row .combat__rounds {
+    flex: none;
+    width: 60px;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+
+  .combat__bottom-row select {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: 6px 0;
+    font-size: 14px;
   }
 
   .combat__amount {
@@ -7299,6 +7332,7 @@ details.beast > .beast__body {
   }
 
   .combat__bottombar select,
+  .combat__bottombar .combat__rounds,
   .combat__save-toggle {
     min-height: 40px;
   }

@@ -2494,7 +2494,7 @@ The Savant slots of the four Wizard subclasses are `level=0;1;2|class=Wizard|sch
 into the spellbook, so `subclassSpellChoiceData.ts` drops it. College of Lore's level 0 is right.
 The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only and have no attack line.
 
-## Spells against their own text (D485)
+## Spells against their own text (D486)
 
 All 489 spells were compared with their entries. Dice, increments, damage types, rituals and ranges agree except:
 - `spellAttack` / `savingThrow` wrong in the source: Conjure Fey (attack missing), Banishing Smite (Charisma save missing),

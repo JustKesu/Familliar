@@ -71,7 +71,7 @@ předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Sp
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
 Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
 
-### Kouzla podle slotu a dosah (D485)
+### Kouzla podle slotu a dosah (D486)
 `src/spells/spellAtSlot.ts`: ruční tabulky, co vyšší slot mění jen v próze (`detailAtSlot` trvání, Concentration a dosah;
 `diceAtSlot`, `hitsAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
 `spellRiders.ts`, útok zbraní `rollsSpellAttack` ve `spellActionRowData.ts`. e2e `spellAtSlot`.
@@ -200,7 +200,7 @@ Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v 
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
-v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
+v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Klíč nemá ani agent, ani e2e: testy odpověď vždy mockují přes `page.route`, skutečný test dělá uživatel.
 
 ### Online uložení (D472), skryté, dokud `src/cloud/firebaseConfig.ts` je null
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis

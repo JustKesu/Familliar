@@ -1,7 +1,7 @@
 import type { SpellDetail, SpellDuration } from './spellDetailData'
 
 /*
- * D485 hand table: what a higher slot changes besides tagged dice. The data has
+ * D486 hand table: what a higher slot changes besides tagged dice. The data has
  * it only in the prose of entriesHigherLevel; spellAtSlot.test.ts fails when a
  * spell with such prose is missing here.
  */

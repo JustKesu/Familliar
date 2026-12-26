@@ -55,7 +55,7 @@ describe('riderNotes (D479)', () => {
 		expect(spellRiders(features, [{ className: 'Wizard', abilityModifier: 3 }, { className: 'Artificer', abilityModifier: 0 }], null)).toMatchObject({ empoweredEvocation: 3, alchemicalSavant: 1, discipleOfLife: false })
 	})
 
-	it('Radiant Soul and Enhanced Bond (D485): only the damage types and healing they name', () => {
+	it('Radiant Soul and Enhanced Bond (D486): only the damage types and healing they name', () => {
 		expect(notes('Fireball', { radiantSoul: 4 }, 3)).toHaveLength(1)
 		expect(notes('Sacred Flame', { radiantSoul: 4 })).toHaveLength(1)
 		expect(notes('Eldritch Blast', { radiantSoul: 4 })).toEqual([])
@@ -71,7 +71,7 @@ describe('riderNotes (D479)', () => {
 	})
 })
 
-describe('riderRange (D485)', () => {
+describe('riderRange (D486)', () => {
 	const casterOf = (className: string) => ({ attack: { bonus: 0, breakdown: [] }, save: { dc: 0, breakdown: [], abilities: [] }, abilityModifier: 0, className })
 	const range = (name: string, riders: Partial<SpellRiders>, className = 'Wizard', level = 5, source = 'XPHB') =>
 		riderRange(picked(className), findSpellDetail(details, name, source)!, casterOf(className), { ...NO_SPELL_RIDERS, ...riders }, level)
