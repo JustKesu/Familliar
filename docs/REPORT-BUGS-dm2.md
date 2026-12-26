@@ -18,9 +18,9 @@
 4. **low** — `src/dm/EncounterGenerator.tsx`. Deník družiny bez max HP, AC nebo poškození generátor tiše vynechal, příprava
    to říká. Oprava: stejná poznámka u návrhu.
 
-## Konflikty s rozhodnutím (neopraveno, viz otázky)
+## Konflikty s rozhodnutím (kromě prvního neopraveno, viz otázky)
 
-- **D445 krok 4, CR 0** (high). Řádek CR 0 má střed poškození 0,5, takže f na CR 1 je 23. Commoner (1d4) dostane na CR 1
+- **D445 krok 4, CR 0** (high; opraveno 26. 12. variantou (a), volba Claude, ne Daniela). Řádek CR 0 má střed poškození 0,5, takže f na CR 1 je 23. Commoner (1d4) dostane na CR 1
   23d4, průměr 57; tabulka chce 9–14. Naopak 17 z 34 monster CR 0 má poškození bez kostek („1 Piercing damage“), to se
   neškáluje vůbec a na CR 1 zůstane 1. Generátor (D447) takhle škáluje sám, až o 4 řádky, tedy CR 0 → CR 1.
 - **D445 / D434, změna CR za běžícího boje** (medium). HP v boji jsou uložená čísla, maximum se bere z nového CR: Wolf
@@ -33,7 +33,7 @@
 
 ## Otázky pro uživatele
 
-1. **Monstra CR 0 zvětšená na vyšší CR.** (a) počítat od skutečného poškození monstra místo od řádku tabulky a škálovat
+1. (vyřešeno, viz výše) **Monstra CR 0 zvětšená na vyšší CR.** (a) počítat od skutečného poškození monstra místo od řádku tabulky a škálovat
    i pevné číslo; (b) CR 0 vůbec neškálovat; (c) nechat. Doporučení (a).
 2. **Změna CR monstra během boje.** (a) zachovat utržené zranění: zdravý má plné nové maximum, zraněnému chybí stejně HP
    jako předtím; (b) zachovat procento; (c) nechat. Doporučení (a).

@@ -99,6 +99,20 @@ describe('scaleMonster (D445)', () => {
 		expect(average(scaled)).toBeLessThan(average(vampire))
 	})
 
+	/* Checked in the data (BUGS-dm2): CR 0 Commoner 2 ({@damage 1d4}), Badger "{@h}1 Piercing damage", Eagle 4 ({@damage 1d4 + 2}),
+	   Spider 1 Piercing plus 2 ({@damage 1d4}) Poison. Rows: 1/8 dpr 2-3, 1 dpr 9-14, 2 dpr 15-20. */
+	it('scales CR 0 damage from what the monster deals, flat numbers included', () => {
+		const hit = (name: string, cr: string): string => {
+			const text = JSON.stringify(scaleMonster(index.get(`${name}|XMM`) ?? index.get(`${name}|XPHB`)!, cr, crStats, xpByCr).action)
+			return text.slice(text.indexOf('{@h}'))
+		}
+		expect(hit('Commoner', '1')).toContain('{@h}12 ({@damage 5d4}) Bludgeoning')
+		expect(hit('Badger', '1')).toContain('{@h}12 Piercing')
+		expect(hit('Badger', '2')).toContain('{@h}9 Piercing')
+		expect(hit('Spider', '1')).toContain('{@h}3 Piercing damage plus 7 ({@damage 3d4}) Poison')
+		expect(hit('Eagle', '1/8')).toContain('{@h}4 ({@damage 1d4 + 2})')
+	})
+
 	it('changes the count only for wording that names one attack type', () => {
 		expect(readMultiattack([{ name: 'Multiattack', entries: ['The giant makes two Club attacks and one Rock attack.'] }])).toMatchObject({ count: 2, attack: null })
 		expect(readMultiattack([{ name: 'Multiattack', entries: ['The yeti makes two attacks, using Claw or Ice Throw in any combination.'] }])).toMatchObject({ count: 2, attack: null })

@@ -2369,5 +2369,6 @@ Counted over data/monsters.json (648):
   saveDc: 1/2 = 13, 2 = 13, 3 = 13, 5 = 15; attackBonus 2 = 3, 5 = 6.
 - BUGS-dm2 survey (not kept): the 4 other Multiattack names of SCL-1 are blocks with a form note, "Grave Strike (Vampire
   Form Only)" (Vampire, Harkon Lukas, Mage Hunter, Yuan-ti Malison (Type 3)); `scaleMonster` matches them without the
-  parentheses. Of 34 CR 0 monsters 14 print `{@damage}` in their actions and 17 only flat damage ("1 Piercing damage", no tag), which never scales.
-  cr-statistics CR 0 has DPR 0-1, so D445 multiplies a CR 0 monster's dice by 23 on the way to CR 1.
+  parentheses. Of 34 CR 0 monsters 14 print `{@damage}` in their actions and 17 only flat damage
+  right after `{@h}` ("{@h}1 Piercing damage", no tag). cr-statistics CR 0 has DPR 0-1, which would multiply dice by 23 on
+  the way to CR 1, so `scaleMonster` divides by the damage a CR 0 monster prints instead and scales the flat numbers too.
