@@ -231,7 +231,7 @@ export const currentHp = (combat: Combat, memberId: string, max: number): number
 
 export const isDown = (combat: Combat, memberId: string): boolean => combat.hp[memberId] === 0
 
-/** D490: kept in `uses` of a member at 0 HP that may still regenerate, until the DM says it dies. */
+/** D491: kept in `uses` of a member at 0 HP that may still regenerate, until the DM says it dies. */
 export const RISES_KEY = 'rises'
 
 export const mayRise = (combat: Combat, memberId: string): boolean => isDown(combat, memberId) && usedCount(combat, memberId, RISES_KEY) > 0

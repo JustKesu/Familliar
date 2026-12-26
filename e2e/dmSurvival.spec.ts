@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/* D490: reminders at 0 HP and at the start of a turn. XMM: Zombie (15 HP, CON +3, Undead Fortitude), Troll (Regeneration 15, also from 0 HP). */
+/* D491: reminders at 0 HP and at the start of a turn. XMM: Zombie (15 HP, CON +3, Undead Fortitude), Troll (Regeneration 15, also from 0 HP). */
 
 const ID = 'enc-survival'
 const member = (group: string, monster: string, id: string) => ({ id: group, monster: { name: monster, source: 'XMM' }, oneInitiative: false, members: [{ id, name: monster }] })

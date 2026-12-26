@@ -10,7 +10,7 @@ import { plainName } from './trackedUses'
 const monsters = extractMonsters(JSON.parse(readFileSync(join(process.cwd(), 'data', 'monsters.json'), 'utf8')))
 const named = (name: string): Monster => monsters.find((monster) => monster.name === name)!
 
-describe('traits read from data/monsters.json (D490)', () => {
+describe('traits read from data/monsters.json (D491)', () => {
 	it('every Regeneration trait gives an amount; only four monsters regenerate from 0 HP', () => {
 		const holders = monsters.filter((monster) => monster.trait?.some((trait) => /regeneration/i.test(trait.name ?? '')))
 		expect(holders.length).toBeGreaterThan(10)

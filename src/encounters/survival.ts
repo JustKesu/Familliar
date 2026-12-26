@@ -2,7 +2,7 @@ import { monsterSave, type Monster } from '../monsters/monsterData'
 import { currentHp, isDown, rollD20, setUsed, usedCount, RISES_KEY, type Combat } from './combat'
 import { plainName, withoutParens } from './trackedUses'
 
-/** D490: what a monster's own text does at 0 HP or at the start of its turn. The app only reminds; the DM rolls and confirms. */
+/** D491: what a monster's own text does at 0 HP or at the start of its turn. The app only reminds; the DM rolls and confirms. */
 export interface Regeneration {
 	amount: number
 	/** Troll, Revenant…: it heals from 0 HP too and dies only on a turn it does not. */

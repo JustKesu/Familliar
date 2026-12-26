@@ -6668,7 +6668,7 @@ s volbou „On success: half“, ne při Incapacitated a stavech, které ho obsa
 CR: DC 5 u Undead Fortitude, zranění za konec tahu v předmětu a Water Susceptibility.
 (f) Karta monstra píše Gear a „Typically“ u přesvědčení.
 
-## D490 — Připomínka Undead Fortitude a Regeneration v souboji
+## D491 — Připomínka Undead Fortitude a Regeneration v souboji
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Stejný princip jako D487: appka připomene a spočítá, hod i zápis
 potvrzuje DM.

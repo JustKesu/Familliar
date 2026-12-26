@@ -632,7 +632,7 @@ function regenerationReminders(combat: Combat, groups: EncounterGroup[], members
 	})
 }
 
-/** D490: the save that may keep a creature standing at 1 HP. */
+/** D491: the save that may keep a creature standing at 1 HP. */
 function FortitudeOptions({ save, name, onRoll, onStand, onDismiss }: { save: FortitudeSave; name: string; onRoll: () => void; onStand: () => void; onDismiss: () => void }): ReactNode {
 	return (
 		<span className="combat__save-options">

@@ -1,4 +1,4 @@
-# Report: Undead Fortitude and Regeneration reminders in a fight (26. 12. 2026, D490)
+# Report: Undead Fortitude and Regeneration reminders in a fight (26. 12. 2026, D491)
 
 Added `src/encounters/survival.ts` (traits read from the monster's own text) and its UI in `EncounterRun.tsx`:
 - A drop from above 0 to 0 HP opens a CON save in the row: DC 5 + damage taken, exceptions, roll (respects ADV), Set to 1 HP, close
@@ -16,6 +16,6 @@ Rozhodnutí v kódu:
 
 Verified: typecheck, unit tests (every holder in the data), validate-data, full e2e (new `dmSurvival`, desktop and 390 px).
 
-For the user to decide: nothing; D490 is Claude's choice and can be reverted.
+For the user to decide: nothing; D491 is Claude's choice and can be reverted.
 
 Manual browser check for the user: how the Undead Fortitude lines look in a row on a phone.
