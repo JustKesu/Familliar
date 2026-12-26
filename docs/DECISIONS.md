@@ -6606,6 +6606,14 @@ panel ji ukáže i s důvodem.
 (d) Totéž čte „Change it“: „ať je silnější“ smí úroveň změnit, změna bez zmínky o síle ji nechá.
 (e) NPC zůstává podle D466 c a D475.
 
+## D484 — Death save počítá bonusy ke všem savům
+
+Mění D117. Daniel 26. 12. 2026: ať rozhodnou pravidla. PHB 2024: „Unlike other saving throws, this one isn't tied to an ability
+score.“ Je to tedy saving throw bez modifikátoru vlastnosti a přičte se jen bonus ke všem savům z předmětů (Cloak of Protection,
+Ring of Protection, Stone of Good Luck, custom předmět). Nepočítá se předmět držený v ruce, postava v bezvědomí ho upustí, ani
+vlastní Aura of Protection, ta je při Incapacitated neaktivní. Přirozená 1 a 20 se čtou z kostky. Bless a auru jiného Paladina
+appka nesleduje, hráč je dopočítá a použije tlačítka Success a Failure.
+
 ## D485 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D206, D207 a D479.
