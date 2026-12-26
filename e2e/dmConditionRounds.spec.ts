@@ -92,7 +92,7 @@ test('D485: rounds count down per creature, survive a reload and end as a highli
   await expect(chips(page, 'Wolf 1')).toHaveText(['Frightened· 3 rounds×', 'Prone×'])
 })
 
-test('D489: a creature at 0 HP is skipped, but its rounds still pass', async ({ page }) => {
+test('D491: a creature at 0 HP is skipped, but its rounds still pass', async ({ page }) => {
   await begin(page)
   await add(page, ['Mira'], 'Poisoned', '3')
   await page.getByRole('checkbox', { name: 'Select Mira' }).check()

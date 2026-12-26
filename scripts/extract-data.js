@@ -1438,6 +1438,18 @@ const SPELL_SCALE_CORRECTIONS = [
 	{ name: "Ice Storm", source: "XPHB", from: "{@scaledamage 2d8|4-9|1d10}", to: "{@scaledamage 2d10|4-9|1d10}" },
 ];
 
+/*
+ * D488: attack and save fields that contradict the spell's own entries. A
+ * missing one hides the spell from Actions, an extra one shows a save nobody
+ * makes.
+ */
+const SPELL_ROLL_CORRECTIONS = [
+	{ name: "Conjure Fey", source: "XPHB", field: "spellAttack", from: null, to: ["M"] },
+	{ name: "Banishing Smite", source: "XPHB", field: "savingThrow", from: null, to: ["charisma"] },
+	{ name: "Earthquake", source: "XPHB", field: "savingThrow", from: ["constitution", "dexterity"], to: ["dexterity"] },
+	{ name: "Symbol", source: "XPHB", field: "savingThrow", from: ["constitution", "intelligence", "wisdom"], to: ["constitution", "wisdom"] },
+];
+
 function extractSpells(featKeptKeys, optionalFeatureKeptKeys) {
 	console.log("\n--- SPELLS ---");
 
@@ -1481,6 +1493,13 @@ function extractSpells(featKeptKeys, optionalFeatureKeptKeys) {
 		const text = spell && JSON.stringify(spell.entriesHigherLevel);
 		if (text && text.includes(correction.from)) spell.entriesHigherLevel = JSON.parse(text.replace(correction.from, correction.to));
 		else if (!text || !text.includes(correction.to)) warnings.push(`[spells] "${correction.name}|${correction.source}" needs ${correction.to} (D206) but ${correction.from} was not found in the source data`);
+	}
+
+	for (const { name, source, field, from, to } of SPELL_ROLL_CORRECTIONS) {
+		const spell = kept.find((entry) => entry.name === name && entry.source === source);
+		const found = spell?.[field] ? [...spell[field]].sort() : null;
+		if (spell && JSON.stringify(found) === JSON.stringify(from)) spell[field] = to;
+		else if (JSON.stringify(found) !== JSON.stringify(to)) warnings.push(`[spells] "${name}|${source}" needs ${field} ${JSON.stringify(to)} (D488) but the source has ${JSON.stringify(found)}`);
 	}
 
 	// Attach the class-availability information.

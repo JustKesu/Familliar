@@ -6640,10 +6640,26 @@ Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustřed�
 nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla
 zůstávají na hráči, připomínka na ně má tlačítka. Neukládá se a další zranění ji přepíše. Ruční přepis HP ji nevyvolá.
 
-## D489 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
+## D488 — Kouzla podle svého textu: vyšší slot, dosah, hod na útok
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D206, D207 a D479.
+(a) Řádek kouzla z vyššího slotu ukazuje trvání a Concentration pro ten slot (Bestow Curse od 5, Major Image od 4 bez
+Concentration; Hex, Hunter's Mark, Dominate a další trvají déle). Cast bez Concentration nechá běžet tu dosavadní.
+(b) Shadow Blade a Elemental Weapon mají kostky podle slotu, Vortex Warp dosah. U Magic Missile, Scorching Ray a Spellfire Flare
+stojí počet střel; kostky zůstávají za jednu.
+(c) Booming Blade a Green-Flame Blade se házejí útokem zbraně. Místo bonusu kouzla je u nich poznámka „uses your weapon's attack
+roll“.
+(d) Dosah počítá Spell Sniper, Telekinetic, Improved Illusions, Improved Elemental Fury, Guidance od College of Spirits a Eldritch
+Spear (jen u Eldritch Blast, jako D372). Poznámka píše, odkud je.
+(e) Nové poznámky k hodu: Radiant Soul a Enhanced Bond. Hunter's Mark má s Foe Slayer (Ranger 20) d10.
+(f) Conjure Fey má hod na útok, Banishing Smite save na Charisma, Earthquake a Symbol jen savy ze svého textu. Oprava při extrakci.
+(g) Alter Self seslané zdarma přes Second Skin nepotřebuje Concentration.
+
+## D491 — Death save podle schopností postavy a kola stavu u tvora na 0 HP
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D484 (ať rozhodnou pravidla) a D485.
 (a) Monk od úrovně 14 přičte k death savu Proficiency Bonus: Disciplined Survivor dává zdatnost ve všech saving throws.
 (b) Champion od úrovně 18 (Survivor) se na 18 až 20 vrátí na 1 HP, jako při hozené 20.
-(c) Výhoda na death save (Durable, Survivor, Reborn) se dál jen píše pod Saving Throws, hod ji nepočítá (D117). Durable tam chybělo.
+(c) Když má postava výhodu na death save vždy (Durable, Champion 18, Reborn), appka hodí dvě kostky a platí vyšší. Touch of Death
+dává stejně nevýhodu a obojí se vyruší. Mění D117. Výhoda jen za podmínky (Phantom 9 s trinketem) se nepočítá.
 (d) Tvorovi na 0 HP, kterého Next turn přeskočí, kola stavu ubývají také. Počet kol se zahodí, když stav zmizel ze sheetu NPC.

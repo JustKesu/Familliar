@@ -77,6 +77,11 @@ předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Sp
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
 Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
 
+### Kouzla podle slotu a dosah (D488)
+`src/spells/spellAtSlot.ts`: ruční tabulky, co vyšší slot mění jen v próze (`detailAtSlot` trvání, Concentration a dosah;
+`diceAtSlot`, `hitsAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
+`spellRiders.ts`, útok zbraní `rollsSpellAttack` ve `spellActionRowData.ts`. e2e `spellAtSlot`.
+
 ### Volba typu poškození (D473, D474)
 `Character.play.damageTypeChoices` (rys → volba, „Fire“ / „Bane“), tabulka `src/damageResponses/damageTypeChoices.ts` (pět rysů),
 selecty `DamageTypeChoiceSelects` v draweru Defenses, `CharacterStore.setDamageTypeChoice`; řádky s `chosenType` ve
@@ -140,7 +145,7 @@ Druhý styl Championa: `subclassStyleProgression` (fightingStyleData.ts), ulože
 Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `MysticArcanumPicker`), kouzla na sheet `loadArcanumGrants` (combinedSpells.ts, D463).
 
 ### Ruční tabulky bonusů a poolů
-Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478, `buildDeathSaveBonuses` D484, ze schopností `deathSaveProficiency`, `deathSaveRegainsFrom` v `savingThrows.ts` D489); stálé
+Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478, `buildDeathSaveBonuses` D484, ze schopností `deathSaveProficiency`, `deathSaveRegainsFrom` v `savingThrows.ts` D491); stálé
 účinky známé jen z textu předmětu a opravy polí, která říkají víc než text: `src/inventory/itemTextEffects.ts` (D482); zbraně
 `weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402, Battle Ready D479; `abilityFor` s CHA u pakt zbraně D417,
 pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podle `magicBonus.applied`); HP

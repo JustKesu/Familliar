@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Character } from '../storage/character'
 import type { FeatEffectEntry } from './featEffects'
-import { type ClassSavingThrowProficiencies, computeSavingThrow, computeSavingThrows, deathSaveProficiency, deathSaveRegainsFrom } from './savingThrows'
+import { type ClassSavingThrowProficiencies, computeSavingThrow, computeSavingThrows, deathSaveMode, deathSaveProficiency, deathSaveRegainsFrom } from './savingThrows'
 
 const fighterProficiencies: ClassSavingThrowProficiencies = { className: 'Fighter', classSource: 'XPHB', abilities: ['str', 'con'] }
 const barbarianProficiencies: ClassSavingThrowProficiencies = { className: 'Barbarian', classSource: 'XPHB', abilities: ['str', 'con'] }
@@ -205,12 +205,16 @@ describe('D321: multiclass saves come from the first class only', () => {
 	})
 })
 
-describe('death saves (D489)', () => {
+describe('death saves (D491)', () => {
 	const cls = (className: string, level: number, subclass: string | null = null) => ({ className, classSource: 'XPHB', subclass, level })
 	it('Disciplined Survivor adds the Proficiency Bonus of the total level, from Monk 14 on', () => {
 		expect(deathSaveProficiency([cls('Monk', 13)])).toEqual([])
 		expect(deathSaveProficiency([cls('Rogue', 15)])).toEqual([])
 		expect(deathSaveProficiency([cls('Monk', 14), cls('Fighter', 3)])).toEqual([{ source: 'Proficiency Bonus (Disciplined Survivor)', amount: 6 }])
+	})
+	it('a lasting Advantage and Disadvantage set the roll and cancel out', () => {
+		const [good, bad] = ['Advantage on Death Saving Throws (Durable)', 'Disadvantage on Death Saving Throws (Touch of Death)']
+		expect([[], ['Advantage on Strength saves while raging (Rage)'], [good!], [bad!], [good!, bad!]].map(deathSaveMode)).toEqual(['normal', 'normal', 'advantage', 'disadvantage', 'normal'])
 	})
 	it('Survivor lowers the roll that counts as a 20', () => {
 		const from = (level: number) => deathSaveRegainsFrom({ classes: [cls('Fighter', level, 'Champion')] } as unknown as Character)

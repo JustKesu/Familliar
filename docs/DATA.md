@@ -2496,3 +2496,16 @@ The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher
 Leveled spells whose one hit deals two rolls at once ("2d10 Bludgeoning damage and 4d6 Cold damage"): Destructive Wave, Flame
 Strike, Ice Storm, Jallarzi's Storm of Radiance, Meteor Swarm. The same sentence shape in Melf's Acid Arrow and Vitriolic
 Sphere means a later turn, in Fire Shield and Spirit Guardians an alternative, so the list is by hand (`npcCr.ts`).
+
+The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only and have no attack line.
+
+## Spells against their own text (D488)
+
+All 489 spells were compared with their entries. Dice, increments, damage types, rituals and ranges agree except:
+- `spellAttack` / `savingThrow` wrong in the source: Conjure Fey (attack missing), Banishing Smite (Charisma save missing),
+  Earthquake (extra Constitution), Symbol (extra Intelligence). `SPELL_ROLL_CORRECTIONS` in extraction, guarded in validate-data.
+- `spellAttack: ["M"]` on Booming Blade and Green-Flame Blade means the weapon's attack, not a spell attack.
+- No tag for what a higher slot changes besides an increment: 12 durations (two of them drop Concentration), Vortex Warp's
+  range, replaced dice (Shadow Blade, Elemental Weapon), the number of hits (Magic Missile, Scorching Ray, Spellfire Flare).
+  Hand table `src/spells/spellAtSlot.ts`; its test reads the prose and fails on a spell that is missing there.
+- Saves named in the text but not made by a target (Haste, Slow, Enlarge/Reduce, …) are rightly absent from `savingThrow`.

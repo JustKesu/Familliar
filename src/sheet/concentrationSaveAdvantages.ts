@@ -5,6 +5,7 @@ const INVOCATION_SOURCES = [{ name: 'Eldritch Mind', source: 'XPHB' }] as const
 const FEAT_SOURCES: readonly { name: string; source: string; text?: string }[] = [
 	{ name: 'War Caster', source: 'XPHB' },
 	{ name: 'Durable', source: 'XPHB', text: 'Advantage on Death Saving Throws' },
+	{ name: 'Touch of Death', source: 'RHW', text: 'Disadvantage on Death Saving Throws' },
 ]
 
 /** "Advantage on Constitution saves to maintain Concentration (Eldritch Mind)" — one line per invocation or feat that grants it. */

@@ -10,16 +10,18 @@ import { resolveResourceName } from '../calculation/resources'
 import type { FeatSpellcastingEntry, SpeciesSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
 import { formatSpeciesName } from '../species/speciesData'
 import { alsoCastableWithSlot } from '../spells/alsoCastableWithSlot'
+import { detailAtSlot, detailOfFreeCast } from '../spells/spellAtSlot'
 import type { SpellDetail } from '../spells/spellDetailData'
 import { findSpellDetail } from '../spells/spellDetailData'
 import type { SpellUsage } from '../spells/subclassPreparedSpells'
 import { spellEntryKey, type SheetSpellEntry, type SpellGrant } from './SpellList'
 import {
-	beamNote,
 	cantripDamage,
 	casterFor,
 	isScaledHealing,
 	leveledSpellDice,
+	rollNotes,
+	rollsSpellAttack,
 	type SpellActionAttack,
 	type SpellActionSave,
 	type SpellCaster,
@@ -198,7 +200,7 @@ export function spellsTabActionSections({
 			const castLevel = inPact ? pactLevel : detail.level
 			placed.push({
 				key: castLevel,
-				row: { ...base, key: `${spellKey}#cast`, badgeLevel: inPact && detail.level !== pactLevel ? detail.level : null, castWithSlot: true, action: castAction(castLevel) },
+				row: { ...base, detail: detailAtSlot(detail, castLevel), key: `${spellKey}#cast`, badgeLevel: inPact && detail.level !== pactLevel ? detail.level : null, castWithSlot: true, action: castAction(castLevel) },
 			})
 			// R8b/D207: an ordinary-slot CAST spell with higher-level text gets one more CAST row per higher section with slots — D326: the pact section too.
 			if (!inPact && !unavailable && detail.entriesHigherLevel.length > 0) {
@@ -207,7 +209,7 @@ export function spellsTabActionSections({
 					if (pools.length === 0) continue
 					placed.push({
 						key: level,
-						row: { ...base, key: `${spellKey}#cast@${level}`, badgeLevel: detail.level, castWithSlot: true, action: { kind: 'cast', pools } },
+						row: { ...base, detail: detailAtSlot(detail, level), key: `${spellKey}#cast@${level}`, badgeLevel: detail.level, castWithSlot: true, action: { kind: 'cast', pools } },
 					})
 				}
 			}
@@ -229,6 +231,7 @@ export function spellsTabActionSections({
 				key: detail.level,
 				row: {
 					...base,
+					detail: detailOfFreeCast(detail, grant.originName),
 					unavailable: false,
 					key: `${spellKey}#use:${counter.key}`,
 					action: { kind: 'use', grant, counterKey: counter.key, cost: counter.cost, max: resourceMaxima.get(counter.key) ?? null, label: usageCounterLabel(grant.usage) },
@@ -247,7 +250,7 @@ export function spellsTabActionSections({
 			key: detail ? castLevel : UNRESOLVED_SECTION,
 			row: {
 				entry,
-				detail,
+				detail: detail && detailAtSlot(detail, castLevel),
 				badgeLevel: castLevel > level ? level : null,
 				castWithSlot: false,
 				unavailable: false,
@@ -280,7 +283,7 @@ export function rowHitDc(
 	detail: SpellDetail,
 	caster: SpellCaster,
 ): { attack: SpellActionAttack | null; save: SpellActionSave | null; unresolved: string | null } | null {
-	const hasAttack = (detail.spellAttack?.length ?? 0) > 0
+	const hasAttack = rollsSpellAttack(detail)
 	const saveAbilities = detail.savingThrow ?? []
 	if (!hasAttack && saveAbilities.length === 0) return null
 	if ('reason' in caster) return { attack: null, save: null, unresolved: caster.reason }
@@ -371,11 +374,11 @@ export function shortCastingTime(detail: SpellDetail): string {
 }
 
 /** Usage terms · "V, S, M" · duration without the concentration prefix (the subtitle names it). A CAST row spends a slot, so the no-slot usage terms belong to the USE row only. */
-export function spellNotes(entry: SheetSpellEntry, detail: SpellDetail, withUsage = true, characterLevel = 1, extraNotes: string[] = []): string {
+export function spellNotes(entry: SheetSpellEntry, detail: SpellDetail, withUsage = true, characterLevel = 1, extraNotes: string[] = [], castLevel = detail.level): string {
 	const components = detail.components
 	const letters = components ? [components.v && 'V', components.s && 'S', components.m && 'M'].filter(Boolean).join(', ') : ''
 	const duration = formatDuration(detail.duration.map((d) => ({ ...d, concentration: false })))
-	return [beamNote(detail, characterLevel) ?? '', ...extraNotes, ...(withUsage ? entry.usages.map(formatSpellUsage) : []), letters, duration].filter((part) => part !== '').join(' · ')
+	return [...rollNotes(detail, characterLevel, castLevel), ...extraNotes, ...(withUsage ? entry.usages.map(formatSpellUsage) : []), letters, duration].filter((part) => part !== '').join(' · ')
 }
 
 /** Short sources plus the flags; the chosen source is the casting class when there is exactly one. */

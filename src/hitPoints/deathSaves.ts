@@ -26,7 +26,7 @@ export const NO_DEATH_SAVES: DeathSaveProgress = { successes: 0, failures: 0 }
  */
 export type DeathSaveRollOutcome = 'regainsHitPoint' | 'success' | 'failure' | 'twoFailures'
 
-/** `regainsFrom`: the lowest die that counts as a 20 (D489, Champion 18 lowers it to 18). */
+/** `regainsFrom`: the lowest die that counts as a 20 (D491, Champion 18 lowers it to 18). */
 export function classifyDeathSaveRoll(roll: number, bonus = 0, regainsFrom = 20): DeathSaveRollOutcome {
 	if (roll >= regainsFrom) return 'regainsHitPoint'
 	if (roll === 1) return 'twoFailures'
@@ -73,6 +73,8 @@ export const INSTANT_DEATH: DeathSaveProgress = { successes: 0, failures: DEATH_
 export interface DeathSaveRollResult {
 	/** The number on the die; a natural 1 or 20 is read from it whatever the bonus. */
 	readonly roll: number
+	/** D491: both dice of a roll with Advantage or Disadvantage. */
+	readonly dice?: readonly number[]
 	/** D484: bonuses to every saving throw; the total decides 10 or higher. */
 	readonly bonus: number
 	readonly outcome: DeathSaveRollOutcome
@@ -92,13 +94,15 @@ export function applyDeathSaveRoll(progress: DeathSaveProgress, roll: number, bo
 
 /** The number the player must see, and what it did — the app rolled, so it has to say what it rolled. */
 export function describeDeathSaveRoll(result: DeathSaveRollResult): string {
-	const { roll, bonus } = result
-	const total = bonus === 0 ? String(roll) : `${roll} ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)} = ${roll + bonus}`
+	const { bonus } = result
+	const [first, second] = result.dice ?? []
+	const roll = second === undefined ? String(result.roll) : `${first} and ${second}, kept ${result.roll}`
+	const total = bonus === 0 ? roll : `${roll} ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)} = ${result.roll + bonus}`
 	switch (result.outcome) {
 		case 'regainsHitPoint':
-			return `Rolled ${roll}${roll < 20 ? ', which counts as a 20' : ''} — back up on 1 hit point.`
+			return `Rolled ${roll}${result.roll < 20 ? ', which counts as a 20' : ''} — back up on 1 hit point.`
 		case 'twoFailures':
-			return `Rolled ${result.roll} — two failures.`
+			return `Rolled ${roll} — two failures.`
 		case 'success':
 			return `Rolled ${total} — a success.`
 		case 'failure':

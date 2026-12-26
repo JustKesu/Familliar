@@ -16094,6 +16094,9 @@
 		"miscTags": [
 			"AAD"
 		],
+		"savingThrow": [
+			"charisma"
+		],
 		"availableTo": {
 			"classes": [
 				{
@@ -20873,6 +20876,9 @@
 		"miscTags": [
 			"SGT",
 			"UBA"
+		],
+		"spellAttack": [
+			"M"
 		],
 		"availableTo": {
 			"classes": [
@@ -25857,7 +25863,6 @@
 			"prone"
 		],
 		"savingThrow": [
-			"constitution",
 			"dexterity"
 		],
 		"abilityCheck": [
@@ -50571,8 +50576,7 @@
 		],
 		"savingThrow": [
 			"constitution",
-			"wisdom",
-			"intelligence"
+			"wisdom"
 		],
 		"abilityCheck": [
 			"wisdom"

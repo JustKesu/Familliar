@@ -87,9 +87,9 @@ test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ p
 
 for (const [label, className, subclass, level, roll, text] of [
   ['Monk 14 adds the Proficiency Bonus', 'Monk', null, 14, 'd20+5', 'Rolled 5 + 5 = 10 — a success.'],
-  ['Champion 18 is back up on an 18', 'Fighter', 'Champion', 18, 'd20', 'Rolled 18, which counts as a 20 — back up on 1 hit point.'],
+  ['Champion 18 is back up on an 18', 'Fighter', 'Champion', 18, 'd20 ADV', 'Rolled 18 and 18, kept 18, which counts as a 20 — back up on 1 hit point.'],
 ] as const) {
-  test(`e: death save, ${label} (D489)`, async ({ page }) => {
+  test(`e: death save, ${label} (D491)`, async ({ page }) => {
     await page.addInitScript((value) => {
       Math.random = () => value
     }, className === 'Monk' ? 0.22 : 0.87)
@@ -100,3 +100,25 @@ for (const [label, className, subclass, level, roll, text] of [
     await expect(page.getByText(text).first()).toBeVisible()
   })
 }
+
+test('f: at 390 px a character with Durable rolls two dice for a death save and keeps the higher (D491)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, [attuned('Cloak of Protection')], { grantedFeats: [{ name: 'Durable', source: 'XPHB', origin: 'manual' }], currentHp: 0, maxHpOverride: 12 })
+  const roll = page.getByRole('button', { name: 'Roll death save' })
+  await expect(roll).toHaveText('d20+1 ADV')
+  // d20 = 5, then 15
+  await page.evaluate(() => {
+    const rolls = [0.22, 0.72]
+    Math.random = () => rolls.shift() ?? 0.5
+  })
+  await roll.click()
+  await expect(page.getByText('Rolled 5 and 15, kept 15 + 1 = 16 — a success.').first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  // The button must not push the Temp value out of the narrow HP card.
+  const hidden = await page.getByRole('group', { name: 'Death saving throws' }).evaluate((element) => {
+    const card = (element as unknown as { parentElement: { scrollWidth: number; clientWidth: number } }).parentElement
+    return card.scrollWidth - card.clientWidth
+  })
+  expect(hidden).toBeLessThanOrEqual(1)
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/z/death.png' })
+})
