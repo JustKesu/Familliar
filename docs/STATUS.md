@@ -7,7 +7,7 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 75 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 81 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
@@ -212,5 +212,6 @@ v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty N
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis
 přes `readForSync` / `applySync` skladů), `syncMeta.ts` (`familliar:sync`), `firebaseBackend.ts` (jediné místo s Firebase,
 načítá se až při použití), `heldItems.ts` (otevřené editory), `CloudAccount.tsx` (tlačítko v hlavičce). Nový sklad dat musí po
-zápisu volat `notifyStored` a mít řádek v `LOCAL_KINDS`; obrazovka, která si data pamatuje, volá `useCloudApplied`.
+zápisu volat `notifyStored` a mít řádek v `LOCAL_KINDS`; obrazovka, která si data pamatuje, volá `useStoredElsewhere(klíč, …)`
+(`src/storage/`, D493: zápis z jiné záložky i z účtu). Koncepty hlídají změnu jinde: `creation/changedElsewhere.ts`, `persist` v `EncounterSetup`. e2e `twoTabs`.
 Dokumenty `users/<uid>/items/<druh>_<id>`, pravidla `firestore.rules` (do konzole se vkládají ručně).

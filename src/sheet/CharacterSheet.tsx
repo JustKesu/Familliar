@@ -1716,7 +1716,7 @@ const TEXT_COMMIT_IDLE_MS = 500
 /**
  * One collapsible free-text field (slice 9d2). The <details> is uncontrolled like
  * every other on the sheet, so each section opens and closes on its own. The
- * displayed value is the local draft alone; the write to storage is debounced
+ * displayed value is the local draft; the write to storage is debounced
  * and flushed on blur, on unmount and when the page goes away (D116). The parent
  * keys this by character id.
  */
@@ -1736,6 +1736,10 @@ function TextSection({
 	useEffect(() => {
 		latestOnEdit.current = onEdit
 	})
+	// D493: text saved in another tab replaces the draft, or typing here would write the old text back.
+	useEffect(() => {
+		if (pending.current === null) setDraft(stored ?? '')
+	}, [stored])
 
 	function flush(): void {
 		const scheduled = pending.current

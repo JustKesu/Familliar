@@ -6,7 +6,7 @@ import { summonAction, withPossibleSummons } from '../encounters/aiSummon'
 import { keepDamageTaken, monsterMaxHp } from '../encounters/combat'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
 import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
-import { EncounterStore, groupName, withAiSummon, withAiTraits, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
+import { EncounterStore, groupName, withAiSummon, withAiTraits, type Encounter, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
 import { estimateDetails, estimateLine, fightEstimate, sheetCombatant, type Combatant } from '../encounters/fightEstimate'
 import { loadNpcCr, loadNpcTurns } from '../encounters/npcCr'
 import { levelsForFight } from '../encounters/npcLevel'
@@ -177,6 +177,21 @@ function toInput(draft: Draft): EncounterInput {
 }
 
 const EMPTY_DRAFT: Draft = { name: '', size: '', level: '', players: [], partySheets: [], groups: [], npcs: [], notes: '' }
+
+function draftFrom(stored: Encounter): Draft {
+	return {
+		name: stored.name,
+		size: stored.party ? String(stored.party.size) : '',
+		level: stored.party ? String(stored.party.level) : '',
+		players: stored.players,
+		partySheets: stored.partySheets ?? [],
+		groups: stored.groups,
+		npcs: stored.npcs,
+		notes: stored.notes,
+	}
+}
+
+const setupText = (draft: Draft): string => JSON.stringify(toInput(draft))
 
 function DifficultyBar({ total, thresholds, note }: { total: number; thresholds: Thresholds | null; note: string | null }): ReactNode {
 	if (!thresholds) return note && <p className="encounter-difficulty__note">{note}</p>
@@ -354,28 +369,15 @@ function GroupCard({
 export function EncounterSetup({ id, navigate }: { id: string | null; navigate: Navigate }): ReactNode {
 	const store = useMemo(() => new EncounterStore(), [])
 	const stored = useMemo(() => (id === null ? undefined : store.get(id)), [store, id])
-	const initial = useMemo<Draft>(
-		() =>
-			stored
-				? {
-						name: stored.name,
-						size: stored.party ? String(stored.party.size) : '',
-						level: stored.party ? String(stored.party.level) : '',
-						players: stored.players,
-						partySheets: stored.partySheets ?? [],
-						groups: stored.groups,
-						npcs: stored.npcs,
-						notes: stored.notes,
-					}
-				: EMPTY_DRAFT,
-		[stored],
-	)
+	const initial = useMemo<Draft>(() => (stored ? draftFrom(stored) : EMPTY_DRAFT), [stored])
 	const [draft, setDraft] = useState<Draft>(initial)
 	const [savedDraft, setSavedDraft] = useState<Draft>(initial)
 	const [playerInput, setPlayerInput] = useState('')
 	/** Where Discard leads. */
 	const [confirmBack, setConfirmBack] = useState<'list' | 'generator' | null>(null)
 	const [saveError, setSaveError] = useState<string | null>(null)
+	/** D493: the setup another tab saved meanwhile, once the DM was told about it. */
+	const [replacedSetup, setReplacedSetup] = useState<string | null>(null)
 	const [saving, setSaving] = useState<MonsterLibraryInput | null>(null)
 	const [libraryNote, setLibraryNote] = useState<{ text: string; error: boolean } | null>(null)
 	const monsters = useLoaded(loadMonsterData)
@@ -436,7 +438,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		)
 	}
 
-	const dirty = JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(savedDraft))
+	const dirty = setupText(draft) !== setupText(savedDraft)
 	const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
 	const setGroups = (change: (groups: EncounterGroup[]) => EncounterGroup[]) => setDraft((current) => ({ ...current, groups: change(current.groups) }))
 	// D468: creatures a group can summon count from the start, so the fight does not turn harder than shown here.
@@ -488,6 +490,12 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 		try {
 			// Read again: the fight may have moved on in another tab.
 			const current = id === null ? undefined : store.get(id)
+			const currentText = current && setupText(draftFrom(current))
+			if (currentText !== undefined && currentText !== setupText(savedDraft) && currentText !== replacedSetup) {
+				setReplacedSetup(currentText)
+				setSaveError('This encounter was changed in another tab while you were here. Save again to replace that change with yours, or go back to keep it.')
+				return null
+			}
 			const combat = current?.combat && monsterOf ? keepDamageTaken(current.combat, current.groups, draft.groups, (group) => monsterMaxHp(monsterOf(group))) : undefined
 			const saved = store.save(id, { ...toInput(draft), ...(combat ? { combat } : {}) })
 			setSavedDraft(draft)

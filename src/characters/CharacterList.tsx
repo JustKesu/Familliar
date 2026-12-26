@@ -67,7 +67,7 @@ export function CharacterList({
 				<input
 					ref={fileInputRef}
 					type="file"
-					accept="application/json"
+					accept=".json,application/json"
 					hidden
 					onChange={(event) => {
 						const file = event.target.files?.[0]

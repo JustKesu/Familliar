@@ -5090,6 +5090,20 @@ details.beast > .beast__body {
     display: block;
   }
 
+  /* The page scrolls here, so an error above the sheet would be out of sight and a refused save would look saved. */
+  .sheet-view > .error {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    z-index: 60;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--damage);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
   .sheet__mobile-header {
     position: sticky;
     top: 0;

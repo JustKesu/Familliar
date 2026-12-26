@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useCloudApplied } from '../cloud/useCloudApplied'
+import { useStoredElsewhere } from '../storage/useStoredElsewhere'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import {
 	addCondition,
@@ -54,12 +54,12 @@ import { useAiNotesJob } from '../encounters/aiNotes'
 import { AI_SUMMON_KEY, summonAction, summonedGroup, summonUse, withPossibleSummons } from '../encounters/aiSummon'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
-import { EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
+import { ENCOUNTER_STORAGE_KEY, EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from '../encounters/npcCharacter'
 import { classLine, loadNpcStats, slotLine, type NpcSave, type NpcStats } from '../encounters/npcStats'
 import { dropsToZero, regenerationDue, rollFortitude, type FortitudeSave, type Regeneration } from '../encounters/survival'
 import type { Character } from '../storage/character'
-import { CharacterStore } from '../storage/characterStore'
+import { CHARACTERS_KEY, CharacterStore } from '../storage/characterStore'
 import { uncountedNote } from './EncounterSetup'
 import { evasionTrait, hasLairUses, hasMagicResistance, legendaryResistance, trackedUses, type TrackedUse } from '../encounters/trackedUses'
 import { monsterPicture } from '../monsters/monsterPicture'
@@ -156,7 +156,7 @@ function useNpcs(npcs: EncounterNpc[]) {
 			return []
 		}
 	}, [characterStore, tick])
-	useCloudApplied(() => setTick((t) => t + 1))
+	useStoredElsewhere(CHARACTERS_KEY, () => setTick((t) => t + 1))
 	const [stats, setStats] = useState<Record<string, NpcStats>>({})
 	const [failed, setFailed] = useState<Record<string, true>>({})
 	const wanted = useMemo(() => characters.filter((c) => npcs.some((npc) => npc.characterId === c.id)), [characters, npcs])
@@ -183,6 +183,7 @@ function useNpcs(npcs: EncounterNpc[]) {
 export function EncounterRun({ id, navigate, renderSheet }: { id: string; navigate: Navigate; renderSheet?: (characterId: string) => ReactNode }): ReactNode {
 	const store = useMemo(() => new EncounterStore(), [])
 	const [encounter, setEncounter] = useState<Encounter | undefined>(() => store.get(id))
+	useStoredElsewhere(ENCOUNTER_STORAGE_KEY, () => setEncounter(store.get(id)))
 	const [writeError, setWriteError] = useState<string | null>(null)
 	const [sheetFor, setSheetFor] = useState<string | null>(null)
 	const monsters = useLoaded(loadScaledMonsterData)
@@ -233,16 +234,19 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 		</div>
 	)
 
-	/** Sheet writes go through the character store; a refused one shows like a refused encounter write. */
-	const writeNpcs = (write: (characterStore: CharacterStore) => void): void => {
+	/** Sheet writes go through the character store; a refused one shows like a refused encounter write. false = refused, so the caller leaves the fight as it was: a fight saved after it would hide the error. */
+	const writeNpcs = (write: (characterStore: CharacterStore) => void): boolean => {
+		let written = true
 		try {
 			if (!npcs.characterStore) throw new Error('Saved characters could not be read, so the NPC was not changed.')
 			write(npcs.characterStore)
 			setWriteError(null)
 		} catch (failure) {
 			setWriteError(failure instanceof Error ? failure.message : String(failure))
+			written = false
 		}
 		npcs.refresh()
+		return written
 	}
 
 	/** G: a deleted NPC leaves the setup and the turn order in one save. */
@@ -276,7 +280,7 @@ export function EncounterRun({ id, navigate, renderSheet }: { id: string; naviga
 			onEnded={toList}
 		/>
 	) : (
-		<InitiativeStep encounter={encounter} data={monsters.data} npcs={npcs.infos} commit={commit} error={error} onBack={toList} />
+		<InitiativeStep key={encounter.updatedAt} encounter={encounter} data={monsters.data} npcs={npcs.infos} commit={commit} error={error} onBack={toList} />
 	)
 	if (sheetFor === null || !renderSheet) return screen
 	// F: the fight stays mounted (selection, amount, open cards) while the sheet covers the screen.
@@ -906,7 +910,7 @@ function CombatScreen({
 	data: ScaledMonsterData
 	npcs: Map<string, NpcInfo>
 	commit: (combat: Combat | null) => boolean
-	writeNpcs:(write: (characterStore: CharacterStore) => void) => void
+	writeNpcs:(write: (characterStore: CharacterStore) => void) => boolean
 	removeNpc: (npcId: string) => Combat | null
 	openSheet: ((characterId: string) => void) | undefined
 	error: ReactNode
@@ -1001,7 +1005,7 @@ function CombatScreen({
 	const npcControls: NpcControls = {
 		removeCondition: (info, name) => {
 			if (!info.character) return
-			writeNpcs((store) => removeNpcCondition(store, info.character!, name))
+			if (!writeNpcs((store) => removeNpcCondition(store, info.character!, name))) return
 			update((c) => setConditionRounds(c, [info.npc.id], name, null))
 		},
 		openSheet,
@@ -1033,9 +1037,10 @@ function CombatScreen({
 		if (amountValue === null) return
 		const saveChosen = ability !== ''
 		// NPC damage is read off the save results before applyDamage clears them.
-		writeNpcs((store) => {
+		const written = writeNpcs((store) => {
 			for (const info of selectedNpcs) damageNpc(store, info.character, info.max, damageTaken(combat, info.npc.id, amountValue, saveChosen, onSuccess))
 		})
+		if (!written) return
 		const evades = (id: string) => activeEvasion(members.get(id), combat) !== null
 		const damaged = applyDamage(combat, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id), evades)
 		const { combat: after, saves } = dropsToZero(combat, damaged, monsterIds, (id) => members.get(id)?.monster, maxOf, (id) => damageTaken(combat, id, amountValue, saveChosen, onSuccess, evades(id)))
@@ -1043,14 +1048,15 @@ function CombatScreen({
 	}
 	const heal = () => {
 		if (amountValue === null) return
-		writeNpcs((store) => {
+		const written = writeNpcs((store) => {
 			for (const info of selectedNpcs) healNpc(store, info.character, info.max, amountValue)
 		})
+		if (!written) return
 		update((c) => applyHeal(c, monsterIds, amountValue, maxOf))
 	}
 	const condition = (name: string) => {
 		if (name === '') return
-		if (selectedNpcs.length > 0) writeNpcs((store) => selectedNpcs.forEach((info) => addNpcCondition(store, info.character, name)))
+		if (selectedNpcs.length > 0 && !writeNpcs((store) => selectedNpcs.forEach((info) => addNpcCondition(store, info.character, name)))) return
 		// An NPC's condition may have been removed on its sheet, which leaves its old count here.
 		const stale = selectedNpcs.filter((info) => !info.conditions.includes(name)).map((info) => info.npc.id)
 		update((c) => {

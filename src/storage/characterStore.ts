@@ -96,7 +96,7 @@ export interface KeyValueStorage {
 	removeItem(key: string): void
 }
 
-const STORAGE_KEY = 'familliar:characters'
+export const CHARACTERS_KEY = 'familliar:characters'
 
 function getBrowserStorage(): KeyValueStorage {
 	try {
@@ -574,7 +574,7 @@ export class CharacterStore {
 	private readRawEntries(): unknown[] {
 		let raw: string | null
 		try {
-			raw = this.storage.getItem(STORAGE_KEY)
+			raw = this.storage.getItem(CHARACTERS_KEY)
 		} catch {
 			throw new StorageUnavailableError()
 		}
@@ -643,7 +643,7 @@ export class CharacterStore {
 
 	private writePayload(payload: string): void {
 		try {
-			this.storage.setItem(STORAGE_KEY, payload)
+			this.storage.setItem(CHARACTERS_KEY, payload)
 		} catch (error) {
 			if (isQuotaExceeded(error)) throw new StorageFullError()
 			throw new StorageUnavailableError()
@@ -654,7 +654,7 @@ export class CharacterStore {
 	/** Cloud sync (D472); throws like `list()` when the whole key is unreadable. */
 	readForSync(): SyncRead {
 		const entries = this.readRawEntries()
-		if (entries.length === 0 && this.storage.getItem(STORAGE_KEY) === null) return { present: false, items: [], unreadable: [] }
+		if (entries.length === 0 && this.storage.getItem(CHARACTERS_KEY) === null) return { present: false, items: [], unreadable: [] }
 		return syncReadOf(entries, storedCharacterOrNull)
 	}
 
