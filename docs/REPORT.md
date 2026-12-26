@@ -1,6 +1,6 @@
 # Report: playthrough with ready-made characters (26. 12. 2026)
 
-12 characters (all classes, levels 1 to 20) were loaded and compared with the 2024 rules at desktop width and 390 px, then
+12 characters (every class but the Artificer, levels 1 to 20) were loaded and compared with the 2024 rules at desktop width and 390 px, then
 levelled up, given a new class, reduced again, edited, rested, and one DM fight was played. Six bugs fixed (D478):
 - Bracers of Defense added +2 AC over armour or a Shield
 - Meteor Swarm, Flame Strike, Destructive Wave and Jallarzi's Storm of Radiance rolled half their damage
