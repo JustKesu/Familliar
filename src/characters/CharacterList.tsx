@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConfirmDialog } from '../app/ConfirmDialog'
-import { CharacterGenerator } from '../npcGen/CharacterGenerator'
-import { useNpcJob } from '../npcGen/npcJob'
+import { lazyView } from '../app/lazyView'
+import { useNpcJob } from '../npcGen/npcJobState'
 import type { Character } from '../storage/character'
 import type { UnreadableCharacter } from '../storage/characterStore'
 import { CharacterCard } from './CharacterCard'
 import { UnreadableCharacterCard } from './UnreadableCharacterCard'
+
+const CharacterGenerator = lazyView(() => import('../npcGen/CharacterGenerator').then((module) => module.CharacterGenerator))
 
 export function CharacterList({
 	characters,

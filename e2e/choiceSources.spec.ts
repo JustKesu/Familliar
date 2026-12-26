@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { chooseButton, next, wizardNav } from './wizard.ts'
+import { chooseButton, next, wizardNav, nextButton } from './wizard.ts'
 
 /* M1b (D318): schema-57 characters read exactly as before; a level up through the wizard stores the style's class and the picks' sources. */
 const STORAGE_KEY = 'familliar:characters'
@@ -79,6 +79,8 @@ async function expectArcheryShown(page: Page): Promise<void> {
 async function levelUp(page: Page, level: number, onClassStep?: () => Promise<void>): Promise<void> {
   await page.getByRole('button', { name: `Level up to ${level}` }).click()
   await page.getByRole('dialog', { name: 'Level up which class?' }).locator('.level-up-class__option').click()
+  // The wizard's own code may still be on its way (D497), and the loop below only looks at what is already there.
+  await expect(nextButton(page)).toBeVisible()
   const save = wizardNav(page).getByRole('button', { name: `Save level ${level}` })
   let picked = onClassStep === undefined
   for (let steps = 0; steps < 10 && !(await save.isVisible()); steps++) {

@@ -5,7 +5,8 @@ import { AiSettingsPanel } from '../dm/AiSettingsPanel'
 import { EncounterStore } from '../encounters/encounterStore'
 import { FIGHT_DIFFICULTIES, fittedLevelText, type FightDifficulty, type NpcFight } from '../encounters/npcLevel'
 import type { Character } from '../storage/character'
-import { changeNpc, createNpc, undoNpcChange, useNpcJob, type CreatedKind } from './npcJob'
+import { changeNpc, createNpc, undoNpcChange } from './npcJob'
+import { useNpcJob, type CreatedKind } from './npcJobState'
 
 const TEXTS = {
 	npc: {

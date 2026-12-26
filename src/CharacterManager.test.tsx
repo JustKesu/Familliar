@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { stepNav } from './creation/wizardTestNav'
 import userEvent from '@testing-library/user-event'
 import CharacterManager from './CharacterManager'
+import { preloadViews } from './app/lazyView'
 import { CharacterStore } from './storage/characterStore'
 import { CLASSES, RESOLVER } from './levelUp/levelGains.fixtures'
 import { useRoute } from './navigation/useRoute'
@@ -49,6 +50,9 @@ function goTo(hash: string): void {
 	window.location.hash = hash
 	window.dispatchEvent(new Event('hashchange'))
 }
+
+// With their code downloaded the screens render at once, as they do in the app after its first seconds.
+beforeAll(preloadViews)
 
 afterEach(() => {
 	cleanup()

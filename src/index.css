@@ -29,6 +29,11 @@ main {
   padding: 2rem 1.5rem 4rem;
 }
 
+/* Most screens download inside a <main>; the DM page brings its own, so its failure note needs the padding here. */
+#root > .lazy-view__failed {
+  padding: 2rem 1.5rem;
+}
+
 h1 {
   margin: 0;
   font-family: var(--font-heading);

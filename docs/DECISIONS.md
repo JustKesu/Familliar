@@ -6727,3 +6727,13 @@ odejde s featem a nepočítá se do počtu třídy. Uložené postavy s featem j
 (c) Nabídka jsou obyčejné zbraně, se kterými má postava zdatnost ze třídy, featů i předmětů. Zbraň, jejíž mastery už má, je zakázaná.
 (d) Když postava zdatnost ztratí, volba zůstane s popiskem „not proficient“ a útok mastery neukáže.
 (e) NPC a postava z AI dostanou zbraň, kterou jejich třída ještě nemá, přednostně tu, kterou nesou.
+
+## D497 — Kód obrazovek se stahuje zvlášť a data zůstávají v prohlížeči
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Měřeno na zpomaleném mobilu (1,6 Mb/s, odezva 150 ms, 4x pomalejší procesor).
+(a) Úvod dřív čekal na kód celé appky. Teď se stáhne jen on (2,6 s, nově 1,6 s) a zbytek hned potom na pozadí, takže appka po načtení
+dál funguje bez připojení (D149). Na sheetu a v souboji se se zbytkem čeká 10 s, data mají přednost. Herní data se dopředu nestahují (D39).
+(b) Když se kód obrazovky nestáhne, obrazovka to napíše a nabídne Reload. Appka sama stránku neobnovuje, mohl by se ztratit koncept.
+(c) Soubory v `/assets` a data s `?v=<hash obsahu>` si prohlížeč nechá a neptá se na ně serveru (`vercel.json`): data 30 dní, `/assets` rok.
+Změněný obsah má jinou adresu, stará verze se tedy po nasazení neukáže.
+(d) První otevření sheetu (5,8 s) se nezměnilo, rozhoduje objem dat. Dělit datové soubory podle tříd se kvůli tomu nevyplatí.

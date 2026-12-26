@@ -113,7 +113,7 @@ test('F-1 d: Esc in the Remove level dialog closes only the dialog, not an open 
 })
 
 test('F-1 finding 2: a failed optional-features load still demands the class skills', async ({ page }) => {
-  await page.route('**/data/optional-features.json', (route) => route.abort())
+  await page.route('**/data/optional-features.json*', (route) => route.abort())
   await page.goto('/#/new')
   await page.getByLabel('Character name').fill('Half Loaded')
   await select(page, 'Class').selectOption('Fighter|XPHB')

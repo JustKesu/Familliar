@@ -27,13 +27,12 @@ import { damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
 import { portentDiceWithin } from '../portent/portent'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
-import type { CharacterCreateInput } from '../storage/characterStore'
 import { matchesConcentration } from '../storage/choiceMatch'
 import { itemSpellGrants } from '../inventory/customItemGrants'
 import { loadCombinedSpells } from '../sheet/combinedSpells'
 import { subclassFeatureTypesFor, subclassLevelFor } from '../subclass/subclassData'
 import { firstClass, totalCharacterLevel } from '../calculation/characterLevel'
-import { NO_LEVEL_HISTORY_REASON } from './levelUpSteps'
+import { NO_LEVEL_HISTORY_REASON } from './editBlocked'
 
 /**
  * The level a Remove level would take off, or why there is none. Only what can
@@ -526,11 +525,6 @@ export function levelRemovalCore(
 	}
 
 	return { level, ...(classRemoved ? { removedClass: className } : {}), dropped, result }
-}
-
-/** The store's update input for a whole character — everything but the id, which `update` keeps. */
-export function characterUpdateInput({ id: _id, ...input }: Character): CharacterCreateInput {
-	return input
 }
 
 /** Fetches classes.json and the resolver files and returns levelRemovalPlan's result. */

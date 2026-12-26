@@ -1,13 +1,11 @@
-import { useSyncExternalStore } from 'react'
 import { ABILITIES } from '../abilities/abilityScores'
 import { loadAiSettings, type AiSettings } from '../ai/aiSettings'
 import { geminiProvider } from '../ai/gemini'
 import { aiError, type AiError, type ResponseSchema } from '../ai/provider'
 import { loadEncounterRules, partyThresholds } from '../encounters/encounterDifficulty'
 import { budgetOf, levelForXp, type FittedLevel, type NpcFight } from '../encounters/npcLevel'
-import { characterUpdateInput } from '../levelUp/levelRemoval'
 import type { Character, CharacterInventoryItem } from '../storage/character'
-import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
+import { characterUpdateInput, CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import {
 	conceptPrompt,
 	conceptSchema,
@@ -31,62 +29,7 @@ import { drawPortrait, portraitsFor } from './aiPortrait'
 import { buildNpc, heldEquipmentText } from './buildNpc'
 import { nameKey, type NpcOffer } from './namePicker'
 import { handBonuses, heldEnchantments } from './npcGear'
-
-/** D471: the same run makes a player character on the home screen. */
-export type CreatedKind = 'npc' | 'character'
-
-export interface NpcResult {
-	id: string
-	/** The sentence named no level: the AI chose it. */
-	levelGuessed: boolean
-	/** D483: the words that led to a player character's level; empty when the AI gave none. */
-	levelReason: string
-	/** D475: the level the app chose for the party instead of the AI's guess. */
-	fittedLevel: FittedLevel | null
-	magicItems: string[]
-	/** What the AI asked for and the rules or the lists refused. */
-	replaced: string[]
-	textsMissing: boolean
-	/** Chosen but not on the sheet yet, below the subclass level; a later "level 5" uses it. */
-	plannedSubclass: NpcConcept['subclass']
-	fallbackModel: string | null
-	/** The NPC before the last change, for Undo. */
-	previous: Character | null
-}
-
-export interface NpcJob {
-	/** What is going on now; null = nothing runs. */
-	step: string | null
-	asked: 'create' | 'change'
-	/** Which screen the run belongs to. */
-	kind: CreatedKind
-	error: AiError | null
-	result: NpcResult | null
-}
-
-/* The calls outlive the screen that started them, so their state lives outside React. A page reload drops it. */
-let job: NpcJob = { step: null, asked: 'create', kind: 'npc', error: null, result: null }
-const listeners = new Set<() => void>()
-
-function setJob(next: Partial<NpcJob>): void {
-	job = { ...job, ...next }
-	for (const listener of listeners) listener()
-}
-
-function subscribe(listener: () => void): () => void {
-	listeners.add(listener)
-	return () => listeners.delete(listener)
-}
-
-export function useNpcJob(): NpcJob {
-	return useSyncExternalStore(subscribe, () => job)
-}
-
-/** Opens the change field for an NPC the last answer was not about. */
-export function selectNpc(id: string): void {
-	if (job.step !== null || job.result?.id === id) return
-	setJob({ asked: 'change', kind: 'npc', error: null, result: { id, levelGuessed: false, levelReason: '', fittedLevel: null, magicItems: [], replaced: [], textsMissing: false, plannedSubclass: null, fallbackModel: null, previous: null } })
-}
+import { currentJob, setJob, type CreatedKind, type NpcJob, type NpcResult } from './npcJobState'
 
 class AiFailure extends Error {
 	readonly aiError: AiError
@@ -294,7 +237,7 @@ async function change(id: string, request: string, settings: AiSettings, last: N
 }
 
 async function run(asked: NpcJob['asked'], kind: CreatedKind, step: string, work: () => Promise<NpcResult>): Promise<boolean> {
-	if (job.step !== null) return false
+	if (currentJob().step !== null) return false
 	setJob({ step, asked, kind, error: null })
 	try {
 		const result = await work()
@@ -311,11 +254,11 @@ export const createNpc = (description: string, settings: AiSettings = loadAiSett
 	run('create', kind, 'Choosing class and species…', () => create(description, settings, kind, fight))
 
 export const changeNpc = (id: string, request: string, settings: AiSettings = loadAiSettings(), kind: CreatedKind = 'npc'): Promise<boolean> =>
-	run('change', kind, 'Reading the change…', () => change(id, request, settings, job.result?.id === id ? job.result : null))
+	run('change', kind, 'Reading the change…', () => change(id, request, settings, currentJob().result?.id === id ? currentJob().result : null))
 
 export function undoNpcChange(): void {
-	const { result } = job
-	if (job.step !== null || !result?.previous) return
+	const { result } = currentJob()
+	if (currentJob().step !== null || !result?.previous) return
 	try {
 		new CharacterStore().update(result.id, characterUpdateInput(result.previous))
 		setJob({ error: null, result: { ...result, magicItems: [], replaced: [], textsMissing: false, levelGuessed: false, levelReason: '', fittedLevel: null, previous: null } })

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { emptyWizardData, isStepComplete, sameWizardData, saveCharacter, wizardDataFromCharacter, wizardReducer, wizardToolGrants, type WizardData, type WizardSeedLookups } from './wizardState'
-import { editCharacterBlockedReason } from '../levelUp/levelUpSteps'
+import { editCharacterBlockedReason } from '../levelUp/editBlocked'
 import { CLASSES, RESOLVER } from '../levelUp/levelGains.fixtures'
 import { levelRemovalCore } from '../levelUp/levelRemoval'
 import { heldClassPrerequisiteNote } from '../multiclass/multiclassPrerequisites'

@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CharacterList } from './characters/CharacterList'
-import { CHARACTERS_KEY, CharacterStore, type CharacterTextField, type HitPointFields, type RestFields, type UnreadableCharacter } from './storage/characterStore'
+import { CHARACTERS_KEY, characterUpdateInput, CharacterStore, type CharacterTextField, type HitPointFields, type RestFields, type UnreadableCharacter } from './storage/characterStore'
 import { StorageError } from './storage/errors'
 import { useStoredElsewhere } from './storage/useStoredElsewhere'
 import { download } from './app/download'
+import { lazyView } from './app/lazyView'
 import type {
 	AbilityIncreaseMap,
 	Character,
@@ -22,18 +23,19 @@ import type {
 	SpentSpellSlots,
 } from './storage/character'
 import type { FeatInstanceKey, FeatRef } from './featAsi/featInstances'
-import { CharacterWizard } from './creation/CharacterWizard'
-import { CharacterSheet } from './sheet/CharacterSheet'
-import { LevelUpWizardGate } from './levelUp/LevelUpWizardGate'
-import { characterUpdateInput } from './levelUp/levelRemoval'
 import { currentHpAfterMaxHpChange, currentHpFollowingMaxHp } from './calculation/maxHitPoints'
-import { loadCharacterMaxHp, maxHpShift } from './hitPoints/hpDefault'
 import { isMulticlass } from './calculation/characterLevel'
-import { editCharacterBlockedReason } from './levelUp/levelUpSteps'
+import { editCharacterBlockedReason } from './levelUp/editBlocked'
 import type { CharacterRoute, DmRoute } from './navigation/route'
-import { NpcList } from './dm/NpcList'
-import { useNpcJob } from './npcGen/npcJob'
+import { useNpcJob } from './npcGen/npcJobState'
 import type { Navigate } from './navigation/useRoute'
+
+const CharacterSheet = lazyView(() => import('./sheet/CharacterSheet').then((module) => module.CharacterSheet))
+const CharacterWizard = lazyView(() => import('./creation/CharacterWizard').then((module) => module.CharacterWizard))
+const LevelUpWizardGate = lazyView(() => import('./levelUp/LevelUpWizardGate').then((module) => module.LevelUpWizardGate))
+const NpcList = lazyView(() => import('./dm/NpcList').then((module) => module.NpcList))
+/** Only the sheet calls for it, and it has brought this module along by then. */
+const loadHpDefault = () => import('./hitPoints/hpDefault')
 
 /*
  * Routes a character to the list, the sheet or a wizard and owns the store
@@ -113,7 +115,8 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 		withErrorHandling(action)
 		const after = find()
 		if (!before || !after || before.currentHp === undefined) return
-		maxHpShift(before, after)
+		loadHpDefault()
+			.then(({ maxHpShift }) => maxHpShift(before, after))
 			.then((delta) => {
 				const latest = find()
 				const currentHp = currentHpFollowingMaxHp(latest?.currentHp, delta)
@@ -475,7 +478,8 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 							withErrorHandling(() => store.store?.update(result.id, characterUpdateInput(result)))
 							return
 						}
-						Promise.all([loadCharacterMaxHp(character), loadCharacterMaxHp(result)])
+						loadHpDefault()
+							.then(({ loadCharacterMaxHp }) => Promise.all([loadCharacterMaxHp(character), loadCharacterMaxHp(result)]))
 							.then(([before, after]) => {
 								const currentHp = currentHpAfterMaxHpChange(character.currentHp, before, after)
 								const adjusted = currentHp !== undefined ? { ...result, currentHp } : result

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { next, wizardNav } from './wizard.ts'
+import { next, wizardNav, nextButton } from './wizard.ts'
 
 /*
  * R14b (D217). A Human Fighter 3 seeded at the current schema, as customItemModes.spec.ts: STR 15, DEX 14,
@@ -234,6 +234,8 @@ test('R14b h: the level-up Hit points step shows the maximum with the item bonus
 
   await page.getByRole('button', { name: 'Level up to 5' }).click()
   await page.getByRole('dialog', { name: 'Level up which class?' }).locator('.level-up-class__option').click()
+  // The wizard's own code may still be on its way (D497), and the loop below only looks at what is already there.
+  await expect(nextButton(page)).toBeVisible()
   const saveButton = wizardNav(page).getByRole('button', { name: 'Save level 5' })
   let checkedTotal = false
   for (let steps = 0; steps < 8 && !(await saveButton.isVisible()); steps++) {

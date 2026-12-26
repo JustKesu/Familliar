@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import CharacterManager from './CharacterManager'
 import { RollsNavSlot } from './dice/RollUi'
-import MarkupDemo from './MarkupDemo'
 import FlameBackground from './app/FlameBackground'
 import IntroOverlay from './app/IntroOverlay'
 import { AppHeader } from './app/AppHeader'
-import { DmPage } from './dm/DmPage'
+import { lazyView } from './app/lazyView'
 import { useRoute } from './navigation/useRoute'
 import type { CharacterRoute } from './navigation/route'
+
+const DmPage = lazyView(() => import('./dm/DmPage').then((module) => module.DmPage))
+const MarkupDemo = lazyView(() => import('./MarkupDemo').then((module) => module.default))
 
 function App() {
 	const [route, navigate] = useRoute()

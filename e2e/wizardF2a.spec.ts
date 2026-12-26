@@ -143,7 +143,7 @@ test('F-2a 4 (D254): an old character with Tough on L4 and L8 — Edit Character
 
 test('F-2a 5 (D255): with Alert (XPHB) from the background, an Alert from another book is already taken too', async ({ page }) => {
   // feats.json holds each feat name in one book only (DATA.md); a PHB copy is added here to have two.
-  await page.route('**/data/feats.json', async (route) => {
+  await page.route('**/data/feats.json*', async (route) => {
     const response = await route.fetch()
     const feats = (await response.json()) as { name: string; source: string; category: string }[]
     feats.push({ ...feats.find((feat) => feat.name === 'Alert' && feat.source === 'XPHB')!, source: 'PHB', category: 'G' })

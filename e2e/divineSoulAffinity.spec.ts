@@ -198,6 +198,8 @@ test('D460 e: at 390x844 the affinity choice fits the width', async ({ page }) =
   await page.locator('.sheet__level-up').click()
   await page.getByRole('dialog', { name: 'Level up which class?' }).getByRole('button', { name: 'Sorcerer 3 → 4', exact: true }).click()
   await expect(page).toHaveURL(/\/level-up/)
+  // The wizard's own code may still be on its way (D497), and the loop below only looks at what is already there.
+  await expect(nextButton(page)).toBeVisible()
   for (let steps = 0; steps < 3 && (await affinityGroup(page).count()) === 0; steps++) await next(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(affinityGroup(page)).toBeVisible()

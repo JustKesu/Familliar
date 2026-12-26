@@ -323,6 +323,11 @@ export interface CharacterCreateInput {
 	portrait?: string
 }
 
+/** The store's update input for a whole character — everything but the id, which `update` keeps. */
+export function characterUpdateInput({ id: _id, ...input }: Character): CharacterCreateInput {
+	return input
+}
+
 /** The three free-text fields `setText` writes (slice 9d2). */
 export type CharacterTextField = 'appearance' | 'backstory' | 'notes'
 

@@ -56,6 +56,8 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 - Boj má na mobilu jinou lištu, „Save: none“ je tlačítko, ne combobox.
 - `ariaSnapshot` nevypisuje `<option>` uvnitř `<optgroup>`.
 - Animace jsou v testech vypnuté. Test animace potřebuje `test.use({ reducedMotion: 'no-preference' })`.
+- Data se stahují s `?v=<hash>` (D497): `page.route` na ně potřebuje hvězdičku na konci, `**/data/feats.json*`.
+- Obrazovka po přechodu přijde o chvilku později (D497): než smyčka zkouší `isVisible()` nebo `count()`, počkej na `nextButton`.
 - Selhání načtení jedné třídy v e2e nejde navodit, testuj ho unit testem.
 - Testy v `src/markup/` čtou celé `data/`. Nový tag v datech chce úpravu `src/markup/tags.ts` a `npm run survey-markup`.
 

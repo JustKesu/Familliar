@@ -201,7 +201,7 @@ test('FW e: Fighter 1 / Warlock 3 — Edit asks for the Genie kind while Fighter
 
 test('FW f: backgrounds and species that fail to load once are loaded again, and the wizard goes on', async ({ page }) => {
   let failing = true
-  for (const file of ['backgrounds', 'species']) await page.route(`**/data/${file}.json`, (route) => (failing ? route.abort() : route.continue()))
+  for (const file of ['backgrounds', 'species']) await page.route(`**/data/${file}.json*`, (route) => (failing ? route.abort() : route.continue()))
   await fillUpToBackground(page, {
     name: 'Reta',
     level: 1,

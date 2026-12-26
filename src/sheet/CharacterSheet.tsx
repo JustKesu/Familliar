@@ -17,7 +17,7 @@ import { Fragment, useContext, useEffect, useRef, useState, type ComponentProps,
 import { createPortal } from 'react-dom'
 import { LevelUpButton } from '../levelUp/LevelUpButton'
 import { RemoveLevelButton } from '../levelUp/RemoveLevelButton'
-import { editCharacterBlockedReason } from '../levelUp/levelUpSteps'
+import { editCharacterBlockedReason } from '../levelUp/editBlocked'
 import { firstClass, isMulticlass, totalCharacterLevel } from '../calculation/characterLevel'
 import type { LevelGains } from '../levelUp/levelGains'
 import { ABILITIES, type Ability } from '../abilities/abilityScores'

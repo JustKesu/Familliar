@@ -1,24 +1,29 @@
-# Report: Weapon Master feat, weapon pick (26. 12. 2026)
+# Report: faster loading on a phone (26. 12. 2026)
 
-Follows the gear hunt of the same day (D494, commit "Plain weapons, armour and shields follow the rules on the sheet").
+Measured on a build served like Vercel (brotli), 390 px, 1.6 Mb/s, 150 ms, CPU 4x slower, median of 3. Time until usable, before / after:
 
-Changed (D495, schema 82):
-- `FeatChoiceDetails.masteryWeapon`, tag-only migration, validation, carried by `featInstances` and `choiceDetailsOf` in Manage Feats.
-- `WeaponMasterSelect` in `FeatSubChoicePicker.tsx`, so the wizard and Manage Feats both have it. `held.mastery` brings the character
-  whose proficiencies decide the pool and the weapons mastered elsewhere.
-- `masteries/weaponMaster.ts` (pure) and `weaponMasterPool.ts` (data). `proficientMasteryWeapons` was split out of `masteryWeaponsFor`;
-  its rules did not change.
-- The attack line shows the mastery only while the character is proficient with the weapon. The feat row lists the pick or says it is missing.
-- Generated characters and NPCs get a weapon the class did not master; the AI is offered the choice.
+| Screen | First open | Next open |
+|---|---|---|
+| Character list | 2.6 s / 1.6 s | 0.6 s / 0.5 s |
+| Sheet, Wizard 20 | 5.8 s / 5.7 s | 1.5 s / 1.2 s |
+| Bestiary | 3.8 s / 3.7 s | 1.1 s / 0.9 s |
+| Running fight | 3.7 s / 3.7 s | 1.2 s / 0.7 s |
 
-Verified: typecheck, 4259 unit tests, validate-data (198 checks), full e2e (1143) with the new `weaponMaster` spec, also at 390 px.
-After merging main (one CSS rule from MN-1, a level up check of all 13 classes on a phone): typecheck, `mobile*` and `weaponMaster`.
+Pictures were never the problem: the library loads them while scrolling, a fight only its own.
 
-Rozhodnutí v kódu: the wizard does not wait for the pick (D179); a weapon already mastered is disabled, not hidden; the change after a
-Long Rest is not policed.
+Changed (D497):
+- `src/app/lazyView.tsx`: sheet, wizard, level up, DM page, NPC list, AI generator and markup demo are separate downloads. After the
+  list loads the rest follows in the background; on the sheet and in a fight 10 s later. A failed download shows a message and Reload.
+- `npcGen/npcJobState.ts`, `levelUp/editBlocked.ts` and `characterUpdateInput` in `characterStore.ts` were split out only so the list does
+  not pull in the generator, the wizard and level removal. No behaviour changed.
+- `dataLoader` asks for `?v=<content hash>` (`vite.config.ts`, empty in unit tests). New `vercel.json` with cache headers only.
+- e2e `loading`; three specs that block a data file got `*` at the end of the pattern.
 
-Open, waits on the user:
-- Dueling: +2 is named but not counted (D76). The app knows what is in both hands, so it could count it. Recommended: count it.
-- From MN-1 (phone layout, same day): use boxes on phones are 16 px, proposed 26 px. Card and picture are in that thread.
+Verified: VERIFIED
 
-Manual browser check for the user: from MN-1, the bigger checkboxes in a fight on a real phone.
+Not verified: the headers on the live site, this session's network does not allow familliar.vercel.app. The "next open" numbers rely on them.
+
+Left alone: the first open of a sheet is about 900 KB, mostly spells, items and subclass features. Splitting those files by class would
+save roughly half a second once per change of the data, for a rebuild of every loader. Not recommended.
+
+Manual browser check for the user: none.

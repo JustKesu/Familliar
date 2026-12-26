@@ -1,8 +1,8 @@
 # Status
 
-Co v appce je a kde to v kódu najít. Není to deník: když task něco změní, oprav řádek, který přestal platit,
-a nepřipisuj záznam o tasku. Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
-Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git show 17bac40:docs/STATUS.md`.
+Co v appce je a kde to v kódu najít. Není to deník: oprav řádek, co přestal platit,
+nepřipisuj úkoly. Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
+Starý dlouhý STATUS: `git show 17bac40:docs/STATUS.md`.
 
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
@@ -14,6 +14,8 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 - Nerozhodnuté otázky: `docs/QUESTIONS.md`. Přijaté mezery: `docs/KNOWN-ACCEPTED.md`. Testy: `docs/TESTING.md`
 
 ## Mapa kódu
+
+Načítání (D497): obrazovky jsou `lazyView` (`src/app/lazyView.tsx`), neimportovat je staticky. Cache `vercel.json`. e2e `loading`.
 
 Review krok wizardu `src/creation/review/ReviewStep.tsx`, pool Expertise `src/creation/expertisePool.ts`, portrét
 s oknem pro ořez (D264). Knihovna portrétů: obrázky, autoři a licence v `public/portraits/`, seznam `src/portrait/portraitLibrary.json`,
@@ -198,7 +200,7 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
 - M11 end-to-end e2e `e2e/multiclassEndToEnd.spec.ts`.
 
 ### NPC a hráčská postava z věty (D466, D467, D471)
-`src/npcGen/`: `npcJob.ts` (průběh volání, změna, undo; stav mimo React, `kind` = `npc` / `character`), `aiNpc.ts` (prompty,
+`src/npcGen/`: `npcJob.ts` (volání, změna, undo), `npcJobState.ts` (stav mimo React), `aiNpc.ts` (prompty,
 schémata, validace), `buildNpc.ts` (kroky wizardu bez obrazovek, `forPlayer`), `namePicker.ts`, `npcFeats.ts`, `npcGear.ts`. UI
 `CharacterGenerator.tsx` v `NpcList` a v `CharacterList` (Create with AI). Nový krok nebo volba ve wizardu patří i do
 `buildNpc.ts`; hlídá to test přes všechny podtřídy. Úroveň NPC podle party a obtížnosti a CR podle úrovně (D475):

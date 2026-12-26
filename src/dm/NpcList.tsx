@@ -4,7 +4,7 @@ import { CharacterCard } from '../characters/CharacterCard'
 import { EncounterStore } from '../encounters/encounterStore'
 import { crTitle, loadNpcCr, type NpcCrEstimate } from '../encounters/npcCr'
 import { CharacterGenerator } from '../npcGen/CharacterGenerator'
-import { selectNpc } from '../npcGen/npcJob'
+import { selectNpc } from '../npcGen/npcJobState'
 import type { Character } from '../storage/character'
 
 /** D439: the estimate per stored character object, so an edited NPC recomputes; undefined while loading. */

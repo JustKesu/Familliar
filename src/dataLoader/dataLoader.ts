@@ -13,6 +13,9 @@
  * calculation functions, which take parsed data as a parameter instead.
  */
 
+/** Content hashes from vite.config.ts, so a file already in the browser is used without asking the server (D497). */
+declare const __DATA_VERSIONS__: Record<string, string>
+
 const cache = new Map<string, Promise<unknown>>()
 
 export async function loadDataFile(path: string): Promise<unknown> {
@@ -20,7 +23,8 @@ export async function loadDataFile(path: string): Promise<unknown> {
 	if (cached) return cached
 
 	const promise = (async () => {
-		const response = await fetch(`${import.meta.env.BASE_URL}${path}`)
+		const version = __DATA_VERSIONS__[path]
+		const response = await fetch(`${import.meta.env.BASE_URL}${path}${version ? `?v=${version}` : ''}`)
 		if (!response.ok) {
 			throw new Error(`${path} — HTTP ${response.status}`)
 		}
