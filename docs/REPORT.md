@@ -1,24 +1,24 @@
-# Report: conditional condition immunities in the Defenses drawer (26. 12. 2026)
+# Report: picked damage types for resistances (26. 12. 2026)
 
-"Only in certain conditions" in the Defenses drawer now also lists condition immunities with their condition: Aura of Courage,
-Aura of Devotion, Mindless Rage, Form of Dread, Djinni's Escape, Frozen Haunt. They never reach the card or the Conditions
-drawer note. Code: `onlyWhile` on `FEATURE_CONDITION_IMMUNITIES` and `ItemConditionGrant`; `conditionsGranted` skips it.
+Five features let the player pick the damage type they resist and nothing stored it. The pick is now in the Defenses drawer:
+Elemental Affinity, Fiendish Resilience, Aura of Elemental Shielding, Dread Allegiance, and Elemental Epitome (not in the task,
+same rule). Stored as `play.damageTypeChoices`, schema 79; the 78 to 79 step only tags. Recorded as D472, chosen without Daniel.
 
-Damage table gaps found by the same scan and fixed:
-- always on: Frigid Explorer (Winter Walker 3, Cold), Necrotic Husk (Undead 10, Necrotic; immunity in Form of Dread)
-- conditional: Superior Dread, Djinni's Escape, Invincible Conqueror, Emissary of Redemption, Spell Resistance (Abjurer),
-  Arcane Conduit
+- Table and helpers `src/damageResponses/damageTypeChoices.ts`, guarded by a test against the data
+- Changing subclass or removing the level drops the pick (store and `levelRemoval`)
+- Elemental Affinity: "+N to one Fire damage roll" note on matching spells, Actions and Spells
+- Dread Allegiance: the god's cantrip is granted; the sheet never offered it before
+- NPC and one-sentence characters pick it in `buildNpc`; a generated Circle of the Land druid now also gets a land (it had
+  none, so no Circle Spells)
 
-No schema change. Verified: typecheck, unit tests, validate-data, full e2e; after merging D471 typecheck, unit and touched e2e files again. `conditionImmunities` e2e extended (1280, 390 px).
+Verified: typecheck, unit tests, validate-data, full e2e. New e2e `damageTypeChoice` (1280 and 390 px).
 
 Rozhodnutí v kódu:
-- "Resistance to the damage of spells" is listed as every type with the condition "against damage from spells"
-- The damage rows (eight features) were not in the task; same table, unambiguous text
+- the bonus is a note, not added to the dice: the rule covers one roll, not every ray
+- the card says "Choose a type: ..." until picked; no rest check, only a line saying when the rules allow a change
+- Aura of Malevolence (Scion 13) follows the god's type but stays text only
 
-Left out: features whose damage type is a choice nothing stores (Elemental Affinity, Fiendish Resilience, Aura of Elemental
-Shielding, Dread Allegiance). Storing the choice changes saved data, so it needs its own task.
-
-The user's files that are out of date, not edited: QUESTIONS.md still lists Nature's Ward as open, and the last
-sentence of D455 says the sheet does not show it.
+Left out: Boon of Energy Resistance (two picks, changed on a Long Rest) still shows "the choice is not recorded".
+Multiclass: the "Already prepared by" notice in Manage Spells does not know about the Dread Allegiance cantrip.
 
 Manual browser check for the user: nothing.

@@ -4,7 +4,7 @@ import { findSpellDetail, type SpellDetail } from '../spells/spellDetailData'
 import type { SpellUsage } from '../spells/subclassPreparedSpells'
 import type { CustomItemSpell, CustomItemSpellAbility } from '../storage/character'
 import type { SheetSpellEntry } from './SpellList'
-import { spellActionData, type SpellActionData, type SpellCaster } from './spellActionRowData'
+import { spellActionData, type SpellActionData, type SpellCaster, type SpellDamageAffinity } from './spellActionRowData'
 
 /** One spell a custom item grants, as the Spells and Actions tabs show it (R14c2, D219). Never merged with the character's own entry of the same spell. */
 export interface ItemSpell {
@@ -74,9 +74,9 @@ export function itemSpells(grants: readonly ItemSpellGrant[], details: SpellDeta
 }
 
 /** The Actions table rows: the Spells tab's numbers and dice at the cast level. */
-export function itemSpellActionRows(spells: readonly ItemSpell[], characterLevel: number, agonizingBlast = false): SpellActionData[] {
+export function itemSpellActionRows(spells: readonly ItemSpell[], characterLevel: number, agonizingBlast = false, affinity: SpellDamageAffinity | null = null): SpellActionData[] {
 	return spells.flatMap(({ key, entry, detail, caster, castLevel, grant }) => {
-		const row = detail ? spellActionData(key, entry.name, detail, () => caster, characterLevel, castLevel, agonizingBlast) : null
+		const row = detail ? spellActionData(key, entry.name, detail, () => caster, characterLevel, castLevel, agonizingBlast, affinity) : null
 		return row ? [{ ...row, origin: grant.itemName }] : []
 	})
 }

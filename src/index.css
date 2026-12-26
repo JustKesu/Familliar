@@ -7193,3 +7193,14 @@ details.beast > .beast__body {
     z-index: 22;
   }
 }
+
+/* D472: the damage type selects at the top of the Defenses drawer. */
+.sheet__damage-type-choice {
+	margin-bottom: 0.75rem;
+}
+
+.sheet__damage-type-choice-note {
+	margin: 0.25rem 0 0;
+	font-size: 0.85rem;
+	opacity: 0.8;
+}

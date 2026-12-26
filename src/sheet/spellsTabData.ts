@@ -15,7 +15,9 @@ import { findSpellDetail } from '../spells/spellDetailData'
 import type { SpellUsage } from '../spells/subclassPreparedSpells'
 import { spellEntryKey, type SheetSpellEntry, type SpellGrant } from './SpellList'
 import {
+	affinityNote,
 	beamNote,
+	type SpellDamageAffinity,
 	cantripDamage,
 	casterFor,
 	isScaledHealing,
@@ -371,11 +373,11 @@ export function shortCastingTime(detail: SpellDetail): string {
 }
 
 /** Usage terms · "V, S, M" · duration without the concentration prefix (the subtitle names it). A CAST row spends a slot, so the no-slot usage terms belong to the USE row only. */
-export function spellNotes(entry: SheetSpellEntry, detail: SpellDetail, withUsage = true, characterLevel = 1): string {
+export function spellNotes(entry: SheetSpellEntry, detail: SpellDetail, withUsage = true, characterLevel = 1, affinity: SpellDamageAffinity | null = null): string {
 	const components = detail.components
 	const letters = components ? [components.v && 'V', components.s && 'S', components.m && 'M'].filter(Boolean).join(', ') : ''
 	const duration = formatDuration(detail.duration.map((d) => ({ ...d, concentration: false })))
-	return [beamNote(detail, characterLevel) ?? '', ...(withUsage ? entry.usages.map(formatSpellUsage) : []), letters, duration].filter((part) => part !== '').join(' · ')
+	return [beamNote(detail, characterLevel) ?? '', affinityNote(detail, affinity) ?? '', ...(withUsage ? entry.usages.map(formatSpellUsage) : []), letters, duration].filter((part) => part !== '').join(' · ')
 }
 
 /** Short sources plus the flags; the chosen source is the casting class when there is exactly one. */

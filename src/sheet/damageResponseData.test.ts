@@ -303,6 +303,16 @@ describe('buildFeatureGrants', () => {
 		expect(buildFeatureConditionGrants(["Nature's Ward"])).toEqual([{ sourceName: "Nature's Ward (Druid (Circle of the Land))", kind: 'immune', condition: 'Poisoned' }])
 	})
 
+	it('a feature with a picked type resists that type only, with its condition (D472)', () => {
+		const choices = { 'Elemental Affinity': 'Fire', 'Dread Allegiance': 'Bane', 'Aura of Elemental Shielding': 'Thunder' }
+		expect(buildFeatureGrants(['Elemental Affinity', 'Dread Allegiance'], undefined, choices).map((grant) => grant.damageTypes)).toEqual([['fire'], ['psychic']])
+		expect(buildFeatureGrants(['Aura of Elemental Shielding'], undefined, choices)).toMatchObject([{ damageTypes: ['thunder'], condition: 'while in your Aura of Protection' }])
+	})
+
+	it('without a picked type it withholds the resistance and says why', () => {
+		expect(buildFeatureGrants(['Fiendish Resilience'])).toMatchObject([{ damageTypes: [], withheldReason: expect.stringContaining('choose its damage type') }])
+	})
+
 	/* D369: two TGS2 subclass features, reached through the same level/subclass join the sheet uses. */
 	describe('TGS2 unconditional resistances (D369)', () => {
 		const classes: unknown[] = [

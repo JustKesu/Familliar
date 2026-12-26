@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { FeatSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
 import type { SpellDetail, SpellScalingLevelDiceEntry } from '../spells/spellDetailData'
 import type { SheetSpellEntry } from './SpellList'
-import { agonizingBlastFor, beamNote, cantripAddsModifier, cantripDamage, cantripDamageAtLevel, casterFor, diceTags, hasAgonizingBlast,isScaledHealing, leveledSpellDice, spellActionRows, toCaster, withSpellcastingModifier } from './spellActionRowData'
+import { affinityNote, agonizingBlastFor, beamNote, cantripAddsModifier, cantripDamage, cantripDamageAtLevel, casterFor, diceTags, hasAgonizingBlast,isScaledHealing, leveledSpellDice, spellActionRows, toCaster, withSpellcastingModifier } from './spellActionRowData'
 
 function detail(over: Partial<SpellDetail> & { name: string }): SpellDetail {
 	return {
@@ -258,6 +258,15 @@ describe('cantripDamage', () => {
 		expect(cantripDamage(eldritchBlast, 5)).toEqual(['1d10 Force'])
 		const [row] = spellActionRows([entry('Eldritch Blast')], [eldritchBlast], 5, [{ ...wizard, className: 'Warlock' }], [])
 		expect(row?.damage).toEqual(['1d10 Force'])
+	})
+})
+
+describe('Elemental Affinity note (D472)', () => {
+	it('names one damage roll of a spell that deals the chosen type', () => {
+		expect(affinityNote({ damageInflict: ['cold', 'fire'] }, { damageType: 'fire', modifier: 4 })).toBe('+4 to one Fire damage roll')
+		expect(affinityNote({ damageInflict: ['cold'] }, { damageType: 'fire', modifier: 4 })).toBeNull()
+		expect(affinityNote({ damageInflict: ['fire'] }, { damageType: 'fire', modifier: 0 })).toBeNull()
+		expect(affinityNote({ damageInflict: ['fire'] }, null)).toBeNull()
 	})
 })
 

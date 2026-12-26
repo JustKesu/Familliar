@@ -192,6 +192,11 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 		withErrorHandling(() => store.store?.setCircleLand(id, land))
 	}
 
+	function handleEditDamageTypeChoice(id: string, feature: string, option: string | null): void {
+		if (!store.store) return
+		withErrorHandling(() => store.store?.setDamageTypeChoice(id, feature, option))
+	}
+
 	function handleEditPortentDice(id: string, dice: (CharacterPortentDie | null)[]): void {
 		if (!store.store) return
 		withErrorHandling(() => store.store?.setPortentDice(id, dice))
@@ -428,6 +433,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditConcentration={(spell) => handleEditConcentration(character.id, spell)}
 					onEditHeroicInspiration={(on) => handleEditHeroicInspiration(character.id, on)}
 					onEditCircleLand={(land) => handleEditCircleLand(character.id, land)}
+					onEditDamageTypeChoice={(feature, option) => handleEditDamageTypeChoice(character.id, feature, option)}
 					onEditPortentDice={(dice) => handleEditPortentDice(character.id, dice)}
 						onEditConditions={(conditions) => handleEditConditions(character.id, conditions)}
 						onEditExhaustion={(level) => handleEditExhaustion(character.id, level)}

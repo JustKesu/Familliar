@@ -1017,11 +1017,19 @@ describe('the migration chain (D69)', () => {
 				classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Divine Soul', level: 5 }],
 				divineSoulAffinity: 'Law',
 			}
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 78 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D472: a version-78 Draconic Sorcerer has no damage type picked. */
+	describe('version 78 to 79', () => {
+		it('only tags and picks no type', () => {
+			const before = { schemaVersion: 78, id: '1', name: 'Aria', classes: [{ className: 'Sorcerer', classSource: 'XPHB', subclass: 'Draconic Sorcery', level: 6 }], play: { heroicInspiration: true } }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 79 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(78)
+			expect(CURRENT_SCHEMA_VERSION).toBe(79)
 		})
 	})
 

@@ -22,6 +22,7 @@ import { ELEGANT_COURTIER_LEVEL } from '../kensei/kensei'
 import { isGenieClass } from '../genie/genie'
 import { isDivineSoulClass, storedAffinitySwap } from '../divineSoul/divineSoul'
 import { isLandClass } from '../land/land'
+import { damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
 import { portentDiceWithin } from '../portent/portent'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
@@ -362,6 +363,10 @@ export function levelRemovalCore(
 	// D455: the land goes with Circle of the Land.
 	const losesLand = character.play?.circleLand !== undefined && isLandClass(characterClass) && subclass === null
 	if (losesLand) dropped.push(`Land: ${character.play?.circleLand}`)
+	// D472: a picked damage type goes with its feature.
+	const damageTypeChoices = character.play?.damageTypeChoices
+	const keptDamageTypeChoices = damageTypeChoicesWithin(damageTypeChoices, reducedClasses)
+	for (const [feature, option] of Object.entries(damageTypeChoices ?? {})) if (keptDamageTypeChoices?.[feature] === undefined) dropped.push(`${feature}: ${option}`)
 	// D459: the Portent rolls go with the Diviner, the third with Greater Portent.
 	const portentDice = character.play?.portentDice
 	const keptPortentDice = className === 'Wizard' ? portentDiceWithin(portentDice, [{ ...characterClass, subclass, level: classLevel - 1 }]) : portentDice
@@ -379,6 +384,10 @@ export function levelRemovalCore(
 	if (losesLand) {
 		const { circleLand: _land, ...restOfPlay } = play ?? {}
 		play = Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
+	}
+	if (damageTypeChoices !== undefined) {
+		const { damageTypeChoices: _choices, ...restOfPlay } = play ?? {}
+		play = keptDamageTypeChoices ? { ...restOfPlay, damageTypeChoices: keptDamageTypeChoices } : Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
 	}
 	if (portentDice !== undefined && keptPortentDice !== portentDice) {
 		const { portentDice: _dice, ...restOfPlay } = play ?? {}

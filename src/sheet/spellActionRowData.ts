@@ -265,6 +265,18 @@ export function beamNote(detail: Pick<SpellDetail, 'name' | 'source'>, character
 	return beams > 1 ? `${beams} beams` : null
 }
 
+/** D472: Elemental Affinity's chosen type and the Sorcerer's Charisma modifier. */
+export interface SpellDamageAffinity {
+	damageType: string
+	modifier: number
+}
+
+/** A note, not a part of the dice: the rule adds it to ONE damage roll of the spell, so not to every ray or later turn. */
+export function affinityNote(detail: Pick<SpellDetail, 'damageInflict'>, affinity: SpellDamageAffinity | null): string | null {
+	if (affinity === null || affinity.modifier <= 0 || !detail.damageInflict.includes(affinity.damageType)) return null
+	return `+${affinity.modifier} to one ${affinity.damageType.charAt(0).toUpperCase()}${affinity.damageType.slice(1)} damage roll`
+}
+
 const SCALE_TAG = /\{@scale(damage|dice) ([^}]*)\}/g
 
 /** "3-9" or Spirit Shroud's "3,5,7,9": the slot levels at which one more INC applies (the first adds none). */
@@ -361,13 +373,14 @@ export function spellActionRows(
 	extraRows: SpellActionData[] = [],
 	subclassEntries: SpellcastingEntry[] = [],
 	agonizingBlast = false,
+	affinity: SpellDamageAffinity | null = null,
 ): SpellActionData[] {
 	const rows: SpellActionData[] = [...extraRows]
 
 	for (const entry of entries) {
 		const detail = findSpellDetail(details, entry.name, entry.source)
 		if (!detail) continue
-		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast)
+		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast, affinity)
 		// D325: with two casting classes a pick's row names its class, so a spell both chose reads as two rows.
 		if (row && entry.chosen && entry.chosenBy && classEntries.length > 1) row.origin = entry.chosenBy.className
 		if (row) rows.push(row)
@@ -385,6 +398,7 @@ export function spellActionData(
 	characterLevel: number,
 	castLevel = detail.level,
 	agonizingBlast = false,
+	affinity: SpellDamageAffinity | null = null,
 ): SpellActionData | null {
 	const hasAttack = (detail.spellAttack?.length ?? 0) > 0
 	const saveAbilities = detail.savingThrow ?? []
@@ -392,7 +406,7 @@ export function spellActionData(
 
 	const caster = casterOf()
 	const resolved = 'reason' in caster ? null : caster
-	const notes = beamNote(detail, characterLevel)
+	const notes = [beamNote(detail, characterLevel), affinityNote(detail, affinity)].filter((note) => note !== null).join(' · ')
 	const timeUnit = detail.time[0]?.unit
 	return {
 		...(notes ? { notes } : {}),
