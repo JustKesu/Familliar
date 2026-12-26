@@ -25,8 +25,10 @@ import {
 	isInLair,
 	nextTurn,
 	removeCondition,
+	resistLegendary,
 	rollRecharge,
 	rollSaves,
+	rollSecondDie,
 	SAVE_ABILITIES,
 	setUsed,
 	shownUsed,
@@ -47,11 +49,11 @@ import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyTh
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from '../encounters/npcCharacter'
-import { classLine, loadNpcStats, type NpcSave, type NpcStats } from '../encounters/npcStats'
+import { classLine, loadNpcStats, slotLine, type NpcSave, type NpcStats } from '../encounters/npcStats'
 import type { Character } from '../storage/character'
 import { CharacterStore } from '../storage/characterStore'
 import { uncountedNote } from './EncounterSetup'
-import { hasLairUses, trackedUses, type TrackedUse } from '../encounters/trackedUses'
+import { hasLairUses, hasMagicResistance, legendaryResistance, trackedUses, type TrackedUse } from '../encounters/trackedUses'
 import { MonsterStatBlock } from '../monsters/MonsterStatBlock'
 import { findLegendaryGroup, monsterInitiative, monsterSave, type AbilityKey, type Monster } from '../monsters/monsterData'
 import { crLabel } from '../monsters/monsterFormat'
@@ -483,6 +485,32 @@ function UseCounts({ info, combat }: { info: MemberInfo; combat: Combat }): Reac
 	return counts.length > 0 ? <span className="combat__use-counts">{counts.join(' · ')}</span> : null
 }
 
+/** D470: what the creature's own traits can still do about a failed save. */
+function FailedSaveOptions({ info, combat, update }: { info: MemberInfo; combat: Combat; update: (change: (combat: Combat) => Combat) => void }): ReactNode {
+	const { member } = info
+	const result = combat.saveResults[member.id]
+	if (!result || result.success) return null
+	const resistance = legendaryResistance(usesOf(info, combat))
+	const left = resistance ? resistance.total - usedOf(combat, member.id, resistance) : 0
+	const autoFails = saveWarning(result.ability, combat.conditions[member.id] ?? [])?.startsWith('auto-fail') === true
+	const secondDie = result.secondDie !== undefined && !autoFails
+	if (left === 0 && !secondDie) return null
+	return (
+		<span className="combat__save-options">
+			{secondDie && (
+				<button type="button" aria-label={`Magic Resistance for ${member.name}: roll the second d20`} onClick={() => update((c) => rollSecondDie(c, member.id))}>
+					Magic Resistance: roll 2nd d20
+				</button>
+			)}
+			{resistance && left > 0 && (
+				<button type="button" aria-label={`Use Legendary Resistance for ${member.name}`} onClick={() => update((c) => resistLegendary(c, member.id, resistance.key, resistance.total))}>
+					Legendary Resistance ({left} left)
+				</button>
+			)}
+		</span>
+	)
+}
+
 function TrackedUses({ info, combat, update, onSummon }: { info: MemberInfo; combat: Combat; update: (change: (combat: Combat) => Combat) => void; onSummon: () => void }): ReactNode {
 	const { member, monster } = info
 	const uses = usesOf(info, combat)
@@ -612,6 +640,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	)
 	const subtitle = showSubtitle && <span className="combat__sub">{monster ? `${groupName(group)} · CR ${crLabel(monster)}` : groupName(group)}</span>
 	const useCounts = <UseCounts info={info} combat={combat} />
+	const saveOptions = <FailedSaveOptions info={info} combat={combat} update={update} />
 	const summonedLine = showSubtitle && controls.summonedLine(group)
 
 	if (mobile) {
@@ -625,6 +654,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 					{summonedLine}
 					{useCounts}
 					{chips}
+					{saveOptions}
 				</span>
 				{saveChip}
 				<HpCell hp={hp} max={max} />
@@ -646,6 +676,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 				{summonedLine}
 				{useCounts}
 				{chips}
+				{saveOptions}
 			</span>
 			<span className="combat__ac">{monster ? (typeof monster.ac[0] === 'number' ? monster.ac[0] : monster.ac[0]?.ac) : '—'}</span>
 			<HpCell hp={hp} max={max} />
@@ -718,9 +749,11 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 			{down && <span className="combat__down">down</span>}
 		</span>
 	)
+	const slots = stats ? slotLine(character, stats.slots) : null
 	const subtitle = (
 		<>
 			<span className="combat__sub">{npc.cr !== null ? `NPC · CR ${npc.cr}` : `NPC · ${classLine(character)}`}</span>
+			{slots && <span className="combat__use-counts">{slots}</span>}
 			{max === null && <span className="combat__sub combat__hp-unknown">Max HP unknown - set HP on the sheet</span>}
 		</>
 	)
@@ -886,7 +919,7 @@ function CombatScreen({
 		// An NPC at 0 HP is not rolled for, like a down monster.
 		const rolled = [...monsterIds, ...selectedNpcs.filter((info) => !info.down).map((info) => info.npc.id)]
 		// J: an NPC whose sheet cannot give the bonus is not rolled for.
-		update((c) => rollSaves(c, rolled, ability, dcValue, (id) => (npcs.has(id) ? (npcs.get(id)?.stats?.saves[ability].bonus ?? null) : saveBonus(members.get(id)?.monster, ability))))
+		update((c) => rollSaves(c, rolled, ability, dcValue, (id) => (npcs.has(id) ? (npcs.get(id)?.stats?.saves[ability].bonus ?? null) : saveBonus(members.get(id)?.monster, ability)), undefined, (id) => hasMagicResistance(members.get(id)?.monster)))
 	}
 	const damage = () => {
 		if (amountValue === null) return

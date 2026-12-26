@@ -7,7 +7,7 @@ missing; the Poisoned immunity shows anyway. The Conditions drawer uses the same
 Code: `damageTypesByLand` row and `FEATURE_CONDITION_IMMUNITIES` in `featureDamageResponses.ts`, `buildFeatureGrants(names, land)`
 and `buildFeatureConditionGrants` in `damageResponseData.ts`. No schema change, `play.circleLand` (D455) already existed.
 
-Verified: typecheck, unit tests, validate-data, full e2e. New e2e `circleLand` e (1280 and 390 px) and f.
+Verified: typecheck, unit tests, validate-data, full e2e; after merging D470 typecheck, unit and the touched e2e files again. New e2e `circleLand` e (1280, 390 px), f.
 
 Rozhodnutí v kódu:
 - Shown without a separate yes from Daniel: it was in his queue and the rules leave nothing to choose

@@ -62,6 +62,10 @@ function spellUses(monster: Monster): TrackedUse[] {
 	return uses
 }
 
+export const legendaryResistance = (uses: TrackedUse[]): TrackedUse | undefined => uses.find((use) => use.name === 'Legendary Resistance')
+
+export const hasMagicResistance = (monster: Monster | undefined): boolean => (monster?.trait ?? []).some((block) => withoutParens(block.name ?? '') === 'Magic Resistance')
+
 export function trackedUses(monster: Monster, inLair: boolean): TrackedUse[] {
 	const uses: TrackedUse[] = []
 	for (const kind of BLOCK_KINDS) {

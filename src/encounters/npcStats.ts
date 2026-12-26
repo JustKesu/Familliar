@@ -4,6 +4,7 @@ import { computeInitiative } from '../calculation/initiative'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { totalCharacterLevel } from '../calculation/characterLevel'
 import { computeSavingThrows } from '../calculation/savingThrows'
+import { characterSpellSlotMaxima, spentSpellSlotsWithinMaxima, type CharacterSpellSlotMaxima } from '../calculation/spellSlots'
 import { loadCharacterMaxHp } from '../hitPoints/hpDefault'
 import { loadItemRefs } from '../inventory/inventoryData'
 import type { AbilityKey } from '../monsters/monsterData'
@@ -13,6 +14,7 @@ import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import { buildItemProficiencyGrants } from '../sheet/itemProficiencyData'
 import { loadFeatEffectEntries, loadSavingThrowClassData } from '../sheet/sheetData'
+import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import type { Character } from '../storage/character'
 import { SAVE_ABILITIES } from './combat'
 
@@ -27,15 +29,17 @@ export interface NpcStats {
 	initiative: number | null
 	saves: Record<AbilityKey, NpcSave>
 	maxHp: number | null
+	slots: CharacterSpellSlotMaxima | null
 }
 
 export async function loadNpcStats(character: Character): Promise<NpcStats> {
-	const [itemRefs, classData, feats, spells, maxHp] = await Promise.all([
+	const [itemRefs, classData, feats, spells, maxHp, slotData] = await Promise.all([
 		loadItemRefs(),
 		loadSavingThrowClassData(),
 		loadFeatEffectEntries(),
 		loadCombinedSpells(character),
 		loadCharacterMaxHp(character),
+		loadSpellSlotsClassData(),
 	])
 	const inventory = character.inventory ?? []
 	const acFormulaKeys = await loadAcFormulaKeys(character, hasMageArmor(spells))
@@ -58,12 +62,25 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 			return [key, save.status === 'known' ? { bonus: save.value.modifier, proficient: save.value.status === 'proficient' } : { bonus: null, proficient: false }]
 		}),
 	) as Record<AbilityKey, NpcSave>
+	const slots = characterSpellSlotMaxima(character, slotData)
 	return {
 		ac: ac.status === 'known' ? ac.value.value : null,
 		initiative: initiative.status === 'known' ? initiative.value : null,
 		saves,
 		maxHp: maxHp.status === 'known' ? maxHp.value : null,
+		slots: slots.status === 'known' ? slots.value : null,
 	}
+}
+
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th']
+
+/** "Slots used: 1st 1/4 · 2nd 0/3 · Pact 3rd 0/2" (D470); null = no slots, or the sheet cannot work them out. */
+export function slotLine(character: Character, slots: CharacterSpellSlotMaxima | null): string | null {
+	if (!slots) return null
+	const spent = spentSpellSlotsWithinMaxima(character.play?.spentSpellSlots, slots)
+	const parts = slots.ordinary.flatMap((max, index) => (max > 0 ? [`${ORDINALS[index]} ${spent?.ordinary?.[index + 1] ?? 0}/${max}`] : []))
+	if (slots.pact > 0) parts.push(`Pact ${ORDINALS[slots.pactSlotLevel - 1]} ${spent?.pact ?? 0}/${slots.pact}`)
+	return parts.length > 0 ? `Slots used: ${parts.join(' · ')}` : null
 }
 
 /** "Fighter 3 / Wizard 2". */
