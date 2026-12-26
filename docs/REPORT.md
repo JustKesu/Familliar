@@ -12,6 +12,7 @@ Verified: typecheck, unit tests, validate-data, full e2e; after merging D476 aga
 Rozhodnutí v kódu:
 - a change that asks for other main abilities still deals the scores and the background bonus anew
 - a hand-made bonus does not count among the magic items of the level, and the AI's own "+1 Weapon" goes to another weapon
+- `dmFightEstimate` D476 e2e failed once in the merged run: it read the estimate before the NPC's sheet had loaded. It now waits
 
 Known limit: a quantity edited on a starting item goes back to what the package gives.
 
