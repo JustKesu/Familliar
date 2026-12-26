@@ -12,6 +12,7 @@ Changed (D495, schema 82):
 - Generated characters and NPCs get a weapon the class did not master; the AI is offered the choice.
 
 Verified: typecheck, 4259 unit tests, validate-data (198 checks), full e2e (1143) with the new `weaponMaster` spec, also at 390 px.
+After merging main (one CSS rule from MN-1, a level up check of all 13 classes on a phone): typecheck, `mobile*` and `weaponMaster`.
 
 Rozhodnutí v kódu: the wizard does not wait for the pick (D179); a weapon already mastered is disabled, not hidden; the change after a
 Long Rest is not policed.
