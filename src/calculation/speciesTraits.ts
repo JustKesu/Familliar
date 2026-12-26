@@ -85,7 +85,7 @@ export interface SpeedValue {
 export type SpeedMode = 'fly' | 'swim' | 'climb'
 
 /** A fixed fly/swim/climb speed an item grants (R14a2), passed in per D38. `withheldReason` marks an attunement item that is not attuned (D76). */
-/** D481: a walking speed an item does not let the character drop below. */
+/** D482: a walking speed an item does not let the character drop below. */
 export interface SpeedMinimum {
 	range: number
 	name: string

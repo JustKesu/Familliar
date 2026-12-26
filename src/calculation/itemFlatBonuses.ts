@@ -72,7 +72,7 @@ export interface ItemFlatBonusGrant {
 	withheldReason?: string
 	/** Set when the row's (name, source) is not in items.json at all, so what it grants is unknowable (D43). */
 	unresolvedReason?: string
-	/** D481: words instead of a number ("Advantage on Initiative rolls"); `amount` is 0. */
+	/** D482: words instead of a number ("Advantage on Initiative rolls"); `amount` is 0. */
 	note?: string
 	/** D403: spellAttack/spellSaveDc only — the bonus counts only for these classes' spells. */
 	onlyForClasses?: readonly string[]

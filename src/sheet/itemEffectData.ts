@@ -70,12 +70,12 @@ export function buildItemSpeedAdjustments(inventory: readonly CharacterInventory
 	return contributions
 }
 
-/** D481: the walking speeds carried items do not let the character drop below. */
+/** D482: the walking speeds carried items do not let the character drop below. */
 export function buildItemSpeedMinimums(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): SpeedMinimum[] {
 	return [...effectRows(inventory, itemRefs)].flatMap(({ ref, label, withheld }) => (ref.minimumSpeed === undefined ? [] : [{ range: ref.minimumSpeed, name: label, ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) }]))
 }
 
-/** D481: heavy armour's Speed penalty, turned into a note when a carried item (Boots of Striding and Springing) cancels it. */
+/** D482: heavy armour's Speed penalty, turned into a note when a carried item (Boots of Striding and Springing) cancels it. */
 export function armourPenaltyAfterItems(penalty: Contribution[], inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): Contribution[] {
 	const row = [...effectRows(inventory, itemRefs)].find(({ ref, withheld }) => ref.ignoresArmourSpeedPenalty === true && !withheld)
 	return row ? penalty.map(({ source, amount }) => ({ source, amount: 0, note: `considered (${amount} ft.) — not applied: ${row.label}` })) : penalty

@@ -53,7 +53,7 @@ export function buildItemConditionGrants(inventory: readonly CharacterInventoryI
 	})
 }
 
-/** D481: "Advantage on saving throws against spells (Mantle of Spell Resistance)" — attuned items only, one line each. */
+/** D482: "Advantage on saving throws against spells (Mantle of Spell Resistance)" — attuned items only, one line each. */
 export function itemSaveAdvantageLines(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): string[] {
 	return [...new Set(resolvedWithLabel(inventory, itemRefs).flatMap(({ ref, label, withheldReason }) => (ref.saveAdvantage && withheldReason === undefined ? [`Advantage on saving throws against ${ref.saveAdvantage} (${label})`] : [])))]
 }

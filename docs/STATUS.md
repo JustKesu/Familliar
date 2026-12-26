@@ -16,7 +16,8 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 ## Mapa kódu
 
 Review krok wizardu `src/creation/review/ReviewStep.tsx`, pool Expertise `src/creation/expertisePool.ts`, portrét
-s oknem pro ořez (D264).
+s oknem pro ořez (D264). Knihovna portrétů: obrázky, autoři a licence v `public/portraits/`, seznam `src/portrait/portraitLibrary.json`,
+okno `PortraitLibraryDialog.tsx`, výběr od AI `src/npcGen/aiPortrait.ts`, monstra `src/monsters/monsterPicture.ts` (ruční tabulka).
 
 ### DM rozhraní (D431–D452)
 Tlačítko DM v `src/app/AppHeader.tsx` (na mobilu skryté jen při otevřeném sheetu). Routy v `src/navigation/route.ts`:
@@ -134,7 +135,7 @@ Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `M
 
 ### Ruční tabulky bonusů a poolů
 Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478); stálé
-účinky známé jen z textu předmětu a opravy polí, která říkají víc než text: `src/inventory/itemTextEffects.ts` (D481); zbraně
+účinky známé jen z textu předmětu a opravy polí, která říkají víc než text: `src/inventory/itemTextEffects.ts` (D482); zbraně
 `weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402, Battle Ready D479; `abilityFor` s CHA u pakt zbraně D417,
 pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podle `magicBonus.applied`); HP
 `maxHitPoints.ts` `HIT_POINT_BONUS_RULES` (4 řádky, D404); dva limity `resources.ts` `TWO_LIMIT_FEATURES` (D405); aliasy

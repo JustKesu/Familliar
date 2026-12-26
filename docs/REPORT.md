@@ -1,7 +1,7 @@
 # Report: magic items against their own text (26. 12. 2026)
 
 Every item in items.json with a bonus, resistance, speed, sense, immunity or Advantage in its fields or text was compared with what the
-sheet does. Clear bugs fixed (D481), all in one hand table `src/inventory/itemTextEffects.ts`:
+sheet does. Clear bugs fixed (D482), all in one hand table `src/inventory/itemTextEffects.ts`:
 - Added too much: Quarterstaff of the Acrobat +5 AC all the time, Rod of Alertness +1 AC and saves, Arrow-Catching Shield +2 against
   everything, Teeth of Dahlver-Nar +2 AC, Ring of Warmth Resistance to Cold, speed of one custom item split in two rows
 - Added nothing: base AC of the Robe of the Archmagi and Barrier Tattoos; Wraps of Unarmed Power and Eldritch Claw Tattoo; steady

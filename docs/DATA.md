@@ -2431,7 +2431,7 @@ Checked and already right: attacks per action, hit point maximum, attunement lim
 Left as text: effects of a form, a state or a choice made each rest (Bestial Soul, Aspect of the Wilds, Stride of the Elements,
 Dragon Wings, Bladesong, Durable Magic), and once-per-turn damage riders.
 
-## Magic items: fields against text (D481)
+## Magic items: fields against text (D482)
 
 `items.json` fields say less, or more, than the item's own text. `src/inventory/itemTextEffects.ts` holds the corrections by name and
 its test holds every row against the text.

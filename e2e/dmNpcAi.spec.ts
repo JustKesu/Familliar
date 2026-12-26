@@ -149,3 +149,18 @@ test('D466 d: on a phone the card menu opens the change field and nothing overfl
   await expect(page.getByRole('textbox', { name: 'What to change' })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('an NPC of a species the library shows gets the picture the AI picked; a name on no list leaves the letter', async ({ page }) => {
+  const portrait = (name: string) => mockGemini(page, { concept: { ...ZARA, species: 'Human' }, spells: ['Fireball'], texts: { ...TEXTS, portrait: name } })
+  const prompts = await portrait('Red mage (female)')
+  await open(page)
+  await create(page, 'fire mage')
+  expect(prompts.at(-1)).toContain('Red mage (female); ')
+  await expect(page.getByRole('img', { name: 'Portrait of Zara' })).toBeVisible()
+  expect((await stored(page))[0].portrait).toMatch(/^data:image\/jpeg;base64,/)
+
+  await portrait('Mona Lisa')
+  await create(page, 'another fire mage')
+  await expect.poll(async () => (await stored(page)).length).toBe(2)
+  expect((await stored(page))[1].portrait).toBeUndefined()
+})

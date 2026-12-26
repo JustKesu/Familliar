@@ -31,7 +31,7 @@ function proficiencyInitiative(character: Character, feats: readonly FeatEffectE
 	})
 }
 
-/** `itemBonuses`: the items' initiative bonuses (R14a1) and, since an Initiative roll is a Dexterity check, their bonuses to every ability check (D481). */
+/** `itemBonuses`: the items' initiative bonuses (R14a1) and, since an Initiative roll is a Dexterity check, their bonuses to every ability check (D482). */
 export function computeInitiative(
 	character: Character,
 	feats: FeatEffectEntry[] = [],
