@@ -6654,3 +6654,10 @@ Spear (jen u Eldritch Blast, jako D372). Poznámka píše, odkud je.
 (e) Nové poznámky k hodu: Radiant Soul a Enhanced Bond. Hunter's Mark má s Foe Slayer (Ranger 20) d10.
 (f) Conjure Fey má hod na útok, Banishing Smite save na Charisma, Earthquake a Symbol jen savy ze svého textu. Oprava při extrakci.
 (g) Alter Self seslané zdarma přes Second Skin nepotřebuje Concentration.
+
+## D490 — Počítadla použití podle modelu zbroje
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D486, mění výjimku v D412. Počítadlo má jen feature zvoleného
+modelu: Dreadnaught (Giant Stature) od úrovně 3, Perfected Armor od úrovně 15 u Guardian (přitažení) a Infiltrator (let), každé
+modifikátor Intelligence, nejméně 1, zpět po Long Restu. Bez modelu není žádné. Utracená použití zůstanou při změně modelu
+uložená. Klíče „Perfected Armor (Guardian)“ a „Perfected Armor (Infiltrator)“, schéma beze změny.

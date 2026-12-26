@@ -68,7 +68,7 @@ Připomenutí Concentration po zranění (D487): `ConcentrationReminder.tsx` pod
 
 ### Armor model Armorera (D486)
 `Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,
-rychlost, Stealth; select na Actions tabu (`CharacterStore.setArmorModel`). Bez oblečené zbroje nebo modelu poznámka.
+rychlost, Stealth; select na Actions tabu (`CharacterStore.setArmorModel`). Bez oblečené zbroje nebo modelu poznámka. Počítadla modelu: `ARMOR_MODEL_FEATURES` a `TWO_LIMIT_FEATURES` v `resources.ts` (D490).
 
 ### Circle of the Land (D455)
 `Character.play.circleLand` (`CIRCLE_LANDS` „Arid Land“… = jména entries v datech), `src/land/land.ts` (`isLandClass`,

@@ -35,7 +35,7 @@
 
 import type { Ability } from '../abilities/abilityScores'
 import { hasRestTag } from '../actions/actionTableFeatureData'
-import type { Character, CharacterClass } from '../storage/character'
+import type { ArmorModel, Character, CharacterClass } from '../storage/character'
 import { compareText } from '../text/compareText'
 import type { AbilityScoreValue } from './abilityScores'
 import { classPoolKey } from './classPools'
@@ -147,7 +147,7 @@ const STATES_A_COUNT = new RegExp(
  * One record, two independent limits, each one use tracked under its own key
  * (D405; D119, D120 left them untracked). Labels are the feature's own words.
  */
-export const TWO_LIMIT_FEATURES: Record<string, readonly { label: string; shortRest: RestRecovery | null }[]> = {
+export const TWO_LIMIT_FEATURES: Record<string, readonly { label: string; shortRest: RestRecovery | null; model?: ArmorModel }[]> = {
 	// EFA: "Once you've used this benefit, you can't use it again until you finish a Long Rest." / "cast it once without a spell slot … when you finish a Short Rest or Long Rest."
 	'Aberrant Dragonmark': [
 		{ label: 'benefit', shortRest: null },
@@ -163,7 +163,15 @@ export const TWO_LIMIT_FEATURES: Record<string, readonly { label: string; shortR
 		{ label: 'Drain', shortRest: null },
 		{ label: 'Transmute', shortRest: null },
 	],
+	// D490, EFA: Guardian's pull and Infiltrator's flight, each "a number of times equal to your Intelligence modifier", only with that model.
+	'Perfected Armor': [
+		{ label: 'Guardian', shortRest: null, model: 'Guardian' },
+		{ label: 'Infiltrator', shortRest: null, model: 'Infiltrator' },
+	],
 }
+
+/** D490: a feature of one armor model has its counter only while that model is chosen. */
+const ARMOR_MODEL_FEATURES: Record<string, ArmorModel> = { Dreadnaught: 'Dreadnaught' }
 
 export function subLimitKey(name: string, label: string): string {
 	return `${name} (${label})`
@@ -209,8 +217,7 @@ function holdsSuperiorTechnique(character: Character): boolean {
 /*
  * D412: "a number of times equal to your <Ability> modifier (minimum of once)",
  * read from the final score. Left out on purpose: Spell-Storing Item (twice the
- * modifier, no rest), Perfected Armor (one count per armor model), Reanimator's
- * Skill Set (no minimum stated).
+ * modifier, no rest), Reanimator's Skill Set (no minimum stated).
  */
 export const ABILITY_MODIFIER_USES: Record<string, Ability> = {
 	'Arcane Jolt': 'intelligence',
@@ -239,6 +246,7 @@ export const ABILITY_MODIFIER_USES: Record<string, Ability> = {
 	'Money Talks': 'charisma',
 	'Moonlight Step': 'wisdom',
 	"Nature's Veil": 'wisdom',
+	'Perfected Armor': 'intelligence',
 	'Restorative Reagents': 'intelligence',
 	'Restore Balance': 'charisma',
 	"Sentinel at Death's Door": 'wisdom',
@@ -747,11 +755,15 @@ export function computeCharacterResources(
 
 	return [...found.entries()]
 		.flatMap(([name, dataNames]): CharacterResource[] => {
-			const limits = TWO_LIMIT_FEATURES[name]
+			const armorModel = character.play?.armorModel
+			if (ARMOR_MODEL_FEATURES[name] !== undefined && ARMOR_MODEL_FEATURES[name] !== armorModel) return []
+			const limits = TWO_LIMIT_FEATURES[name]?.filter((limit) => limit.model === undefined || limit.model === armorModel)
 			if (limits && !pools.has(name)) {
-				return limits.map(({ label, shortRest }) => {
+				const counted = abilityModifierMax(name, (ownText.get(name) ?? []).join(' '), abilityScores)
+				return limits.map(({ label, shortRest, model }) => {
 					const key = subLimitKey(name, label)
-					return { name: key, dataNames, max: known(1, [{ source: `${key}: once per rest`, amount: 1 }]), shortRest }
+					const max = model === undefined ? known(1, [{ source: `${key}: once per rest`, amount: 1 }]) : (counted ?? unknown(`The number of uses of "${key}" is not in the data.`))
+					return { name: key, dataNames, max, shortRest }
 				})
 			}
 			const granters = pools.has(name) ? poolGrantingClasses(name, character, parsedClasses) : []

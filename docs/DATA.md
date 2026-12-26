@@ -611,7 +611,7 @@ the subclass entry, see "Third-caster spell slots" above). Non-casters
 optional-features.json. 41 are the plain "(minimum of once)" + Long Rest shape (TGS2 writes "(a minimum of once)";
 Flurry of Healing and Harm says "a total number of times"). Three do not fit: Spell-Storing Item (EFA, "twice your
 Intelligence modifier (minimum of twice)", a count of an object's charges, no rest), Perfected Armor (EFA, two
-counts, one per armor model), Reanimator's Skill Set (RHW, no minimum stated). The other 29 "number of times equal to"
+counts, one per armor model, counted since D490), Reanimator's Skill Set (RHW, no minimum stated). The other 29 "number of times equal to"
 texts are Proficiency Bonus (28) and Renown Score (Favored in House). Only two counted free casts come through
 `additionalSpells` daily ability sub-keys (Alchemist `int`, Archfey Patron `cha`); both are already shared with
 their feature (D190). Short Rest returns of these counts sit in other features: Font of Inspiration (Bardic
