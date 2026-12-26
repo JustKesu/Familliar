@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { portraitsFor } from '../npcGen/aiPortrait'
 import { topCrop } from './cropMath'
-import { filterPortraits } from './PortraitLibraryDialog'
+import { filterPortraits } from './libraryPortrait'
 import portraits from './portraitLibrary.json'
 
 describe('portrait library', () => {
@@ -20,6 +21,13 @@ describe('portrait library', () => {
 		expect(filterPortraits(portraits, 'Elves', '').every(({ group }) => group === 'Elves')).toBe(true)
 		expect(filterPortraits(portraits, '', 'mage FEMALE red').map(({ id }) => id)).toEqual(['humans-mage-red-female'])
 		expect(filterPortraits(portraits, 'Elves', 'lich')).toEqual([])
+	})
+
+	it('offers the AI only pictures of the same species', async () => {
+		const groups = async (species: string) => [...new Set((await portraitsFor(species)).map(({ group }) => group))]
+		expect(await groups('Elf; High Elf Lineage')).toEqual(['Elves'])
+		expect(await groups('Dragonborn (Red)')).toEqual(['Dragonfolk'])
+		for (const species of ['Elf; Drow Lineage', 'Tiefling; Infernal Legacy', 'Halfling', 'Hobgoblin']) expect(await groups(species)).toEqual([])
 	})
 
 	it('starts the crop at the top of a tall figure', () => {

@@ -1,20 +1,23 @@
-# Report: leveled spells of NPCs in the fight estimate (26. 12. 2026, D476)
+# Report: portrait library (26. 12. 2026), on branch claude/project-thread-d5glgq, NOT on main
 
-- `src/encounters/npcCr.ts`: `loadNpcTurns` (the at-will turn and the strongest spell per slot, upcast), `diceLineAverage`;
-  `loadNpcOffence` is now its `atWill` and gives the same numbers as before, so the CR estimate did not move
-- `fightEstimate.ts`: `Combatant.spells`, `damageOver` weighs the rounds one by one; equal rounds give the D441 formula
-- `EncounterSetup.tsx`: `loadSheetCombatant` passes the spells only for NPCs
-- `spellDetailData.ts`: `areaTags`
+Waiting for Daniel's answer to two cards: publish the library, and pictures for monsters.
 
-No earlier decision excluded this: D439 leaves the spells out of the CR only, D441 reused its number.
-Checked on built NPCs: Wizard 10 against four level 6 went from 8 to 47 damage, "Nobody should drop" to "Someone might drop".
-Fighters and Paladins did not change. The app reads the dice of every leveled spell in the data.
+- `public/portraits/`: 260 WebP images (6.8 MB) from the core portraits of The Battle for Wesnoth 1.18.0, `CREDITS.txt` (artist and
+  license per image, from Wesnoth's `copyrights.csv`, MD5 of every source file matched), `GPL-2.0.txt`.
+  GPL v2+ or CC BY-SA 4.0. Left out: ships, images with an unknown artist, one made from a third-party photo.
+- `src/portrait/portraitLibrary.json` (catalogue, loaded on demand), `libraryPortrait.ts`, `PortraitLibraryDialog.tsx`;
+  `usePortraitUpload` has `browse()`. "Choose from library" in the sheet's portrait menu, "Library" under the wizard square.
+  The pick goes through the crop dialog, starting at the top of the figure, and is stored as before (D264, D267): no schema change,
+  and online storage grows by the same 256x256 JPEG as with an uploaded picture.
+- `src/npcGen/aiPortrait.ts`: an NPC or character made from a sentence gets a portrait the AI picks by name within its species' group.
+  Species the library does not show keep the letter. Change with AI never touches the portrait.
 
-Verified: typecheck, validate-data, unit tests, full e2e; after merging the bug hunt fixes typecheck,
-unit and the DM and online e2e again. New e2e in `dmFightEstimate`. No layout change.
+Verified: typecheck, validate-data; full unit run before the AI part, then `src/portrait` and `src/npcGen`; e2e `portraitLibrary`, `portrait`
+(before `renderPortrait` moved to its own file), `dmNpcAi`. Screenshots at 1280 and 390 px.
+NOT run: the full e2e. Run it after merging main and before the push to main.
 
-Rozhodnutí v kódu: see D476 a-d.
+Rozhodnutí v kódu: groups and names of the pictures, Drow, Duergar, Tiefling, Halfling, Gnome and others get no automatic picture.
 
-For the user to decide: nothing new.
+Before publishing: a DECISIONS entry for the library with Daniel's answer.
 
-Manual browser check for the user: nothing.
+Manual browser check for the user: whether the style of the pictures suits him.

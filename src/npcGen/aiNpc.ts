@@ -196,12 +196,12 @@ export function textsSchema(forPlayer: boolean | undefined): ResponseSchema {
 	return { type: 'OBJECT', properties, required: Object.keys(properties) }
 }
 
-export function picksSchema(forPlayer: boolean | undefined): ResponseSchema {
+export function picksSchema(forPlayer: boolean | undefined, withPortrait = false): ResponseSchema {
 	const texts = textsSchema(forPlayer)
 	return {
 		type: 'OBJECT',
-		properties: { picks: { type: 'ARRAY', items: { type: 'OBJECT', properties: pickProperties, required: ['choice', 'names'] } }, ...texts.properties },
-		required: ['picks', ...texts.required!],
+		properties: { picks: { type: 'ARRAY', items: { type: 'OBJECT', properties: pickProperties, required: ['choice', 'names'] } }, ...(withPortrait ? { portrait: string } : {}), ...texts.properties },
+		required: ['picks', ...(withPortrait ? ['portrait'] : []), ...texts.required!],
 	}
 }
 
@@ -238,13 +238,14 @@ export const heldOf = (offer: NpcOffer, held: ReadonlySet<string>): string[] => 
 /** The options list says who may attune; an answer copies that along. */
 const withoutCondition = (name: string): string => name.replace(/\s*\(attunement .*\)$/i, '')
 
-export function picksPrompt(description: string, concept: NpcConcept, lists: NpcLists, offers: readonly NpcOffer[], change?: { request: string; held: ReadonlySet<string>; notes: string; appearance: string; backstory: string }): string {
+export function picksPrompt(description: string, concept: NpcConcept, lists: NpcLists, offers: readonly NpcOffer[], change?: { request: string; held: ReadonlySet<string>; notes: string; appearance: string; backstory: string }, portraits: readonly string[] = []): string {
 	const { who } = wordsFor(concept.forPlayer)
 	return [
 		`You finish one ${who} for a D&D 5e (2024 rules) game: you make its choices and write its texts. The input can be in any language, Czech included; answer in English.`,
 		'Rules:',
 		'- picks: one entry for every numbered choice below, with its number and exactly as many names as it says, the best first. Copy the names exactly from its options, without the bracket after a name.',
 		'- Pick what fits the description and works well together in a fight. Do not name the same spell or skill in two choices, except for Expertise, which takes skills it already has.',
+		...(portraits.length > 0 ? [`- portrait: the picture that fits the class, the gear and the description best, copied exactly, or "none" when nothing fits. The appearance must agree with it. Pictures: ${portraits.join('; ')}`] : []),
 		...textRules(concept.forPlayer),
 		'',
 		`The ${who}: ${conceptLine(concept, lists)}`,

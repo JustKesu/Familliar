@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useModal } from '../app/ConfirmDialog'
-import { PORTRAIT_MAX_LENGTH } from '../storage/character'
 import { initialCrop, MAX_ZOOM, panCrop, sourceRect, topCrop, zoomCrop, type ImageSize } from './cropMath'
+import { renderPortrait } from './renderPortrait'
 
 export interface LoadedImage extends ImageSize {
 	/** Object URL of the chosen file (the caller revokes it when the dialog closes) or the address of a library image. */
@@ -10,27 +10,8 @@ export interface LoadedImage extends ImageSize {
 	startAtTop?: boolean
 }
 
-const PORTRAIT_SIZE = 256
 const ARROW_STEP = 10
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-ARROW_STEP, 0], ArrowRight: [ARROW_STEP, 0], ArrowUp: [0, -ARROW_STEP], ArrowDown: [0, ARROW_STEP] }
-
-/** W2: only the cropped square is kept — 256×256 JPEG, transparency filled with the theme's surface colour. */
-function renderPortrait(image: HTMLImageElement, rect: { x: number; y: number; size: number }, fill: string): string {
-	const canvas = document.createElement('canvas')
-	canvas.width = PORTRAIT_SIZE
-	canvas.height = PORTRAIT_SIZE
-	const context = canvas.getContext('2d')!
-	context.fillStyle = fill
-	context.fillRect(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE)
-	context.imageSmoothingQuality = 'high'
-	context.drawImage(image, rect.x, rect.y, rect.size, rect.size, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE)
-	// A noisy photo can exceed the storage cap at 0.85; a lower quality is better than a refused save.
-	for (const quality of [0.85, 0.7, 0.5]) {
-		const url = canvas.toDataURL('image/jpeg', quality)
-		if (url.length <= PORTRAIT_MAX_LENGTH) return url
-	}
-	throw new Error('portrait over the storage cap at every quality')
-}
 
 /** D116: dragging and zooming change only this dialog's state; nothing outside re-renders or is stored until Apply. */
 export function PortraitCropDialog({

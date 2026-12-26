@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { downscaledSize } from './cropMath'
+import { portraitUrl, type LibraryPortrait } from './libraryPortrait'
 import { PortraitCropDialog, type LoadedImage } from './PortraitCropDialog'
-import { PortraitLibraryDialog, portraitUrl, type LibraryPortrait } from './PortraitLibraryDialog'
+import { PortraitLibraryDialog } from './PortraitLibraryDialog'
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 export const PORTRAIT_TOO_LARGE = 'This image is too large (max 20 MB).'
