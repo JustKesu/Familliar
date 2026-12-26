@@ -1690,6 +1690,12 @@ function loadHomebrew() {
 	return result;
 }
 
+/*
+ * D478: the source gives the Abyssal Legacy variant darkvision 120, but its own
+ * entries and the 2024 book say 60 feet, and no legacy changes the trait.
+ */
+const SPECIES_DARKVISION_CORRECTIONS = [{ name: "Tiefling; Abyssal Legacy", source: "XPHB", from: 120, to: 60 }];
+
 function extractSpecies() {
 	console.log("\n--- SPECIES ---");
 
@@ -1737,6 +1743,12 @@ function extractSpecies() {
 	 * names its PARENT's target, not its own.
 	 */
 	kept = removeSuperseded(kept, "species", warnings);
+
+	for (const { name, source, from, to } of SPECIES_DARKVISION_CORRECTIONS) {
+		const entry = kept.find((e) => e.name === name && e.source === source);
+		if (entry?.darkvision !== from) throw new Error(`SPECIES_DARKVISION_CORRECTIONS ${name}: expected darkvision ${from}, found ${entry?.darkvision}`);
+		entry.darkvision = to;
+	}
 
 	/*
 	 * Under 2024 rules, ability score increases come from your BACKGROUND,

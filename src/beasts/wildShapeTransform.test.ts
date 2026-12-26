@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { grantTemporaryHitPoints } from '../hitPoints/damageHealing'
-import { wildShapeTemporaryHitPoints } from './wildShapeTransform'
+import { circleFormsArmourClass, wildShapeTemporaryHitPoints } from './wildShapeTransform'
 
 const WILD_SHAPE = { id: 'cf|wild shape|druid|xphb|2|xphb', name: 'Wild Shape', kind: 'class' }
 const CIRCLE_FORMS = { id: 'scf|circle forms|druid|xphb|moon|xphb|3|xphb', name: 'Circle Forms', kind: 'subclass' }
@@ -35,5 +35,13 @@ describe('wildShapeTemporaryHitPoints (D364)', () => {
 		const amount = wildShapeTemporaryHitPoints([{ className: 'Druid', level: 4 }], [WILD_SHAPE])!
 		expect(grantTemporaryHitPoints({ currentHp: 20, temporaryHitPoints: 10 }, amount)).toEqual({ currentHp: 20, temporaryHitPoints: 10 })
 		expect(grantTemporaryHitPoints({ currentHp: 20, temporaryHitPoints: 2 }, amount)).toEqual({ currentHp: 20, temporaryHitPoints: 4 })
+	})
+})
+
+describe('circleFormsArmourClass (D478)', () => {
+	it('is 13 plus Wisdom with the XPHB Circle Forms only', () => {
+		expect(circleFormsArmourClass([WILD_SHAPE, CIRCLE_FORMS], 5)).toBe(18)
+		expect(circleFormsArmourClass([WILD_SHAPE], 5)).toBeNull()
+		expect(circleFormsArmourClass([CIRCLE_FORMS], null)).toBeNull()
 	})
 })

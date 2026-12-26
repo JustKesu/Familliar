@@ -29,7 +29,7 @@ import type { SpellDetail, SpellScalingLevelDiceEntry } from '../spells/spellDet
 import { findSpellDetail } from '../spells/spellDetailData'
 import { compareText } from '../text/compareText'
 import { spellEntryKey, type SheetSpellEntry, type SpellGrant } from './SpellList'
-import { formatRange } from './spellFormatting'
+import { spellRange } from './spellFormatting'
 
 export interface SpellActionAttack {
 	bonus: number
@@ -197,11 +197,13 @@ function addsSpellcastingModifier(json: string, from: number): boolean {
 }
 
 /** Every `{@damage}` / `{@dice}` tag of `entries` in text order, and whether D361's phrase follows it. */
-export function diceTags(entries: unknown): { kind: string; dice: string; plusModifier: boolean }[] {
+export function diceTags(entries: unknown): { kind: string; dice: string; plusModifier: boolean; together: boolean }[] {
 	const json = JSON.stringify(entries)
 	return [...json.matchAll(/\{@(damage|dice) ([^}|]*)[^}]*\}/g)].map((match) => ({
 		kind: match[1]!,
 		dice: match[2]!.trim(),
+		// D478: "20d6 Fire damage and 20d6 Bludgeoning damage" is two rolls of one hit, not the same roll named twice.
+		together: match[1] === 'damage' && new RegExp(`\\{@damage ${match[2]!.trim()}\\} \\w+ damage and $`).test(json.slice(0, match.index)),
 		plusModifier: addsSpellcastingModifier(json, match.index + match[0].length),
 	}))
 }
@@ -322,7 +324,7 @@ export function leveledSpellDice(detail: SpellDetail, slotLevel: number, ability
 	})
 	const unmatched = scales.filter((scale) => !lines.some((line) => sameDice(scale.base, line))).map((scale) => scale.value)
 	// D207: the same dice named twice in entries (Backlash, Wall of Light) scale identically — one line, not two.
-	return [...new Set([...scaled, ...unmatched])]
+	return [...new Set([...scaled, ...unmatched])].flatMap((line) => (tags.some((tag, index) => tag.together && scaled[index] === line) ? [line, line] : [line]))
 }
 
 /** D206: healing text only where the healing dice are shown, i.e. `{@scaledice}` spells tagged HL. */
@@ -373,14 +375,15 @@ export function spellActionRows(
 	extraRows: SpellActionData[] = [],
 	subclassEntries: SpellcastingEntry[] = [],
 	agonizingBlast = false,
-	affinity: SpellDamageAffinity | null = null,
+	/** D479: what the character's features add to this spell, built by the caller. */
+	extraNotes: (entry: SheetSpellEntry, detail: SpellDetail) => string[] = () => [],
 ): SpellActionData[] {
 	const rows: SpellActionData[] = [...extraRows]
 
 	for (const entry of entries) {
 		const detail = findSpellDetail(details, entry.name, entry.source)
 		if (!detail) continue
-		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast, affinity)
+		const row = spellActionData(spellEntryKey(entry), entry.name, detail, () => casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries), characterLevel, detail.level, agonizingBlast, extraNotes(entry, detail))
 		// D325: with two casting classes a pick's row names its class, so a spell both chose reads as two rows.
 		if (row && entry.chosen && entry.chosenBy && classEntries.length > 1) row.origin = entry.chosenBy.className
 		if (row) rows.push(row)
@@ -398,7 +401,7 @@ export function spellActionData(
 	characterLevel: number,
 	castLevel = detail.level,
 	agonizingBlast = false,
-	affinity: SpellDamageAffinity | null = null,
+	extraNotes: string[] = [],
 ): SpellActionData | null {
 	const hasAttack = (detail.spellAttack?.length ?? 0) > 0
 	const saveAbilities = detail.savingThrow ?? []
@@ -406,7 +409,7 @@ export function spellActionData(
 
 	const caster = casterOf()
 	const resolved = 'reason' in caster ? null : caster
-	const notes = [beamNote(detail, characterLevel), affinityNote(detail, affinity)].filter((note) => note !== null).join(' · ')
+	const notes = [beamNote(detail, characterLevel), ...extraNotes].filter((note) => note !== null).join(' · ')
 	const timeUnit = detail.time[0]?.unit
 	return {
 		...(notes ? { notes } : {}),
@@ -416,7 +419,7 @@ export function spellActionData(
 		level: detail.level,
 		ritual: detail.ritual,
 		concentration: detail.concentration,
-		range: formatRange(detail.range),
+		range: spellRange(detail, characterLevel),
 		attack: hasAttack && resolved ? resolved.attack : null,
 		save: saveAbilities.length > 0 && resolved ? { ...resolved.save, abilities: saveAbilities } : null,
 		damage: detail.level === 0 ? cantripDamage(detail, characterLevel, resolved?.abilityModifier ?? null, cantripAddsModifier(caster, detail, agonizingBlast)) : leveledSpellDice(detail, castLevel, resolved?.abilityModifier ?? null),

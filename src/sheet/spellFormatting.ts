@@ -65,6 +65,12 @@ export function formatRange(range: SpellRange | undefined): string {
 	return `${formatDistance(distance)} ${range.type}`
 }
 
+/** D478, XPHB Spare the Dying: "The range doubles when you reach levels 5 (30 feet), 11 (60 feet), and 17 (120 feet)"; the only spell whose range grows, and only in prose. */
+export function spellRange(detail: { name: string; source: string; range?: SpellRange }, characterLevel: number): string {
+	if (detail.name === 'Spare the Dying' && detail.source === 'XPHB') return `${characterLevel >= 17 ? 120 : characterLevel >= 11 ? 60 : characterLevel >= 5 ? 30 : 15} feet`
+	return formatRange(detail.range)
+}
+
 export function formatComponents(components: SpellComponents | undefined): string {
 	if (!components) return 'None'
 	const parts: string[] = []

@@ -77,6 +77,7 @@ export function ExtrasTab({
 	onOpenFamiliarHitPoints,
 	wildShapeTransform,
 	chainMaster,
+	circleFormsAc = null,
 }: {
 	familiar: CharacterFamiliar | null
 	familiarForms: FamiliarFormOption[]
@@ -97,6 +98,8 @@ export function ExtrasTab({
 	wildShapeTransform?: { canSpend: boolean; onTransform: () => void }
 	/** D380: present only while Investment of the Chain Master is held; absent shows nothing from it. */
 	chainMaster?: ChainMasterControls
+	/** D478: Circle Forms' AC, null without the feature. */
+	circleFormsAc?: number | null
 }): ReactNode {
 	const [filter, setFilter] = useState<Filter>('all')
 	const rows = extraRows({
@@ -107,6 +110,7 @@ export function ExtrasTab({
 		pending: beastsLoading || beastsError !== null,
 		familiarBonuses,
 		chainMaster: familiar && chainMaster ? chainMasterEffect(familiar, chainMaster.saveDc) : null,
+		circleFormsAc,
 	})
 	const visible = rows.filter((row) => filter === 'all' || row.kind === filter)
 

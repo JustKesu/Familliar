@@ -131,6 +131,13 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect(turns[0]).toEqual({ dpr: 10.5, bonus: 13, kind: 'save', area: true })
 	}, 30000)
 
+	it('D479: a hit with two equal rolls counts both (Meteor Swarm 20d6 and 20d6)', async () => {
+		const wizard = seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 17 }], { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 }, {
+			spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name: 'Meteor Swarm', source: 'XPHB' }] }],
+		})
+		expect((await loadNpcTurns(wizard)).spells.map((turn) => turn.dpr)).toEqual([140])
+	}, 30000)
+
 	it('reads the dice lines of leveled spells', () => {
 		expect(['8d6', '10d6 + 40', '1d8 − 1', '1d8 + mod', '2d8 + 2×1d6'].map(diceLineAverage)).toEqual([28, 75, 3.5, 4.5, 16])
 		expect(diceLineAverage('half the damage')).toBeNull()

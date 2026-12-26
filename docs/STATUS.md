@@ -134,8 +134,8 @@ Druhý styl Championa: `subclassStyleProgression` (fightingStyleData.ts), ulože
 Blessed Strikes a Mystic Arcanum: `classFeatureChoices/` (`UNMARKED_CHOICES`, `MysticArcanumPicker`), kouzla na sheet `loadArcanumGrants` (combinedSpells.ts, D463).
 
 ### Ruční tabulky bonusů a poolů
-Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402); zbraně
-`weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402; `abilityFor` s CHA u pakt zbraně D417,
+Předměty: `itemFlatBonusData.ts` (`CLASS_LIMITED_SPELL_BONUS` D403, `buildBracersOfArcheryBonus` D402, `BRACERS_OF_DEFENSE` D478); zbraně
+`weaponAttacks.ts` (pakt zbraň D401, `canBePactWeapon` D408, Bracers D402, Battle Ready D479; `abilityFor` s CHA u pakt zbraně D417,
 pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podle `magicBonus.applied`); HP
 `maxHitPoints.ts` `HIT_POINT_BONUS_RULES` (4 řádky, D404); dva limity `resources.ts` `TWO_LIMIT_FEATURES` (D405); aliasy
 kouzel `SPELL_REF_ALIASES` v `findSpell` (D406). Poznámka k hodu `RollReport.note` (`src/dice/`, D408).

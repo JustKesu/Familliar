@@ -318,11 +318,11 @@ describe('removing the last level of a class (D332)', () => {
 		}
 		const warlockGone = removed(character)
 		expect(warlockGone.result.optionalFeatureChoices).toEqual([{ featureType: 'RN', choices: [{ name: 'Cloud Rune' }] }])
-		expect(warlockGone.dropped).toContain('EI option: Armor of Shadows')
+		expect(warlockGone.dropped).toContain('Eldritch Invocations: Armor of Shadows')
 
 		const runesGone = removed({ ...character, classes: [character.classes[1]!, character.classes[0]!], levelOrder: [WARLOCK, FIGHTER] })
 		expect(runesGone.result.optionalFeatureChoices).toEqual([{ featureType: 'EI', choices: [{ name: 'Armor of Shadows' }] }])
-		expect(runesGone.dropped).toContain('RN option: Cloud Rune')
+		expect(runesGone.dropped).toContain('Runes: Cloud Rune')
 	})
 
 	it('the saved result passes the write check and is an ordinary single-class character', () => {
@@ -983,26 +983,26 @@ describe('D347/D348: options that lose their prerequisites go with the level (F-
 	it('swap into Thirsting Blade clicked first (it inherits the L2 stamp): Remove level 5 cascades it and lists it', () => {
 		const { dropped, result } = remove(warlockAt(5, 4, [{ name: 'Pact of the Blade' }, { name: 'Armor of Shadows', level: 2 }, { name: 'Thirsting Blade', level: 2 }, { name: 'Misty Visions', level: 5 }]))
 		expect(names(result)).toEqual(['Pact of the Blade', 'Armor of Shadows'])
-		expect(dropped).toEqual(expect.arrayContaining(['EI option: Misty Visions', 'EI option: Thirsting Blade (prerequisite no longer met)']))
+		expect(dropped).toEqual(expect.arrayContaining(['Eldritch Invocations: Misty Visions', 'Eldritch Invocations: Thirsting Blade (prerequisite no longer met)']))
 	})
 
 	it('the other click order (Thirsting Blade stamped 5): Remove level 5 drops it by stamp and cascades nothing', () => {
 		const { dropped, result } = remove(warlockAt(5, 4, [{ name: 'Pact of the Blade' }, { name: 'Armor of Shadows', level: 2 }, { name: 'Misty Visions', level: 2 }, { name: 'Thirsting Blade', level: 5 }]))
 		expect(names(result)).toEqual(['Pact of the Blade', 'Armor of Shadows', 'Misty Visions'])
-		expect(dropped).toContain('EI option: Thirsting Blade')
+		expect(dropped).toContain('Eldritch Invocations: Thirsting Blade')
 		expect(dropped.some((line) => line.includes('prerequisite no longer met'))).toBe(false)
 	})
 
 	it('a pick whose prerequisite was another removed pick goes too (Eldritch Smite after Pact of the Blade)', () => {
 		const { dropped, result } = remove(warlockAt(6, 5, [{ name: 'Armor of Shadows' }, { name: 'Eldritch Smite', level: 5 }, { name: 'Pact of the Blade', level: 6 }]))
 		expect(names(result)).toEqual(['Armor of Shadows'])
-		expect(dropped).toEqual(expect.arrayContaining(['EI option: Pact of the Blade', 'EI option: Eldritch Smite (prerequisite no longer met)']))
+		expect(dropped).toEqual(expect.arrayContaining(['Eldritch Invocations: Pact of the Blade', 'Eldritch Invocations: Eldritch Smite (prerequisite no longer met)']))
 	})
 
 	it('BUGS-levelup 8: Agonizing Blast swapped in for a creation pick (no stamp) goes with Warlock 2, its level clause', () => {
 		const { dropped, result } = remove(warlockAt(2, 1, [{ name: 'Agonizing Blast' }, { name: 'Armor of Shadows', level: 2 }]))
 		expect(names(result) ?? []).toEqual([])
-		expect(dropped).toContain('EI option: Agonizing Blast (prerequisite no longer met)')
+		expect(dropped).toContain('Eldritch Invocations: Agonizing Blast (prerequisite no longer met)')
 	})
 
 	it('keeps Agonizing Blast while its level still holds', () => {
@@ -1032,7 +1032,7 @@ describe('D347/D348: options that lose their prerequisites go with the level (F-
 		const { dropped, result } = remove(withTome(5))
 		expect(result.classes).toHaveLength(1)
 		expect(result.optionalFeatureChoices).toEqual([{ featureType: 'EI', choices: [{ name: 'Armor of Shadows' }] }])
-		expect(dropped).toEqual(expect.arrayContaining(['EI option: Pact of the Tome', 'Pact of the Tome spell: Guidance', 'Pact of the Tome spell: Find Familiar']))
+		expect(dropped).toEqual(expect.arrayContaining(['Eldritch Invocations: Pact of the Tome', 'Pact of the Tome spell: Guidance', 'Pact of the Tome spell: Find Familiar']))
 		const kept = remove(withTome())
 		expect(kept.result.optionalFeatureChoices?.[0]?.spellChoices).toEqual(tomeSpells.spellChoices)
 	})
@@ -1078,7 +1078,7 @@ describe('D347/D348: options that lose their prerequisites go with the level (F-
 			warlockAt(5, 4, [{ name: 'Armor of Shadows' }, { name: 'Lessons of the First Ones', level: 2 }, { name: 'Lessons of the First Ones', level: 5 }], { grantedFeats }),
 		)
 		expect(names(result)).toEqual(['Armor of Shadows', 'Lessons of the First Ones'])
-		expect(dropped).toContain('EI option: Lessons of the First Ones')
+		expect(dropped).toContain('Eldritch Invocations: Lessons of the First Ones')
 		expect(result.grantedFeats).toEqual(grantedFeats)
 		expect(featInstances(result, null).filter((instance) => instance.origin === 'invocation').map((instance) => instance.name)).toEqual(['Alert'])
 	})
@@ -1093,7 +1093,7 @@ describe('D347/D348: options that lose their prerequisites go with the level (F-
 
 		const { dropped, result } = remove(warlockAt(5, 1, levelUpPicks))
 		expect(result).toMatchObject({ ...levelFour, optionalFeatureChoices: [{ featureType: 'EI', choices: [{ name: 'Agonizing Blast' }, { name: 'Armor of Shadows', level: 2 }, { name: 'Misty Visions', level: 2 }] }] })
-		expect(dropped.filter((line) => line.startsWith('EI option'))).toEqual(['EI option: Pact of the Blade', 'EI option: Eldritch Smite'])
+		expect(dropped.filter((line) => line.startsWith('Eldritch Invocations'))).toEqual(['Eldritch Invocations: Pact of the Blade', 'Eldritch Invocations: Eldritch Smite'])
 	})
 })
 

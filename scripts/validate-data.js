@@ -828,6 +828,13 @@ function validateSpecies() {
 	});
 	recordCheck("species: no ability field", abilityFailures);
 
+	// D478: races.json writes the Abyssal Tiefling's Darkvision as 120, its own text (and the book) says 60.
+	const abyssal = entries.find((entry) => entry.name === "Tiefling; Abyssal Legacy" && entry.source === "XPHB");
+	recordCheck(
+		"species: Abyssal Tiefling Darkvision is 60",
+		abyssal?.darkvision === 60 ? [] : [{ label: "Tiefling; Abyssal Legacy", detail: `expected 60, found ${abyssal?.darkvision}` }],
+	);
+
 	checkExpectedCounts(entries, "species");
 }
 

@@ -6538,3 +6538,41 @@ ostatní jsou v rozpisu. Bardic Damage neplatí ve zbroji a se štítem.
 (e) Pohyb „rovný tvé rychlosti“ se řídí výslednou rychlostí chůze. Roving zůstává, jak ho Daniel nechal (KNOWN-ACCEPTED).
 (f) Kouzla z Potent Dragonmark se sesílají vlastností zvolenou u značky; jeho slot navíc je počítadlo na řádku featu, ne
 v tabulce slotů.
+
+## D478 — Chyby ze zkoušky appky na hotových postavách
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit.
+(a) Bracers of Defense nepřičtou +2 k AC, když má postava na sobě zbroj nebo v ruce štít; rozpis AC důvod napíše. NPC
+v brnění je z výchozích předmětů nedostane.
+(b) Kouzlo, které jedním zásahem dává dvakrát stejné kostky (Meteor Swarm 20d6 a 20d6, Flame Strike, Destructive Wave,
+Jallarzi's Storm of Radiance), má dva hody. D207 dál platí pro kostky, které text jen zopakuje.
+(c) Dosah Spare the Dying roste s úrovní postavy: 15, 30, 60 a 120 stop.
+(d) Abyssal Tiefling má Darkvision 60 stop: 120 v datech je chyba, jejich vlastní text i kniha říkají 60. Oprava je při extrakci.
+(e) Formy Moon Druida ukazují AC z Circle Forms (13 + WIS), když je vyšší než AC zvířete, a řádek to napíše.
+(f) Varování při Remove level píše název skupiny voleb („Eldritch Invocations“), ne kód z dat.
+
+## D479 — Poznámky podtříd u kouzel a Battle Smith s magickou zbraní
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D473 a D478.
+(a) U kouzla, kterého se týkají, stojí v poznámkách Disciple of Life (+2 + úroveň slotu, jen při seslání ze slotu), Supreme
+Healing, Empowered Evocation, Alchemical Savant, Arcane Firearm a Guided Precision. Do kostek se nepřičítají, hod vybírá
+hráč. Která kouzla léčí hned při seslání, drží ruční seznam v `spellRiders.ts`.
+(b) Wizard vytvořený přes AI dostane od úrovně 18 Spell Mastery a od 20 Signature Spells. Ty jsou připravené vždy, takže
+neberou místo mezi připravenými.
+(c) Odhad souboje počítá dva stejné hody jednoho zásahu (Meteor Swarm) dohromady. Doplňuje D476 c.
+(d) Battle Smith od úrovně 3 útočí magickou zbraní přes Intelligence, když je vyšší. Výběr vlastnosti u ní pak není. Magická
+je zbraň, kterou tak vedou data, nebo ta, které hráč dal bonus.
+(e) Savant (Abjurer, Diviner, Evoker, Illusionist) nenabízí cantripy, i když je data dovolují: kouzlo se zapisuje do
+spellbooku a tam cantripy nepatří.
+
+## D480 — Knihovna portrétů a obrázky monster
+
+Rozhodl Daniel 26. 12. 2026: knihovna 260 portrétů ze hry The Battle for Wesnoth a obrázky u monster jen tam, kde sedí.
+Podrobnosti zvolil Claude. Doplňuje D264–D267.
+(a) Obrázky jsou v `public/portraits/`, licence GPL v2+ nebo CC BY-SA 4.0. Každý má v `CREDITS.txt` autora a licenci a okno
+knihovny na něj odkazuje. Obrázek bez známého autora se nepřidává.
+(b) Vybraný obrázek jde do okna ořezu a uloží se stejně jako nahraný portrét.
+(c) NPC i postava z jedné věty dostanou obrázek podle AI, jen z obrázků své rasy. Rasa, kterou knihovna nemá (Tiefling,
+Halfling, Gnome, Drow…), zůstane s písmenem. Změna přes AI portrét nemění.
+(d) Obrázek monstra je v kartě a v souboji, ne v seznamu bestiáře. Přejmenované monstrum ho nemá, může vypadat jinak.
+NPC v souboji ukazuje svůj portrét.

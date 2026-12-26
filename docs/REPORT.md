@@ -1,4 +1,4 @@
-# Report: portrait library and monster pictures (26. 12. 2026)
+# Report: portrait library and monster pictures (26. 12. 2026, D480)
 
 - `public/portraits/`: 260 WebP images (6.8 MB) from the core portraits of The Battle for Wesnoth 1.18.0, GPL v2+ or CC BY-SA 4.0.
   `CREDITS.txt` has artist and license per image, from Wesnoth's `copyrights.csv` (MD5 of every source file matched). Left out: ships,

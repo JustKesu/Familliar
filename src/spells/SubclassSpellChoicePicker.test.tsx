@@ -142,6 +142,15 @@ describe('SubclassSpellChoicePicker', () => {
 		expect(await screen.findByText('2 of 2 Evoker spells chosen.')).toBeTruthy()
 	})
 
+	it('still shows a saved pick the slot no longer offers (D479)', async () => {
+		render(
+			<SubclassSpellChoicePicker subclassName="Evoker" subclassSource="XPHB" className="Wizard" classSource="XPHB" classLevel={3} value={[{ grantedAtLevel: 3, slotIndex: 0, name: 'Dancing Lights', source: 'XPHB' }]} onChange={() => {}} />,
+		)
+		const selects = await screen.findAllByRole('combobox')
+		expect((selects[0] as HTMLSelectElement).value).toBe('Dancing Lights|XPHB')
+		expect(selects[1].textContent).not.toContain('Dancing Lights')
+	})
+
 	it('switching a slot to a different spell clears the old pick, not adds a second one', async () => {
 		const user = userEvent.setup()
 		function Controlled() {

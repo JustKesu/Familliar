@@ -13,7 +13,7 @@ import { BROAD_FLAT_BONUS_TARGETS, type FlatBonusTarget, type ItemFlatBonusGrant
 import { magicItemLabel } from '../calculation/magicBonus'
 import type { Contribution } from '../calculation/types'
 import { BRACERS_OF_ARCHERY } from '../calculation/weaponAttacks'
-import { buildInventoryResolver, customBonusKey, isFamiliarBonusTarget, repeatCopyDetector, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
+import { buildInventoryResolver, armourCategoryOf, customBonusKey, isFamiliarBonusTarget, isShield, repeatCopyDetector, wornAcBonusOf, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 /** Which items.json field feeds which value. `bonusAc` is read through wornAcBonusOf so an armour's or shield's own bonus is not counted twice (slice e already applies it). */
@@ -28,6 +28,18 @@ const FIELD_TARGETS: readonly { read: (ref: ItemRef) => number | null; target: F
 
 const NOT_ATTUNED = 'requires attunement and you are not attuned to it'
 const SECOND_COPY = 'another copy of this item already counts'
+
+/** D478, XDMG: "+2 bonus to Armor Class if you are wearing no armor and using no Shield"; the condition is prose only and no other item has it. */
+export const BRACERS_OF_DEFENSE = 'Bracers of Defense'
+
+function wornArmourOrShield(inventory: readonly CharacterInventoryItem[], resolve: ReturnType<typeof buildInventoryResolver>): string | null {
+	for (const item of inventory) {
+		const { ref } = resolve(item)
+		if (!ref || !item.equipped) continue
+		if (((armourCategoryOf(ref) !== null || ref.customKind === 'armour') && item.equipped === 'worn') || isShield(ref) || ref.customKind === 'shield') return magicItemLabel(ref.name, item.magicBonus ?? 0)
+	}
+	return null
+}
 
 /* D403: each item's text limits its bonus to one class's spells ("spell attack rolls and saving throw DCs of your warlock spells"), D70-style table by exact name. */
 const ALL_PURPOSE_TOOL = ['Artificer']
@@ -83,6 +95,7 @@ export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryI
 	const resolve = buildInventoryResolver(itemRefs)
 	const grants: ItemFlatBonusGrant[] = []
 	const isRepeatCopy = repeatCopyDetector()
+	const protection = wornArmourOrShield(inventory, resolve)
 
 	for (const item of inventory) {
 		const { ref, problem } = resolve(item)
@@ -105,7 +118,7 @@ export function buildItemFlatBonusGrants(inventory: readonly CharacterInventoryI
 		}
 
 		const label = magicItemLabel(ref.name, item.magicBonus ?? 0)
-		const withheld = ref.requiresAttunement === true && !isAttuned(item) ? NOT_ATTUNED : isRepeatCopy(item) ? SECOND_COPY : null
+		const withheld = ref.requiresAttunement === true && !isAttuned(item) ? NOT_ATTUNED : isRepeatCopy(item) ? SECOND_COPY : ref.name === BRACERS_OF_DEFENSE && protection !== null ? `not available while using ${protection}` : null
 		const onlyForClasses = CLASS_LIMITED_SPELL_BONUS[ref.name]
 		for (const { read, target } of FIELD_TARGETS) {
 			const amount = read(ref)

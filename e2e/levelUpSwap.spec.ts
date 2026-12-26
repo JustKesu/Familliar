@@ -426,7 +426,7 @@ test('F-22 1a: Warlock 4 → 5 swaps into Thirsting Blade before the new picks; 
   // The replacement clicked first inherits Agonizing Blast's (absent) creation stamp.
   expect(after.find((choice) => choice.name === 'Thirsting Blade')!.level).toBeUndefined()
 
-  await removeLevel(page, 5, { listed: ["EI option: Devil's Sight", 'EI option: Mask of Many Faces', 'EI option: Thirsting Blade (prerequisite no longer met)'] })
+  await removeLevel(page, 5, { listed: ["Eldritch Invocations: Devil's Sight", 'Eldritch Invocations: Mask of Many Faces', 'Eldritch Invocations: Thirsting Blade (prerequisite no longer met)'] })
   expect(names((await storedOptions(page, 'f22-1a', 'EI')).choices)).toEqual(['Pact of the Blade', 'Armor of Shadows'])
   await page.getByRole('tab', { name: 'Features & Traits' }).click()
   await expect(featureOptions(page).filter({ hasText: 'Armor of Shadows' })).not.toContainText('Thirsting Blade')
@@ -437,7 +437,7 @@ test('F-22 1b: the other click order — Thirsting Blade carries the level 5 sta
   await levelUp(page, 'Warlock 4 → 5', 5, swapToThirstingBlade(["Devil's Sight", 'Thirsting Blade', 'Mask of Many Faces']))
   expect((await storedOptions(page, 'f22-1b', 'EI')).choices.find((choice) => choice.name === 'Thirsting Blade')!.level).toBe(5)
 
-  await removeLevel(page, 5, { listed: ['EI option: Thirsting Blade', 'EI option: Mask of Many Faces'], unlisted: ['prerequisite no longer met', "Devil's Sight"] })
+  await removeLevel(page, 5, { listed: ['Eldritch Invocations: Thirsting Blade', 'Eldritch Invocations: Mask of Many Faces'], unlisted: ['prerequisite no longer met', "Devil's Sight"] })
   expect(names((await storedOptions(page, 'f22-1b', 'EI')).choices)).toEqual(['Pact of the Blade', 'Armor of Shadows', "Devil's Sight"])
 })
 
@@ -472,7 +472,7 @@ test('F-22 2b (D348): Keep after Replace Pact of the Chain keeps the familiar', 
 test('F-22 2c (D348): Remove level that drops Pact of the Chain lists and removes the familiar', async ({ page }) => {
   const choices = [...refs(['Agonizing Blast', 'Armor of Shadows', "Devil's Sight"]), { name: 'Pact of the Chain', source: XPHB, level: 5 }, { name: 'Mask of Many Faces', source: XPHB, level: 5 }]
   await openSheet(page, warlock('f22-2c', 5, [], { createdAtLevel: 4, optionalFeatureChoices: [{ featureType: 'EI', choices }], familiar: IMP }))
-  await removeLevel(page, 5, { listed: ['EI option: Pact of the Chain', 'Familiar: Imp'] })
+  await removeLevel(page, 5, { listed: ['Eldritch Invocations: Pact of the Chain', 'Familiar: Imp'] })
   expect((await stored(page, 'f22-2c'))['familiar']).toBeUndefined()
 })
 
@@ -484,7 +484,7 @@ test('F-23 (D351): Remove level that drops Pact of the Tome by its stamp lists a
   await expect(page.getByRole('tabpanel', { name: 'Spells' })).toContainText('Guidance')
 
   const tomeLines = ['Guidance', 'Light', 'Sacred Flame', 'Detect Magic', 'Find Familiar'].map((spell) => `Pact of the Tome spell: ${spell}`)
-  await removeLevel(page, 5,{ listed: ['EI option: Pact of the Tome', ...tomeLines] })
+  await removeLevel(page, 5,{ listed: ['Eldritch Invocations: Pact of the Tome', ...tomeLines] })
   const after = await storedOptions(page, 'f23', 'EI')
   expect(names(after.choices)).toEqual(['Agonizing Blast', 'Armor of Shadows', "Devil's Sight"])
   expect(after.spellChoices).toBeUndefined()
