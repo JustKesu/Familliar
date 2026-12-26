@@ -90,7 +90,7 @@ import { buildItemDarkvisionGrants, buildItemSenseGrants, buildItemSpeedAdjustme
 import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttackData } from './weaponAttackData'
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
 import { buildFeatConditionGrants, buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
-import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted } from './itemProficiencyData'
+import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
 import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
 import { classSaveAdvantageLines } from './classSaveAdvantages'
@@ -1556,11 +1556,14 @@ function DamageResponseLine({ response }: { response: DamageResponse }): ReactNo
 function DamageResponsesSection({
 	responses,
 	conditionImmunities,
+	conditionalConditionImmunities,
 	loading,
 	dataError,
 }: {
 	responses: DamageResponses
 	conditionImmunities: readonly ConditionDefense[]
+	/** Shown under "Only in certain conditions", never on the Defenses card. */
+	conditionalConditionImmunities: readonly ItemConditionGrant[]
 	loading: boolean
 	dataError: string | null
 }): ReactNode {
@@ -1592,11 +1595,18 @@ function DamageResponsesSection({
 							))}
 						</ul>
 					)}
-					{responses.conditional.length > 0 && (
+					{(responses.conditional.length > 0 || conditionalConditionImmunities.length > 0) && (
 						<>
 							<h3>Only in certain conditions</h3>
 							{/* Kept visually and structurally apart from the list above — these are never part of the set that applies. */}
 							<ul className="sheet__damage-response-conditional">
+								{conditionalConditionImmunities.map((grant) => (
+									<li key={`${grant.sourceName}|${grant.condition}`}>
+										<span className="sheet__damage-response-type">{grant.condition}</span> — condition immunity{' '}
+										<span className="sheet__damage-response-sources">({grant.sourceName})</span>
+										<span className="sheet__damage-response-condition"> — only {grant.onlyWhile}</span>
+									</li>
+								))}
 								{responses.conditional.map((response) => (
 									<DamageResponseLine key={response.key} response={response} />
 								))}
@@ -2468,10 +2478,9 @@ function CharacterSheetBody({
 	/* R14b (D217): the list-shaped grants of a custom item — proficiencies and condition immunity / save advantage, gated on attunement like every item effect. */
 	const itemProficiencyGrants = buildItemProficiencyGrants(character.inventory ?? [], itemRefs ?? [])
 	const itemConditionGrants = buildItemConditionGrants(character.inventory ?? [], itemRefs ?? [])
-	const conditionImmunities = conditionsGranted(
-		[...itemConditionGrants, ...buildFeatureConditionGrants(weaponAttackData?.featureNames ?? []), ...buildFeatConditionGrants(characterFeats(character, feats), feats)],
-		'immune',
-	)
+	const featureConditionGrants = buildFeatureConditionGrants(weaponAttackData?.featureNames ?? [])
+	const conditionImmunities = conditionsGranted([...itemConditionGrants, ...featureConditionGrants, ...buildFeatConditionGrants(characterFeats(character, feats), feats)], 'immune')
+	const conditionalConditionImmunities = featureConditionGrants.filter((grant) => grant.onlyWhile !== undefined)
 	const traitSaveAdvantages = [...conditionAdvantageLines(itemConditionGrants), ...speciesSaveAdvantageLines(character.species), ...classSaveAdvantageLines(character.classes)]
 	const savingThrows = computeSavingThrows(character, savingThrowClassData, feats, itemFlatBonuses.savingThrow, itemFlatBonuses.savingThrowFor, itemProficiencyGrants, itemAbilityGrants)
 	const startingClass = firstClass(character)
@@ -3717,6 +3726,7 @@ function CharacterSheetBody({
 					<DamageResponsesSection
 						responses={damageResponses}
 						conditionImmunities={conditionImmunities}
+						conditionalConditionImmunities={conditionalConditionImmunities}
 						loading={itemRefs === null || damageResponseData === null}
 						dataError={damageResponseDataError}
 					/>

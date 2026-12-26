@@ -68,7 +68,7 @@ Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST +
 `landEntryFor`, `LAND_NOT_CHOSEN`); grant v `extractSubclassAlwaysPreparedSpells` jen pro zvolenou krajinu (volající
 předávají `genieEntryFor(…) ?? landEntryFor(…)`), select „Land“ na Spells tabu (`CharacterStore.setCircleLand`).
 Nature's Ward (Druid 10): odolnost podle krajiny `damageTypesByLand` ve `featureDamageResponses.ts`; bez krajiny poznámka v draweru
-Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, stálé imunity na conditions ze schopností; z featů pole `conditionImmune`.
+Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze schopností (`onlyWhile` = podmíněná, jen v draweru); z featů pole `conditionImmune`.
 
 ### Divine Soul (D460, D465)
 `Character.divineSoulAffinity` (`DIVINE_SOUL_AFFINITIES`), `src/divineSoul/` (`isDivineSoulClass`, `affinityEntryFor`,

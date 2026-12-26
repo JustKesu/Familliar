@@ -39,6 +39,8 @@ export interface ItemConditionGrant {
 	kind: 'immune' | 'advantage'
 	condition: string
 	withheldReason?: string
+	/** Set when the grant holds only in a state the sheet cannot see; it never counts as applied (D76). */
+	onlyWhile?: string
 }
 
 export function buildItemConditionGrants(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): ItemConditionGrant[] {
@@ -65,7 +67,7 @@ export function conditionAdvantageLines(grants: readonly ItemConditionGrant[]): 
 export function conditionsGranted(grants: readonly ItemConditionGrant[], kind: ItemConditionGrant['kind']): { condition: string; sources: string[] }[] {
 	const byCondition = new Map<string, string[]>()
 	for (const grant of grants) {
-		if (grant.kind !== kind || grant.withheldReason !== undefined) continue
+		if (grant.kind !== kind || grant.withheldReason !== undefined || grant.onlyWhile !== undefined) continue
 		const sources = byCondition.get(grant.condition) ?? []
 		if (!sources.includes(grant.sourceName)) sources.push(grant.sourceName)
 		byCondition.set(grant.condition, sources)
