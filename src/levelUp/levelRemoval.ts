@@ -27,6 +27,8 @@ import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
 import type { CharacterCreateInput } from '../storage/characterStore'
 import { matchesConcentration } from '../storage/choiceMatch'
+import { itemSpellGrants } from '../inventory/customItemGrants'
+import { loadCombinedSpells } from '../sheet/combinedSpells'
 import { subclassLevelFor } from '../subclass/subclassData'
 import { firstClass, totalCharacterLevel } from '../calculation/characterLevel'
 import { NO_LEVEL_HISTORY_REASON } from './levelUpSteps'
@@ -192,6 +194,9 @@ export function levelRemovalCore(
 	const levelsOf = (classes: readonly CharacterClass[]): ClassOptionalFeatureContextBase => ({
 		classLevels: classes.map((entry) => ({ className: entry.className, level: entry.level, subclassName: entry.subclass })),
 		knownSpellNames: [],
+		// Cantrips stay on a removal, so the "damaging Warlock cantrip" clause counts as met on both sides and only the level clause decides.
+		damagingCantripsByClass: { [className]: ['any'] },
+		damagingAttackCantripsByClass: { [className]: ['any'] },
 		hasFightingStyleFeature: false,
 	})
 	const reducedClasses = classRemoved
@@ -509,5 +514,34 @@ export async function loadLevelRemovalPlan(character: Character): Promise<LevelR
 		loadResolverData(),
 		loadBackgroundOriginFeat(character.background),
 	])
-	return levelRemovalPlan(character, classes, resolverData, backgroundOriginFeat)
+	const plan = levelRemovalPlan(character, classes, resolverData, backgroundOriginFeat)
+	return 'reason' in plan ? plan : endLostConcentration(character, plan)
+}
+
+/**
+ * D352 for spells no stored pick names: a removed feat, fighting style or subclass takes its granted spells too, and only
+ * the sheet's whole list knows them. A list that cannot be read ends nothing (D43); the sheet then decides on its own.
+ */
+export async function endLostConcentration(
+	character: Character,
+	plan: LevelRemovalPlan,
+	loadSpells: (character: Character) => Promise<{ name: string; source: string }[]> = loadCombinedSpells,
+): Promise<LevelRemovalPlan> {
+	const concentratingOn = plan.result.play?.concentratingOn
+	if (!concentratingOn) return plan
+	const matches = (spell: { name: string; source: string }) => matchesConcentration(concentratingOn, spell)
+	if (itemSpellGrants(plan.result.inventory).some((grant) => matches(grant.spell))) return plan
+	try {
+		const [before, after] = await Promise.all([loadSpells(character), loadSpells(plan.result)])
+		if (!before.some(matches) || after.some(matches)) return plan
+	} catch {
+		return plan
+	}
+	const { concentratingOn: _concentration, ...restOfPlay } = plan.result.play ?? {}
+	const { play: _play, ...withoutPlay } = plan.result
+	return {
+		...plan,
+		dropped: [...plan.dropped, `Concentration: ${concentratingOn.name}`],
+		result: Object.keys(restOfPlay).length > 0 ? { ...withoutPlay, play: restOfPlay } : withoutPlay,
+	}
 }

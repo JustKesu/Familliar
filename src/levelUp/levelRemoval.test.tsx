@@ -10,7 +10,7 @@ import type { Character, SpentSpellSlots } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput, type KeyValueStorage } from '../storage/characterStore'
 import { levelGainsFor } from './levelGains'
 import { CLASSES, RESOLVER } from './levelGains.fixtures'
-import { characterUpdateInput, levelRemovalCore, levelRemovalPlan, levelRemovalTarget, type LevelRemovalPlan } from './levelRemoval'
+import { characterUpdateInput, endLostConcentration, levelRemovalCore, levelRemovalPlan, levelRemovalTarget, type LevelRemovalPlan } from './levelRemoval'
 import { levelUpStepConditions } from './levelUpSteps'
 import { inheritSwapStamp, swapOut } from '../optionalFeatures/optionSwap'
 import { RemoveLevelButton } from './RemoveLevelButton'
@@ -942,7 +942,13 @@ describe('D347/D348: options that lose their prerequisites go with the level (F-
 		expect(dropped).toEqual(expect.arrayContaining(['EI option: Pact of the Blade', 'EI option: Eldritch Smite (prerequisite no longer met)']))
 	})
 
-	it('leaves a pick that already failed before the removal (a check the context cannot answer)', () => {
+	it('BUGS-levelup 8: Agonizing Blast swapped in for a creation pick (no stamp) goes with Warlock 2, its level clause', () => {
+		const { dropped, result } = remove(warlockAt(2, 1, [{ name: 'Agonizing Blast' }, { name: 'Armor of Shadows', level: 2 }]))
+		expect(names(result) ?? []).toEqual([])
+		expect(dropped).toContain('EI option: Agonizing Blast (prerequisite no longer met)')
+	})
+
+	it('keeps Agonizing Blast while its level still holds', () => {
 		const { result } = remove(warlockAt(5, 4, [{ name: 'Agonizing Blast' }, { name: 'Armor of Shadows', level: 5 }]))
 		expect(names(result)).toEqual(['Agonizing Blast'])
 	})
@@ -990,6 +996,20 @@ describe('D347/D348: options that lose their prerequisites go with the level (F-
 		expect(ended.dropped).toContain('Concentration: Find Familiar')
 		const held = remove(withTome({ spellChoices: [{ className: 'Warlock', classSource: 'XPHB', spells: [{ name: 'Find Familiar', source: 'XPHB' }] }] }))
 		expect(held.result.play?.concentratingOn).toEqual({ name: 'Find Familiar', source: 'XPHB' })
+	})
+
+	it('BUGS-levelup 16: concentration on a spell only a removed feat granted ends and is listed; a failed load or another source keeps it', async () => {
+		const concentratingOn = { name: 'Hex', source: 'XPHB' }
+		const character: Character = { ...single('Fighter', null, 4, 1), featAsiChoices: [{ level: 4, kind: 'feat', name: 'Fey Touched', source: 'XPHB' }], play: { concentratingOn, temporaryHitPoints: 3 } }
+		const removal = plan(character)
+		const fromFeat = async (c: Character) => ((c.featAsiChoices ?? []).length > 0 ? [concentratingOn] : [])
+
+		const ended = await endLostConcentration(character, removal, fromFeat)
+		expect(ended.result.play).toEqual({ temporaryHitPoints: 3 })
+		expect(ended.dropped).toContain('Concentration: Hex')
+
+		expect(await endLostConcentration(character, removal, async () => [concentratingOn])).toBe(removal)
+		expect(await endLostConcentration(character, removal, () => Promise.reject(new Error('offline')))).toBe(removal)
 	})
 
 	it('D382: removing the level of the second Lessons of the First Ones drops only that copy; its feat sleeps (D376)', () => {

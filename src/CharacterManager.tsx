@@ -333,6 +333,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 				{actionError && <p className="error">{actionError}</p>}
 				<div className="char-create">
 					<CharacterWizard
+						key="new-npc"
 						store={characterStore}
 						onSaved={(character) => {
 							withErrorHandling(() => characterStore.markNpc(character.id))
@@ -390,7 +391,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 			<main>
 				{actionError && <p className="error">{actionError}</p>}
 				<div className="char-create">
-					<CharacterWizard store={characterStore} onSaved={handleWizardSaved} onCancel={() => navigate({ view: 'list' }, { replace: true })} />
+					<CharacterWizard key="new" store={characterStore} onSaved={handleWizardSaved} onCancel={() => navigate({ view: 'list' }, { replace: true })} />
 				</div>
 			</main>
 		)
@@ -471,6 +472,8 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 				{actionError && <p className="error">{actionError}</p>}
 				<div className="char-create">
 					<CharacterWizard
+						/* The wizard seeds itself once: without a key a hash-only move to another character would save this one's draft over it. */
+						key={`edit|${character.id}`}
 						store={characterStore}
 						character={character}
 						onSaved={handleWizardSaved}
@@ -487,6 +490,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 			{actionError && <p className="error">{actionError}</p>}
 			<div className="char-create">
 				<LevelUpWizardGate
+					key={`${character.id}|${route.levelClass?.className ?? ''}|${route.levelClass?.classSource ?? ''}`}
 					store={characterStore}
 					character={character}
 					levelClass={route.levelClass}

@@ -227,6 +227,16 @@ describe('levelGainsFor', () => {
 			expect(reason).toContain('Armorer (only for a subclass tool already held)')
 		})
 
+		it("BUGS-levelup 15: Artificer 2→3 walks the step once the chosen subclass's tool is already held, from the class or the background", () => {
+			const artificer = withClass('Artificer', 'EFA')
+			const base = unchosenAt2('Artificer', 'EFA')
+			const step = (extra: Partial<Character>) =>
+				levelGainsFor({ ...base, ...extra }, base.classes[0], artificer.classes, artificer.resolver, 'Battle Smith').steps.languages
+			expect(step({ toolChoices: [{ grantedBy: 'artificer', name: "Smith's Tools" }] })).toMatchObject({ status: 'adds', count: 1 })
+			expect(step({ background: { name: 'Artisan', source: 'XPHB', skillProficiencies: ['investigation', 'persuasion'], toolProficiency: "Smith's Tools" } })).toMatchObject({ status: 'adds', count: 1 })
+			expect(step({ toolChoices: [{ grantedBy: 'artificer', name: "Woodcarver's Tools" }] }).status).toBe('none')
+		})
+
 		it('Rogue 3 Mastermind chosen before the level: 2 languages and 1 gaming set', () => {
 			const chosen = character([{ className: 'Rogue', classSource: 'XPHB', subclass: 'Mastermind', level: 2 }])
 			expect(gainsAt(chosen, 3, CLASSES, RESOLVER).steps.languages).toMatchObject({ status: 'adds', count: 3 })

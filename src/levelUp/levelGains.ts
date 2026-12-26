@@ -262,7 +262,7 @@ export function levelGainsFor(
 			background: never('A background, its ability-bonus distribution and its tool proficiency are all chosen at creation.'),
 			expertise: expertiseStepGain(resolverData, className, classSource, classLevel, previous),
 			// D172: the creation picks never grow; a class feature's free picks (Deft Explorer at Ranger 2) arrive with its level.
-			languages: languagesStepGain(className, classSource, classLevel, subclassGrantLevel, characterClass.subclass, isNewClass, parsedClasses, character.genieKind === undefined, character.divineSoulAffinity === undefined),
+			languages: languagesStepGain(className, classSource, classLevel, subclassGrantLevel, characterClass.subclass, isNewClass, parsedClasses, heldToolNames(character), character.genieKind === undefined, character.divineSoulAffinity === undefined),
 			abilities: never('Ability scores are set at creation. A later level raises them only through the featAsi step, never through this one.'),
 			spells: spellsStepGain(before, now, parsedClasses, classLevel, previous, {
 				subclassGrantLevel,
@@ -281,6 +281,14 @@ export function levelGainsFor(
 	}
 }
 
+/** D176: the tools a `replaces` grant counts as already held — the same ones wizardToolGrants reads, so the step is walked exactly when it has a slot. */
+function heldToolNames(character: Character): string[] {
+	return [
+		...(character.background?.toolProficiency ? [character.background.toolProficiency] : []),
+		...(character.toolChoices ?? []).filter((choice) => choice.grantedBy !== 'artificerSubclass').map((choice) => choice.name),
+	]
+}
+
 /**
  * D172: the creation picks never grow; a class feature's free picks (Deft Explorer at Ranger 2) arrive with its level.
  * D174: so do the class tool picks — and a subclass's (Battle Master at 3), which the stored character cannot show yet
@@ -294,12 +302,13 @@ function languagesStepGain(
 	subclass: string | null,
 	isNewClass: boolean,
 	parsedClasses: unknown[],
+	heldTools: readonly string[],
 	genieKindMissing: boolean,
 	affinityMissing: boolean,
 ): LevelGain {
 	const start = { className, classSource, level, subclass }
 	// D328: a class's own (non-subclass) tool picks are its starting proficiencies (D170), which a class joined later never gets.
-	const toolGrants = classToolGrantsFor([start]).filter((grant) => !isNewClass || grant.subclass !== undefined)
+	const toolGrants = classToolGrantsFor([start], heldTools).filter((grant) => !isNewClass || grant.subclass !== undefined)
 	let multiclass: MulticlassPickShape | null = null
 	if (isNewClass) {
 		try {

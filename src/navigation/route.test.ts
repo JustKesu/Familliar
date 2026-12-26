@@ -64,6 +64,8 @@ describe('route parse — invalid and trailing-slash hashes fall back to the lis
 		'#/dm/encounter/abc/run/',
 		'#/dm/encounter/new/run',
 		'#character/abc',
+		'#/character/%',
+		'#/character/abc/level-up/Blood%2/XPHB',
 	]
 
 	for (const hash of invalid) {

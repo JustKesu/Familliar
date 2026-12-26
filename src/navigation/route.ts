@@ -25,6 +25,16 @@ const LIST_ROUTE: CharacterRoute = { view: 'list' }
 
 /** Anything not matching one of the known shapes below is the list — including a trailing slash, which none of the patterns allow. */
 export function parseRoute(hash: string): Route {
+	try {
+		return matchRoute(hash)
+	} catch (error) {
+		// D151: a hash decodeURIComponent refuses (a cut-off "%") is as unknown as any other.
+		if (error instanceof URIError) return LIST_ROUTE
+		throw error
+	}
+}
+
+function matchRoute(hash: string): Route {
 	const path = hash.startsWith('#') ? hash.slice(1) : hash
 	if (path === '' || path === '/') return LIST_ROUTE
 	if (path === '/new') return { view: 'new' }
