@@ -6570,7 +6570,19 @@ spellbooku a tam cantripy nepatří.
 Mění D477 e. Ranger od úrovně 6 má na sheetu Climb a Swim Speed rovné výsledné rychlosti chůze, i v těžké zbroji (ta ruší
 jen +10 stop). Rozhodl Daniel 26. 12. 2026.
 
-## D481 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
+## D481 — Knihovna portrétů a obrázky monster
+
+Rozhodl Daniel 26. 12. 2026: knihovna 260 portrétů ze hry The Battle for Wesnoth a obrázky u monster jen tam, kde sedí.
+Podrobnosti zvolil Claude. Doplňuje D264–D267.
+(a) Obrázky jsou v `public/portraits/`, licence GPL v2+ nebo CC BY-SA 4.0. Každý má v `CREDITS.txt` autora a licenci a okno
+knihovny na něj odkazuje. Obrázek bez známého autora se nepřidává.
+(b) Vybraný obrázek jde do okna ořezu a uloží se stejně jako nahraný portrét.
+(c) NPC i postava z jedné věty dostanou obrázek podle AI, jen z obrázků své rasy. Rasa, kterou knihovna nemá (Tiefling,
+Halfling, Gnome, Drow…), zůstane s písmenem. Změna přes AI portrét nemění.
+(d) Obrázek monstra je v kartě a v souboji, ne v seznamu bestiáře. Přejmenované monstrum ho nemá, může vypadat jinak.
+NPC v souboji ukazuje svůj portrét.
+
+## D482 — Model zbroje u Armorera a dva hody jednoho zásahu v odhadu souboje
 
 Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit. Navazuje na D83 a D455.
 (a) Model zbroje (Dreadnaught, Guardian, Infiltrator) je play state: `Character.play.armorModel`, schéma 81. Vybírá se selectem
@@ -6581,3 +6593,9 @@ Intelligence, když je vyšší než obvyklá vlastnost, +1 od úrovně 9, vět�
 rychlosti a ruší nevýhodu na Stealth. Změna subclass nebo odebrání úrovně pod 3 model smaže.
 (d) Odhad souboje sčítá všechny hody jednoho zásahu u kouzel z ručního seznamu v `npcCr.ts` (Ice Storm, Flame Strike,
 Destructive Wave, Jallarzi's Storm of Radiance, Meteor Swarm). U ostatních dál platí nejsilnější řádek. Mění D479 c.
+
+## D483 — Připomenutí hodu na Concentration
+
+Rozhodl Daniel 26. 12. 2026: po zapsání zranění přes Damage se u soustředící se postavy ukáže Constitution save a jeho DC (10,
+nebo polovina zranění dolů, nejvýš 30). Počítá se i zranění, které pohltí Temporary Hit Points. Hod a zrušení kouzla
+zůstávají na hráči, připomínka na ně má tlačítka. Neukládá se a další zranění ji přepíše. Ruční přepis HP ji nevyvolá.

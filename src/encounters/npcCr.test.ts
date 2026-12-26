@@ -142,7 +142,7 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		['Ice Storm', 7, 25],
 		['Flame Strike', 9, 35],
 		['Vitriolic Sphere', 7, 25],
-	])('D481: %s counts what one hit deals at once', async (name, level, dpr) => {
+	])('D482: %s counts what one hit deals at once', async (name, level, dpr) => {
 		const wizard = seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level }], { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 }, {
 			spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name, source: 'XPHB' }] }],
 		})

@@ -33,6 +33,8 @@ export interface HitPointProps {
 	onEditHitPoints?: (hitPoints: HitPointFields) => void
 	/** D117: the rolled number goes up to the sheet, which logs it and keeps it readable after a natural 20 ends the dying. */
 	onDeathSaveRolled?: (result: DeathSaveRollResult) => void
+	/** D483: the damage taken, temporary hit points included. */
+	onDamaged?: (amount: number) => void
 }
 
 function hpText(value: number | undefined): string {
@@ -64,6 +66,7 @@ function writePools(hp: HitPointProps, next: HitPointPools, deathSaves: DeathSav
 
 /** Damage: at 0 hit points, whatever gets past the temporary pile is a death save failure (D169). */
 export function damageHitPoints(hp: HitPointProps, amount: number): void {
+	hp.onDamaged?.(amount)
 	const before = pools(hp)
 	const next = applyDamage(before, amount)
 	const maximum = knownMax(hp.maxHitPoints)

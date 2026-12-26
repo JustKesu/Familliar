@@ -55,6 +55,7 @@ import type { Character } from '../storage/character'
 import { CharacterStore } from '../storage/characterStore'
 import { uncountedNote } from './EncounterSetup'
 import { hasLairUses, hasMagicResistance, legendaryResistance, trackedUses, type TrackedUse } from '../encounters/trackedUses'
+import { monsterPicture } from '../monsters/monsterPicture'
 import { MonsterStatBlock } from '../monsters/MonsterStatBlock'
 import { findLegendaryGroup, monsterInitiative, monsterSave, type AbilityKey, type Monster } from '../monsters/monsterData'
 import { crLabel } from '../monsters/monsterFormat'
@@ -437,6 +438,11 @@ function MissingItem({ item, label, bonus, joins, onAdd }: { item: MissingEntry;
 	)
 }
 
+/** Decoration: the name stands next to it. */
+function Picture({ src }: { src: string | undefined }): ReactNode {
+	return src ? <img className="combat__picture" src={src} alt="" /> : null
+}
+
 function HpCell({ hp, max }: { hp: number; max: number }): ReactNode {
 	const ratio = hp / max
 	const tone = hp === 0 ? 'zero' : ratio > 0.5 ? 'high' : 'low'
@@ -636,6 +642,7 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 	)
 	const name = (
 		<span className="combat__name">
+			{showSubtitle && <Picture src={monsterPicture(monster?.name)} />}
 			{member.name}
 			{down && <span className="combat__down">down</span>}
 		</span>
@@ -747,6 +754,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 	)
 	const name = (
 		<span className="combat__name">
+			<Picture src={character.portrait} />
 			{label}
 			{down && <span className="combat__down">down</span>}
 		</span>
@@ -1134,6 +1142,7 @@ function CombatScreen({
 								{entry.initiative}
 							</span>
 							<span className="combat-group__title">
+								<Picture src={monsterPicture(infos[0]?.monster?.name)} />
 								<strong>{groupLabel(group)}</strong>
 								{group.summonedBy === undefined && ' · one initiative roll'}
 								{infos[0]?.monster && <span className="combat__sub">{mobile ? <SaveBonuses monster={infos[0].monster} short /> : ` · CR ${crLabel(infos[0].monster)}`}</span>}

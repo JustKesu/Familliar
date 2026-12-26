@@ -16,7 +16,8 @@ Starý dlouhý STATUS, na který odkazují některé komentáře v kódu: `git s
 ## Mapa kódu
 
 Review krok wizardu `src/creation/review/ReviewStep.tsx`, pool Expertise `src/creation/expertisePool.ts`, portrét
-s oknem pro ořez (D264).
+s oknem pro ořez (D264). Knihovna portrétů: obrázky, autoři a licence v `public/portraits/`, seznam `src/portrait/portraitLibrary.json`,
+okno `PortraitLibraryDialog.tsx`, výběr od AI `src/npcGen/aiPortrait.ts`, monstra `src/monsters/monsterPicture.ts` (ruční tabulka).
 
 ### DM rozhraní (D431–D452)
 Tlačítko DM v `src/app/AppHeader.tsx` (na mobilu skryté jen při otevřeném sheetu). Routy v `src/navigation/route.ts`:
@@ -63,7 +64,9 @@ sekce Spellbook (`ManageSpellsPanel.tsx` `ClassSpellsManager` prop `spellbook`).
 Upozornění na nepřipravená Savant kouzla na Spells tabu (D426, `unpreparedSavantSpells` v `manageSpellsData.ts`).
 Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST + upcast).
 
-### Armor model Armorera (D481)
+Připomenutí Concentration po zranění (D483): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`.
+
+### Armor model Armorera (D482)
 `Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,
 rychlost, Stealth; select na Actions tabu (`CharacterStore.setArmorModel`). Bez oblečené zbroje nebo modelu poznámka.
 

@@ -81,9 +81,9 @@ export interface HeldWeapon {
 	pactWeapon?: boolean
 	/** D479: a magic item of the data, or a row the player gave a bonus. */
 	magic?: boolean
-	/** D481: the feature that lets this weapon use Intelligence in place of Strength or Dexterity. */
+	/** D482: the feature that lets this weapon use Intelligence in place of Strength or Dexterity. */
 	intelligenceFrom?: string
-	/** D481: lines shown after the weapon's own notes. */
+	/** D482: lines shown after the weapon's own notes. */
 	notes?: readonly string[]
 }
 
