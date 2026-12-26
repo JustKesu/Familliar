@@ -305,6 +305,17 @@ export function classOptionalFeatureGrantsFor(
 	return grants
 }
 
+/** D478: the progression's own name for a code ("Eldritch Invocations", "Maneuvers"), from the class or any of its subclasses. */
+export function optionGroupName(parsedClasses: unknown, className: string, code: string): string {
+	for (const entry of Array.isArray(parsedClasses) ? (parsedClasses as { name?: unknown; className?: unknown; optionalfeatureProgression?: unknown }[]) : []) {
+		if (entry.name !== className && entry.className !== className) continue
+		if (!Array.isArray(entry.optionalfeatureProgression)) continue
+		const found = entry.optionalfeatureProgression.find((progression) => Array.isArray(progression.featureType) && progression.featureType.includes(code))
+		if (typeof found?.name === 'string') return found.name
+	}
+	return 'Class option'
+}
+
 /** The options a featureType code resolves to — the same D12-aware resolution the subclass picker already uses. */
 export function optionsForFeatureType(parsedOptionalFeatures: unknown, parsedFeats: unknown, code: string): OptionalFeatureOption[] {
 	return code.startsWith('FS:') ? fightingStyleFeats(parsedFeats) : optionalFeaturesByType(parsedOptionalFeatures, code)

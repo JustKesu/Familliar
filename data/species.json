@@ -5377,7 +5377,7 @@
 			"M"
 		],
 		"speed": 30,
-		"darkvision": 120,
+		"darkvision": 60,
 		"resist": [
 			"poison"
 		],

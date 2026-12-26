@@ -2459,3 +2459,12 @@ Pravidlo, jaké CR odpovídá úrovni postavy, v datech není. Starší knihy al
 („9th-level spellcaster“ a CR). Bestiáře v `data-source` mají 164 takových jmen. Medián CR podle úrovně: 1 → 1/4, 3 → 1,
 4 → 2, 5 → 2, 7 → 4, 9 → 5, 10 → 8, 12 → 9, 18 → 12; průměry leží kolem dvou třetin úrovně. Od úrovně 13 jsou jen 1–4 jména
 na úroveň (18 má 7). Knihy 2024 úroveň sesilatele nepíšou.
+
+## Found by playing ready-made characters (D478)
+
+- `races.json` gives the XPHB Abyssal Tiefling `darkvision: 120`, its own trait text says 60. Corrected in extraction
+  (`SPECIES_DARKVISION_CORRECTIONS`, which throws when the source changes) and guarded in validate-data.
+- Four spells deal the same dice twice in one hit ("{@damage X} Fire damage and {@damage X} Radiant damage"): Meteor Swarm,
+  Flame Strike, Destructive Wave, Jallarzi's Storm of Radiance. Other repeats of the same dice are one roll named twice (D207).
+- Prose only: Spare the Dying (XPHB) is the one spell whose range grows with character level; Bracers of Defense is the one
+  worn AC bonus with a condition (no armour, no Shield); Circle Forms (XPHB) AC 13 + WIS.

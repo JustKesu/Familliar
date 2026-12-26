@@ -6538,3 +6538,15 @@ ostatní jsou v rozpisu. Bardic Damage neplatí ve zbroji a se štítem.
 (e) Pohyb „rovný tvé rychlosti“ se řídí výslednou rychlostí chůze. Roving zůstává, jak ho Daniel nechal (KNOWN-ACCEPTED).
 (f) Kouzla z Potent Dragonmark se sesílají vlastností zvolenou u značky; jeho slot navíc je počítadlo na řádku featu, ne
 v tabulce slotů.
+
+## D478 — Chyby ze zkoušky appky na hotových postavách
+
+Zvolil Claude 26. 12. 2026 bez Daniela, může ji vrátit.
+(a) Bracers of Defense nepřičtou +2 k AC, když má postava na sobě zbroj nebo v ruce štít; rozpis AC důvod napíše. NPC
+v brnění je z výchozích předmětů nedostane.
+(b) Kouzlo, které jedním zásahem dává dvakrát stejné kostky (Meteor Swarm 20d6 a 20d6, Flame Strike, Destructive Wave,
+Jallarzi's Storm of Radiance), má dva hody. D207 dál platí pro kostky, které text jen zopakuje.
+(c) Dosah Spare the Dying roste s úrovní postavy: 15, 30, 60 a 120 stop.
+(d) Abyssal Tiefling má Darkvision 60 stop: 120 v datech je chyba, jejich vlastní text i kniha říkají 60. Oprava je při extrakci.
+(e) Formy Moon Druida ukazují AC z Circle Forms (13 + WIS), když je vyšší než AC zvířete, a řádek to napíše.
+(f) Varování při Remove level píše název skupiny voleb („Eldritch Invocations“), ne kód z dat.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SpellRange } from '../spells/spellDetailData'
-import { formatDuration, formatRange } from './spellFormatting'
+import { formatDuration, formatRange, spellRange } from './spellFormatting'
 
 describe('formatDuration (D454)', () => {
 	it('reads a permanent duration that also ends on a trigger (Glyph of Warding, Symbol)', () => {
@@ -35,5 +35,17 @@ describe('formatRange', () => {
 
 	it('returns "Unknown" when the range is absent', () => {
 		expect(formatRange(undefined)).toBe('Unknown')
+	})
+})
+
+describe('spellRange (D478)', () => {
+	const range = { type: 'point', distance: { type: 'feet', amount: 15 } } as SpellRange
+	it('doubles the 2024 Spare the Dying at levels 5, 11 and 17', () => {
+		const spell = { name: 'Spare the Dying', source: 'XPHB', range }
+		expect([1, 4, 5, 10, 11, 16, 17].map((level) => spellRange(spell, level))).toEqual(['15 feet', '15 feet', '30 feet', '30 feet', '60 feet', '60 feet', '120 feet'])
+	})
+
+	it('leaves every other spell alone', () => {
+		expect(spellRange({ name: 'Guidance', source: 'XPHB', range }, 17)).toBe('15 feet')
 	})
 })

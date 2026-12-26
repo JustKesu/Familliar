@@ -212,6 +212,13 @@ describe('leveledSpellDice (D206)', () => {
 		expect(leveledSpellDice(storm, 5)).toEqual(['3d10', '4d6'])
 	})
 
+	it('two equal dice dealt by one hit are two lines, scaled or not (D478)', () => {
+		const swarm = detail({ name: 'Meteor Swarm', level: 9, entries: ['taking {@damage 20d6} Fire damage and {@damage 20d6} Bludgeoning damage on a failed save'] })
+		expect(leveledSpellDice(swarm, 9)).toEqual(['20d6', '20d6'])
+		const strike = detail({ name: 'Flame Strike', level: 5, entries: ['taking {@damage 5d6} Fire damage and {@damage 5d6} Radiant damage'], entriesHigherLevel: higher('{@scaledamage 5d6|5-9|1d6}') })
+		expect(leveledSpellDice(strike, 6)).toEqual(['6d6', '6d6'])
+	})
+
 	it('Magic Missile has no scale tag and stays the same at any level', () => {
 		const missile = detail({ name: 'Magic Missile', entries: ['Each dart deals {@damage 1d4 + 1} Force damage.'], entriesHigherLevel: higher('one more dart') })
 		expect(leveledSpellDice(missile, 1)).toEqual(['1d4 + 1'])

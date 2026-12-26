@@ -37,6 +37,8 @@ export interface ExtraRow {
 	owner: { className: string; classSource: string } | null
 	/** Only the familiar: the form comes from Pact of the Chain, not from the spell (a Notes entry). */
 	pactOfTheChain: boolean
+	/** D478: `beast.ac` is the druid's Circle Forms AC, not the stat block's own. */
+	circleFormsAc: boolean
 	/** D43: why there is no stat block, or null while the file is pending (loading, or its own error already says so). */
 	problem: string | null
 }
@@ -50,6 +52,7 @@ export function extraRows({
 	pending,
 	familiarBonuses = NO_FAMILIAR_BONUSES,
 	chainMaster = null,
+	circleFormsAc = null,
 }: {
 	familiar: CharacterFamiliar | null
 	familiarForms: FamiliarFormOption[]
@@ -60,6 +63,8 @@ export function extraRows({
 	familiarBonuses?: FamiliarItemBonuses
 	/** D380: Investment of the Chain Master, only while the invocation is held. */
 	chainMaster?: ChainMasterEffect | null
+	/** D478: the AC Circle Forms gives a Wild Shape form that has a lower one. */
+	circleFormsAc?: number | null
 }): ExtraRow[] {
 	const rows: ExtraRow[] = []
 	if (familiar) {
@@ -75,12 +80,15 @@ export function extraRows({
 			hitPoints: familiarHitPoints(familiar, beast),
 			owner: null,
 			pactOfTheChain: option?.origin === 'pact-of-the-chain',
+			circleFormsAc: false,
 			problem: option || pending ? null : `"${familiar.name}" (${familiar.source}) is not a form this familiar can take.`,
 		})
 	}
 	for (const entry of wildShapeForms) {
 		for (const form of entry.forms) {
-			const beast = beasts.find((candidate) => formKey(candidate) === formKey(form)) ?? null
+			const statBlock = beasts.find((candidate) => formKey(candidate) === formKey(form)) ?? null
+			const raised = statBlock !== null && circleFormsAc !== null && circleFormsAc > Math.max(...statBlock.ac)
+			const beast = raised ? { ...statBlock, ac: [circleFormsAc] } : statBlock
 			rows.push({
 				key: `wildShape|${entry.className}|${formKey(form)}`,
 				kind: 'wildShape',
@@ -90,6 +98,7 @@ export function extraRows({
 				hitPoints: null,
 				owner: { className: entry.className, classSource: entry.classSource },
 				pactOfTheChain: false,
+				circleFormsAc: raised,
 				problem: beast || pending ? null : `No stat block found for "${form.name}" (${form.source}).`,
 			})
 		}
@@ -101,6 +110,7 @@ export function extraRows({
 export function extraNotes(row: ExtraRow): string {
 	const parts = row.beast ? [`CR ${row.beast.cr}`, ...(row.beast.senses ?? [])] : []
 	if (row.pactOfTheChain) parts.push('Pact of the Chain')
+	if (row.circleFormsAc) parts.push('AC from Circle Forms')
 	return parts.join(', ')
 }
 

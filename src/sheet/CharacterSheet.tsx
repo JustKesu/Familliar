@@ -50,7 +50,7 @@ import { characterSpellSlotMaxima, computeSpellSlots, spellSlotMaxima, type Clas
 import { computeSpellCounts, type ClassSpellCountData } from '../calculation/spellCounts'
 import { loadSpellCountClassData } from '../spells/spellCountClassData'
 import { WILD_SHAPE_CLASS_NAME, wildShapeLimitsFor } from '../beasts/wildShapeData'
-import { wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
+import { circleFormsArmourClass, wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
 import { computeDarkvision, computeSize, computeSpeed, type GrantedDarkvision, type SpeciesTraitsData } from '../calculation/speciesTraits'
 import { type Calculated } from '../calculation/types'
 import { computeAttacksPerAction, computeWeaponAttacks, damageText, type WeaponAttack, unarmedStrikeOptions } from '../calculation/weaponAttacks'
@@ -141,7 +141,7 @@ import { featureActionRows, poolKeyFromText, type FeatureActionData } from './fe
 import { cantripAddsModifier, casterAbilityModifier, hasAgonizingBlast, isScaledHealing, spellActionRows, spellGroupRows, toCaster, type SpellActionData, type SpellCaster, type SpellDamageAffinity, type SpellGroupData } from './spellActionRowData'
 import type { ActionType } from '../actions/actionTableFeatureData'
 import { holdsTwoLightWeapons, loadCombatActions, visibleCombatActions, type CombatAction } from '../actions/combatActions'
-import { formatRange, spellLevelLabel } from './spellFormatting'
+import { formatRange, spellLevelLabel, spellRange } from './spellFormatting'
 import { BREATH_WEAPON, BREATH_WEAPON_AREAS, type BreathWeapon, computeBreathWeapon } from '../calculation/breathWeapon'
 import { FeatureLanguageSlots } from '../languages/FeatureLanguageSlots'
 import { classFeatureLanguageGrantsFor } from '../languages/classFeatureLanguages'
@@ -1117,7 +1117,7 @@ function SpellTabRow({
 			{detail ? (
 				<>
 					<div className="sheet__spell-cell">{shortCastingTime(detail)}</div>
-					<div className="sheet__spell-cell">{formatRange(detail.range)}</div>
+					<div className="sheet__spell-cell">{spellRange(detail, characterLevel)}</div>
 					<div className="sheet__action-to-hit">
 						{hitDc?.unresolved ? (
 							<UnresolvedValue reason={hitDc.unresolved} />
@@ -3611,6 +3611,7 @@ function CharacterSheetBody({
 				onOpenFamiliarHitPoints={() => setDrawer({ kind: 'familiarHitPoints' })}
 				wildShapeTransform={wildShapeTransform}
 				chainMaster={chainMaster}
+				circleFormsAc={circleFormsArmourClass(grantedFeatures, abilityScores.wisdom.status === 'known' ? abilityScores.wisdom.value.modifier : null)}
 			/>
 			</div>
 

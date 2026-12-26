@@ -14,10 +14,18 @@ export function wildShapeTemporaryHitPoints(
 ): number | null {
 	if (!features.some((feature) => feature.id === XPHB_WILD_SHAPE_ID)) return null
 	const druidLevel = classes.filter((entry) => entry.className === WILD_SHAPE_CLASS_NAME).reduce((sum, entry) => sum + entry.level, 0)
-	// scf|name|class|classSource|subclass|subclassSource|level|source — the 2014 Moon's Circle Forms is a different rule.
-	const circleForms = features.some((feature) => {
+	return holdsCircleForms(features) ? 3 * druidLevel : druidLevel
+}
+
+/** scf|name|class|classSource|subclass|subclassSource|level|source — the 2014 Moon's Circle Forms is a different rule. */
+function holdsCircleForms(features: readonly { id: string; kind: string }[]): boolean {
+	return features.some((feature) => {
 		const parts = feature.id.split('|')
 		return feature.kind === 'subclass' && parts[1] === 'circle forms' && parts[2] === 'druid' && parts[3] === 'xphb' && parts[5] === 'xphb'
 	})
-	return circleForms ? 3 * druidLevel : druidLevel
+}
+
+/** D478, Circle Forms (XPHB): "your AC equals 13 plus your Wisdom modifier if that total is higher than the Beast's AC". Null without the feature or a readable Wisdom. */
+export function circleFormsArmourClass(features: readonly { id: string; kind: string }[], wisdomModifier: number | null): number | null {
+	return wisdomModifier !== null && holdsCircleForms(features) ? 13 + wisdomModifier : null
 }

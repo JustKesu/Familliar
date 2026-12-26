@@ -1,23 +1,28 @@
-# Report: standing effects that exist only in rules text (26. 12. 2026)
+# Report: playthrough with ready-made characters (26. 12. 2026)
 
-A scan of class, subclass, feat, option and species texts against what the sheet computes. 22 features were missing and are
-now counted (list in DATA.md, "Standing effects, second scan"; decision D477): four Armour Class rules, two initiative bonuses,
-six proficiencies, five movement modes, four Unarmed Strike dice, two spell grants (Dragon Hide counts in two groups).
-Advantage on Initiative and Athletics, the Champion's critical range and the Bugbear's reach are now stated, without a number.
+12 characters (all classes, levels 1 to 20) were loaded and compared with the 2024 rules at desktop width and 390 px, then
+levelled up, given a new class, reduced again, edited, rested, and one DM fight was played. Six bugs fixed (D478):
+- Bracers of Defense added +2 AC over armour or a Shield
+- Meteor Swarm, Flame Strike, Destructive Wave and Jallarzi's Storm of Radiance rolled half their damage
+- Spare the Dying always showed 15 feet
+- Abyssal Tiefling Darkvision 120 instead of 60 (error in the source data, corrected in `extract-data.js`)
+- Moon Druid forms showed the beast's AC, not Circle Forms' 13 + WIS when higher (`circleFormsArmourClass`)
+- the Remove level warning said "EI option" instead of "Eldritch Invocations"
 
-Verified: typecheck, unit tests, validate-data, full e2e. New: `src/sheet/standingEffects.test.ts` (real data) and
-`e2e/standingEffects.spec.ts` (sheet at 1280 and 390 px). Two old expectations changed: a Champion's weapon notes now carry
-the critical range, and the count of single-use features rose by one (Potent Dragonmark's slot).
+Verified: typecheck, unit tests, validate-data, full e2e. New: `e2e/playthroughFixes.spec.ts` (Circle Forms at 390 px too)
+and unit tests beside each change. No page error and no sideways overflow on any character.
+Not tried by hand: an NPC built by AI inside a fight (`dmNpcCombat.spec.ts` covers the fight).
 
 Rozhodnutí v kódu:
-- Alert and Hare-Trigger add the Proficiency Bonus once between them
-- the Unarmed Strike row shows the best option, the others stand in its breakdown
-- Unarmed Fighting reads any held row as a full hand, a torch too
-- Iron Mind on a character who already has Wisdom saves states that another save is to be chosen, it does not store it
-- Potent Dragonmark's spells use the ability picked for the mark; its extra slot is a counter on the feat
+- `diceTags` marks two rolls of one hit only by "X damage and X damage"; every other repeat stays one line (D207)
+- the raised AC goes into the stat block opened from Extras too; Manage Extras shows none, it is a picker
+- the option group's name comes from the data, "Class option" when the data has none
 
-For the user to decide:
-- Roving (Ranger 6) also gives Climb and Swim Speeds equal to Speed. He once chose to leave that out, but the same kind of
-  speed now shows for five other features. Showing it is one row per mode in `SPEED_MODE_FEATURES`.
+For the user to decide (nothing built):
+- a reminder of the Constitution save and its DC when a concentrating character takes damage
+
+Left for later, no decision needed: Disciple of Life (Life Domain) and Empowered Evocation (Evoker) are not noted at the
+spells they raise; the fight estimate (D476 c) counts one half of Meteor Swarm; a high-level Wizard built by AI gets no
+Spell Mastery or Signature Spells.
 
 Manual browser check for the user: nothing.

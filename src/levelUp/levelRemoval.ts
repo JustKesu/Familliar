@@ -8,7 +8,7 @@ import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat, type FeatRef } from '../featAsi/featInstances'
 import { loadResolverData, type ResolverData } from '../featureResolver'
 import { grantsFightingStyleAt } from '../fightingStyle/fightingStyleData'
-import { chosenOptionalFeatureOptions, classOptionalFeatureGrantsFor, classOptionalFeatureGroupsFor, type ClassOptionalFeatureContextBase } from '../optionalFeatures/optionalFeatureData'
+import { chosenOptionalFeatureOptions, classOptionalFeatureGrantsFor, classOptionalFeatureGroupsFor, optionGroupName, type ClassOptionalFeatureContextBase } from '../optionalFeatures/optionalFeatureData'
 import { cascadePrerequisiteLoss, familiarAfterOptionChange } from '../optionalFeatures/optionSwap'
 import { grantedClassFeaturesFrom } from '../sheet/grantedClassFeatures'
 import { extractFeatTextEntries } from '../sheet/sheetData'
@@ -179,7 +179,7 @@ export function levelRemovalCore(
 	])
 	const optionalFeatureChoicesByStamp = (character.optionalFeatureChoices ?? []).flatMap((entry) => {
 		const choices = lostOptionTypes.has(entry.featureType) ? { kept: [], dropped: entry.choices } : withoutLevel(entry.choices, level)
-		dropped.push(...choices.dropped.map((choice) => `${entry.featureType} option: ${choice.name}`))
+		dropped.push(...choices.dropped.map((choice) => `${optionGroupName(parsedClasses, className, entry.featureType)}: ${choice.name}`))
 		// D351: an option removed by its stamp takes its nested spell picks with it, as the D347 cascade does.
 		let spellChoices = entry.spellChoices
 		if (spellChoices) {
@@ -215,7 +215,7 @@ export function levelRemovalCore(
 	)
 	const optionalFeatureChoices = cascade.selection
 	for (const lost of cascade.removed) {
-		dropped.push(`${lost.featureType} option: ${lost.name} (prerequisite no longer met)`)
+		dropped.push(`${optionGroupName(parsedClasses, className, lost.featureType)}: ${lost.name} (prerequisite no longer met)`)
 		dropped.push(...lost.spells.map((spell) => `${lost.name} spell: ${spell}`))
 	}
 	// D348: the familiar goes with Pact of the Chain.

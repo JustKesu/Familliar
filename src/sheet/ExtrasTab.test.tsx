@@ -185,3 +185,14 @@ describe('ExtrasTab', () => {
 		expect(gone.container.querySelector('.sheet__wild-shape-count-unknown')!.textContent).toContain('that class is no longer on this character')
 	})
 })
+
+describe('Circle Forms AC (D478)', () => {
+	it('raises a lower form and leaves an equal or higher one', () => {
+		tab({ wildShapeForms: FORMS('Cat', 'Wolf'), circleFormsAc: 13 })
+		const cat = screen.getByRole('button', { name: 'Cat' }).closest('li')!
+		const wolf = screen.getByRole('button', { name: 'Wolf' }).closest('li')!
+		expect(cat.textContent).toContain('AC from Circle Forms')
+		expect(within(cat).getByText('13')).toBeTruthy()
+		expect(wolf.textContent).not.toContain('AC from Circle Forms')
+	})
+})

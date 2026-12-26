@@ -5,6 +5,7 @@ import { loadNpcStats } from '../encounters/npcStats'
 import { plainName } from '../encounters/trackedUses'
 import { featInstances, type FeatRef } from '../featAsi/featInstances'
 import { toggleEquip } from '../inventory/equipActions'
+import { BRACERS_OF_DEFENSE } from '../sheet/itemFlatBonusData'
 import {
 	armourCategoryOf,
 	buildInventoryResolver,
@@ -155,7 +156,9 @@ export async function pickNpcMagicItems(
 			.map((item) => ({ name: item.name, rarity: item.rarity, requiresAttunement: item.requiresAttunement, attunementCondition: item.attunementCondition, item })),
 	]
 	const kind = (pick: MagicPick) => pick.enchantment?.kind ?? (pick.item ? kindOf(pick.item) : null)
-	const defaults = WARRIORS.includes(className) ? [...WARRIOR_DEFAULTS, ...ITEM_DEFAULTS] : ITEM_DEFAULTS
+	const defaults = (WARRIORS.includes(className) ? [...WARRIOR_DEFAULTS, ...ITEM_DEFAULTS] : ITEM_DEFAULTS).filter(
+		(name) => name !== BRACERS_OF_DEFENSE || !(carriedKinds.has('armour') || carriedKinds.has('shield')),
+	)
 	const picked: MagicPick[] = []
 	for (const rarity of NPC_ITEM_RARITIES) {
 		const pool = legal.filter((pick) => pick.rarity === rarity)

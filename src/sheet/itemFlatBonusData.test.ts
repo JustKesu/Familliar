@@ -335,3 +335,21 @@ describe('R14a1 bonus targets on a custom item', () => {
 		expect(flat).toMatchObject({ value: 42 })
 	})
 })
+
+describe('Bracers of Defense (D478)', () => {
+	const bracers: ItemRef = { name: 'Bracers of Defense', source: 'XDMG', requiresAttunement: true, bonusAc: 2 }
+	const plate: ItemRef = { name: 'Plate Armor', source: 'XPHB', typeCode: 'HA', ac: 18 }
+	const shield: ItemRef = { name: 'Shield', source: 'XPHB', typeCode: 'S', ac: 2 }
+	const worn = row('Bracers of Defense', 'XDMG', { attuned: true })
+	const grant = (...others: CharacterInventoryItem[]) => buildItemFlatBonusGrants([worn, ...others], [bracers, plate, shield]).find((entry) => entry.sourceName === 'Bracers of Defense')!
+
+	it('count without armour or Shield, also when they are only carried', () => {
+		expect(grant().withheldReason).toBeUndefined()
+		expect(grant(row('Plate Armor', 'XPHB'), row('Shield', 'XPHB')).withheldReason).toBeUndefined()
+	})
+
+	it('are withheld by worn armour or a held Shield', () => {
+		expect(grant(row('Plate Armor', 'XPHB', { equipped: 'worn' })).withheldReason).toBe('not available while using Plate Armor')
+		expect(grant(row('Shield', 'XPHB', { equipped: 'held' })).withheldReason).toBe('not available while using Shield')
+	})
+})
