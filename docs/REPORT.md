@@ -1,13 +1,23 @@
-# Report: Roving shows Climb and Swim Speeds (26. 12. 2026)
+# Report: level of a player character from one sentence (26. 12. 2026, D481)
 
-Daniel's answer to the open question of D477, recorded as D480. Two rows for Roving in `SPEED_MODE_FEATURES`
-(`src/calculation/featureSpeed.ts`); the item is gone from KNOWN-ACCEPTED, DATA.md corrected.
+Daniel's words after D471: without a level the app should say it is missing, or he describes what he expects of the character
+and how strong it is, and AI proposes a level.
 
-Verified: typecheck, unit tests, validate-data, full e2e. New e2e scenario d in `standingEffects.spec.ts` (390 px).
+- `src/npcGen/aiNpc.ts`: a player character's concept has `levelFrom` (`stated` / `described` / `missing`) and `levelReason`
+  instead of `levelStated`; rules in `PLAYER_LEVEL_RULES`. NPC prompts are unchanged (D466 c, D475)
+- `npcJob.ts`: `missing` ends the run after the first call with `NO_LEVEL`, nothing is saved; `levelReason` on the result
+- `CharacterGenerator.tsx`: hint, and "Level N, proposed by AI." with the reason
+- "Change it" reads the same: a request about strength may move the level, any other keeps it
+- DECISIONS: D481 added; D471 now names what Daniel chose
+
+Verified: typecheck, validate-data, unit tests, full e2e; new cases in `npcJob.test.ts` and `characterAi` (1280 and 390 px),
+both looked at in screenshots. Gemini is always mocked, so whether the real model sorts sentences well is not verified.
 
 Rozhodnutí v kódu:
-- the two speeds hold in heavy armour too, the text limits only the +10 ft.
+- A stated level outside 1-20 counts as missing
+- A party's level in the sentence is the character's level unless the text wants it stronger or weaker
 
 For the user to decide: nothing.
 
-Manual browser check for the user: nothing.
+Manual browser check for the user: with the real key, "fire mage" (asks for a level), "fire mage, level 5", "fire mage who can
+fight a young dragon with three friends", "legendary paladin who has saved the world before".

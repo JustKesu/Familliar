@@ -195,7 +195,7 @@ describe('changing an NPC', () => {
 describe('a player character from a sentence (D471)', () => {
 	it('starts at level 1 with the book equipment, a backstory and no NPC mark, and grows with the money and items of its new level', { timeout: 60_000 }, async () => {
 		const texts = { ...TEXTS, backstory: 'Raised by a dragon cult.' }
-		await runWith(() => createNpc('ohnivá čarodějka', SETTINGS, 'character'), { ...ZARA, levelStated: false }, { Cantrips: ['Fire Bolt'] }, texts)
+		await runWith(() => createNpc('ohnivá čarodějka, level 1', SETTINGS, 'character'), { ...ZARA, level: 1, levelFrom: 'stated' }, { Cantrips: ['Fire Bolt'] }, texts)
 		expect(prompts[0]).toContain('You design one player character')
 		expect(prompts[1]).toContain('- backstory:')
 		// Level 1 has no subclass yet, so the texts are not told of one.
@@ -207,7 +207,7 @@ describe('a player character from a sentence (D471)', () => {
 		expect(prompts[1]).not.toContain('Magic items (common), pick 1')
 
 		new CharacterStore().setCurrency(made.id, made.currencyCopper! - 100)
-		await runWith(() => changeNpc(made.id, 'level 5', SETTINGS, 'character'), { ...ZARA, level: 5, subclass: 'none yet' }, {}, texts)
+		await runWith(() => changeNpc(made.id, 'level 5', SETTINGS, 'character'), { ...ZARA, level: 5, levelFrom: 'stated', subclass: 'none yet' }, {}, texts)
 		expect(prompts.at(-1)).toContain('Backstory now: Raised by a dragon cult.')
 		const grown = only()
 		expect(grown.npc).toBeUndefined()
@@ -217,9 +217,27 @@ describe('a player character from a sentence (D471)', () => {
 		expect(grown.currencyCopper).toBe(made.currencyCopper! - 100 + 63_750)
 	})
 
-	it('takes the level the sentence states', () => {
-		expect(validateConcept({ ...ZARA, levelStated: true }, lists, undefined, true)!.concept.level).toBe(10)
-		expect(validateConcept({ ...ZARA, levelStated: false }, lists, undefined, true)!.concept.level).toBe(1)
+	it('makes nothing and asks for a level when the sentence says nothing about strength (D481)', async () => {
+		const failed = async (concept: object) => {
+			answers.push({ ...ZARA, ...concept })
+			expect(await createNpc('ohnivá čarodějka', SETTINGS, 'character')).toBe(false)
+		}
+		await failed({ levelFrom: 'missing' })
+		await failed({ levelFrom: 'stated', level: 25 })
+		await failed({})
+		// Only the first call is spent.
+		expect(prompts).toHaveLength(3)
+		expect(new CharacterStore().list()).toEqual([])
+	})
+
+	it('takes a level the AI proposes from the described strength, with its reason (D481)', () => {
+		const read = (over: object) => validateConcept({ ...ZARA, ...over }, lists, undefined, true)!
+		expect(read({ levelFrom: 'described', levelReason: 'It should beat a dragon alone.' })).toMatchObject({ levelStated: false, levelMissing: false, levelReason: 'It should beat a dragon alone.', concept: { level: 10 } })
+		expect(read({ levelFrom: 'stated', levelReason: 'x' })).toMatchObject({ levelStated: true, levelReason: '' })
+		// An NPC keeps its own rule.
+		expect(validateConcept({ ...ZARA, levelStated: false }, lists)).toMatchObject({ levelMissing: false, concept: { level: 10 } })
+		const now = { ...read({ levelFrom: 'stated' }).concept, level: 4 }
+		expect(validateConcept({ ...ZARA, levelFrom: 'missing' }, lists, now)!.concept.level).toBe(4)
 	})
 })
 

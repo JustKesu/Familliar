@@ -6449,8 +6449,8 @@ Ostatní schopnosti NPC v řádku nejsou, jejich počty umí jen sheet.
 
 ## D471 — Hráčská postava z jedné věty
 
-Zvolil Claude 26. 12. 2026 podle bodu 9 v AI-GEN-PLAN, bez Daniela. Body (b), (c) a (d) má Daniel na kartách a může je
-změnit. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
+Body (c) a (d) rozhodl Daniel 26. 12. 2026 (volby „Podle tabulky v knize“, „Ano, krátký“), bod (b) mění D481, ostatní
+zvolil Claude podle bodu 9 v AI-GEN-PLAN. Navazuje na D466 a D467, platí z nich vše, co tu není jinak.
 (a) Úvodní obrazovka má tlačítko „Create with AI“ s polem „Describe your character“. Vznikne hotová hráčská postava s jednou
 třídou, ne NPC.
 (b) Když věta úroveň neřekne, postava má úroveň 1 a obrazovka to napíše. AI úroveň hráčské postavy neodhaduje, určuje ji družina.
@@ -6569,3 +6569,14 @@ spellbooku a tam cantripy nepatří.
 
 Mění D477 e. Ranger od úrovně 6 má na sheetu Climb a Swim Speed rovné výsledné rychlosti chůze, i v těžké zbroji (ta ruší
 jen +10 stop). Rozhodl Daniel 26. 12. 2026.
+
+## D481 — Úroveň hráčské postavy z věty
+
+Mění D471 b. Rozhodl Daniel 26. 12. 2026 slovy: když úroveň neřekne, má mu appka napsat, že chybí a musí ji zadat, nebo může
+popsat, co od postavy čeká a jak má být silná, a AI podle toho postavu navrhne.
+(a) Věta s úrovní: platí ta úroveň.
+(b) Věta bez úrovně, která popisuje sílu, zkušenost, co má postava zvládnout, nebo jak silná je družina: AI úroveň navrhne a
+panel ji ukáže i s důvodem.
+(c) Věta bez obojího („ohnivý mág“): nic nevznikne, panel napíše, co doplnit, a popis zůstane v poli. Stojí to jedno volání AI.
+(d) Totéž čte „Change it“: „ať je silnější“ smí úroveň změnit, změna bez zmínky o síle ji nechá.
+(e) NPC zůstává podle D466 c a D475.
