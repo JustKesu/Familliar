@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFeatGrants, buildFeatureConditionGrants, buildFeatureGrants, buildItemGrants, buildSpeciesGrants } from './damageResponseData'
+import { buildFeatConditionGrants, buildFeatGrants, buildFeatureConditionGrants, buildFeatureGrants, buildItemGrants, buildSpeciesGrants } from './damageResponseData'
 import { featureNamesFor } from './weaponAttackData'
 import type { ItemRef } from '../inventory/inventoryData'
 import { CUSTOM_ITEM_SOURCE, type Character, type CharacterInventoryItem } from '../storage/character'
@@ -230,6 +230,27 @@ describe('buildFeatureGrants', () => {
 	it('grants nothing for a feature the table does not record', () => {
 		expect(buildFeatureGrants(['Second Wind'])).toEqual([])
 		expect(buildFeatureConditionGrants(['Second Wind'])).toEqual([])
+	})
+
+	it.each([
+		['Beguiling Defenses', ['Charmed']],
+		['Chemical Mastery', ['Poisoned']],
+		['Inspiring Commander', ['Charmed', 'Frightened']],
+		['Ancient Might', ['Exhaustion']],
+		['Frozen Haunt', []],
+		['Mindless Rage', []],
+	])('%s always grants immunity to %j', (feature, conditions) => {
+		expect(buildFeatureConditionGrants([feature]).map((grant) => grant.condition)).toEqual(conditions)
+	})
+
+	it('Frozen Haunt is a cold immunity only while in its form', () => {
+		expect(buildFeatureGrants(['Frozen Haunt'])[0]).toMatchObject({ kind: 'immunity', damageTypes: ['cold'], condition: expect.stringContaining('Frozen Haunt form') })
+	})
+
+	it("a feat's conditionImmune field is read by name and source", () => {
+		const feats = [{ name: 'Boon of Terror', source: 'FRHoF', conditionImmune: ['frightened'] }]
+		expect(buildFeatConditionGrants([{ name: 'Boon of Terror', source: 'FRHoF' }], feats)).toEqual([{ sourceName: 'Boon of Terror', kind: 'immune', condition: 'Frightened' }])
+		expect(buildFeatConditionGrants([{ name: 'Boon of Terror', source: 'XPHB' }], feats)).toEqual([])
 	})
 
 	it.each([

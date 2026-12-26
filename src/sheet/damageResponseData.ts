@@ -25,6 +25,7 @@
 
 import { isAttuned } from '../calculation/attunement'
 import type { DamageResponseGrant } from '../calculation/damageResponses'
+import type { FeatEffectEntry } from '../calculation/featEffects'
 import { FEAT_DAMAGE_RESPONSES, FEATURE_CONDITION_IMMUNITIES, featureDamageResponsesAmong } from '../damageResponses/featureDamageResponses'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { featInstances, loadBackgroundOriginFeat, type FeatRef } from '../featAsi/featInstances'
@@ -199,11 +200,18 @@ export function buildFeatureGrants(featureNames: readonly string[], land?: Circl
 
 /** The condition immunities of the reached features, in the shape the items' own grants have. */
 export function buildFeatureConditionGrants(featureNames: readonly string[]): ItemConditionGrant[] {
-	return FEATURE_CONDITION_IMMUNITIES.filter((entry) => featureNames.includes(entry.feature)).map((entry) => ({
-		sourceName: `${entry.feature} (${entry.origin})`,
-		kind: 'immune',
-		condition: entry.condition,
-	}))
+	return FEATURE_CONDITION_IMMUNITIES.filter((entry) => featureNames.includes(entry.feature)).flatMap((entry) =>
+		entry.conditions.map((condition) => ({ sourceName: `${entry.feature} (${entry.origin})`, kind: 'immune' as const, condition })),
+	)
+}
+
+/** The condition immunities of the character's feats, from feats.json's own `conditionImmune` (Boon of Poison Mastery, Boon of Terror). */
+export function buildFeatConditionGrants(chosen: readonly FeatRef[], feats: readonly FeatEffectEntry[]): ItemConditionGrant[] {
+	return chosen.flatMap((ref) => {
+		const entry = feats.find((feat) => feat.name === ref.name && feat.source === ref.source)
+		// The data writes conditions in lowercase, the sheet capitalised.
+		return (entry?.conditionImmune ?? []).map((condition) => ({ sourceName: ref.name, kind: 'immune' as const, condition: condition.charAt(0).toUpperCase() + condition.slice(1) }))
+	})
 }
 
 /** Everything but the items — those need itemRefs, which the sheet already holds for the inventory section. */

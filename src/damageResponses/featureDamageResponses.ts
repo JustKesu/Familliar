@@ -199,6 +199,14 @@ export const FEATURE_DAMAGE_RESPONSES: readonly FeatureDamageResponse[] = [
 		damageTypes: ['psychic'],
 		quote: 'You also have Resistance to Psychic damage.',
 	},
+	{
+		feature: 'Frozen Haunt',
+		origin: 'Ranger (Winter Walker)',
+		kind: 'immunity',
+		damageTypes: ['cold'],
+		condition: "while in your Frozen Haunt form (cast with Hunter's Mark)",
+		quote: 'while you are in this form, you gain the following benefits. [...] You have Immunity to Cold damage.',
+	},
 	// D369: homebrew TGS2, same unconditional rule as the rest of the table.
 	{
 		feature: 'Infernal Warrior',
@@ -247,7 +255,11 @@ export function featureDamageResponsesAmong(featureNames: readonly string[]): Fe
 	return FEATURE_DAMAGE_RESPONSES.filter((entry) => reached.has(entry.feature))
 }
 
-/** Condition immunities a feature states only in prose, matched by feature name like the table above. Conditions are spelled as CUSTOM_CONDITION_NAMES has them. */
-export const FEATURE_CONDITION_IMMUNITIES: readonly { feature: string; origin: string; condition: string; quote: string }[] = [
-	{ feature: "Nature's Ward", origin: 'Druid (Circle of the Land)', condition: 'Poisoned', quote: 'You are immune to the Poisoned condition' },
+/** Condition immunities a feature states only in prose, matched by feature name like the table above. Only the ones that always hold: Rage, auras and temporary forms are left out, the sheet cannot see them. Conditions are spelled as CUSTOM_CONDITION_NAMES has them. */
+export const FEATURE_CONDITION_IMMUNITIES: readonly { feature: string; origin: string; conditions: string[]; quote: string }[] = [
+	{ feature: "Nature's Ward", origin: 'Druid (Circle of the Land)', conditions: ['Poisoned'], quote: 'You are immune to the Poisoned condition' },
+	{ feature: 'Beguiling Defenses', origin: 'Warlock (Archfey Patron)', conditions: ['Charmed'], quote: 'You are immune to the Charmed condition.' },
+	{ feature: 'Chemical Mastery', origin: 'Artificer (Alchemist)', conditions: ['Poisoned'], quote: 'You also gain Immunity to the Poisoned condition.' },
+	{ feature: 'Inspiring Commander', origin: 'Fighter (Banneret)', conditions: ['Charmed', 'Frightened'], quote: 'You have Immunity to the Charmed and Frightened conditions.' },
+	{ feature: 'Ancient Might', origin: 'Ranger (Hollow Warden)', conditions: ['Exhaustion'], quote: 'You have Immunity to the Exhaustion condition.' },
 ]

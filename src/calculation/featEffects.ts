@@ -100,6 +100,8 @@ export interface FeatEffectEntry {
 	languageProficiencies?: RawFeatLanguageProficienciesEntry[]
 	/** Stored only (task A2) — no computed value reads this yet. */
 	skillToolLanguageProficiencies?: RawFeatSkillToolLanguageProficienciesEntry[]
+	/** Lowercase condition names; two epic boons carry it. */
+	conditionImmune?: string[]
 	/** The backgrounds naming this feat as their origin feat — how the feat list tells featInstances the background's feat (D156). */
 	grantedByBackgrounds?: FeatRef[]
 }
