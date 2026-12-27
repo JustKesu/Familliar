@@ -9,6 +9,7 @@ import { buildInventoryResolver, equipSlotOf, inventoryRowKey, itemFilterKindsOf
 import { resolveItemEntryRefs, type ItemEntryTemplate } from '../inventory/itemEntryResolver'
 import { type CharacterInventoryItem } from '../storage/character'
 import { UnresolvedValue, ValueBreakdown } from './ValueBreakdown'
+import { matchesSearch } from '../text/searchText'
 
 type Filter = 'all' | 'equipment' | 'attunement' | 'other'
 
@@ -68,7 +69,6 @@ export function InventoryTab({
 		setOpen(next)
 	}
 
-	const needle = search.trim().toLowerCase()
 	const rows = inventory.map((item, index) => {
 		const { ref, problem } = resolve(item)
 		const slot = ref ? equipSlotOf(ref) : null
@@ -83,7 +83,7 @@ export function InventoryTab({
 		return { item, index, ref, problem, slot, attunement, label: bonus.label, key: `${inventoryRowKey(item)}#${index}` }
 	})
 	const visible = rows.filter((row) => {
-		if (needle !== '' && !row.label.toLowerCase().includes(needle) && !row.item.name.toLowerCase().includes(needle)) return false
+		if (!matchesSearch(row.label, search) && !matchesSearch(row.item.name, search)) return false
 		if (filter === 'equipment') return row.slot !== null
 		if (filter === 'attunement') return row.attunement
 		if (filter === 'other') return row.slot === null && !row.attunement

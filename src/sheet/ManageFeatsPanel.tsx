@@ -43,6 +43,7 @@ import { itemInvocationGrants } from '../inventory/customItemGrants'
 import { DrawerSection } from './Drawer'
 import { featEditableInManageFeats, levelFeatChip, type FeatureTabRow } from './featuresTabData'
 import type { FeatTextEntry } from './sheetData'
+import { matchesSearch } from '../text/searchText'
 
 const CATEGORY_ORDER = Object.keys(FEAT_CATEGORY_LABELS)
 
@@ -520,9 +521,8 @@ export function ManageFeatsPanel({
 		const present = new Set(loaded.feats.map((feat) => feat.category))
 		categories = [...CATEGORY_ORDER.filter((code) => present.has(code)), ...[...present].filter((code) => !CATEGORY_ORDER.includes(code)).sort()]
 	}
-	const needle = search.trim().toLowerCase()
 	const shown = offered
-		.filter(({ feat }) => feat.name.toLowerCase().includes(needle) && (category === null || feat.category === category))
+		.filter(({ feat }) => matchesSearch(feat.name, search) && (category === null || feat.category === category))
 		.sort((a, b) => compareText(a.feat.name, b.feat.name))
 	const available = shown.filter(({ result }) => result.eligible)
 	const unavailable = shown.filter(({ result }) => !result.eligible)

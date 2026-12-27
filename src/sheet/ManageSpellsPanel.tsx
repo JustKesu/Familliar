@@ -16,6 +16,7 @@ import { pickCounts, preparedSpellRows, type ClassSpellHoldings, type SpellRef }
 import { bookPickKindFor, bookPickStatus, canToggleBookPick, isBookPick, toggledBookPicks, type BookPicks } from '../spells/wizardBookPicks'
 import { SpellDetailBody } from './SpellList'
 import { ordinalLevel, sectionLabel } from './spellsTabData'
+import { matchesSearch } from '../text/searchText'
 
 function levelLabel(level: number | null): string {
 	if (level === null) return '?'
@@ -229,9 +230,8 @@ export function ClassSpellsManager({
 
 	const offered = filterSpellsByLevel(poolSpells, spellSlots).filter((spell) => (spell.level === 0 ? cantripCount > 0 : leveledSpellCount > 0))
 	const pillLevels = [...new Set(offered.map((spell) => spell.level))].sort((a, b) => a - b)
-	const needle = search.trim().toLowerCase()
 	const shown = offered
-		.filter((spell) => (levels.size === 0 || levels.has(spell.level)) && spell.name.toLowerCase().includes(needle))
+		.filter((spell) => (levels.size === 0 || levels.has(spell.level)) && matchesSearch(spell.name, search))
 		.sort((a, b) => compareText(a.name, b.name))
 
 	function toggleLevel(level: number): void {

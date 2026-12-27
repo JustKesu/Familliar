@@ -28,6 +28,7 @@ import {
 } from './spellActionRowData'
 import type { ItemSpell } from './itemSpellRows'
 import { formatCastingTime, formatDuration, formatSpellUsage } from './spellFormatting'
+import { matchesSearch } from '../text/searchText'
 
 export const UNRESOLVED_SECTION = 'unresolved'
 export type SpellSectionKey = number | typeof UNRESOLVED_SECTION
@@ -292,7 +293,7 @@ export function rowHitDc(
 
 /** Search (name contains, any case) and the single-select pill combine; a level pill picks a section. */
 export function filterSpellsTabSections<S extends { key: SpellSectionKey; rows: SpellsTabRow[] }>(sections: S[], filter: SpellsTabFilter, search: string): S[] {
-	const needle = search.trim().toLowerCase()
+	const searching = search.trim() !== ''
 	return sections
 		.filter((section) => typeof filter !== 'number' || section.key === filter)
 		.map((section) => ({
@@ -301,10 +302,10 @@ export function filterSpellsTabSections<S extends { key: SpellSectionKey; rows: 
 				(row) =>
 					(filter !== 'concentration' || row.detail?.concentration === true) &&
 					(filter !== 'ritual' || row.detail?.ritual === true) &&
-					row.entry.name.toLowerCase().includes(needle),
+					matchesSearch(row.entry.name, search),
 			),
 		}))
-		.filter((section) => section.rows.length > 0 || (needle === '' && (filter === 'all' || filter === section.key)))
+		.filter((section) => section.rows.length > 0 || (!searching && (filter === 'all' || filter === section.key)))
 }
 
 export function ordinalLevel(level: number): string {

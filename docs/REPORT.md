@@ -1,29 +1,30 @@
-# Report: do all data texts render whole and readable (27. 12. 2026)
+# Report: search, filters and sorting checked against the data (27. 12. 2026)
 
-Every `entries` tree in data/ (homebrew included, it is extracted there) was rendered by a temporary script and checked for raw tags,
-undefined, empty output, ignored keys, lost words, ragged tables and glued sentences. Whole spell details (512), monster cards (648) and beast stat
-blocks were rendered the same way. Extracted records were compared with data-source: no text field lost, no `_copy` left without text.
+Every search box and filter was read in the code and the filter functions were run over the real data by a temporary script: class spell lists
+(9 classes, all equal to `availableTo`), item type pills, rarity and Magical, CR, type, environment, book, feat categories, subclasses, species.
+CR (fractions included), type, book, spell lists and sorting had no mistake.
 
 Fixed:
-- All 54 tables in item descriptions fell apart into one column: `resolveItemEntryRefs` flattened every nested array, so each cell became a row.
-- Raw tags on screen: casting time of the 8 Smites, action names of Swarm of Ravens, Ape and Giant Spider, senses of the Imp (stat block and
-  Extras), attunement note of Dwarven Thrower, `{{spellcasting_mod}}` in the scaling of Green-Flame Blade.
-- "Hit or Miss:The spear" had no space (14 monsters).
-- Several paragraphs of one list item ran together without a space (Blackrazor, Belt of Dwarvenkind, Eye and Hand of Vecna, Hexblood).
-- Rune Carver now says "(7th Level or Higher)" at Hill Rune and Storm Rune.
-- "At Will:." in one stat block (Saidra d'Honaire).
+- A phone types ’ instead of ', so "Hunter’s Mark" found nothing in any search. One shared `src/text/searchText.ts` now ignores apostrophes,
+  hyphens, diacritics, case, repeated spaces, and reads × as x. Used by Manage Spells / Feats / Extras / Inventory, the Inventory and Spells
+  tabs, the Bestiary, the portrait library and every `SearchableOptionList` (wizard, level up). Diacritics worked only in the last one before.
+- Bestiary environment left out the 79 monsters whose environment is "any" (Bandit, Archmage). Forest gives 227 instead of 148. The encounter
+  generator already did this; both now use `livesIn`. The separate "Any" option next to "All" is gone.
+- Prosthetic Limb is in two books and Add Items showed two identical rows; a name shared by two books now carries the book.
+- Spells tab: a search without a result says "No spells match."; a level pill whose level left the sheet falls back to All.
 
-Verified: typecheck, unit tests (4429 of 4430 passed, the one that pinned the missing space was corrected and only its files run again), validate-data, full e2e 1208 of 1208.
-In the browser: all 54 item tables open at 1366, 390 and 360 px, no word broken and no sideways page overflow; one table (Teeth of
-Dahlver-Nar, 360 px) scrolls 9 px inside its own box. Tables in spells and features were checked by script only.
-New tests: `e2e/itemTables.spec.ts`, a table guard in `dataCoverage.test.tsx`, cases in the tests of Markup, spellFormatting, BeastStatBlock, itemEntryResolver.
-DATA.md: which strings outside `entries` carry tags.
+Verified: typecheck, validate-data, unit tests (4444 passed; one pinned the old Spells tab message, was corrected and only its group run again),
+full e2e 1215 of 1215 in two halves. Manage Inventory and Bestiary looked at in screenshots at 1366 and 360 px.
+Not covered by a test of its own: the level pill falling back to All.
+New tests: `searchText.test.ts`, `bestiaryFilter.test.ts` (real data), `e2e/searchFilters.spec.ts` (1366 and 390 px).
 
 Rozhodnutí v kódu:
-- The bold name of a list item gets a full stop when the data leaves it out ("Foul Water. Water sources"), as monster actions already have.
-- Typos of the source ("staff ,", "An an action") stay.
+- Bestiary environment follows the rule the generator had; DECISIONS.md (D432) does not say how "any" behaves.
+- The AI name matching in `aiFill.ts` keeps its own rules.
 
-For the user to decide: nothing new. Open from earlier tasks: game evening proposals (fight toolbar, potions, Cast in Actions), Wish as a Mystic
-Arcanum option for the Genie (D407), Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).
+For the user to decide: should a search take words in any order? "healing potion" finds nothing today, the item is "Potion of Healing"
+(D432 says "contains"; only the portrait library matches words). Recommended: yes. Open from earlier tasks: game evening proposals (fight
+toolbar, potions, Cast in Actions), Wish as a Mystic Arcanum option for the Genie (D407), Human (Resourceful) and Heroic Inspiration on
+every Long Rest (D167).
 
 Manual browser check for the user: none.

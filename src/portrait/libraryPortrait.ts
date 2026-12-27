@@ -1,3 +1,5 @@
+import { foldSearch } from '../text/searchText'
+
 export interface LibraryPortrait {
 	id: string
 	name: string
@@ -11,9 +13,9 @@ export interface LibraryPortrait {
 export const portraitUrl = (id: string): string => `/portraits/${id}.webp`
 
 export function filterPortraits(portraits: LibraryPortrait[], group: string, query: string): LibraryPortrait[] {
-	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+	const words = foldSearch(query).split(' ').filter(Boolean)
 	return portraits.filter((portrait) => {
-		const text = `${portrait.name} ${portrait.group}`.toLowerCase()
+		const text = foldSearch(`${portrait.name} ${portrait.group}`)
 		return (!group || portrait.group === group) && words.every((word) => text.includes(word))
 	})
 }

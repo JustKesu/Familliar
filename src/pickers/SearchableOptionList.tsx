@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { bookLabel } from './bookLabel'
 import { ChoiceRow } from './ChoiceRow'
+import { matchesSearch } from '../text/searchText'
 
 /*
  * One shared control for pickers whose option list is long enough to be
@@ -38,11 +39,6 @@ export interface SearchableOption {
 	book?: string
 	/** Choose variant only: content kept visible while the rule text is collapsed. */
 	extra?: ReactNode
-}
-
-/** Lowercase and strip diacritics, so "à" matches "a". */
-function fold(value: string): string {
-	return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
 export function SearchableOptionList({
@@ -98,9 +94,8 @@ export function SearchableOptionList({
 	const [open, setOpen] = useState(defaultOpen ?? chosen < required)
 	const [query, setQuery] = useState('')
 
-	const folded = fold(query.trim())
-	const searching = folded !== ''
-	const matches = (option: SearchableOption): boolean => !searching || fold(option.name).includes(folded)
+	const searching = query.trim() !== ''
+	const matches = (option: SearchableOption): boolean => matchesSearch(option.name, query)
 
 	// A selected option is never hidden by the filter — the player must be able
 	// to see a pick to remove it. While searching, selected options that don't

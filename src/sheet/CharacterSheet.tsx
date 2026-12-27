@@ -1304,13 +1304,15 @@ function SpellsSection({
 }): ReactNode {
 	const [filter, setFilter] = useState<SpellsTabFilter>('all')
 	const [search, setSearch] = useState('')
-	const visible = filterSpellsTabSections(sections, filter, search)
 	const pills: { id: SpellsTabFilter; label: string }[] = [
 		{ id: 'all', label: 'All' },
 		...sections.flatMap((section) => (typeof section.key === 'number' ? [{ id: section.key, label: section.key === 0 ? 'Cantrips' : ordinalLevel(section.key) }] : [])),
 		{ id: 'concentration', label: 'Concentration' },
 		{ id: 'ritual', label: 'Ritual' },
 	]
+	// A level can leave the sheet while its pill is on (an item with the only such spell goes); nothing would then show why the list is empty.
+	const shownFilter = pills.some((pill) => pill.id === filter) ? filter : 'all'
+	const visible = filterSpellsTabSections(sections, shownFilter, search)
 	const spentOrdinary = spentSpellSlots.ordinary ?? {}
 	const spentPact = spentSpellSlots.pact ?? 0
 	return (
@@ -1322,7 +1324,7 @@ function SpellsSection({
 							<input type="search" className="sheet__spells-search" aria-label="Search spells" placeholder="Search spells" value={search} onChange={(event) => setSearch(event.target.value)} />
 							<div className="sheet__actions-filters" role="group" aria-label="Filter spells">
 								{pills.map(({ id, label }) => (
-									<button key={String(id)} type="button" className={filter === id ? 'pill pill--active' : 'pill'} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+									<button key={String(id)} type="button" className={shownFilter === id ? 'pill pill--active' : 'pill'} aria-pressed={shownFilter === id} onClick={() => setFilter(id)}>
 										{label}
 									</button>
 								))}
@@ -1339,7 +1341,7 @@ function SpellsSection({
 			<div className="sheet__spells-notices">{notices}</div>
 			{sections.length > 0 &&
 				(visible.length === 0 ? (
-					<p className="sheet__action-group-empty">Nothing here for this character.</p>
+					<p className="sheet__action-group-empty">{search.trim() === '' ? 'Nothing here for this character.' : 'No spells match.'}</p>
 				) : (
 					<div className="sheet__spell-table">
 						<div className="sheet__spell-table-head" aria-hidden="true">

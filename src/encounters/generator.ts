@@ -1,3 +1,4 @@
+import { livesIn } from '../monsters/bestiaryFilter'
 import { monsterTypes, type Monster } from '../monsters/monsterData'
 import type { MonsterLibraryEntry } from '../monsters/monsterLibrary'
 import { monsterRefKey } from './encounterDifficulty'
@@ -41,9 +42,9 @@ export interface ScalingSource {
 const sortedRows = (rows: CrStatRow[]): CrStatRow[] => [...rows].sort((a, b) => a.crNumber - b.crNumber)
 
 const passesFilters = (monster: Monster, type: string | null, environment: string | null): boolean =>
-	(type === null || monsterTypes(monster).includes(type)) && (environment === null || (monster.environment?.some((env) => env === environment || env === 'any') ?? false))
+	(type === null || monsterTypes(monster).includes(type)) && (environment === null || livesIn(monster, environment))
 
-/** null filter = Any. A monster whose environment list says "any" matches every environment. Library entries are filtered by their base monster. */
+/** null filter = Any. Library entries are filtered by their base monster. */
 export function monsterPool(monsters: Monster[], rows: CrStatRow[], type: string | null, environment: string | null, library?: { entries: MonsterLibraryEntry[]; source: ScalingSource }): PoolEntry[] {
 	const steps = sortedRows(rows).map((row) => row.crNumber)
 	const entry = (monster: Monster, base: Monster, libraryEntry?: MonsterLibraryEntry): PoolEntry[] => {

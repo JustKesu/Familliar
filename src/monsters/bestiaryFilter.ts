@@ -1,5 +1,6 @@
 import { compareText } from '../text/compareText'
 import { monsterTypes, type Monster } from './monsterData'
+import { matchesSearch } from '../text/searchText'
 
 export interface BestiaryFilter {
 	query: string
@@ -15,13 +16,17 @@ export interface BestiaryFilter {
 
 export const EMPTY_FILTER: BestiaryFilter = { query: '', crMin: null, crMax: null, type: '', environment: '', source: '', mine: false }
 
+/** A monster whose environment list says "any" lives in every environment. */
+export function livesIn(monster: Pick<Monster, 'environment'>, environment: string): boolean {
+	return monster.environment?.some((env) => env === environment || env === 'any') ?? false
+}
+
 export function matchesFilter(monster: Monster, filter: BestiaryFilter): boolean {
-	const query = filter.query.trim().toLowerCase()
-	if (query !== '' && !monster.name.toLowerCase().includes(query)) return false
+	if (!matchesSearch(monster.name, filter.query)) return false
 	if (filter.crMin !== null && monster.crNumber < filter.crMin) return false
 	if (filter.crMax !== null && monster.crNumber > filter.crMax) return false
 	if (filter.type !== '' && !monsterTypes(monster).includes(filter.type)) return false
-	if (filter.environment !== '' && !(monster.environment ?? []).includes(filter.environment)) return false
+	if (filter.environment !== '' && !livesIn(monster, filter.environment)) return false
 	if (filter.source !== '' && monster.source !== filter.source) return false
 	return true
 }
@@ -38,9 +43,8 @@ export interface LibraryRow<E> {
 
 /** Library rows sorted by their given name; a row without a stat block only answers the name search. */
 export function filterLibrary<E extends { name: string }>(rows: LibraryRow<E>[], filter: BestiaryFilter): LibraryRow<E>[] {
-	const query = filter.query.trim().toLowerCase()
 	return rows
-		.filter((row) => (row.monster ? matchesFilter(row.monster, filter) : row.entry.name.toLowerCase().includes(query)))
+		.filter((row) => (row.monster ? matchesFilter(row.monster, filter) : matchesSearch(row.entry.name, filter.query)))
 		.sort((a, b) => compareText(a.entry.name, b.entry.name))
 }
 
@@ -59,7 +63,7 @@ export function filterOptions(monsters: Monster[]): FilterOptions {
 	for (const monster of monsters) {
 		cr.set(monster.crNumber, monster.cr)
 		for (const type of monsterTypes(monster)) types.add(type)
-		for (const environment of monster.environment ?? []) environments.add(environment)
+		for (const environment of monster.environment ?? []) if (environment !== 'any') environments.add(environment)
 		sources.add(monster.source)
 	}
 	return {

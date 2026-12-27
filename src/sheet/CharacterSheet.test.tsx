@@ -6263,7 +6263,7 @@ describe('CharacterSheet', () => {
 				expect(shown(container)).toEqual(['Detect Magic'])
 
 				fireEvent.change(screen.getByRole('searchbox', { name: 'Search spells' }), { target: { value: 'bless' } })
-				expect(container.querySelector('.sheet__spells')!.textContent).toContain('Nothing here for this character.')
+				expect(container.querySelector('.sheet__spells')!.textContent).toContain('No spells match.')
 				fireEvent.click(pills.getByRole('button', { name: 'All' }))
 				expect(shown(container)).toEqual(['Bless'])
 				fireEvent.change(screen.getByRole('searchbox', { name: 'Search spells' }), { target: { value: '' } })

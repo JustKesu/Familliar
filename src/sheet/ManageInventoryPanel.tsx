@@ -58,6 +58,8 @@ import { loadFeats } from '../featAsi/featAsiData'
 import { loadAllInvocations } from '../optionalFeatures/optionalFeatureData'
 import { DrawerSection } from './Drawer'
 import { togglePactWeapon } from './pactWeapon'
+import { matchesSearch } from '../text/searchText'
+import { bookLabel } from '../pickers/bookLabel'
 
 /**
  * A number input that commits only on blur or Enter, not on every keystroke.
@@ -833,6 +835,7 @@ function AddItemsList({ itemRefs, itemEntryTemplates, onAdd }: { itemRefs: ItemR
 	const [kinds, setKinds] = useState<ReadonlySet<ItemFilterKind>>(new Set())
 	const [magical, setMagical] = useState(false)
 	const kindsByRef = useMemo(() => new Map(itemRefs.map((ref) => [ref, itemFilterKindsOf(ref)])), [itemRefs])
+	const sharedNames = useMemo(() => new Set(itemRefs.filter((ref, i) => itemRefs[i - 1]?.name === ref.name).map((ref) => ref.name)), [itemRefs])
 
 	function toggleKind(kind: ItemFilterKind): void {
 		const next = new Set(kinds)
@@ -841,10 +844,9 @@ function AddItemsList({ itemRefs, itemEntryTemplates, onAdd }: { itemRefs: ItemR
 		setKinds(next)
 	}
 
-	const needle = search.trim().toLowerCase()
 	const matches = itemRefs.filter(
 		(ref) =>
-			ref.name.toLowerCase().includes(needle) &&
+			matchesSearch(ref.name, search) &&
 			(kinds.size === 0 || (kindsByRef.get(ref) ?? []).some((kind) => kinds.has(kind))) &&
 			(!magical || isMagicItem(ref)),
 	)
@@ -867,7 +869,7 @@ function AddItemsList({ itemRefs, itemEntryTemplates, onAdd }: { itemRefs: ItemR
 				{matches.slice(0, ADD_ITEMS_SHOWN).map((ref) => (
 					<ItemRow
 						key={itemKey(ref)}
-						name={ref.name}
+						name={sharedNames.has(ref.name) ? `${ref.name} (${bookLabel(ref.source)})` : ref.name}
 						meta={(kindsByRef.get(ref) ?? []).join(', ')}
 						action={
 							<button type="button" className="manage-spells__button" aria-label={`Add ${ref.name}`} onClick={() => onAdd(ref)}>

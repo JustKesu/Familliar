@@ -29,7 +29,7 @@ Data `data/monsters.json`, `data/legendary-groups.json`,
 `data/encounter-rules.json`, `data/cr-statistics.json` (extraktor `extractMonsters()`, `extractCrStatistics()`, řazení
 `localeCompare('en')`, validace ve `validate-data.js`, DATA.md „Monsters (MON-1)“). Kód: `src/monsters/` (loader,
 `MonsterStatBlock.tsx` s orámovanými hody a od D451 `aiTraits`, `skillLabel`, `monsterLibrary.ts`), `src/dm/`
-(`DmPage` — historie hodů, toast, ADV přepínač, `Bestiary` (filtr My monsters), `EncounterList`, `EncounterSetup`
+(`DmPage` — historie hodů, toast, ADV přepínač, `Bestiary` (hledání `text/searchText.ts`), `EncounterList`, `EncounterSetup`
 (`PartySheetsField`, `FightEstimateLine`, CR select, Stat block, Save to my monsters, DM notes, Write with AI, Back to
 generator), `EncounterRun` (lišta „Not in initiative“, `saveWarning`, sbalené DM notes), `NpcList`, `EncounterGenerator`
 (AI, s `encounterId` režim nahrazení)), `src/encounters/` (`encounterStore.ts` klíč `familliar:encounters` schéma 9

@@ -7,6 +7,7 @@ import { BeastStatBody, beastKind } from './BeastStatBlock'
 import { DrawerSection } from './Drawer'
 import { extraRows, type ExtraKind } from './extrasData'
 import { UnresolvedValue } from './ValueBreakdown'
+import { matchesSearch } from '../text/searchText'
 
 type Category = ExtraKind
 
@@ -120,14 +121,13 @@ export function ManageExtrasPanel({
 		)
 	}
 
-	const needle = search.trim().toLowerCase()
 	const offered: { beast: Beast; label?: string }[] =
 		category === 'familiar'
 			? familiarForms.map(({ beast, origin }) => ({ beast, label: origin === 'pact-of-the-chain' ? 'Pact of the Chain' : undefined }))
 			: category === 'wildShape' && wildShape
 				? wildShapePool(beasts, wildShape.limits).map((beast) => ({ beast }))
 				: []
-	const shown = offered.filter(({ beast }) => beast.name.toLowerCase().includes(needle)).sort((a, b) => compareText(a.beast.name, b.beast.name))
+	const shown = offered.filter(({ beast }) => matchesSearch(beast.name, search)).sort((a, b) => compareText(a.beast.name, b.beast.name))
 
 	function renderAction(beast: Beast): ReactNode {
 		if (category === 'familiar') {
