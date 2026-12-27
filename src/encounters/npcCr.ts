@@ -19,9 +19,10 @@ import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants, buildUnarmedItemB
 import { itemSpellActionRows, itemSpells as buildItemSpells } from '../sheet/itemSpellRows'
 import { pactWeaponInvocations } from '../sheet/pactWeapon'
 import { attacksWithWeapon, casterFor, hasAgonizingBlast, spellActionData, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
+import { SHILLELAGH, shillelaghWeapons } from '../sheet/shillelagh'
 import { spellEntryKey } from '../sheet/SpellList'
 import { loadFeatEffectEntries, loadSpellcastingAbilityClassData } from '../sheet/sheetData'
-import { isTrueStrikeKey, TRUE_STRIKE, trueStrikeWeapons } from '../sheet/trueStrike'
+import { isTrueStrikeKey, TRUE_STRIKE, trueStrikeWeapons, type WeaponSpellSource } from '../sheet/trueStrike'
 import { buildHeldWeapons, loadWeaponAttackData } from '../sheet/weaponAttackData'
 import { hitCountAtSlot } from '../spells/spellAtSlot'
 import { findSpellDetail } from '../spells/spellDetailData'
@@ -200,14 +201,17 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const modelWeapon = armorModelWeapon(character, gear)
 	const weaponsInHand = buildHeldWeapons(inventory, itemRefs)
 	const pactInvocations = pactWeaponInvocations(character)
-	const trueStrikeLines = trueStrikeWeapons(weaponsInHand, weaponData.grants, pactInvocations.improvedPactWeapon, [
+	const weaponSpellSources: WeaponSpellSource[] = [
 		...spells.entries.flatMap((entry) => {
-			const detail = entry.name === TRUE_STRIKE ? findSpellDetail(spells.spellDetails, entry.name, entry.source) : undefined
+			const detail = entry.name === TRUE_STRIKE || entry.name === SHILLELAGH ? findSpellDetail(spells.spellDetails, entry.name, entry.source) : undefined
 			return detail ? [{ detail, caster: casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries) }] : []
 		}),
 		...itemSpells.flatMap(({ detail, caster }) => (detail ? [{ detail, caster }] : [])),
-	], level)
-	const held = [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...weaponsInHand, ...trueStrikeLines]
+	]
+	const trueStrikeLines = trueStrikeWeapons(weaponsInHand, weaponData.grants, pactInvocations.improvedPactWeapon, weaponSpellSources, level)
+	// D522: cast once as a Bonus Action, so the attacks of every later turn have its numbers.
+	const shillelaghLines = shillelaghWeapons(weaponsInHand, weaponSpellSources, level)
+	const held = [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...weaponsInHand, ...shillelaghLines, ...trueStrikeLines]
 	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear), buildUnarmedItemBonus(inventory, itemRefs), gear)
 	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
 	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
@@ -232,7 +236,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 		options.push({ dpr: weaponAverage(attack.damage.value) * (uses === 'attack' ? count : 1), bonus: attack.toHit.value, kind: 'attack' })
 	}
 
-	const heldKeys = new Set(weaponsInHand.map((row) => row.key))
+	const heldKeys = new Set([...weaponsInHand, ...shillelaghLines].map((row) => row.key))
 	/** The one hit Booming Blade and Green-Flame Blade make, with the best melee weapon in hand. */
 	const heldMelee = attacks.reduce<NpcOffence | null>((best, attack) => {
 		if (attack.kind !== 'melee' || !heldKeys.has(attack.key) || attack.toHit.status !== 'known' || attack.damage.status !== 'known') return best

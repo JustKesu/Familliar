@@ -1,31 +1,28 @@
-# Report: True Strike has its own attack line (27. 12. 2026)
+# Report: Shillelagh has its own attack line (27. 12. 2026)
 
-Task: True Strike had no weapon attack line on the sheet and was missing from the CR estimate; check for other spells like it.
+Task: an attack line for Shillelagh after the pattern of True Strike (D520), text checked in the data.
 
-Data (`scripts/investigate-weapon-spells.mjs`, all 512 spells): only Booming Blade, Green-Flame Blade and True Strike attack with the
-weapon used in the casting. True Strike has neither `spellAttack` nor `savingThrow`, which is why it was skipped. Written to DATA.md.
+Data (`node scripts/investigate-weapon-spells.mjs Shillelagh`): Club or Quarterstaff in hand, spellcasting ability "instead of Strength"
+for melee attacks, die d8 / d10 / d12 / 2d6 at character level 1 / 5 / 11 / 17, Force or the normal type, Bonus Action, 1 minute. Magic
+staffs have no `baseItem`, so they are known by their numbers. Written to DATA.md.
 
-Changed (D520):
-- `src/sheet/trueStrike.ts` (new): one more `HeldWeapon` per held weapon the character is proficient with (or the pact weapon), with
-  `spell` = ability and extra dice. `computeWeaponAttacks` uses that ability for both rolls. Ammunition, magic bonus, fighting
-  styles and critical range work as on the plain line.
-- `CharacterSheet.tsx`: the lines stand after the weapons on the Actions tab; the plain spell row shows only when there is no such line.
-- `spellActionRowData.ts`: True Strike is a weapon cantrip with its own note, on the Spells tab too; `SpellCaster` carries `ability`.
-- `npcCr.ts`: True Strike counts as one hit with its extra dice, never multiplied by Extra Attack.
+Changed (D522):
+- `src/sheet/shillelagh.ts` (new): one more `HeldWeapon` per held club or staff. `spell.enchants` in `weaponAttacks.ts` makes the
+  ability an option (the higher one is used) and keeps the attack part of the Attack action.
+- `trueStrike.ts`: `bestSpellSource`, `cantripDice` and `WeaponSpellSource` are shared by both spells.
+- `CharacterSheet.tsx`, `npcCr.ts`: the line stands after the weapons; the estimate counts it with Extra Attack and Booming Blade.
 
 No saved data changed, schemas stay at 85 and 9.
 
-Verified: typecheck, validate-data, unit tests, full e2e on 4 workers. New scenarios in `e2e/spellAtSlot.spec.ts` at 1280 and 390 px;
-screenshots looked at in both widths.
+Verified: typecheck, validate-data, unit tests, full e2e on 4 workers. New scenario in `e2e/spellAtSlot.spec.ts` at 1280 and 390 px;
+screenshots looked at in 1366, 390 and 360 px. A test compares the club and staff rule with every weapon in items.json.
 
 Rozhodnutí v kódu:
-- All of D520 was chosen by Claude. Feature-made weapons (Psychic Blade, claws, Armorer's weapon) and Unarmed Strikes get no line.
-- The Radiant dice stand beside the roll like Lifedrinker's; the choice of Radiant for the weapon's own dice is a note.
-- A custom item's True Strike with a fixed attack bonus has no known ability, so it makes no line.
+- All of D522 was chosen by Claude. The plain weapon line stays, because the app does not know whether the spell is running (D76).
+- The spell itself stays among the Bonus Actions, unlike True Strike's row, because it is cast there.
 
 Left as it is:
-- Shillelagh changes later attacks for a minute, so it is not a spell that attacks. The sheet and the estimate do not count it yet;
-  the same `spell` field would carry it, with the die by level.
-- A cantrip in place of one attack (Eldritch Knight, Bladesinger, Valor) is not in the estimate, for Booming Blade neither.
+- True Strike cast with a staff under Shillelagh shows the staff's own die; no combined line.
+- A cantrip in place of one attack (Eldritch Knight, Bladesinger, Valor) is not in the estimate.
 
 Manual browser check for the user: none needed.

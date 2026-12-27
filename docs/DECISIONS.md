@@ -6990,3 +6990,12 @@ počítá se sesílací vlastností, k tomu Radiant kostky podle úrovně (stoj�
 (c) Bez vhodné zbraně v ruce zůstane řádek kouzla s poznámkou, co potřebuje.
 (d) Když kouzlo dává víc zdrojů, platí ten s nejvyšší vlastností. Great Weapon Master se nepřipomíná, platí jen pro Attack action.
 (e) Odhad CR a souboje ho počítá jako jeden zásah i s kostkami navíc.
+
+## D522 — Shillelagh má vlastní řádek útoku
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D361 a D520, drží se D76.
+(a) Na záložce Actions je pod holí nebo kyjem v ruce řádek „Shillelagh (zbraň)“ s čísly, která platí, dokud kouzlo trvá: kostka podle
+úrovně postavy a sesílací vlastnost, je-li vyšší než ta obvyklá. Obyčejný řádek zbraně zůstává, appka neví, jestli kouzlo zrovna běží.
+(b) Platí i pro magické hole a hole sloužící jako focus. Kostka je stejná v jedné i ve dvou rukou, Force damage je v poznámce.
+(c) Kouzlo mění jen útoky nablízko, řádek proto nemá dosah hodu.
+(d) Odhad CR a souboje s ním počítá jako s trvale seslaným, i s Extra Attack a s Booming Blade.

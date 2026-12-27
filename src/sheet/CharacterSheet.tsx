@@ -217,9 +217,10 @@ import { dismissSavantNotice, loadSettings } from '../storage/settingsStore'
 import { collectKnownSpells } from '../spells/knownSpells'
 import { spellIdentityKey } from '../spells/subclassPreparedSpells'
 import { prunedBookPicks, withClassBookPicks } from '../spells/wizardBookPicks'
+import { SHILLELAGH, shillelaghWeapons } from './shillelagh'
 import { DamageHealingColumn, HitPointsCard, HitPointsPanel, type HitPointProps } from './HitPoints'
 import { loadSpeciesTraits, speciesTraitsAtLevel, type SpeciesTrait } from './speciesTraitNames'
-import { TRUE_STRIKE, trueStrikeWeapons } from './trueStrike'
+import { TRUE_STRIKE, trueStrikeWeapons, type WeaponSpellSource } from './trueStrike'
 import { featuresTabGroups, type FeatureTabGroup, type FeatureTabGroupKind, type FeatureTabOption } from './featuresTabData'
 
 /** D45 — a mark per proficiency status, never a number standing in for it. */
@@ -2722,14 +2723,16 @@ function CharacterSheetBody({
 		(entry, detail) => [...riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null), ...actionRange(entry, detail).notes],
 		(entry, detail) => actionRange(entry, detail).range,
 	)
-	const trueStrikeLines = trueStrikeWeapons(heldWeapons, weaponAttackData?.grants ?? [], pactInvocations.improvedPactWeapon, [
+	const weaponSpellSources: WeaponSpellSource[] = [
 		...combinedSpells.flatMap((entry) => {
-			const detail = entry.name === TRUE_STRIKE ? findSpellDetail(spellDetails, entry.name, entry.source) : undefined
+			const detail = entry.name === TRUE_STRIKE || entry.name === SHILLELAGH ? findSpellDetail(spellDetails, entry.name, entry.source) : undefined
 			return detail ? [{ detail, caster: casterFor(entry, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, null, subclassSpellcastingEntries), notes: riderNotes(entry, detail, riders, null) }] : []
 		}),
 		...itemSpells.flatMap(({ detail, caster }) => (detail ? [{ detail, caster }] : [])),
-	], totalCharacterLevel(character.classes))
-	const weaponAttacks = [...computeWeaponAttacks(character, [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...heldWeapons, ...trueStrikeLines], weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
+	]
+	const trueStrikeLines = trueStrikeWeapons(heldWeapons, weaponAttackData?.grants ?? [], pactInvocations.improvedPactWeapon, weaponSpellSources, totalCharacterLevel(character.classes))
+	const shillelaghLines = shillelaghWeapons(heldWeapons, weaponSpellSources, totalCharacterLevel(character.classes))
+	const weaponAttacks = [...computeWeaponAttacks(character, [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...heldWeapons, ...shillelaghLines, ...trueStrikeLines], weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
 	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, attackRiders(character, grantedFeatures, featureValueInputs)), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]

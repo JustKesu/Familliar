@@ -187,6 +187,21 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect(await loadNpcOffence(wizard(5, 'Greatsword'))).toEqual({ dpr: 6, bonus: -1, kind: 'attack' })
 	}, 30000)
 
+	it('D522: Shillelagh gives every attack of the Attack action its die and ability, Booming Blade too', async () => {
+		const druid = (level: number, weapon: string, spells: { name: string; source: string }[]) =>
+			seed([{ className: 'Druid', classSource: 'XPHB', subclass: null, level }], { ...CASTER, wisdom: 16 }, {
+				spellChoices: [{ className: 'Druid', classSource: 'XPHB', spells }],
+				inventory: [{ name: weapon, source: 'XPHB', quantity: 1, equipped: 'held' }],
+			})
+		const shillelagh = { name: 'Shillelagh', source: 'XPHB' }
+		// 1d8 + Wisdom 3, 1d10 at 5, 2d6 at 17.
+		expect(await loadNpcOffence(druid(1, 'Quarterstaff', [shillelagh]))).toEqual({ dpr: 7.5, bonus: 5, kind: 'attack' })
+		expect(await loadNpcOffence(druid(5, 'Club', [shillelagh]))).toEqual({ dpr: 8.5, bonus: 6, kind: 'attack' })
+		expect(await loadNpcOffence(druid(17, 'Club', [shillelagh]))).toEqual({ dpr: 10, bonus: 9, kind: 'attack' })
+		// Booming Blade adds 1d8 at level 5.
+		expect(await loadNpcOffence(druid(5, 'Club', [shillelagh, { name: 'Booming Blade', source: 'TCE' }]))).toEqual({ dpr: 13, bonus: 6, kind: 'attack' })
+	}, 30000)
+
 	it('D519: subclass attacks count by what they cost: Magic Coin an action, Radiant Sun Bolt an attack, a Bonus Action one not at all', async () => {
 		const offence = (className: string, subclass: string, level: number) => loadNpcOffence(seed([{ className, classSource: 'XPHB', subclass, level }], { ...CASTER, charisma: 15, intelligence: 10 }))
 		// 2d12 at Bard 6; charisma +2 and proficiency +3.

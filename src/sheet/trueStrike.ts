@@ -6,8 +6,8 @@ import { cantripDamage, type SpellCaster } from './spellActionRowData'
 
 export const TRUE_STRIKE = 'True Strike'
 
-/** One source of the spell: the character's own entry or a custom item's. */
-export interface TrueStrikeSource {
+/** One source of a weapon spell: the character's own entry or a custom item's. */
+export interface WeaponSpellSource {
 	detail: SpellDetail
 	caster: SpellCaster
 	/** What the character's features add to the spell (riderNotes). */
@@ -18,16 +18,24 @@ const KEY_SUFFIX = '|true-strike'
 
 export const isTrueStrikeKey = (key: string): boolean => key.endsWith(KEY_SUFFIX)
 
+/** With several sources of the spell the best ability counts; null when none has a known ability. */
+export function bestSpellSource(name: string, sources: readonly WeaponSpellSource[]): { detail: SpellDetail; ability: Ability; notes: readonly string[] } | null {
+	return sources
+		.flatMap(({ detail, caster, notes }) => ('reason' in caster || caster.ability === undefined || detail.name !== name ? [] : [{ detail, ability: caster.ability, modifier: caster.abilityModifier ?? 0, notes: notes ?? [] }]))
+		.reduce<{ detail: SpellDetail; ability: Ability; modifier: number; notes: readonly string[] } | null>((top, source) => (top === null || source.modifier > top.modifier ? source : top), null)
+}
+
+/** The dice of a cantrip's damage line without its label. */
+export const cantripDice = (detail: SpellDetail, characterLevel: number): string | undefined => /^\d+d\d+/.exec(cantripDamage(detail, characterLevel)[0] ?? '')?.[0]
+
 /**
  * D520: one more attack line per held weapon. XPHB: "a weapon with which you have proficiency and that is worth 1+ CP", so weapons
- * a feature makes and Unarmed Strikes are left to the caller to keep out; with several sources the best ability counts.
+ * a feature makes and Unarmed Strikes are left to the caller to keep out.
  */
-export function trueStrikeWeapons(held: readonly HeldWeapon[], grants: WeaponProficiencyGrant[], improvedPactWeapon: boolean, sources: readonly TrueStrikeSource[], characterLevel: number): HeldWeapon[] {
-	const best = sources
-		.flatMap(({ detail, caster, notes }) => ('reason' in caster || caster.ability === undefined || detail.name !== TRUE_STRIKE ? [] : [{ detail, ability: caster.ability as Ability, modifier: caster.abilityModifier ?? 0, notes: notes ?? [] }]))
-		.reduce<{ detail: SpellDetail; ability: Ability; modifier: number; notes: readonly string[] } | null>((top, source) => (top === null || source.modifier > top.modifier ? source : top), null)
+export function trueStrikeWeapons(held: readonly HeldWeapon[], grants: WeaponProficiencyGrant[], improvedPactWeapon: boolean, sources: readonly WeaponSpellSource[], characterLevel: number): HeldWeapon[] {
+	const best = bestSpellSource(TRUE_STRIKE, sources)
 	if (best === null) return []
-	const extraDice = /^\d+d\d+/.exec(cantripDamage(best.detail, characterLevel)[0] ?? '')?.[0]
+	const extraDice = cantripDice(best.detail, characterLevel)
 	return held.flatMap((row) => {
 		if (row.weapon === null) return []
 		const pact = row.pactWeapon === true && canBePactWeapon(row.weapon, improvedPactWeapon)
