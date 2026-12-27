@@ -82,7 +82,7 @@ Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze scho
 `diceAtSlot`, `hitsAtSlot`, `creaturesAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
 `spellRiders.ts`, útok zbraní `rollsSpellAttack` ve `spellActionRowData.ts`,
 True Strike `trueStrike.ts` (D520), Shillelagh `shillelagh.ts` (D522),
-připomínka kouzel u útoků zbraní i kouzlem `weaponSpellRiders.ts` (D524, D525). e2e `spellAtSlot`.
+připomínka kouzel u útoků zbraní i kouzlem `weaponSpellRiders.ts` (D524, D525, D530). e2e `spellAtSlot`.
 
 ### Volba typu poškození (D473, D474)
 `Character.play.damageTypeChoices` (rys → volba, „Fire“ / „Bane“), tabulka `src/damageResponses/damageTypeChoices.ts` (pět rysů),

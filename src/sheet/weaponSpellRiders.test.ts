@@ -17,7 +17,7 @@ const spells = details.map((detail) => ({ name: detail.name, text: plain([detail
 const sword: AttackTraits = { unarmed: false, melee: true, ranged: false, finesse: false, strength: true, ability: 'strength', magic: false }
 const bow: AttackTraits = { ...sword, melee: false, ranged: true, strength: false, ability: 'dexterity', ammunition: 'arrow|xphb' }
 const fist: AttackTraits = { ...sword, unarmed: true }
-const notes = (names: string[], attack: AttackTraits, foeSlayer = false) => riderNotesFor(attack, weaponSpellRiders(names, foeSlayer))
+const notes = (names: string[], attack: AttackTraits, foeSlayer = false, maxSlot = 9) => riderNotesFor(attack, weaponSpellRiders(names, { foeSlayer, maxSlot }))
 
 describe('weaponSpellRiders (D524)', () => {
 	it('names every spell whose text changes the later attacks of its caster', () => {
@@ -62,6 +62,18 @@ describe('weaponSpellRiders (D524)', () => {
 		expect(notes(['Guardian of Nature'], bow)[0]).toContain('Advantage as Great Tree')
 	})
 
+	it('names only the slots the character has', () => {
+		const note = (name: string, maxSlot: number, attack = sword) => notes([name], attack, false, maxSlot)[0]?.replace('If cast (not included): ', '')
+		expect([2, 4, 6].map((slot) => note('Magic Weapon', slot))).toEqual([
+			'Magic Weapon +1 to hit and damage',
+			'Magic Weapon +1 to hit and damage (+2 from slot 3)',
+			'Magic Weapon +1 to hit and damage (+2 from slot 3, +3 from slot 6)',
+		])
+		expect([4, 5].map((slot) => note('Spirit Shroud', slot)?.includes('per two slot levels'))).toEqual([false, true])
+		expect([1, 2].map((slot) => note('Absorb Elements', slot)?.includes('per slot level'))).toEqual([false, true])
+		expect([4, 5].map((slot) => note('Bestow Curse', slot, spellAttackTraits(true, 'charisma', true)) === undefined)).toEqual([true, false])
+	})
+
 	it("Hunter's Mark is a d10 with Foe Slayer", () => {
 		expect(notes(["Hunter's Mark"], bow, true)[0]).toContain('+1d10 force')
 	})
@@ -90,7 +102,7 @@ describe('weaponSpellRiders (D524)', () => {
 		})
 
 		it('stand on the row of a spell attack, not on a save or a weapon cantrip', () => {
-			const row = (name: string) => withSpellRiders(spellActionData(name, name, details.find((detail) => detail.name === name)!, () => ({ reason: 'none' }), 5)!, weaponSpellRiders(['Hex'], false)).notes ?? ''
+			const row = (name: string) => withSpellRiders(spellActionData(name, name, details.find((detail) => detail.name === name)!, () => ({ reason: 'none' }), 5)!, weaponSpellRiders(['Hex'], { foeSlayer: false, maxSlot: 9 })).notes ?? ''
 			expect(row('Eldritch Blast')).toMatch(/2 beams.* · If cast \(not included\): Hex \+1d6 necrotic/)
 			expect(['Fireball', 'Booming Blade', 'Witch Bolt'].filter((name) => row(name).includes('Hex'))).toEqual([])
 		})

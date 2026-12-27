@@ -7092,3 +7092,14 @@ v nich byl třeba Cloak of Protection nebo Headband of Intellect, zatímco AC a 
 stojí „Not included“ se jmény předmětů, které na postavě právě platí, a s tím, co by formě přidaly.
 (c) AC z Circle Forms (13 + Wisdom) bere Wisdom také bez předmětů.
 (d) Hit Pointy zůstávají „your own“; předmět, který zvedá Constitution nebo maximum HP, se u formy neodečítá.
+
+## D530 — Poznámky na záložce Actions mají místo a jmenují jen dosažitelné sloty
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D523, D524, D525 a D528.
+(a) Na počítači dostane sloupec Notes nejvíc místa a dlouhé zranění se zalomí. Dřív ho zranění pakt zbraně stlačilo na 68 px a jeden útok
+byl vysoký přes 600 px.
+(b) Na tabletu a malém notebooku (761 až 950 px a 1101 až 1250 px) jdou poznámky pod řádek přes celou šířku, jako na mobilu.
+Tabulka se tam už neposouvá do strany.
+(c) „If cast“ píše jen to, co postava svými sloty dosáhne: Magic Weapon „+3 from slot 6“ až se slotem 6. Bestow Curse
+u kouzla s Concentration jen se slotem 5.
+(d) Stálá výhoda z předmětu stojí vždy před připomínkou kouzel.

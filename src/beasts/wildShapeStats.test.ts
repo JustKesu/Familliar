@@ -74,7 +74,7 @@ describe('wildShapeAttackNotes (D528)', () => {
 	const RING = 'Advantage against Elementals (Ring of Elemental Command)'
 
 	it('names only the spells that work on any attack or a melee one, never those that ask for a weapon or an Unarmed Strike', () => {
-		const named = WEAPON_SPELL_RIDERS.filter((name) => wildShapeAttackNotes(biting, weaponSpellRiders([name], false), []).length > 0)
+		const named = WEAPON_SPELL_RIDERS.filter((name) => wildShapeAttackNotes(biting, weaponSpellRiders([name], { foeSlayer: false, maxSlot: 9 }), []).length > 0)
 		expect(named).toEqual(['Hex', "Hunter's Mark", 'Bestow Curse', 'Bless', 'Spirit Shroud', 'Conjure Minor Elementals', 'Fount of Moonlight', 'Absorb Elements', 'Guardian of Nature'])
 	})
 
@@ -89,7 +89,7 @@ describe('wildShapeAttackNotes (D528)', () => {
 
 	it('an item helps only while the form wears it, and a form without an attack says nothing', () => {
 		expect(wildShapeAttackNotes(biting, [], [RING])).toEqual([`${RING}, only while the form wears the item. An item merged into the form has no effect.`])
-		expect(wildShapeAttackNotes(WOLF, weaponSpellRiders(['Hex'], false), [RING])).toEqual([])
+		expect(wildShapeAttackNotes(WOLF, weaponSpellRiders(['Hex'], { foeSlayer: false, maxSlot: 9 }), [RING])).toEqual([])
 	})
 })
 

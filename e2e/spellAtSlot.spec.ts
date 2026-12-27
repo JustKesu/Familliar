@@ -158,3 +158,22 @@ for (const width of [1280, 390]) {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+for (const width of [768, 1101, 1366, 360]) {
+  test(`the notes of an attack have room at ${width} px (D530)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openSpells(page, seeded('Paladin', 'Oath of Devotion', 9, [['Divine Favor', 'XPHB'], ['Magic Weapon', 'XPHB'], ["Crusader's Mantle", 'XPHB'], ['Bless', 'XPHB']], {
+      inventory: [
+        { name: 'Longsword', source: 'XPHB', quantity: 1, equipped: 'held' },
+        { name: 'Ring of Elemental Command (Fire)', source: 'XDMG', quantity: 1, attuned: true },
+      ],
+    }))
+    await page.getByRole('tab', { name: 'Actions' }).click()
+    const notes = page.locator('tr.sheet__action-row').filter({ hasText: 'Longsword' }).first().locator('.sheet__action-notes')
+    // The ring holds all the time, so it stands before the spells; a Paladin 9 has no slot 6.
+    await expect(notes).toContainText(/Ring of Elemental Command\) · If cast \(not included\): .*Magic Weapon \+1 to hit and damage \(\+2 from slot 3\)/)
+    expect((await notes.boundingBox())!.width).toBeGreaterThan(200)
+    const scrolls = await page.locator('.sheet__actions-table').evaluate((table) => table.scrollWidth - table.clientWidth)
+    expect(scrolls).toBeLessThanOrEqual(0)
+  })
+}

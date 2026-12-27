@@ -1593,7 +1593,8 @@ label.wizard__field {
    their content and never shrink under it — minmax(64px, auto) would let nowrap boxes spill. */
 .sheet__actions-table {
   display: grid;
-  grid-template-columns: 2.2fr 1fr auto auto 1.8fr;
+  /* D530: long damage wraps, so the notes get what is left. */
+  grid-template-columns: minmax(min-content, 1.5fr) fit-content(76px) auto fit-content(170px) minmax(min-content, 2.6fr);
   column-gap: 10px;
   width: 100%;
   /* Narrow windows only: the auto minimums can outgrow the panel, and scrolling beats clipping. */
@@ -1740,6 +1741,23 @@ label.wizard__field {
 .sheet__action-notes {
   font-size: 12px;
   color: var(--text-sub);
+}
+
+/* D530: the widths where the panel is under some 620px (one left column up to 1100px, two above). The notes run under their row as on a phone. */
+@media (min-width: 761px) and (max-width: 950px), (min-width: 1101px) and (max-width: 1250px) {
+  .sheet__actions-table {
+    grid-template-columns: minmax(min-content, 1fr) fit-content(90px) auto fit-content(170px);
+  }
+
+  .sheet__actions-table thead th:nth-child(5),
+  .sheet__actions-table .sheet__action-notes:empty {
+    display: none;
+  }
+
+  .sheet__actions-table .sheet__action-notes {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
 }
 
 .sheet__action-ammo-item {

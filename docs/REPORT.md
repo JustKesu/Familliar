@@ -1,27 +1,33 @@
-# Report: an opened Wild Shape form leaves items out of its numbers (27. 12. 2026)
+# Report: check of D511 to D529 together, room for the notes on the Actions tab (27. 12. 2026)
 
-Task: check whether the form's saves and skills wrongly count items that merged into it (Cloak of Protection). They did.
+Task: check that the day's fixes work together, open old saves, look at the Actions tab, fix clear errors.
 
-Found: `wildShapeStats` got the druid's finished numbers, so item bonuses to saves, checks, Initiative and passive Perception, set or raised
-Intelligence / Wisdom / Charisma and item proficiencies were in the form, while its AC and attacks left items out. Circle Forms' AC used the raised Wisdom.
+Checked on main at 88934f1, before any change:
+- typecheck, unit tests, validate-data and the full e2e (1285 passed).
+- 137 characters made by the version before D511 (every subclass, eight built so that several changes meet: Warlock with Hex, pact weapon and two
+  Rings of Elemental Command, Moon Druid, Eldritch Knight with True Strike, Phantom, Ranger, Paladin, Bladesinger, Cleric / Barbarian).
+  The text of the whole sheet compared line by line at 1366 px: every difference belongs to one of the decisions, no page error.
+- Three running fights with 36 NPCs, opened in both versions: only the D526 lines and the higher damage estimate for D520 and D522 differ.
 
-Changed (D529):
-- `CharacterSheet.tsx` computes the druid's numbers for an opened form without items; Circle Forms' AC uses the item-free Wisdom.
-- `wildShapeItemNotes` in `wildShapeStats.ts`: one "Not included" line above the stat block names every item in effect and what it would add.
-- Rule text checked in the data (Wild Shape, XPHB): merged equipment has no effect, worn equipment works, the DM decides what can be worn.
+Found and fixed (D530):
+- Desktop: the pact weapon's damage text squeezed the Notes column to 68 px, one attack was over 600 px high. New column widths in `index.css`.
+- 761 to 950 px and 1101 to 1250 px: the table scrolled sideways. The notes now run under their row.
+- `weaponSpellRiders.ts` names only slots the character has (`RiderCaster.maxSlot`), Bestow Curse on a Concentration spell only with a slot 5.
+- An item's Advantage stands before "If cast" on weapon rows too, as it did on spell rows.
 
 Saved data did not change, schemas stay at 85 and 9.
 
-Verified: typecheck, validate-data, unit tests (4551 passed) and the full e2e in two halves (1280 passed), all before main with D526 was merged in.
-After the merge: typecheck, validate-data, unit tests and the e2e files both changes touch.
-New unit tests in `wildShapeStats.test.ts`, new scenario in `e2e/wildShapeTransform.spec.ts` at 1280 and 390 px, screenshots of both looked at.
+Verified after the change: typecheck, validate-data, unit tests and the full e2e. New scenario in `e2e/spellAtSlot.spec.ts` at 360, 768, 1101 and
+1366 px, new unit test in `weaponSpellRiders.test.ts`, screenshots at 1366 and 1101 looked at.
 
 Rozhodnutí v kódu:
-- All of D529 was chosen by Claude, the user can revert it.
-- Default is "item not counted", like the form's AC and the ring in D528; the player adds what the DM lets the form wear.
+- All of D530 was chosen by Claude, the user can revert it.
 
-Left as it is:
-- Hit Points stay "your own": an item that raises Constitution or the HP maximum (Amulet of Health) is not taken off while merged.
-- Items that give speed, senses, resistances or save Advantage in words are not listed at the form.
+The user has to decide:
+- Shorten "If cast" on the attack rows to the spell names, with the bonuses in the drawer of the attack (recommended). Pictures are in the
+  project files, `poznamky-utoku/`. Today `ActionBreakdown` does not show the notes, so the drawer needs them first.
+
+Edit Character and Save without a change on 15 of the old characters: 13 stored the same data. The other two (Moon Druid, Cleric / Barbarian)
+stopped on a step because the check itself had edited them by hand and left a choice missing, so they say nothing about the app.
 
 Manual browser check for the user: none needed.

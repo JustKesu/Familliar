@@ -2713,7 +2713,16 @@ function CharacterSheetBody({
 	const saveAdvantages = saveAdvantageList.map(({ line }) => line)
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
 	const castableNames = [...combinedSpells, ...itemSpells.map((spell) => spell.entry)].map((entry) => entry.name)
-	const castRiders = weaponSpellRiders(castableNames, riders.foeSlayer)
+	const slotMaximaResult = characterSpellSlotMaxima(character, spellSlotsClassData)
+	const slotMaxima = slotMaximaResult.status === 'known' ? slotMaximaResult.value : { ...spellSlotMaxima([]), pactSlotLevel: 0, casterLevel: null, ordinaryBreakdown: [] }
+	const riderCaster = {
+		foeSlayer: riders.foeSlayer,
+		// Unknown slots hide nothing.
+		maxSlot: slotMaximaResult.status === 'unknown' ? 9 : Math.max(slotMaxima.pactSlotLevel, slotMaxima.ordinary.findLastIndex((count) => count > 0) + 1, ...itemSpells.map((spell) => spell.castLevel)),
+	}
+	const castRiders = weaponSpellRiders(castableNames, riderCaster)
+	// Before the reminder of spells: what an attuned item gives holds all the time.
+	const itemRiders = itemAttackNotes.map((note) => ({ note, applies: () => true }))
 	const featureRiders = attackRiders(character, grantedFeatures, featureValueInputs)
 	const spellActions = spellActionRows(
 		combinedSpells,
@@ -2742,10 +2751,9 @@ function CharacterSheetBody({
 		damage: itemFlatBonuses.weaponDamage,
 	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, [
 		...featureRiders,
+		...itemRiders,
 		...castRiders,
-	]), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants, castRiders)]
-		// An attack that could not be worked out only says why.
-		.map((attack) => (attack.kind === null ? attack : { ...attack, notes: [...attack.notes, ...itemAttackNotes] }))
+	]), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants, [...itemRiders, ...castRiders])]
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */
 	/*
 	 * An option is the class's when the class's own progression resolved it (Class options) or it is the class-level fighting
@@ -2936,8 +2944,6 @@ function CharacterSheetBody({
 		}),
 		...speciesSpellcastingEntries.map((entry) => ({ ...entry, key: `species|${entry.speciesName}`, name: formatSpeciesName(entry.speciesName) })),
 	]
-	const slotMaximaResult = characterSpellSlotMaxima(character, spellSlotsClassData)
-	const slotMaxima = slotMaximaResult.status === 'known' ? slotMaximaResult.value : { ...spellSlotMaxima([]), pactSlotLevel: 0, casterLevel: null, ordinaryBreakdown: [] }
 	const slotMaximaReason = slotMaximaResult.status === 'unknown' ? slotMaximaResult.reason : null
 	const pactSlotLevel = slotMaxima.pactSlotLevel
 	const hasSpellSlots = slotMaxima.pact > 0 || slotMaxima.ordinary.some((count) => count > 0)
@@ -3169,7 +3175,7 @@ function CharacterSheetBody({
 		? [
 				...wildShapeFormNotes(grantedFeatureNames),
 				...wildShapeItemNotes(itemFlatBonusGrants, itemAbilityGrants, itemProficiencyGrants),
-				...wildShapeAttackNotes(openedForm.beast, [...featureRiders, ...weaponSpellRiders(castableNames, riders.foeSlayer, 'If already cast (not included)')], itemAttackNotes),
+				...wildShapeAttackNotes(openedForm.beast, [...featureRiders, ...weaponSpellRiders(castableNames, riderCaster, 'If already cast (not included)')], itemAttackNotes),
 			]
 		: []
 	// The Manage Extras button needs a category the character has AND the callback that edits it.
