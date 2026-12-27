@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useStoredElsewhere } from '../storage/useStoredElsewhere'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { withPossibleSummons } from '../encounters/aiSummon'
-import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
+import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
 import { ENCOUNTER_STORAGE_KEY, EncounterStore, groupName, type Encounter } from '../encounters/encounterStore'
 import { groupMonster, loadScaledMonsterData } from '../encounters/scaleMonster'
 import type { Navigate } from '../navigation/useRoute'
@@ -45,7 +45,7 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 		const scaling = monsters.data.scaling
 		const total = encounterXp(withPossibleSummons(encounter.groups), (group) => groupMonster(group, index, scaling), encounter.npcs, crs, exists)
 		const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, encounter.party) : null
-		const note = rules.status === 'ready' ? uncountedNote(uncountedNpcs(encounter.npcs, crs, exists)) : null
+		const note = rules.status === 'ready' ? uncountedNote(encounter.npcs, crs, exists) : null
 		return [thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`, note].filter(Boolean).join(' · ')
 	}
 

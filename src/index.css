@@ -2411,7 +2411,7 @@ label.wizard__field {
 
 .char-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -6934,7 +6934,8 @@ details.beast > .beast__body {
   background: var(--accent-soft);
 }
 
-.combat-row--down {
+.combat-row--down,
+.combat-row--deleted .combat__who {
   opacity: 0.45;
 }
 
@@ -7032,6 +7033,11 @@ details.beast > .beast__body {
 
 .combat__hp-text {
   font-variant-numeric: tabular-nums;
+}
+
+.combat__hp-temp {
+  font-size: 11px;
+  color: var(--accent);
 }
 
 .combat__hp-track {

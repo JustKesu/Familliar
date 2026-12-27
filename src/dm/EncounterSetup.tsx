@@ -130,7 +130,13 @@ export function FightEstimateLine({ result }: { result: ReturnType<typeof fightE
 	)
 }
 
-export const uncountedNote = (count: number): string | null => (count === 0 ? null : `${count} NPC${count === 1 ? '' : 's'} without CR not counted`)
+/** A deleted NPC is named as such: the CR it was saved with is still there (D438). */
+export function uncountedNote(npcs: EncounterNpc[], crs: CrXpRow[], exists: (characterId: string) => boolean): string | null {
+	const deleted = npcs.filter((npc) => !exists(npc.characterId)).length
+	const withoutCr = uncountedNpcs(npcs, crs, exists) - deleted
+	const line = (count: number, before: string, after: string) => (count === 0 ? [] : [`${count} ${before}NPC${count === 1 ? '' : 's'}${after} not counted`])
+	return [...line(withoutCr, '', ' without CR'), ...line(deleted, 'deleted ', '')].join(' · ') || null
+}
 
 const NO_CRS: CrXpRow[] = []
 
@@ -445,7 +451,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 	const allGroups = withPossibleSummons(draft.groups)
 	const total = monsterOf ? encounterXp(allGroups, monsterOf, draft.npcs, crs, exists) : 0
 	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, partyFrom(draft)) : null
-	const note = rules.status === 'ready' ? uncountedNote(uncountedNpcs(draft.npcs, crs, exists)) : null
+	const note = rules.status === 'ready' ? uncountedNote(draft.npcs, crs, exists) : null
 	const addable = npcCharacters.filter((character) => !draft.npcs.some((npc) => npc.characterId === character.id))
 	const addNpc = (characterId: string) => {
 		setNpcPick('')

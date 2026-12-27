@@ -6897,3 +6897,12 @@ hráč dostával tahy dál a po odebrání tvora na tahu nebyl označený nikdo.
 přes někoho na 0 HP, jeho kolo uplyne také.
 (d) Připomínka Regeneration a Recharge zmizí, když tvor během svého tahu umře nebo ji už nepotřebuje.
 (e) Na mobilu je výsledek savu pod jménem, ne vedle HP. S varováním se jméno lámalo po písmenech a tlačítko karty bylo mimo obrazovku.
+
+## D512 — NPC v souboji: Evasion, výhoda na iniciativu, dočasné HP
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D438, D482 a D489.
+(a) Evasion z Monka 7 a Rogue 7 se NPC počítá do zranění stejně jako monstru (D489 b), včetně popisku u savu.
+(b) NPC s výhodou na iniciativu (Feral Instinct, Remarkable Athlete, Assassinate…, i z předmětů) hází dvěma d20, i když přijde během boje.
+(c) Řádek NPC píše dočasné HP („+5 temp“). Dřív zranění, které pohltily, vypadalo, jako by se nic nestalo.
+(d) Okno End encounter u souboje s NPC říká, že jim HP a stavy zůstávají. Mazání celého boje se jich netýká (D438).
+(e) Smazané NPC se v poznámce o XP jmenuje „deleted“, ne „without CR“, a jeho tlačítko Remove není šedé.

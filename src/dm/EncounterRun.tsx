@@ -51,7 +51,7 @@ import {
 } from '../encounters/combat'
 import { useAiNotesJob } from '../encounters/aiNotes'
 import { AI_SUMMON_KEY, summonAction, summonedGroup, summonUse, withPossibleSummons } from '../encounters/aiSummon'
-import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
+import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { ENCOUNTER_STORAGE_KEY, EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { isIncapacitated } from '../conditions/conditions'
@@ -345,7 +345,7 @@ function InitiativeStep({
 			},
 			undefined,
 			// A deleted NPC does not join the fight.
-			[...npcs.values()].filter((info) => info.character).map((info) => ({ id: info.npc.id, bonus: info.stats?.initiative ?? 0 })),
+			[...npcs.values()].filter((info) => info.character).map((info) => ({ id: info.npc.id, bonus: info.stats?.initiative ?? 0, advantage: info.stats?.initiativeAdvantage })),
 			(group) => hasInitiativeAdvantage(monsterOf(group)),
 		),
 	)
@@ -455,7 +455,7 @@ function Picture({ src }: { src: string | undefined }): ReactNode {
 	return src ? <img className="combat__picture" src={src} alt="" /> : null
 }
 
-function HpCell({ hp, max }: { hp: number; max: number }): ReactNode {
+function HpCell({ hp, max, temporary = 0 }: { hp: number; max: number; temporary?: number }): ReactNode {
 	const ratio = hp / max
 	const tone = hp === 0 ? 'zero' : ratio > 0.5 ? 'high' : 'low'
 	return (
@@ -463,6 +463,7 @@ function HpCell({ hp, max }: { hp: number; max: number }): ReactNode {
 			<span className="combat__hp-text">
 				{hp} / {max}
 			</span>
+			{temporary > 0 && <span className="combat__hp-temp">+{temporary} temp</span>}
 			<span className="combat__hp-track" aria-hidden="true">
 				<span className={`combat__hp-fill combat__hp-fill--${tone}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
 			</span>
@@ -509,6 +510,11 @@ function UseCounts({ info, combat }: { info: MemberInfo; combat: Combat }): Reac
 function activeEvasion(info: MemberInfo | undefined, combat: Combat): string | null {
 	const result = info && combat.saveResults[info.member.id]
 	return result && !isIncapacitated(combat.conditions[info.member.id] ?? []) ? evasionTrait(info.monster, result.ability) : null
+}
+
+/** The same for an NPC, whose class gives Evasion. */
+function npcEvades(info: NpcInfo | undefined, combat: Combat): boolean {
+	return info?.stats?.evasion === true && combat.saveResults[info.npc.id]?.ability === 'dex' && !isIncapacitated(info.conditions)
 }
 
 /** D470: what the creature's own traits can still do about a failed save. */
@@ -815,7 +821,7 @@ interface NpcControls {
 function NpcRow({ info, initiative, current, controls, npcControls }: { info: NpcInfo; initiative: number; current: boolean; controls: Controls; npcControls: NpcControls }): ReactNode {
 	const { npc, character, stats, max, hp, down, conditions, label } = info
 	const { combat, selected, toggle, update, mobile } = controls
-	const className = ['combat-row', 'combat-row--npc', current && 'combat-row--current', down && 'combat-row--down'].filter(Boolean).join(' ')
+	const className = ['combat-row', 'combat-row--npc', current && 'combat-row--current', down && (character ? 'combat-row--down' : 'combat-row--deleted')].filter(Boolean).join(' ')
 	const init = !mobile && (
 		<span className="combat__init">
 			{current && <span className="combat__play">▶</span>}
@@ -864,6 +870,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 			{slots && <span className="combat__use-counts">{slots}</span>}
 			{character.play?.concentratingOn && <span className="combat__sub">Concentration: {character.play.concentratingOn.name}</span>}
 			{npcControls.concentration(info)}
+			{controls.halfOnSuccess && npcEvades(info, combat) && <span className="combat__sub">{`Evasion: ${combat.saveResults[npc.id]?.success ? 'no damage' : 'half damage'}`}</span>}
 			{max === null && <span className="combat__sub combat__hp-unknown">Max HP unknown - set HP on the sheet</span>}
 		</>
 	)
@@ -874,7 +881,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 				<span className="combat__hp-text">—</span>
 			</span>
 		) : (
-			<HpCell hp={hp ?? max} max={max} />
+			<HpCell hp={hp ?? max} max={max} temporary={character.play?.temporaryHitPoints} />
 		)
 
 	if (mobile) {
@@ -1076,7 +1083,7 @@ function CombatScreen({
 	const exists = (characterId: string) => [...npcs.values()].some((info) => info.npc.characterId === characterId && info.character !== undefined)
 	const total = encounterXp(withPossibleSummons(encounter.groups), monsterOf, encounter.npcs, crs, exists)
 	const thresholds = rules.status === 'ready' ? partyThresholds(rules.data, encounter.party) : null
-	const uncounted = rules.status === 'ready' ? uncountedNote(uncountedNpcs(encounter.npcs, crs, exists)) : null
+	const uncounted = rules.status === 'ready' ? uncountedNote(encounter.npcs, crs, exists) : null
 	const difficulty = [thresholds ? `${total} XP · ${difficultyLabel(total, thresholds)}` : `${total} XP`, uncounted].filter(Boolean).join(' · ')
 	const current = combat.order[combat.turn]
 	const currentName = current ? (current.kind === 'npc' ? (npcs.get(current.npcId)?.label ?? 'Removed') : entryLabel(current, groups)) : ''
@@ -1091,13 +1098,15 @@ function CombatScreen({
 	const damage = () => {
 		if (amountValue === null) return
 		const saveChosen = ability !== ''
+		const npcDamage = (info: NpcInfo) => damageTaken(combat, info.npc.id, amountValue, saveChosen, onSuccess, npcEvades(info, combat))
 		// NPC damage is read off the save results before applyDamage clears them.
 		const written = writeNpcs((store) => {
-			for (const info of selectedNpcs) damageNpc(store, info.character, info.max, damageTaken(combat, info.npc.id, amountValue, saveChosen, onSuccess))
+			for (const info of selectedNpcs) damageNpc(store, info.character, info.max, npcDamage(info))
 		})
 		if (!written) return
-		for (const { npc, character, max } of selectedNpcs) {
-			const taken = damageTaken(combat, npc.id, amountValue, saveChosen, onSuccess)
+		for (const info of selectedNpcs) {
+			const { npc, character, max } = info
+			const taken = npcDamage(info)
 			// Null after a hit that took it down: that ended the spell, and with it the save owed for an earlier hit.
 			if (taken > 0) setConcentrationSave(npc.id, concentrationSave(character, max, taken))
 		}
@@ -1304,7 +1313,7 @@ function CombatScreen({
 		if (item.kind === 'player') return { item, label: item.name, bonus: null, advantage: false, joins: null }
 		if (item.kind === 'npc') {
 			const info = npcs.get(item.npcId)
-			return { item, label: info?.label ?? 'NPC', bonus: info?.stats?.initiative ?? null, advantage: false, joins: null }
+			return { item, label: info?.label ?? 'NPC', bonus: info?.stats?.initiative ?? null, advantage: info?.stats?.initiativeAdvantage ?? false, joins: null }
 		}
 		const group = groups.find((g) => g.id === item.groupId)!
 		const monster = members.get(group.members[0].id)?.monster
@@ -1395,7 +1404,7 @@ function CombatScreen({
 	const endDialog = confirmEnd && (
 		<ConfirmDialog
 			title="End encounter?"
-			body="The turn order, HP, conditions and save results are cleared. The encounter itself is kept."
+			body={`The turn order, HP, conditions and save results are cleared. The encounter itself is kept.${encounter.npcs.length > 0 ? ' NPCs keep the HP and conditions they have now; a Long Rest on their sheet restores HP.' : ''}`}
 			safeLabel="Keep fighting"
 			destructiveLabel="End encounter"
 			onSafe={() => setConfirmEnd(false)}

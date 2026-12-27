@@ -195,6 +195,7 @@ test('NPC-2 i: a deleted NPC shows as deleted in setup and combat and can be rem
   await seed(page, encounter({ npcs: [ghost] }))
   await page.goto(`/#/dm/encounter/${ID}`)
   await expect(page.getByRole('region', { name: 'Ghost (NPC deleted) NPC' })).toContainText('This NPC no longer exists')
+  await expect(page.getByText('1 deleted NPC not counted', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Remove Ghost (NPC deleted)' }).click()
   await expect(page.getByRole('region', { name: 'Ghost (NPC deleted) NPC' })).toHaveCount(0)
 })
@@ -275,3 +276,42 @@ test('the encounter list names the NPCs of a fight', async ({ page }) => {
   await page.goto('/#/dm')
   await expect(page.locator('.encounters__summary')).toHaveText('Mira')
 })
+
+for (const width of [1366, 390]) {
+  test(`D512: a Rogue 7 NPC evades, temporary HP show, a deleted NPC can still be removed, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const rogue = { ...npc('n-mira', 'Mira'), classes: [{ className: 'Rogue', classSource: 'XPHB', subclass: null, level: 7 }], currentHp: 40, play: { temporaryHitPoints: 5 } }
+    const combat = {
+      round: 1,
+      turn: 0,
+      order: [{ kind: 'npc', npcId: 'e-mira', initiative: 15, bonus: 2 }, { kind: 'npc', npcId: 'e-gone', initiative: 12, bonus: 2 }, { kind: 'member', groupId: 'g-wolf', memberId: 'w1', initiative: 10, bonus: 2 }],
+      hp: {},
+      conditions: {},
+      adv: {},
+      saveResults: { 'e-mira': { ability: 'dex', total: 5, success: false } },
+    }
+    const npcs = [{ id: 'e-mira', characterId: 'n-mira', name: 'Mira', cr: '4' }, { id: 'e-gone', characterId: 'n-gone', name: 'Ghost', cr: '1' }]
+    await seed(page, encounter({ npcs, combat }))
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHARACTERS, JSON.stringify([rogue])])
+    await page.goto(`/#/dm/encounter/${ID}/run`)
+    const mira = row(page, 'Mira')
+    await expect(mira.locator('.combat__hp')).toContainText('+5 temp')
+    await expect(mira).toContainText('Evasion: half damage')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await expect(row(page, 'Ghost (NPC deleted)')).toHaveCSS('opacity', '1')
+
+    // The save type has to be chosen for the result to count. Half of 21 is 10: 5 off the temporary HP, 5 off the 40.
+    if (width < 760) await page.getByRole('button', { name: 'Save: none' }).click()
+    await page.getByRole('combobox', { name: 'Save', exact: true }).selectOption('dex')
+    if (width < 760) await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('checkbox', { name: 'Select Mira' }).check()
+    await page.getByRole('spinbutton', { name: 'Amount' }).fill('21')
+    await page.getByRole('button', { name: 'Damage', exact: true }).click()
+    await expect(mira.locator('.combat__hp-text')).toHaveText(/^35 \//)
+    await expect(mira).not.toContainText('temp')
+    expect((await storedNpc(page, 'n-mira'))?.currentHp).toBe(35)
+
+    await page.getByRole('button', { name: 'End encounter' }).click()
+    await expect(page.getByRole('alertdialog', { name: 'End encounter?' })).toContainText('NPCs keep the HP and conditions they have now')
+  })
+}

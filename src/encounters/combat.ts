@@ -97,7 +97,7 @@ export function initiativeEntries(
 	players: string[],
 	bonusOf: (group: EncounterGroup) => number,
 	roll: () => number = rollD20,
-	npcs: { id: string; bonus: number }[] = [],
+	npcs: { id: string; bonus: number; advantage?: boolean }[] = [],
 	advantageOf: (group: EncounterGroup) => boolean = () => false,
 ): InitiativeEntry[] {
 	const monsters = groups.flatMap((group): InitiativeEntry[] => {
@@ -106,7 +106,7 @@ export function initiativeEntries(
 		if (group.oneInitiative && group.members.length > 1) return [{ kind: 'group', groupId: group.id, initiative: total(), bonus }]
 		return group.members.map((member) => ({ kind: 'member', groupId: group.id, memberId: member.id, initiative: total(), bonus }))
 	})
-	const npcEntries = npcs.map((npc): InitiativeEntry => ({ kind: 'npc', npcId: npc.id, initiative: roll() + npc.bonus, bonus: npc.bonus }))
+	const npcEntries = npcs.map((npc): InitiativeEntry => ({ kind: 'npc', npcId: npc.id, initiative: (npc.advantage ? Math.max(roll(), roll()) : roll()) + npc.bonus, bonus: npc.bonus }))
 	return [...monsters, ...npcEntries, ...players.map((name): InitiativeEntry => ({ kind: 'player', name, initiative: null }))]
 }
 

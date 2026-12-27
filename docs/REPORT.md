@@ -1,32 +1,26 @@
-# Report: random edits of finished characters (27. 12. 2026)
+# Report: bug hunt in NPCs (27. 12. 2026)
 
-A temporary robot with fixed seeds (not kept in the repo) clicked the built app over 129 generated characters covering all subclasses, with a save
-and a reload in between, and compared the stored character and the sheet before and after each step:
-- Play at 1366 px and 390 px: damage, healing, temp HP, death saves, rests, slots, Use buttons, transforms, inventory, money, attunement,
-  preparing spells, Manage Feats, conditions.
-- Edit Character: species, background, abilities, feat, subclass, class. Level up, new class, Remove level.
+116 generated NPCs, one per subclass at levels 3-20, compared between the fight and their sheet in the built app: AC, max HP, six saves and
+initiative were identical for all. Clicked at 1366 px and 390 px: rename, duplicate, export, import, delete, encounter setup, initiative,
+damage, conditions, the sheet opened from a fight, deleting an NPC that is in a running fight. At 1366 px also Level up from a fight up to
+the opened wizard and cancelling New NPC. No page or console error.
 
-No crash, page or console error, NaN, HP or pool below zero or above its maximum, and nothing left behind from an old class or subclass.
+Fixed (D512):
+- Evasion (Monk 7, Rogue 7) was ignored for NPCs, monsters had it. `NpcStats.evasion`, `npcEvades` in `EncounterRun.tsx`.
+- NPCs with Advantage on Initiative rolled one d20. `NpcStats.initiativeAdvantage`, also for an NPC that joins mid-fight.
+- Temporary HP were not shown in the NPC row, so absorbed damage looked like a dead button.
+- End encounter claimed that all HP and conditions are cleared; NPCs keep theirs (D438), the dialog now says so.
+- A deleted NPC was reported as "without CR", and its Remove button was dimmed like a disabled one.
+- Character cards are at least 240 px wide (was 210): with six in a row a 12-letter name broke inside the word. Applies to the home list too.
 
-Fixed:
-- Edit offered skills in the class and species steps that a subclass (Samurai, Cavalier) or a feat (Skilled) already gives, so the pick was
-  wasted. They now show "already granted by ..." and are disabled (`otherSkillsAsDisabled` in `CharacterWizard.tsx`). Keen Mind and Observant
-  stay out, because on a held skill they give Expertise (D501).
-- If too few free skills would remain, the skill pickers leave the held ones open, so Next cannot get stuck.
-- A complete list that a class or subclass change emptied (Subclass, Weapon masteries, Wild Shape forms) stayed collapsed while Next waited for
-  it. `SearchableOptionList` now opens when its count drops below the requirement.
+Verified: typecheck, validate-data, unit tests (4461 passed), full e2e in three parts (1232 passed).
+New tests: `npcCombat.test.ts` (D512), `dmNpcCombat.spec.ts` (D512 at 1366 and 390 px, deleted note).
 
-Seen and left alone: an equipped item at quantity 0 still counts (KNOWN-ACCEPTED), the concentration reminder does not survive a reload
-(D487), a typed Max HP override of 0 or less is stored as 0, use counters of an old species or class stay in the saved data unseen, over-prepared spells after Remove level wait for the player.
+Not verified: a manual portrait upload (the test image was rejected by the seed), saving a level up started from a fight.
 
-Verified: typecheck, validate-data, unit tests (4460 passed), full e2e in three parts (1230 passed).
-New tests: `e2e/editHeldSkills.spec.ts` (1366 and 390 px), `SearchableOptionList`, `ClassSkillPicker`, `SpeciesSkillPicker`.
+Seen and left alone: two copies made with the default name are both "X copy" (D437 prescribes the name); after Edit or Level up from a fight
+the DM returns with the browser's Back or Resume; Exhaustion has no level in a fight (D438); save advantages stay on the manual ADV (D470).
 
-Rozhodnutí v kódu:
-- A held skill is disabled with its source named, the same way as for other sources, not hidden.
-- A list opens only when a change takes it from complete to incomplete; one the player closed while incomplete stays closed.
-
-For the user to decide (card posted): ending attunement or lowering Constitution can take a character to 0 HP and into death saves, because
-D381 lowers current HP with the maximum (Champion at 9 of 160 HP, Amulet of Health off). Recommended: stop at 1 HP. Nothing was changed.
+For the user to decide (card posted): on a phone no row in a fight shows AC, neither monsters nor NPCs. Recommended: show it under the HP.
 
 Manual browser check for the user: nothing.

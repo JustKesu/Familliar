@@ -16,6 +16,7 @@ import { loadCombinedSpells } from '../sheet/combinedSpells'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import { buildItemProficiencyGrants } from '../sheet/itemProficiencyData'
+import { loadGrantedClassFeatures } from '../sheet/grantedClassFeatures'
 import { loadFeatEffectEntries, loadSavingThrowClassData } from '../sheet/sheetData'
 import { loadWeaponAttackData } from '../sheet/weaponAttackData'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
@@ -31,15 +32,19 @@ export interface NpcSave {
 export interface NpcStats {
 	ac: number | null
 	initiative: number | null
+	/** The sheet only notes it; the fight rolls two d20, as for a monster (D489). */
+	initiativeAdvantage: boolean
 	saves: Record<AbilityKey, NpcSave>
 	maxHp: number | null
 	slots: CharacterSpellSlotMaxima | null
 	/** Lines of the feats and invocations that give Advantage on a save to keep Concentration. */
 	concentrationAdvantages: string[]
+	/** Evasion from Monk 7 or Rogue 7. */
+	evasion: boolean
 }
 
 export async function loadNpcStats(character: Character): Promise<NpcStats> {
-	const [itemRefs, classData, feats, spells, maxHp, slotData, weaponData] = await Promise.all([
+	const [itemRefs, classData, feats, spells, maxHp, slotData, weaponData, features] = await Promise.all([
 		loadItemRefs(),
 		loadSavingThrowClassData(),
 		loadFeatEffectEntries(),
@@ -47,6 +52,7 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		loadCharacterMaxHp(character),
 		loadSpellSlotsClassData(),
 		loadWeaponAttackData(character),
+		loadGrantedClassFeatures(character),
 	])
 	const inventory = character.inventory ?? []
 	const acFormulaKeys = await loadAcFormulaKeys(character, hasMageArmor(spells))
@@ -73,10 +79,12 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 	return {
 		ac: ac.status === 'known' ? ac.value.value : null,
 		initiative: initiative.status === 'known' ? initiative.value : null,
+		initiativeAdvantage: initiative.status === 'known' && initiative.breakdown.some((row) => row.note === 'Advantage on Initiative rolls'),
 		saves,
 		maxHp: maxHp.status === 'known' ? maxHp.value : null,
 		slots: slots.status === 'known' ? slots.value : null,
 		concentrationAdvantages: concentrationSaveAdvantageLines(heldInvocations(character), characterFeats(character, feats)).filter((line) => line.includes('Concentration')),
+		evasion: features.some((feature) => feature.name === 'Evasion'),
 	}
 }
 

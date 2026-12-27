@@ -68,6 +68,15 @@ describe('NPC numbers from the sheet calculations (D438)', () => {
 		expect(stats.concentrationAdvantages).toEqual(['Advantage on Constitution saves to maintain Concentration (War Caster)'])
 	}, 30000)
 
+	it('knows Evasion and Advantage on Initiative from the class, at the level that gives them (D512)', async () => {
+		const npc = seedNpc(new CharacterStore(new MemoryStorage()))
+		const as = (className: string, level: number, subclass: string | null = null) => loadNpcStats({ ...npc, classes: [{ className, classSource: 'XPHB', subclass, level }] })
+		expect([await as('Rogue', 6), await as('Rogue', 7), await as('Monk', 7)].map((stats) => stats.evasion)).toEqual([false, true, true])
+		expect([await as('Barbarian', 6), await as('Barbarian', 7), await as('Rogue', 3, 'Assassin')].map((stats) => stats.initiativeAdvantage)).toEqual([false, true, true])
+		const rolls = [4, 16]
+		expect(initiativeEntries([], [], () => 0, () => rolls.shift()!, [{ id: 'n1', bonus: 2, advantage: true }])[0]!.initiative).toBe(18)
+	}, 30000)
+
 	it('a hit asks for a Concentration save only while concentrating and still standing (D506)', () => {
 		const store = new CharacterStore(new MemoryStorage())
 		const { id } = seedNpc(store)
