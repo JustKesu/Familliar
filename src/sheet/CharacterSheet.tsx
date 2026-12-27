@@ -219,6 +219,7 @@ import { spellIdentityKey } from '../spells/subclassPreparedSpells'
 import { prunedBookPicks, withClassBookPicks } from '../spells/wizardBookPicks'
 import { DamageHealingColumn, HitPointsCard, HitPointsPanel, type HitPointProps } from './HitPoints'
 import { loadSpeciesTraits, speciesTraitsAtLevel, type SpeciesTrait } from './speciesTraitNames'
+import { TRUE_STRIKE, trueStrikeWeapons } from './trueStrike'
 import { featuresTabGroups, type FeatureTabGroup, type FeatureTabGroupKind, type FeatureTabOption } from './featuresTabData'
 
 /** D45 — a mark per proficiency status, never a number standing in for it. */
@@ -2611,10 +2612,6 @@ function CharacterSheetBody({
 		bardicDie: weaponAttackData?.bardicDie ?? null,
 	}
 	const featureValueOf = (feature: GrantedFeature) => featureValue(feature, character.classes, featureValueInputs)
-	const weaponAttacks = [...computeWeaponAttacks(character, [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...heldWeapons], weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
-		attack: itemFlatBonuses.weaponAttack,
-		damage: itemFlatBonuses.weaponDamage,
-	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, attackRiders(character, grantedFeatures, featureValueInputs)), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
 	const attacksPerAction = computeAttacksPerAction(
 		weaponAttackData?.featureNames ?? [],
 		heldInvocations(character).map((pick) => pick.name),
@@ -2725,6 +2722,17 @@ function CharacterSheetBody({
 		(entry, detail) => [...riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null), ...actionRange(entry, detail).notes],
 		(entry, detail) => actionRange(entry, detail).range,
 	)
+	const trueStrikeLines = trueStrikeWeapons(heldWeapons, weaponAttackData?.grants ?? [], pactInvocations.improvedPactWeapon, [
+		...combinedSpells.flatMap((entry) => {
+			const detail = entry.name === TRUE_STRIKE ? findSpellDetail(spellDetails, entry.name, entry.source) : undefined
+			return detail ? [{ detail, caster: casterFor(entry, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, null, subclassSpellcastingEntries), notes: riderNotes(entry, detail, riders, null) }] : []
+		}),
+		...itemSpells.flatMap(({ detail, caster }) => (detail ? [{ detail, caster }] : [])),
+	], totalCharacterLevel(character.classes))
+	const weaponAttacks = [...computeWeaponAttacks(character, [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...heldWeapons, ...trueStrikeLines], weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
+		attack: itemFlatBonuses.weaponAttack,
+		damage: itemFlatBonuses.weaponDamage,
+	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, attackRiders(character, grantedFeatures, featureValueInputs)), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */
 	/*
 	 * An option is the class's when the class's own progression resolved it (Class options) or it is the class-level fighting
@@ -3877,7 +3885,8 @@ function CharacterSheetBody({
 				multiclass={multiclassed}
 				attacks={weaponAttacks}
 				attacksPerAction={attacksPerAction}
-				spellActions={spellActions}
+				/* D520: with a weapon in hand its own True Strike line says more than the spell's. */
+				spellActions={trueStrikeLines.length > 0 ? spellActions.filter((spell) => spell.name !== TRUE_STRIKE) : spellActions}
 				featureActions={featureActions}
 				breathWeapon={computeBreathWeapon(
 					totalCharacterLevel(character.classes),

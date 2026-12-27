@@ -23,6 +23,7 @@
  *   it — so the Notes cell stays empty rather than being parsed out of text.
  */
 
+import type { Ability } from '../abilities/abilityScores'
 import type { FeatSpellcastingEntry, SpeciesSpellcastingEntry, SpellcastingEntry } from '../calculation/spellcasting'
 import type { Contribution } from '../calculation/types'
 import type { SpellDetail, SpellScalingLevelDiceEntry } from '../spells/spellDetailData'
@@ -80,7 +81,7 @@ export interface SpellActionData {
  * — that ability is not what the species casts with — so it resolves to the
  * stated reason instead, and the row appears saying so (D43/D58).
  */
-export type SpellCaster = { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; className?: string; potentSpellcasting?: true } | { reason: string }
+export type SpellCaster = { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; ability?: Ability; className?: string; potentSpellcasting?: true } | { reason: string }
 
 /** D361: null where no ability stands behind the numbers (an unresolved caster, an item's fixed DC). */
 export function casterAbilityModifier(caster: SpellCaster): number | null {
@@ -170,12 +171,13 @@ export function unresolvedCaster(entry: SheetSpellEntry): { reason: string } {
 }
 
 export function toCaster(
-	source: Pick<SpellcastingEntry, 'abilityModifier' | 'spellAttackBonus' | 'spellAttackBreakdown' | 'spellSaveDC' | 'spellSaveDCBreakdown'> & { className?: string; potentSpellcasting?: true },
-): { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; className?: string; potentSpellcasting?: true } {
+	source: Pick<SpellcastingEntry, 'abilityModifier' | 'spellAttackBonus' | 'spellAttackBreakdown' | 'spellSaveDC' | 'spellSaveDCBreakdown'> & { ability?: Ability; className?: string; potentSpellcasting?: true },
+): { attack: SpellActionAttack; save: SpellActionSave; abilityModifier: number | null; ability?: Ability; className?: string; potentSpellcasting?: true } {
 	return {
 		attack: { bonus: source.spellAttackBonus, breakdown: source.spellAttackBreakdown },
 		save: { dc: source.spellSaveDC, breakdown: source.spellSaveDCBreakdown, abilities: [] },
 		abilityModifier: source.abilityModifier ?? null,
+		...(source.ability !== undefined ? { ability: source.ability } : {}),
 		...(source.className !== undefined ? { className: source.className } : {}),
 		...(source.potentSpellcasting ? { potentSpellcasting: source.potentSpellcasting } : {}),
 	}
@@ -268,10 +270,17 @@ export function beamNote(detail: Pick<SpellDetail, 'name' | 'source'>, character
 	return beams > 1 ? `${beams} beams` : null
 }
 
-/** D488: these cantrips "make a melee attack" with the weapon itself, so the spell attack bonus is not their to-hit; the data marks them like a spell attack. */
-const WEAPON_ATTACK_CANTRIPS = new Set(['Booming Blade', 'Green-Flame Blade'])
-
 export const WEAPON_ATTACK_NOTE = "uses your weapon's attack roll"
+
+/**
+ * These cantrips attack with the weapon itself, so the spell attack bonus is not their to-hit; the data marks the first two like a
+ * spell attack (D488) and True Strike like no attack at all (D520).
+ */
+const WEAPON_ATTACK_CANTRIPS = new Map([
+	['Booming Blade', WEAPON_ATTACK_NOTE],
+	['Green-Flame Blade', WEAPON_ATTACK_NOTE],
+	['True Strike', 'one attack with the weapon you hold, using your spellcasting ability'],
+])
 
 export function attacksWithWeapon(detail: Pick<SpellDetail, 'name'>): boolean {
 	return WEAPON_ATTACK_CANTRIPS.has(detail.name)
@@ -284,7 +293,7 @@ export function rollsSpellAttack(detail: Pick<SpellDetail, 'name' | 'spellAttack
 
 /** What one casting rolls more than once or with another bonus: beams, darts, rays, the weapon's attack. */
 export function rollNotes(detail: SpellDetail, characterLevel: number, castLevel: number): string[] {
-	return [beamNote(detail, characterLevel), hitsAtSlot(detail, castLevel), creaturesAtSlot(detail, castLevel), attacksWithWeapon(detail) ? WEAPON_ATTACK_NOTE : null].filter((note) => note !== null)
+	return [beamNote(detail, characterLevel), hitsAtSlot(detail, castLevel), creaturesAtSlot(detail, castLevel), WEAPON_ATTACK_CANTRIPS.get(detail.name) ?? null].filter((note) => note !== null)
 }
 
 /** D473: Elemental Affinity's chosen type and the Sorcerer's Charisma modifier. */

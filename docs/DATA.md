@@ -2564,6 +2564,8 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
 - `spellAttack` / `savingThrow` wrong in the source: Conjure Fey (attack missing), Banishing Smite (Charisma save missing),
   Earthquake (extra Constitution), Symbol (extra Intelligence). `SPELL_ROLL_CORRECTIONS` in extraction, guarded in validate-data.
 - `spellAttack: ["M"]` on Booming Blade and Green-Flame Blade means the weapon's attack, not a spell attack.
+- True Strike makes a weapon attack too, but has neither `spellAttack` nor `savingThrow` (D520). In all 512 records these three are the
+  only spells that attack with the weapon used in the casting (`scripts/investigate-weapon-spells.mjs`); others only change later attacks.
 - No tag for what a higher slot changes besides an increment: 12 durations (two of them drop Concentration), Vortex Warp's
   range, replaced dice (Shadow Blade, Elemental Weapon), the number of hits (Magic Missile, Scorching Ray, Spellfire Flare).
   Hand table `src/spells/spellAtSlot.ts`; its test reads the prose and fails on a spell that is missing there.

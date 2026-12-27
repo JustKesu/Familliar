@@ -65,3 +65,36 @@ test('Booming Blade shows no spell attack; Spell Sniper lengthens Fire Bolt on b
   await expect(actions).toContainText("uses your weapon's attack roll")
   await expect(actions.getByRole('button', { name: /Booming Blade spell attack/ })).toHaveCount(0)
 })
+
+for (const width of [1280, 390]) {
+  test(`True Strike has its own line for each proficient weapon in hand at ${width} px (D520)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const inventory = [
+      { name: 'Light Crossbow', source: 'XPHB', quantity: 1, equipped: 'held' },
+      { name: 'Greatsword', source: 'XPHB', quantity: 1, equipped: 'held' },
+    ]
+    await openSpells(page, seeded('Sorcerer', 'Draconic Sorcery', 5, [['True Strike', 'XPHB']], {
+      inventory,
+      abilityScores: { method: 'standardArray', scores: { strength: 10, dexterity: 8, constitution: 13, intelligence: 12, wisdom: 14, charisma: 15 } },
+    }))
+    await page.getByRole('tab', { name: 'Actions' }).click()
+    const line = page.locator('.sheet__action-row').filter({ hasText: 'True Strike' })
+    await expect(line).toHaveCount(1)
+    await expect(line).toContainText('True Strike (Light Crossbow)')
+    // Charisma +2 and proficiency +3; the plain Light Crossbow has Dexterity -1.
+    await expect(line.getByRole('button', { name: 'Roll True Strike (Light Crossbow) to hit' })).toHaveText('+5')
+    await expect(line).toContainText('1d8 + 2')
+    await expect(line).toContainText('1d6 Radiant')
+    await line.getByRole('button', { name: 'True Strike (Light Crossbow) breakdown' }).click()
+    await expect(page.getByRole('dialog')).toContainText('charisma modifier (True Strike)')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}
+
+test('True Strike without a weapon in hand says what it needs (D520)', async ({ page }) => {
+  await openSpells(page, seeded('Sorcerer', 'Draconic Sorcery', 5, [['True Strike', 'XPHB']]))
+  await expect(page.locator('.sheet__spell-row').filter({ hasText: 'True Strike' })).toContainText('one attack with the weapon you hold')
+  await page.getByRole('tab', { name: 'Actions' }).click()
+  await expect(page.locator('.sheet__action-row').filter({ hasText: 'True Strike' })).toContainText('one attack with the weapon you hold')
+})

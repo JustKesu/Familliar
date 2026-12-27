@@ -89,6 +89,8 @@ export interface HeldWeapon {
 	noAbilityChoice?: true
 	/** D486: lines shown after the weapon's own notes. */
 	notes?: readonly string[]
+	/** D520: a spell cast through the weapon, which sets the ability of both rolls and may add dice. */
+	spell?: { name: string; ability: Ability; extraDice?: string; extraDamageType?: string }
 }
 
 /** D479, Battle Smith 3 (Battle Ready): "When you attack with a magic weapon, you can use your Intelligence modifier, instead of your Strength or Dexterity modifier, for the attack and damage rolls." */
@@ -482,8 +484,8 @@ export function computeWeaponAttacks(
 		const usual = abilityFor(weapon, modifiers, row.chosenAbility, monkWeapon, pactWeapon && charisma.status === 'known')
 		// D479: taken only when higher, so there is nothing to choose and nothing to store.
 		const intelligenceReason = row.intelligenceFrom ?? (row.magic === true && arcaneEmpowerment ? ARCANE_EMPOWERMENT_REASON : null)
-		const empowered = intelligenceReason !== null && intelligence.status === 'known' && modifiers.intelligence > modifiers[usual.using]
-		const { using, choice, reason } = empowered ? { using: 'intelligence' as const, choice: null, reason: intelligenceReason } : usual
+		const empowered = !row.spell && intelligenceReason !== null && intelligence.status === 'known' && modifiers.intelligence > modifiers[usual.using]
+		const { using, choice, reason } = row.spell ? { using: row.spell.ability, choice: null, reason: row.spell.name } : empowered ? { using: 'intelligence' as const, choice: null, reason: intelligenceReason } : usual
 		/*
 		 * Every weapon in items.json carries `dmg1`; only a custom one can be a
 		 * weapon with no dice on it (slice e2b). The attack line is still worth
@@ -504,7 +506,9 @@ export function computeWeaponAttacks(
 		// XPHB: the style asks for a melee weapon held in two hands; the feat for a Heavy weapon and the Attack action on your own turn (D76).
 		const greatWeaponStyle = greatWeaponFighting && weapon.typeCode === MELEE_TYPE_CODE && (hasProperty(weapon, TWO_HANDED) || (hasProperty(weapon, VERSATILE) && row.grip === 'two-handed'))
 		if (greatWeaponStyle) styleDamage.push({ source: 'Great Weapon Fighting (Fighting Style)', amount: 0, note: 'count each 1 or 2 on a damage die as a 3 — not included in the roll' })
-		if (greatWeaponMaster && hasProperty(weapon, HEAVY) && proficiencyBonus.status === 'known') {
+		// D520: casting a spell is not the Attack action.
+		const heavyMaster = greatWeaponMaster && !row.spell && hasProperty(weapon, HEAVY)
+		if (heavyMaster && proficiencyBonus.status === 'known') {
 			styleDamage.push({ source: 'Great Weapon Master', amount: 0, note: `considered (+${proficiencyBonus.value}) — not included: only on a hit as part of the Attack action on your turn` })
 		}
 		// XGE Improved Pact Weapon: "+1 bonus to its attack and damage rolls, unless it is a magic weapon that already has a bonus to those rolls."
@@ -525,13 +529,21 @@ export function computeWeaponAttacks(
 			damage.text = `${damage.text} + ${LIFEDRINKER_DAMAGE}`
 			damage.breakdown.push({ source: 'Lifedrinker', amount: 0, note: `+ ${LIFEDRINKER_DAMAGE}, once per turn — not in the average` })
 		}
+		if (row.spell?.extraDice) {
+			const extra = `${row.spell.extraDice} ${row.spell.extraDamageType}`
+			const rollNote = `+ ${row.spell.extraDice} ${row.spell.name} (roll separately)`
+			damage.extraDamage = damage.extraDamage ? `${extra} + ${damage.extraDamage}` : extra
+			damage.rollNote = damage.rollNote ? `${rollNote} · ${damage.rollNote}` : rollNote
+			damage.text = `${damage.text} + ${extra}`
+			damage.breakdown.push({ source: row.spell.name, amount: 0, note: `+ ${extra} — not in the roll` })
+		}
 		const heavy = heavyNote(weapon, scores)
 		// D508: beside the attack like Rage (D505), because the breakdown is one click too far at the table.
-		const masterNotes = greatWeaponMaster && hasProperty(weapon, HEAVY) && proficiencyBonus.status === 'known' ? [`Great Weapon Master: +${proficiencyBonus.value} damage (Attack action on your turn, not included)`] : []
+		const masterNotes = heavyMaster && proficiencyBonus.status === 'known' ? [`Great Weapon Master: +${proficiencyBonus.value} damage (Attack action on your turn, not included)`] : []
 		const offNotes = isMonkWeapon(weapon, kenseiWeapons) ? martialArtsOffNotes : []
 		return {
 			key,
-			name: row.magicBonus.label,
+			name: row.spell ? `${row.spell.name} (${row.magicBonus.label})` : row.magicBonus.label,
 			kind: weapon.typeCode === RANGED_TYPE_CODE ? 'ranged' : 'melee',
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),

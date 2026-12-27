@@ -173,6 +173,20 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect((await loadNpcOffence(wizard(5, [])))?.dpr).toBeLessThan(1)
 	}, 30000)
 
+	it('D520: True Strike is one hit with the spellcasting ability and its Radiant dice, for a proficient weapon only', async () => {
+		const wizard = (level: number, weapon: string) =>
+			seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level }], CASTER, {
+				spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name: 'True Strike', source: 'XPHB' }] }],
+				inventory: [{ name: weapon, source: 'XPHB', quantity: 1, equipped: 'held' }],
+			})
+		// Light Crossbow 1d8 + Intelligence 2 = 6.5; 1d6 more at level 5, 2d6 at 11.
+		expect(await loadNpcOffence(wizard(1, 'Light Crossbow'))).toEqual({ dpr: 6.5, bonus: 4, kind: 'attack' })
+		expect(await loadNpcOffence(wizard(5, 'Light Crossbow'))).toEqual({ dpr: 10, bonus: 5, kind: 'attack' })
+		expect(await loadNpcOffence(wizard(11, 'Light Crossbow'))).toEqual({ dpr: 13.5, bonus: 6, kind: 'attack' })
+		// Greatsword without proficiency: the plain swing 2d6 - 1, no True Strike.
+		expect(await loadNpcOffence(wizard(5, 'Greatsword'))).toEqual({ dpr: 6, bonus: -1, kind: 'attack' })
+	}, 30000)
+
 	it('D519: subclass attacks count by what they cost: Magic Coin an action, Radiant Sun Bolt an attack, a Bonus Action one not at all', async () => {
 		const offence = (className: string, subclass: string, level: number) => loadNpcOffence(seed([{ className, classSource: 'XPHB', subclass, level }], { ...CASTER, charisma: 15, intelligence: 10 }))
 		// 2d12 at Bard 6; charisma +2 and proficiency +3.

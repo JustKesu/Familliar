@@ -89,9 +89,13 @@ describe('attack rolls the data gets wrong (D488)', () => {
 
 	it('Booming Blade and Green-Flame Blade attack with the weapon, not with the spell attack bonus', () => {
 		for (const name of ['Booming Blade', 'Green-Flame Blade']) expect(row(name, 'TCE')).toMatchObject({ attack: null, save: null, notes: "uses your weapon's attack roll" })
-		const weaponCantrips = details.filter((detail) => (detail.spellAttack?.length ?? 0) > 0 && /attack with it/.test(plain(detail.entries)))
-		expect(weaponCantrips.length).toBeGreaterThan(0)
-		expect(weaponCantrips.every(attacksWithWeapon)).toBe(true)
+	})
+
+	it('every spell that attacks with the weapon used in the casting is known, True Strike included (D520)', () => {
+		const attacking = details.filter((detail) => /attack with (it|the weapon used)\b/.test(plain(detail.entries)))
+		expect(attacking.map((detail) => detail.name).sort()).toEqual(['Booming Blade', 'Green-Flame Blade', 'True Strike'])
+		expect(attacking.every(attacksWithWeapon)).toBe(true)
+		expect(row('True Strike')).toMatchObject({ attack: null, save: null, notes: 'one attack with the weapon you hold, using your spellcasting ability' })
 	})
 
 	it('Conjure Fey rolls to hit, Banishing Smite has a Charisma save', () => {

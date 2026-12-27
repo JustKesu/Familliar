@@ -21,6 +21,7 @@ import { pactWeaponInvocations } from '../sheet/pactWeapon'
 import { attacksWithWeapon, casterFor, hasAgonizingBlast, spellActionData, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
 import { spellEntryKey } from '../sheet/SpellList'
 import { loadFeatEffectEntries, loadSpellcastingAbilityClassData } from '../sheet/sheetData'
+import { isTrueStrikeKey, TRUE_STRIKE, trueStrikeWeapons } from '../sheet/trueStrike'
 import { buildHeldWeapons, loadWeaponAttackData } from '../sheet/weaponAttackData'
 import { hitCountAtSlot } from '../spells/spellAtSlot'
 import { findSpellDetail } from '../spells/spellDetailData'
@@ -167,27 +168,6 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const bonuses = flatBonusesByTarget(buildItemFlatBonusGrants(inventory, itemRefs), level)
 	const options: NpcOffence[] = []
 
-	const gear = buildEquippedGear(inventory, itemRefs)
-	const modelWeapon = armorModelWeapon(character, gear)
-	const held = [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...buildHeldWeapons(inventory, itemRefs)]
-	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear), buildUnarmedItemBonus(inventory, itemRefs), gear)
-	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
-	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
-	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))
-	const count = countOf(computeAttacksPerAction(weaponData.featureNames))
-	const pactKeys = new Set(held.filter((row) => row.pactWeapon).map((row) => row.key))
-	for (const attack of attacks) {
-		if (attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
-		options.push({ dpr: weaponAverage(attack.damage.value) * ((pactKeys.has(attack.key) ? pactCount : count) + extraAttacksWith(attack.key)), bonus: attack.toHit.value, kind: 'attack' })
-	}
-
-	// D519: the same attack lines the sheet adds (D504); a Bonus Action one comes on top of a turn, so it is no turn of its own.
-	for (const attack of subclassSpellAttacks(character, weaponData.martialArtsDie, feats, bonuses.spellAttack, itemAbilityGrants)) {
-		const uses = subclassSpellAttackUses(attack.key)
-		if (uses === 'bonus' || attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
-		options.push({ dpr: weaponAverage(attack.damage.value) * (uses === 'attack' ? count : 1), bonus: attack.toHit.value, kind: 'attack' })
-	}
-
 	const known = <T>(result: { status: 'known'; value: T[] } | { status: 'unknown' }): T[] => (result.status === 'known' ? result.value : [])
 	const classEntries = known(computeSpellcasting(character, spellcastingData, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants))
 	const subclassEntries = spells.subclassInfos.flatMap((info) => {
@@ -197,14 +177,11 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 		return own.status === 'known' ? [{ className: info.className, classSource: info.classSource, ...own.value }] : []
 	})
 	const agonizingBlast = hasAgonizingBlast(heldInvocations(character))
-	const itemRows = itemSpellActionRows(
-		buildItemSpells(itemSpellGrants(character.inventory), spells.spellDetails, (ability) => {
-			const own = computeAbilitySpellcasting(character, ability, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants)
-			return own.status === 'known' ? toCaster(own.value) : { reason: own.reason }
-		}),
-		level,
-		agonizingBlast,
-	)
+	const itemSpells = buildItemSpells(itemSpellGrants(character.inventory), spells.spellDetails, (ability) => {
+		const own = computeAbilitySpellcasting(character, ability, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants)
+		return own.status === 'known' ? toCaster(own.value) : { reason: own.reason }
+	})
+	const itemRows = itemSpellActionRows(itemSpells, level, agonizingBlast)
 	const featEntries = known(computeFeatSpellcasting(character, spells.featSpells, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants))
 	const speciesEntries = known(computeSpeciesSpellcasting(character, spells.raceSpells, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants))
 	const rows = spellActionRows(
@@ -218,7 +195,44 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 		subclassEntries,
 		agonizingBlast,
 	)
-	const heldKeys = new Set(buildHeldWeapons(inventory, itemRefs).map((row) => row.key))
+
+	const gear = buildEquippedGear(inventory, itemRefs)
+	const modelWeapon = armorModelWeapon(character, gear)
+	const weaponsInHand = buildHeldWeapons(inventory, itemRefs)
+	const pactInvocations = pactWeaponInvocations(character)
+	const trueStrikeLines = trueStrikeWeapons(weaponsInHand, weaponData.grants, pactInvocations.improvedPactWeapon, [
+		...spells.entries.flatMap((entry) => {
+			const detail = entry.name === TRUE_STRIKE ? findSpellDetail(spells.spellDetails, entry.name, entry.source) : undefined
+			return detail ? [{ detail, caster: casterFor(entry, classEntries, featEntries, speciesEntries, null, subclassEntries) }] : []
+		}),
+		...itemSpells.flatMap(({ detail, caster }) => (detail ? [{ detail, caster }] : [])),
+	], level)
+	const held = [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...weaponsInHand, ...trueStrikeLines]
+	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear), buildUnarmedItemBonus(inventory, itemRefs), gear)
+	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
+	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.
+	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))
+	const count = countOf(computeAttacksPerAction(weaponData.featureNames))
+	const pactKeys = new Set(held.filter((row) => row.pactWeapon).map((row) => row.key))
+	for (const attack of attacks) {
+		if (attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
+		if (isTrueStrikeKey(attack.key)) {
+			// D520: one attack per casting, with the spell's own extra dice.
+			const extraDice = held.find((row) => row.key === attack.key)?.spell?.extraDice
+			options.push({ dpr: weaponAverage(attack.damage.value) + (extraDice ? averageOf(extraDice) : 0), bonus: attack.toHit.value, kind: 'attack' })
+			continue
+		}
+		options.push({ dpr: weaponAverage(attack.damage.value) * ((pactKeys.has(attack.key) ? pactCount : count) + extraAttacksWith(attack.key)), bonus: attack.toHit.value, kind: 'attack' })
+	}
+
+	// D519: the same attack lines the sheet adds (D504); a Bonus Action one comes on top of a turn, so it is no turn of its own.
+	for (const attack of subclassSpellAttacks(character, weaponData.martialArtsDie, feats, bonuses.spellAttack, itemAbilityGrants)) {
+		const uses = subclassSpellAttackUses(attack.key)
+		if (uses === 'bonus' || attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
+		options.push({ dpr: weaponAverage(attack.damage.value) * (uses === 'attack' ? count : 1), bonus: attack.toHit.value, kind: 'attack' })
+	}
+
+	const heldKeys = new Set(weaponsInHand.map((row) => row.key))
 	/** The one hit Booming Blade and Green-Flame Blade make, with the best melee weapon in hand. */
 	const heldMelee = attacks.reduce<NpcOffence | null>((best, attack) => {
 		if (attack.kind !== 'melee' || !heldKeys.has(attack.key) || attack.toHit.status !== 'known' || attack.damage.status !== 'known') return best

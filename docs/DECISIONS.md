@@ -6980,3 +6980,13 @@ Action (Archer, Tentacle of the Deeps) ne. Claws (Path of the Beast) mají o út
 (e) Booming Blade a Green-Flame Blade se počítají jako jeden zásah nejlepší zbraní na blízko v ruce a kostky navíc podle úrovně.
 (f) Odhad souboje počítá všechny paprsky Scorching Ray a výboje Spellfire Flare, dřív jen jeden.
 (g) Rysy jako Sneak Attack a Rage se dál nepočítají (D439), CR hlídá spodní hranice podle úrovně (D475).
+
+## D520 — True Strike má vlastní řádek útoku
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D361, D488 a D519.
+(a) Na záložce Actions je za zbraněmi řádek „True Strike (zbraň)“ pro každou zbraň v ruce, kterou postava umí používat. Útok i zranění
+počítá se sesílací vlastností, k tomu Radiant kostky podle úrovně (stojí vedle hodu, jako Lifedrinker). Střelná zbraň dál ubírá munici.
+(b) Zbraně z rysů (Psychic Blade, drápy, zbraň Armorera) a Unarmed Strike řádek nemají: kouzlo chce zbraň s cenou aspoň 1 CP.
+(c) Bez vhodné zbraně v ruce zůstane řádek kouzla s poznámkou, co potřebuje.
+(d) Když kouzlo dává víc zdrojů, platí ten s nejvyšší vlastností. Great Weapon Master se nepřipomíná, platí jen pro Attack action.
+(e) Odhad CR a souboje ho počítá jako jeden zásah i s kostkami navíc.
