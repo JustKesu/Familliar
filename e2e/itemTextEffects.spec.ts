@@ -69,6 +69,14 @@ test('c: Wraps of Unarmed Power, a held Wooden Staff, save advantage and a langu
   await expect(actions.locator('.sheet__action-row', { hasText: 'Wooden Staff' }).first()).toContainText('1d6')
 })
 
+test('c2: at 390 px worn Dragon Scale Mail helps against dragon breath, a shield that is not held does not (D518)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, [attuned('Red Dragon Scale Mail', 'XDMG', { equipped: 'worn' }), attuned('Spellguard Shield')])
+  await expect(page.getByText('Advantage on saving throws against the breath weapons of Dragons (Red Dragon Scale Mail)')).toBeVisible()
+  await expect(page.getByText(/\(Spellguard Shield\)/)).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+
 test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {

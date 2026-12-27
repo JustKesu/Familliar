@@ -2496,6 +2496,9 @@ its test holds every row against the text.
   and Book of Exalted Deeds have no `resist`; Harkon's Bite has no `bonusAbilityCheck`; Axe of the Dwarvish Lords has no `ability`
 - `modifySpeed` (12 items) mixes steady effects with potions and effects that are switched on, so it is not read; the steady ones are
   in the table. Darkvision, Truesight, Blindsight, condition immunities, languages and Advantage have no usable field at all
+- Advantage on saves (D518): 28 items plus Candle of Invocation ("D20 Test") name it. 20 are steady and in the table, none covers every
+  save. The ten Dragon Scale Mails say it only in the shared `item-entries.json` template, so a search of `items.json` alone misses them.
+  `itemTextEffects.test.ts` fails when a new item names it and is neither in the table nor in its list of exceptions
 - `Staff`, `Wooden Staff` (type SCF) and `Wand of Orcus` (WD) carry `dmg1` and `weaponCategory`: weapons without a weapon type code
 - `bonusWeapon` on the Wraps of Unarmed Power and the Eldritch Claw Tattoo is for Unarmed Strikes
 
