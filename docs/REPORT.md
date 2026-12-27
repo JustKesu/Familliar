@@ -1,33 +1,35 @@
-# Report: multiclass review, two display bugs fixed (27. 12. 2026)
+# Report: bug hunt in homebrew content and custom items (27. 12. 2026)
 
-Reviewed: spell slots (combined table, Pact Magic, third casters), spells per class, multiclass proficiencies and prerequisites, Extra Attack,
-Unarmored Defense, Channel Divinity, Hit Dice, pools and rests, slot refresh buttons (D507), level up into a second class.
-How: read the code against D322 to D342, and ran a throwaway comparison of subclass pairs (all 116 offered subclasses) against the two single
-classes: granted features, pool sizes, feature values, combined spells and Actions rows. Pools and values covered a third of the pairs at
-10+10 plus 17+3 and 3+17; combined spells a fifth of the pairs at 10+10; Actions rows every pair sharing a row name.
+Reviewed: the 7 subclasses and 2 species of Griffon's Saddlebag (the app has no other homebrew, D365) against their text in the data, and custom
+items: create, edit, copy, bonuses, attunement, attacks, save and load. How: read the code against D216 to D222, D365 to D389, D456, D457, D482,
+and copied all 947 items through the form's own functions, comparing the result with the original. Decided or accepted gaps are not listed.
 
-Changed (no schema change):
-- Actions: a Bard (College of Whispers) / Rogue (Soulknife) lost one of the two different "Psychic Blades" features, because rows are one per
-  name. Same-named features of two classes now keep a row each when they stand in different action groups (`featureActionRows`).
-- The Spell Slots drawer named a multiclass Paladin, Ranger or Artificer "artificer caster" and an Eldritch Knight "1/3 caster". It now says
-  full caster / half caster, rounded up / third caster, rounded down (`CASTER_LABEL` in `spellSlots.ts`). The numbers were right.
+Changed (D509, schema 83 to 84, additive, the step only tags):
+- A copied weapon lost Finesse, Light, Heavy, Reach, Thrown, Loading, Ammunition, its range and its ammunition, so a copied Rapier attacked with
+  Strength and a copied bow had no arrow counter. `CustomItemDefinition` got `weaponProperties`, `weaponDistance`, `ammoType` and the form controls.
+- A negative Armour Class or Strength requirement, and a copy of Sling Bullet (fractional price), made the item "cannot be read".
+- A +1 weapon edited into a kind that cannot be equipped kept a +1 nothing could remove.
+- Growing numbers shown as text only: Hellfire Claw (also in the attack notes), Field Surgeon, Transfusion, Hurricane, Absorb Magic (`FEATURE_VALUES`).
+- Nimble Lancer (Steel Hawk 3): the Lance is Versatile, 1d8 / 1d12, and can be held with a shield. `inventory/nimbleLancer.ts`, sheet and NPC CR.
+- Armored Focus (Spelldrinker 15): the Concentration reminder says a Paladin spell needs no save.
 
-Found right, no change: every pool, use count, feature value and spell in that comparison. Manifest Mind differs only because it follows the
-Proficiency Bonus of the whole character. `proficienciesGained` and `primaryAbility` of all 13 classes match the code.
+Found right, no change: Spirit Strike, Magic Coin, Launch, Guiding Wind, Steel Grace, Eagle Eye, Predatory Instinct, Windswept, Arcane Conduit,
+Sight Beyond Sight, Medic, Spelldrinker Arcana; Misty Sight and Veil Shift match the once-per-rest pattern (read in code, not run).
 
-Verified: typecheck, 4401 unit tests, validate-data, full e2e 1193 of 1193 (10.8 min in the cloud). New scenarios in `classKits.spec.ts` (f, 1366 and 390 px) and
-`multiclassSlots.spec.ts` (drawer wording).
+Verified: typecheck, 4420 unit tests, validate-data, full e2e 1203 of 1203. New `e2e/homebrewFixes.spec.ts` (form, Hellfire Claw also at 390 px).
+New guard in `itemTextEffects.test.ts`: every item copies into a readable definition and every weapon keeps its fields.
 
-Rozhodnutí v kódu: "Spellcasting" and "Weapon Mastery" of two classes stay one row in Actions, because the row has nothing to spend or roll;
-Features & Traits lists both classes' text.
+Rozhodnutí v kódu:
+- A copy of an item priced below one copper piece has no price.
+- Custom weapons copied before this change do not gain the properties by themselves; the stored copy does not say what it was made from. Edit adds them.
+- The app does not track being mounted, so the Lance note names the mounted 1d10.
+- Armored Focus is a line, not a hidden reminder: the class a spell was cast from is not stored.
+- Transfusion at 13 is never shown below 1, although the text drops the minimum.
 
-Not done: a tool a class entered later gives as fixed is not counted when a subclass offers a tool replacement (`heldToolNames` in
-`levelGains.ts`); read in the code, no reachable case confirmed.
+Not done: a copied firearm loses the firearm flag (only the Gunner feat reads it); the wizard's starting gear still treats the Lance as two-handed;
+Armored Focus is not mentioned for an NPC in the DM combat.
 
-For the user to decide: nothing new. Still waiting: proposals from the game evening (fight toolbar, potions, Cast in Actions on a phone); Wish as
-a Mystic Arcanum option for the Genie; Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).
+For the user to decide: nothing new. Open from earlier tasks: game evening proposals (fight toolbar, potions, Cast in Actions on a phone), Wish as
+a Mystic Arcanum option for the Genie, Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).
 
-Still open from other tasks: party sheets of different levels in the XP bar, stat blocks for companions and summons, Dueling's +2 (D76), use boxes
-on phones 16 or 26 px (MN-1), Arcane Recovery and Natural Recovery slots by hand.
-
-Manual browser check for the user: none needed.
+Manual browser check for the user: the row of property checkboxes in Create a custom item (kind weapon), whether it reads well on a phone.

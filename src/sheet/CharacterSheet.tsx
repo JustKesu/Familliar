@@ -13,7 +13,7 @@
  * itself). Data acquisition goes through the shared loader (D39).
  */
 
-import { Fragment, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { LevelUpButton } from '../levelUp/LevelUpButton'
 import { RemoveLevelButton } from '../levelUp/RemoveLevelButton'
@@ -87,6 +87,7 @@ import {
 	type ItemRef,
 } from '../inventory/inventoryData'
 import { ammoEntriesFor, autoSpendEntry, canSpendAmmo, spendAmmo, type AmmoEntry } from '../inventory/ammunition'
+import { itemRefsFor } from '../inventory/nimbleLancer'
 import { loadItemEntryTemplates, type ItemEntryTemplate } from '../inventory/itemEntryResolver'
 import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from './armourClassData'
 import { buildBracersOfArcheryBonus, buildDeathSaveBonuses, buildItemFlatBonusGrants, buildUnarmedItemBonus } from './itemFlatBonusData'
@@ -107,7 +108,7 @@ import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
 import { AFFINITY_NOT_CHOSEN, AFFINITY_SWAP_LEVEL, affinitySwapFor, hasDivineSoul, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { ConcentrationReminder } from './ConcentrationReminder'
 import { SurvivalReminder } from './SurvivalReminder'
-import { concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
+import { armoredFocusLines, concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
 import { loadGrantedSenses, type GrantedSense } from './grantedSenses'
 import { combineSenseEntries, SensesList } from './SensesList'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
@@ -2001,7 +2002,8 @@ function CharacterSheetBody({
 	const [resourceClassData, setResourceClassData] = useState<unknown>(null)
 	const [loadError, setLoadError] = useState<string | null>(null)
 	/** The item list backing the inventory section — its own load (large file, D43-style error state) so it never blocks the rest of the sheet. Null until it resolves. */
-	const [itemRefs, setItemRefs] = useState<ItemRef[] | null>(null)
+	const [loadedItemRefs, setItemRefs] = useState<ItemRef[] | null>(null)
+	const itemRefs = useMemo(() => loadedItemRefs && itemRefsFor({ classes: character.classes }, loadedItemRefs), [loadedItemRefs, character.classes])
 	const [itemRefsError, setItemRefsError] = useState<string | null>(null)
 	/** Shared `{#itemEntry}` description templates. Starts empty rather than null: an item description is inside a collapsed <details>, and until this resolves an unresolved reference just shows the D43 note (itemEntryResolver.ts) — it is never a blocking dependency. */
 	const [itemEntryTemplates, setItemEntryTemplates] = useState<ItemEntryTemplate[]>([])
@@ -3342,7 +3344,7 @@ function CharacterSheetBody({
 					spell={concentrationHit.spell}
 					damage={concentrationHit.damage}
 					save={savingThrows.constitution}
-					advantages={concentrationSaveAdvantageLines(invocations, chosenFeats)}
+					advantages={[...armoredFocusLines(character), ...concentrationSaveAdvantageLines(invocations, chosenFeats)]}
 					onRoll={recordRoll}
 					onDrop={onEditConcentration ? () => onEditConcentration(null) : undefined}
 					onDismiss={() => setConcentrationHit(null)}

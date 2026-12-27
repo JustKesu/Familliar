@@ -79,6 +79,7 @@ export function buildHeldWeapons(inventory: CharacterInventoryItem[], itemRefs: 
 			}),
 			...(item.pactWeapon ? { pactWeapon: true } : {}),
 			...((ref && isMagicItem(ref)) || item.magicBonus ? { magic: true } : {}),
+			...(ref?.attackNote ? { notes: [ref.attackNote] } : {}),
 		})
 	}
 	return held

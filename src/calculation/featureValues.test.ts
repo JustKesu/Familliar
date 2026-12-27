@@ -74,6 +74,14 @@ describe('featureValue against the generated data (D505)', () => {
 		['Arcane Ward', 'Wizard', 'Abjurer', 6, '13 Hit Points'],
 		['Arcane Recovery', 'Wizard', undefined, 5, 'slots of 3 levels in total'],
 		['Bardic Inspiration', 'Bard', undefined, 10, '1d10'],
+		['Hellfire Claw', 'Barbarian', 'Infernal', 5, '1d6 fire'],
+		['Hellfire Claw', 'Barbarian', 'Infernal', 14, '1d12 fire'],
+		['Field Surgeon', 'Rogue', 'Grim Surgeon', 9, '5d6 healing'],
+		['Transfusion', 'Rogue', 'Grim Surgeon', 12, '3 Temporary Hit Points'],
+		['Transfusion', 'Rogue', 'Grim Surgeon', 13, '6 Temporary Hit Points'],
+		['Hurricane', 'Ranger', 'Rocborne', 15, '15 bludgeoning, half on a save'],
+		['Absorb Magic', 'Paladin', 'Spelldrinker', 3, 'stops spells up to level 2, Temporary Hit Points 5 × spell level + 5'],
+		['Absorb Magic', 'Paladin', 'Spelldrinker', 20, 'stops spells up to level 6, Temporary Hit Points 5 × spell level + 5'],
 	] as const)('%s', (name, className, subclass, level, line) => {
 		expect(at(name, className, level, subclass)).toBe(line)
 	})
@@ -117,6 +125,12 @@ describe('attackRiders (D505)', () => {
 		expect(notes(hero('Barbarian', 9), rage, bow)).toEqual([])
 		const strikes = recordOf('Radiant Strikes', 'Paladin')
 		expect([maul, fist, bow].map((attack) => notes(hero('Paladin', 11), strikes, attack).length)).toEqual([1, 1, 0])
+	})
+
+	it('Hellfire Claw rides on a weapon and on the empty claw', () => {
+		const claw = recordOf('Hellfire Claw', 'Barbarian', 'Infernal')
+		expect(notes(hero('Barbarian', 6), claw, maul)).toEqual(['Hellfire Claw: +1d8 fire (first hit with the claw hand on each of your turns while raging, not included)'])
+		expect(notes(hero('Barbarian', 6), claw, fist)).toHaveLength(1)
 	})
 
 	it.each([

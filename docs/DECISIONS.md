@@ -6861,3 +6861,16 @@ appka nesleduje. V souboji DM se nenabízí nic, NPC to má na svém sheetu.
 (c) Magical Cunning má tlačítko „Regain 2 Pact slots“: vrátí půlku maxima nahoru (od Eldritch Master všechny) a odškrtne použití.
 (d) Great Weapon Master stojí v poznámce u Heavy zbraní jako Rage. Do čísla se nepočítá (D76).
 (e) Bublina s hodem má na mobilu dva řádky místo tří a zavře ji klepnutí kamkoli na ni.
+
+## D509 — Vlastní zbraně a Griffon's Saddlebag
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D77, D216, D456, D487 a D505.
+(a) Vlastní zbraň má ve formuláři zbylé vlastnosti (Finesse, Light, Heavy, Reach, Thrown, Loading, Ammunition, Reload, Burst Fire),
+dosah ve stopách a druh munice. Kopie zbraně je přebírá. Schéma 84 jen přidává pole; starším kopiím se vlastnosti nedoplní, protože
+uložená kopie neví, z čeho vznikla. Mastery vlastní zbraň dál nemá.
+(b) Předmět, který stojí zlomek měďáku (jen Sling Bullet), se kopíruje bez ceny. Armour Class a Strength requirement nejdou zadat záporné.
+(c) Vlastní předmět změněný na druh, který se nedá vzít do ruky ani obléct, ztratí +1 až +3 z řádku.
+(d) Hellfire Claw, Field Surgeon, Transfusion, Hurricane a Absorb Magic ukazují svá čísla podle D505.
+(e) Nimble Lancer (Steel Hawk 3): Lance je Versatile, 1d8 v jedné a 1d12 ve dvou rukou. Jízdu appka nesleduje, píše ji v poznámce.
+(f) Armored Focus (Spelldrinker 15): připomínka koncentrace píše, že u paladinského kouzla se nehází. Neskrývá se, protože appka
+u kouzla neví, za kterou třídu bylo sesláno.

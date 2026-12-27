@@ -1057,11 +1057,19 @@ describe('the migration chain (D69)', () => {
 	describe('version 82 to 83', () => {
 		it('only tags', () => {
 			const before = { schemaVersion: 82, id: '1', name: 'Aria', classes: [{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 4 }], featAsiChoices: [{ level: 4, kind: 'feat', name: 'Elemental Adept', source: 'XPHB', chosenAbility: 'intelligence' }] }
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 83 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D509: a version-83 custom weapon names no further properties. */
+	describe('version 83 to 84', () => {
+		it('only tags', () => {
+			const before = { schemaVersion: 83, id: '1', name: 'Aria', classes: [{ className: 'Rogue', classSource: 'XPHB', subclass: null, level: 1 }], inventory: [{ name: 'Fang', source: 'Custom', quantity: 1, custom: { name: 'Fang', kind: 'weapon', damageDice: '1d8' } }] }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 84 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(83)
+			expect(CURRENT_SCHEMA_VERSION).toBe(84)
 		})
 	})
 

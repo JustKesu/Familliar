@@ -11,6 +11,7 @@ import { loadDataFile } from '../dataLoader/dataLoader'
 import { heldInvocations } from '../featAsi/featInstances'
 import { itemSpellGrants } from '../inventory/customItemGrants'
 import { loadItemRefs } from '../inventory/inventoryData'
+import { itemRefsFor } from '../inventory/nimbleLancer'
 import { loadCombinedSpellParts } from '../sheet/combinedSpells'
 import { buildEquippedGear } from '../sheet/armourClassData'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
@@ -152,7 +153,7 @@ export async function loadNpcOffence(character: Character): Promise<NpcOffence |
 /** `atWill` = the turn it can repeat forever; `spells` = the strongest spell for each of its slots, in no order. */
 export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcOffence | null; spells: SpellTurn[] }> {
 	const [itemRefs, feats, weaponData, spellcastingData, spells, slotData] = await Promise.all([
-		loadItemRefs(),
+		loadItemRefs().then((refs) => itemRefsFor(character, refs)),
 		loadFeatEffectEntries(),
 		loadWeaponAttackData(character),
 		loadSpellcastingAbilityClassData(),

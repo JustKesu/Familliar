@@ -17,7 +17,9 @@ import {
 	customItemRef,
 	CUSTOM_ARMOUR_CATEGORIES,
 	CUSTOM_ITEM_KINDS,
+	AMMUNITION_PROPERTY,
 	CUSTOM_WEAPON_CATEGORIES,
+	CUSTOM_WEAPON_PROPERTIES,
 	CUSTOM_WEAPON_RANGES,
 	equipSlotOf,
 	inventoryRowKey,
@@ -221,6 +223,8 @@ function withMagicBonus(row: CharacterInventoryItem, bonus: MagicItemBonus | nul
 	return { ...row, magicBonus: bonus }
 }
 
+const kindSlot = (kind: CustomItemKind | undefined): 'worn' | 'held' | null => (kind === undefined ? null : equipSlotOf({ name: '', source: CUSTOM_ITEM_SOURCE, customKind: kind }))
+
 const MAGIC_BONUS_NONE = ''
 const MAGIC_BONUS_OPTIONS: MagicItemBonus[] = [1, 2, 3]
 
@@ -270,8 +274,8 @@ function blankCustomItem(): CustomItemDefinition {
  * gives nothing. The draft is local to the form, so this commits per keystroke —
  * unlike CommitNumberField, nothing round-trips through storage while typing.
  */
-/** `text` is the visible label when it differs from the aria-label; `positive` drops zero and negatives, which a fixed speed or sense range cannot be (describeCustomItemProblem would otherwise leave the item unreadable). */
-function OptionalNumberField({ label, text, positive, value, onChange }: { label: string; text?: string; positive?: true; value: number | undefined; onChange: (value: number | undefined) => void }): ReactNode {
+/** `text` is the visible label when it differs from the aria-label; `least` drops anything lower: 1 for a fixed speed or sense range, 0 for Armour Class and the Strength requirement (describeCustomItemProblem would otherwise leave the item unreadable). */
+function OptionalNumberField({ label, text, least = Number.NEGATIVE_INFINITY, value, onChange }: { label: string; text?: string; least?: number; value: number | undefined; onChange: (value: number | undefined) => void }): ReactNode {
 	return (
 		<label>
 			{text ?? label}{' '}
@@ -283,7 +287,7 @@ function OptionalNumberField({ label, text, positive, value, onChange }: { label
 				onChange={(event) => {
 					const text = event.target.value.trim()
 					const parsed = Number(text)
-					onChange(text === '' || !Number.isFinite(parsed) || (positive && Math.trunc(parsed) <= 0) ? undefined : Math.trunc(parsed))
+					onChange(text === '' || !Number.isFinite(parsed) || Math.trunc(parsed) < least ? undefined : Math.trunc(parsed))
 				}}
 			/>
 		</label>
@@ -385,6 +389,19 @@ function CustomItemForm({
 			return next
 		})
 	}
+
+	function toggleWeaponProperty(property: string, checked: boolean): void {
+		const rest = (draft.weaponProperties ?? []).filter((entry) => entry !== property)
+		const next = checked ? [...rest, property] : rest
+		updateOptional('weaponProperties', next.length > 0 ? next : undefined)
+		if (property === AMMUNITION_PROPERTY && !checked) updateOptional('ammoType', undefined)
+	}
+
+	/** What the weapons in the item data fire, so the counter in Actions finds it in the inventory. */
+	const ammoOptions = [...new Set(itemRefs.flatMap((ref) => ref.ammoType ?? []))].map((key) => ({
+		key,
+		name: itemRefs.find((ref) => itemKey(ref).toLowerCase() === key.toLowerCase())?.name ?? key,
+	}))
 
 	function copyFrom(key: string): void {
 		const ref = itemRefs.find((candidate) => itemKey(candidate) === key)
@@ -519,6 +536,7 @@ function CustomItemForm({
 				<p className="sheet__custom-item-armour">
 					<OptionalNumberField
 						label="Custom item armour class"
+						least={0}
 						value={draft.armourClass}
 						onChange={(value) => updateOptional('armourClass', value)}
 					/>{' '}
@@ -561,6 +579,7 @@ function CustomItemForm({
 							</label>{' '}
 							<OptionalNumberField
 								label="Custom item Strength requirement"
+								least={0}
 								value={draft.strengthRequirement}
 								onChange={(value) => updateOptional('strengthRequirement', value)}
 							/>{' '}
@@ -687,6 +706,44 @@ function CustomItemForm({
 								onChange={(event) => updateOptional('damageDice2', event.target.value)}
 							/>
 						</label>
+					)}{' '}
+					<label>
+						Range in feet{' '}
+						<input
+							type="text"
+							className="input--narrow"
+							aria-label="Custom item range in feet"
+							placeholder="20/60"
+							value={draft.weaponDistance ?? ''}
+							onChange={(event) => updateOptional('weaponDistance', event.target.value)}
+						/>
+					</label>{' '}
+					<span className="sheet__damage-type-choice" role="group" aria-label="Custom item weapon properties">
+						Properties:{' '}
+						{CUSTOM_WEAPON_PROPERTIES.map((property) => (
+							<label key={property}>
+								<input
+									type="checkbox"
+									aria-label={`Custom item weapon property: ${property}`}
+									checked={draft.weaponProperties?.includes(property) ?? false}
+									onChange={(event) => toggleWeaponProperty(property, event.target.checked)}
+								/>{' '}
+								{property}
+							</label>
+						))}
+					</span>{' '}
+					{draft.weaponProperties?.includes(AMMUNITION_PROPERTY) && (
+						<label>
+							Ammunition{' '}
+							<select aria-label="Custom item ammunition" value={draft.ammoType ?? ''} onChange={(event) => updateOptional('ammoType', event.target.value)}>
+								<option value="">not set</option>
+								{ammoOptions.map((ammo) => (
+									<option key={ammo.key} value={ammo.key}>
+										{ammo.name}
+									</option>
+								))}
+							</select>
+						</label>
 					)}
 				</p>
 			)}
@@ -699,12 +756,12 @@ function CustomItemForm({
 				<ConditionChoice label="Custom item advantage on saves against" selected={draft.conditionAdvantage} onChange={(names) => updateOptional('conditionAdvantage', names)} />{' '}
 				<OptionalNumberField label="Custom item speed bonus" value={draft.speedBonus} onChange={(value) => updateOptional('speedBonus', value)} />{' '}
 				<OptionalNumberField label="Custom item darkvision" value={draft.darkvision} onChange={(value) => updateOptional('darkvision', value)} />{' '}
-				<OptionalNumberField label="Custom item fly speed" text="Fly speed" positive value={draft.flySpeed} onChange={(value) => updateOptional('flySpeed', value)} />{' '}
-				<OptionalNumberField label="Custom item swim speed" text="Swim speed" positive value={draft.swimSpeed} onChange={(value) => updateOptional('swimSpeed', value)} />{' '}
-				<OptionalNumberField label="Custom item climb speed" text="Climb speed" positive value={draft.climbSpeed} onChange={(value) => updateOptional('climbSpeed', value)} />{' '}
-				<OptionalNumberField label="Custom item blindsight" text="Blindsight" positive value={draft.blindsight} onChange={(value) => updateOptional('blindsight', value)} />{' '}
-				<OptionalNumberField label="Custom item tremorsense" text="Tremorsense" positive value={draft.tremorsense} onChange={(value) => updateOptional('tremorsense', value)} />{' '}
-				<OptionalNumberField label="Custom item truesight" text="Truesight" positive value={draft.truesight} onChange={(value) => updateOptional('truesight', value)} />
+				<OptionalNumberField label="Custom item fly speed" text="Fly speed" least={1} value={draft.flySpeed} onChange={(value) => updateOptional('flySpeed', value)} />{' '}
+				<OptionalNumberField label="Custom item swim speed" text="Swim speed" least={1} value={draft.swimSpeed} onChange={(value) => updateOptional('swimSpeed', value)} />{' '}
+				<OptionalNumberField label="Custom item climb speed" text="Climb speed" least={1} value={draft.climbSpeed} onChange={(value) => updateOptional('climbSpeed', value)} />{' '}
+				<OptionalNumberField label="Custom item blindsight" text="Blindsight" least={1} value={draft.blindsight} onChange={(value) => updateOptional('blindsight', value)} />{' '}
+				<OptionalNumberField label="Custom item tremorsense" text="Tremorsense" least={1} value={draft.tremorsense} onChange={(value) => updateOptional('tremorsense', value)} />{' '}
+				<OptionalNumberField label="Custom item truesight" text="Truesight" least={1} value={draft.truesight} onChange={(value) => updateOptional('truesight', value)} />
 			</p>
 
 			<CustomItemBonusList rows={bonusRows} onChange={setBonusRows} />
@@ -1012,6 +1069,8 @@ export function ManageInventoryPanel({
 			// D219: a spent count goes with a spell the edit removed, and never stays above a lowered count.
 			let next = mapItemSpellUses({ ...row, name: custom.name, custom }, (spent, spell) => (spell && spell.uses.kind !== 'atWill' ? Math.min(spent, spell.uses.count) : 0))
 			if (custom.requiresAttunement !== true) next = unattuned(next)
+			// The Magic bonus select is offered on equippable kinds only, so an edit away from one would leave a "+1" nothing can remove.
+			if (kindSlot(row.custom?.kind) !== null && kindSlot(custom.kind) === null) next = withMagicBonus(next, null)
 			if (next.equipped !== undefined && equipSlotOf(customItemRef(custom, row.source)) !== next.equipped) return putDown(next)
 			return next
 		})

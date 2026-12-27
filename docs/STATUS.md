@@ -7,7 +7,7 @@ Starý STATUS: `git show 17bac40:docs/STATUS.md`.
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 83 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 84 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
@@ -170,7 +170,7 @@ Utracené nad maximem se kreslí min(spent, max), uložené zůstává (D416).
 
 ### Kostky podle úrovně a útoky podtříd (D503–D505)
 `FEATURE_VALUES`, u útoků `attackRiders` (`calculation/featureValues.ts`). Zbraně a útoky podtříd: `calculation/subclassWeapons.ts`, Astral Arms v `weaponAttacks.ts`. Kouzla jen
-z textu: `SUBCLASS_TEXT_GRANTS`. e2e `classKits`.
+z textu: `SUBCLASS_TEXT_GRANTS`. Lance Steel Hawka: `inventory/nimbleLancer.ts` (D509). e2e `classKits`, `homebrewFixes`.
 
 ### Pooly zdrojů
 Pravidlo odpočinku v jiném rysu, než který obnovuje: `shortRestFromOtherFeature`, `shortRestLowersExhaustion` (`resources.ts`, D499), e2e `restRecovery`.

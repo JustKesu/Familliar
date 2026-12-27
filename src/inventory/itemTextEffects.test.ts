@@ -12,7 +12,8 @@ import { buildDeathSaveBonuses, buildItemFlatBonusGrants, buildUnarmedItemBonus 
 import { buildItemConditionGrants, conditionsGranted, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
 import { buildHeldWeapons } from '../sheet/weaponAttackData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
-import { customItemFromRef, equipSlotOf, extractItemRefs } from './inventoryData'
+import { customItemFromRef, customItemRef, describeCustomItemProblem, equipSlotOf, extractItemRefs, handsRequiredOf, isWeapon, type ItemRef } from './inventoryData'
+import { itemRefsFor } from './nimbleLancer'
 import { ITEM_TEXT_EFFECTS } from './itemTextEffects'
 
 const items = JSON.parse(readFileSync('data/items.json', 'utf8')) as { name: string; entries?: unknown[] }[]
@@ -216,5 +217,31 @@ describe('defenses, checks and attacks', () => {
 	it('a custom copy keeps the steady effects and drops the conditional bonus', () => {
 		expect(customItemFromRef(refs.find((ref) => ref.name === 'Rod of Alertness')!).bonuses).toBeUndefined()
 		expect(customItemFromRef(refs.find((ref) => ref.name === 'Cloak of the Manta Ray')!).swimSpeed).toBe(60)
+	})
+	it('every item copies into a readable custom item, and a weapon keeps its properties, range and ammunition (D509)', () => {
+		const weaponFields = (ref: ItemRef) => ({ properties: [...(ref.propertyFull ?? [])].sort(), range: ref.range, ammoType: ref.ammoType, dmg1: ref.dmg1, dmg2: ref.dmg2 })
+		for (const ref of refs) {
+			const copy = customItemFromRef(ref)
+			expect(describeCustomItemProblem(copy), ref.name).toBeNull()
+			if (isWeapon(ref)) expect(weaponFields(customItemRef(copy, 'Custom')), ref.name).toEqual(weaponFields(ref))
+		}
+	})
+	it('a copied Rapier attacks with the higher of Strength and Dexterity', () => {
+		const custom = customItemFromRef(refs.find((ref) => ref.name === 'Rapier' && ref.source === 'XPHB')!)
+		const [attack] = computeWeaponAttacks(hero, buildHeldWeapons([row('Rapier', { source: 'Custom', custom, equipped: 'held' })], refs), [])
+		expect(attack.abilityChoice?.options).toEqual(['strength', 'dexterity'])
+	})
+	it('Nimble Lancer makes the Lance Versatile for a Steel Hawk of level 3, and nobody else (D509)', () => {
+		const hawk = (level: number) => ({ classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: 'Steel Hawk', level }] })
+		const lance = refs.find((ref) => ref.name === 'Lance')!
+		// The dice are the feature's own words; the record must still say them.
+		expect(readFileSync('data/subclass-features.json', 'utf8')).toMatch(/Lances have the \S*\s?versatile/i)
+		expect(itemRefsFor(hawk(2), refs)).toBe(refs)
+		const changed = itemRefsFor(hawk(3), refs).find((ref) => ref.name === 'Lance')!
+		expect(changed).toMatchObject({ dmg1: '1d8', dmg2: '1d12' })
+		expect([handsRequiredOf(lance, undefined), handsRequiredOf(changed, undefined), handsRequiredOf(changed, 'two-handed')]).toEqual([2, 1, 2])
+		const [attack] = computeWeaponAttacks(hero, buildHeldWeapons([row('Lance', { equipped: 'held' })], itemRefsFor(hawk(3), refs)), [])
+		expect(attack.damage.status === 'known' && attack.damage.value.dice).toBe('1d8')
+		expect(attack.notes.join()).toContain('Nimble Lancer')
 	})
 })

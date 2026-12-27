@@ -1014,6 +1014,13 @@ Průzkum F-41 nad data/items.json (947 předmětů):
 - 63 obyčejných XPHB předmětů má cenu i váhu, ale žádné `entries` (např. Battleaxe,
   Blowgun, Breastplate). Magické XDMG předměty s `entries` nemají `value` v 432 případech.
 - ItemRef nese `value` i `weight`; zobrazuje je detail na záložce Inventory (D368).
+- `value` není vždy celé číslo: jediná výjimka je Sling Bullet|XPHB, zlomek měďáku (D509).
+
+### Weapon properties of all weapons (D509)
+
+`propertyFull` over data/items.json has 11 values: Versatile 45, Two-Handed 20, Ammunition 17, Thrown 16, Light 14, Finesse 10,
+Heavy 10, Reload 8, Loading 6, Reach 5, Burst Fire 1. `range` ("80/320") is on 33 weapons. The only lance is Lance|XPHB. The copy test in
+`itemTextEffects.test.ts` fails when a new property appears.
 
 ### Ammunition and charges — the only structured spend-and-refresh fields
 `ammoType` on a weapon names the exact ammunition item code that weapon

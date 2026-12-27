@@ -100,6 +100,8 @@ export interface ItemRef {
 	 * 13 items carry it, 5 of them ammunition (Arrows (20), Bolts (20), …).
 	 */
 	packContents?: { item: string; quantity: number }[]
+	/** Never in the data: what a class feature changes about this weapon, shown beside its attack (nimbleLancer.ts). */
+	attackNote?: string
 	/**
 	 * True when items.json `reqAttune` says the item is attuned to before it
 	 * works (slice d). 272 items carry the field: 174 as boolean `true`, 98 as a
@@ -432,6 +434,10 @@ export function equipSlotOf(ref: ItemRef): 'worn' | 'held' | null {
 /** propertyFull's own spelling for the two properties that decide hand occupancy; nothing in the data carries both (this slice's survey). */
 const TWO_HANDED_PROPERTY = 'Two-Handed'
 const VERSATILE_PROPERTY = 'Versatile'
+export const AMMUNITION_PROPERTY = 'Ammunition'
+
+/** D509: every other property in the data; itemTextEffects.test.ts checks that the list is complete. */
+export const CUSTOM_WEAPON_PROPERTIES: readonly string[] = [AMMUNITION_PROPERTY, 'Burst Fire', 'Finesse', 'Heavy', 'Light', 'Loading', 'Reach', 'Reload', 'Thrown']
 
 function hasWeaponProperty(ref: ItemRef, property: string): boolean {
 	return (ref.propertyFull ?? []).includes(property)
@@ -450,7 +456,7 @@ export function isVersatileWeapon(ref: ItemRef): boolean {
  * the player chose.
  *
  * A CUSTOM weapon reaches the same rule through `propertyFull`, built from the
- * definition's own `twoHanded`/`versatile` flags (customWeaponHandProperties)
+ * definition's own `twoHanded`/`versatile` flags (customWeaponProperties)
  * — one hand unless the player declared otherwise, same as a real item.
  */
 export function handsRequiredOf(ref: ItemRef, grip: WeaponGrip | undefined): number | null {
@@ -770,7 +776,7 @@ function customStructuralFields(custom: CustomItemDefinition): Partial<ItemRef> 
 				...(custom.weaponCategory !== undefined ? { weaponCategory: custom.weaponCategory } : {}),
 				...(custom.damageDice !== undefined && custom.damageDice !== '' ? { dmg1: custom.damageDice } : {}),
 				...(custom.damageType !== undefined && custom.damageType !== '' ? { dmgTypeFull: custom.damageType } : {}),
-				...customWeaponHandProperties(custom),
+				...customWeaponProperties(custom),
 			}
 		case 'armour':
 			return {
@@ -795,12 +801,14 @@ function customStructuralFields(custom: CustomItemDefinition): Partial<ItemRef> 
  * switch to (isVersatileWeapon reads `propertyFull` alone to decide whether
  * to offer the control at all).
  */
-function customWeaponHandProperties(custom: CustomItemDefinition): Partial<ItemRef> {
-	const propertyFull: string[] = []
+function customWeaponProperties(custom: CustomItemDefinition): Partial<ItemRef> {
+	const propertyFull = [...(custom.weaponProperties ?? [])]
 	if (custom.twoHanded === true) propertyFull.push(TWO_HANDED_PROPERTY)
 	if (custom.versatile === true) propertyFull.push(VERSATILE_PROPERTY)
 	return {
-		...(propertyFull.length > 0 ? { propertyFull } : {}),
+		...(propertyFull.length > 0 ? { propertyFull: propertyFull.sort(compareText) } : {}),
+		...(custom.weaponDistance !== undefined && custom.weaponDistance !== '' ? { range: custom.weaponDistance } : {}),
+		...(custom.ammoType !== undefined && propertyFull.includes(AMMUNITION_PROPERTY) ? { ammoType: custom.ammoType } : {}),
 		...(custom.versatile === true && custom.damageDice2 !== undefined && custom.damageDice2 !== '' ? { dmg2: custom.damageDice2 } : {}),
 	}
 }
@@ -960,6 +968,15 @@ export function describeCustomItemProblem(custom: unknown): string | null {
 	if (record['twoHanded'] !== undefined && record['twoHanded'] !== true) return 'its two-handed flag must be true when present'
 	if (record['versatile'] !== undefined && record['versatile'] !== true) return 'its versatile flag must be true when present'
 	if (record['damageDice2'] !== undefined && typeof record['damageDice2'] !== 'string') return 'its second damage dice must be text'
+	const properties = record['weaponProperties']
+	if (properties !== undefined) {
+		if (!Array.isArray(properties)) return 'its weapon properties must be a list'
+		const unknownProperty = properties.find((entry) => !CUSTOM_WEAPON_PROPERTIES.includes(entry as string))
+		if (unknownProperty !== undefined) return `its weapon property "${String(unknownProperty)}" is not one of ${CUSTOM_WEAPON_PROPERTIES.join(', ')}`
+		if (new Set(properties).size !== properties.length) return 'its weapon properties list the same property more than once'
+	}
+	if (record['weaponDistance'] !== undefined && typeof record['weaponDistance'] !== 'string') return 'its range in feet must be text'
+	if (record['ammoType'] !== undefined && typeof record['ammoType'] !== 'string') return 'its ammunition must be text'
 	for (const key of ['resist', 'immune'] as const) {
 		const value = record[key]
 		if (value === undefined) continue
@@ -1205,10 +1222,12 @@ export function customItemFromRef(ref: ItemRef): CustomItemDefinition {
 		bonuses.push({ target: 'weaponAttack', amount: ref.bonusWeapon }, { target: 'weaponDamage', amount: ref.bonusWeapon })
 	}
 	bonuses.push(...(ref.customBonuses ?? []))
+	const weaponProperties = (ref.propertyFull ?? []).filter((property) => CUSTOM_WEAPON_PROPERTIES.includes(property))
 	return {
 		name: ref.name,
 		kind,
-		...(typeof ref.value === 'number' ? { valueCopper: ref.value } : {}),
+		// One Sling Bullet costs a fraction of a copper piece, which a definition cannot hold; no price beats a wrong one.
+		...(Number.isInteger(ref.value) ? { valueCopper: ref.value } : {}),
 		...(ref.requiresAttunement === true ? { requiresAttunement: true as const } : {}),
 		...(ref.attunementCondition !== undefined ? { attunementCondition: ref.attunementCondition } : {}),
 		...(kind === 'weapon'
@@ -1220,6 +1239,9 @@ export function customItemFromRef(ref: ItemRef): CustomItemDefinition {
 					...(hasWeaponProperty(ref, TWO_HANDED_PROPERTY) ? { twoHanded: true as const } : {}),
 					...(hasWeaponProperty(ref, VERSATILE_PROPERTY) ? { versatile: true as const } : {}),
 					...(ref.dmg2 !== undefined ? { damageDice2: ref.dmg2 } : {}),
+					...(weaponProperties.length > 0 ? { weaponProperties } : {}),
+					...(ref.range !== undefined ? { weaponDistance: ref.range } : {}),
+					...(ref.ammoType !== undefined ? { ammoType: ref.ammoType } : {}),
 				}
 			: {}),
 		...((kind === 'armour' || kind === 'shield') && typeof ref.ac === 'number' ? { armourClass: ref.ac } : {}),

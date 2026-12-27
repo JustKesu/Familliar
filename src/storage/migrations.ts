@@ -710,6 +710,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 83 adds FeatChoiceDetails.damageType and .options (D502). A version-82 feat has them not chosen yet — the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 83 }),
 	},
+	{
+		from: 83,
+		to: 84,
+		/* 84 adds CustomItemDefinition.weaponProperties, .weaponDistance and .ammoType (D509). What a version-83 copy was made from is not stored, so the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 84 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [
