@@ -3,9 +3,9 @@ import type { SpellActionData } from './spellActionRowData'
 
 type SpellRiderNote = (attack: AttackTraits, foeSlayer: boolean) => string | null
 
-const weapon = (note: string): SpellRiderNote => (attack) => (attack.unarmed || attack.spell ? null : note)
-const nonmagicalWeapon = (note: string): SpellRiderNote => (attack) => (attack.unarmed || attack.spell || attack.magic ? null : note)
-const weaponOrUnarmed = (note: string): SpellRiderNote => (attack) => (attack.spell ? null : note)
+const weapon = (note: string): SpellRiderNote => (attack) => (attack.unarmed || attack.spell || attack.form ? null : note)
+const nonmagicalWeapon = (note: string): SpellRiderNote => (attack) => (attack.unarmed || attack.spell || attack.form || attack.magic ? null : note)
+const weaponOrUnarmed = (note: string): SpellRiderNote => (attack) => (attack.spell || attack.form ? null : note)
 const melee = (note: string): SpellRiderNote => (attack) => (attack.melee || attack.unarmed ? note : null)
 const every = (note: string): SpellRiderNote => () => note
 
@@ -29,11 +29,12 @@ const SPELL_RIDERS: Record<string, SpellRiderNote> = {
 	'Enlarge/Reduce': weaponOrUnarmed('+1d4 while enlarged'),
 	'Spirit Shroud': every('+1d8 radiant, necrotic or cold within 10 ft. (+1d8 per two slot levels above 3)'),
 	'Conjure Minor Elementals': every('+2d8 acid, cold, fire or lightning within 15 ft. (+2d8 per slot level above 4)'),
-	'Fount of Moonlight': melee('+2d6 radiant'),
+	'Fount of Moonlight': (attack) => (attack.form ? '+2d6 radiant on a melee hit' : melee('+2d6 radiant')(attack, false)),
 	'Absorb Elements': melee('+1d6 on your first melee hit next turn (+1d6 per slot level above 1)'),
 	'Zephyr Strike': weapon('Advantage and +1d8 force on one attack'),
 	"Tenser's Transformation": weapon('Advantage and +2d12 force'),
 	'Guardian of Nature': (attack) => {
+		if (attack.form) return 'Advantage as Primal Beast if the attack uses Strength, as Great Tree if it uses Dexterity'
 		const beast = [...(attack.strength ? ['Advantage'] : []), ...(attack.melee && !attack.unarmed && !attack.spell ? ['+1d6 force'] : [])]
 		if (beast.length > 0) return `${beast.join(' and ')} as Primal Beast`
 		return attack.ability === 'dexterity' || attack.ability === 'wisdom' ? 'Advantage as Great Tree' : null
@@ -49,12 +50,12 @@ const WITHOUT_CONCENTRATION = new Set(['Absorb Elements', 'Bestow Curse'])
 export const WEAPON_SPELL_RIDERS: readonly string[] = Object.keys(SPELL_RIDERS)
 
 /** Named beside the attack, never in its numbers: the app does not know whether the spell is running (D76). */
-export function weaponSpellRiders(spellNames: readonly string[], foeSlayer: boolean): AttackRider[] {
+export function weaponSpellRiders(spellNames: readonly string[], foeSlayer: boolean, group = 'If cast (not included)'): AttackRider[] {
 	const known = new Set(spellNames)
 	return Object.entries(SPELL_RIDERS)
 		.filter(([name]) => known.has(name))
 		.map(([name, note]) => ({
-			group: 'If cast (not included)',
+			group,
 			applies: (attack) => (!attack.spell?.concentration || WITHOUT_CONCENTRATION.has(name)) && note(attack, foeSlayer) !== null,
 			note: (attack) => `${name} ${note(attack, foeSlayer)}`,
 		}))

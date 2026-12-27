@@ -1,6 +1,7 @@
 import { ABILITIES, type Ability } from '../abilities/abilityScores'
 import { abilityModifier, type AbilityScoreValue } from '../calculation/abilityScores'
 import type { SavingThrowValue } from '../calculation/savingThrows'
+import { FORM_ATTACK, riderNotesFor, type AttackRider } from '../calculation/featureValues'
 import { SKILL_ABILITIES, SKILLS, type Skill, type SkillValue } from '../calculation/skills'
 import type { Calculated } from '../calculation/types'
 import type { Beast } from './beastData'
@@ -93,4 +94,13 @@ export function wildShapeFormNotes(featureNames: ReadonlySet<string>): string[] 
 	if (featureNames.has('Improved Circle Forms')) notes.push('Each attack can deal Radiant damage instead of its normal type (Lunar Radiance).')
 	if (featureNames.has('Lunar Form')) notes.push('Once per turn a hit deals an extra 2d10 Radiant damage (Improved Lunar Radiance).')
 	return notes
+}
+
+/**
+ * D528: what the druid's running spells, class features and worn items add to the form's attacks. The stat block's
+ * attacks are prose, so this stands above them. Wild Shape (XPHB): a spell already cast goes on, equipment that merges has no effect.
+ */
+export function wildShapeAttackNotes(beast: Beast, riders: readonly AttackRider[], itemNotes: readonly string[]): string[] {
+	if (!JSON.stringify([beast.action, beast.bonus]).includes('{@atkr')) return []
+	return [...riderNotesFor(FORM_ATTACK, riders), ...itemNotes.map((note) => `${note}, only while the form wears the item. An item merged into the form has no effect.`)]
 }

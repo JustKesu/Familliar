@@ -2583,6 +2583,8 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
 - Of those 20, six change any attack roll and so a spell attack too (Hex, Hunter's Mark, Bestow Curse, Bless, Spirit Shroud, Conjure Minor
   Elementals), Fount of Moonlight and Absorb Elements only a melee one, Guardian of Nature a Wisdom or Dexterity one. Crusader's Mantle and
   Enlarge/Reduce say "weapon or Unarmed Strike". Of these nine only Absorb Elements, and Bestow Curse from slot 5, need no Concentration (D525).
+- A Beast form's attack is neither a weapon nor an Unarmed Strike: Primal Strike (XPHB) says "a weapon or a Beast form's attack". Of the 89
+  Beasts in `beasts.json` only the Ape also has a ranged attack and only the Seahorse has none; which ability an attack uses is not said (D528).
 - No tag for what a higher slot changes besides an increment: 12 durations (two of them drop Concentration), Vortex Warp's
   range, replaced dice (Shadow Blade, Elemental Weapon), the number of hits (Magic Missile, Scorching Ray, Spellfire Flare).
   Hand table `src/spells/spellAtSlot.ts`; its test reads the prose and fails on a spell that is missing there.

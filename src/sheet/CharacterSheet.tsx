@@ -54,7 +54,7 @@ import { computeSpellCounts, type ClassSpellCountData } from '../calculation/spe
 import { preparedSubclassGrants } from '../spells/alsoCastableWithSlot'
 import { loadSpellCountClassData } from '../spells/spellCountClassData'
 import { WILD_SHAPE_CLASS_NAME, wildShapeLimitsFor } from '../beasts/wildShapeData'
-import { wildShapeFormNotes, wildShapeStats } from '../beasts/wildShapeStats'
+import { wildShapeAttackNotes, wildShapeFormNotes, wildShapeStats } from '../beasts/wildShapeStats'
 import { circleFormsArmourClass, wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
 import { computeDarkvision, computeSize, computeSpeed, type GrantedDarkvision, type SpeciesTraitsData } from '../calculation/speciesTraits'
 import { type Calculated } from '../calculation/types'
@@ -2714,7 +2714,9 @@ function CharacterSheetBody({
 	const saveAdvantageList = saveAdvantagesOf(character, itemRefs ?? [], feats)
 	const saveAdvantages = saveAdvantageList.map(({ line }) => line)
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
-	const castRiders = weaponSpellRiders([...combinedSpells, ...itemSpells.map((spell) => spell.entry)].map((entry) => entry.name), riders.foeSlayer)
+	const castableNames = [...combinedSpells, ...itemSpells.map((spell) => spell.entry)].map((entry) => entry.name)
+	const castRiders = weaponSpellRiders(castableNames, riders.foeSlayer)
+	const featureRiders = attackRiders(character, grantedFeatures, featureValueInputs)
 	const spellActions = spellActionRows(
 		combinedSpells,
 		spellDetails,
@@ -2741,7 +2743,7 @@ function CharacterSheetBody({
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
 	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, [
-		...attackRiders(character, grantedFeatures, featureValueInputs),
+		...featureRiders,
 		...castRiders,
 	]), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants, castRiders)]
 		// An attack that could not be worked out only says why.
@@ -3153,6 +3155,12 @@ function CharacterSheetBody({
 		drawer?.kind === 'beast' && drawer.wildShape
 			? wildShapeStats(drawer.beast, { abilityScores, savingThrows, skills, proficiencyBonus, initiative, passivePerception, increasedToughness: grantedFeatureNames.has('Improved Circle Forms') }, beastInitiative(drawer.beast))
 			: null
+	const openedFormNotes = openedForm
+		? [
+				...wildShapeFormNotes(grantedFeatureNames),
+				...wildShapeAttackNotes(openedForm.beast, [...featureRiders, ...weaponSpellRiders(castableNames, riders.foeSlayer, 'If already cast (not included)')], itemAttackNotes),
+			]
+		: []
 	// The Manage Extras button needs a category the character has AND the callback that edits it.
 	// R11b (D213): stored extras keep the button too, so a familiar or Wild Shape form left behind by a lost spell/class can still be deleted.
 	const canManageExtras =
@@ -4312,7 +4320,7 @@ function CharacterSheetBody({
 						</p>
 					)}
 					{drawer.familiar && <p className="beast__note">{familiarAttackNote}</p>}
-					{openedForm && wildShapeFormNotes(grantedFeatureNames).map((note) => <p key={note} className="beast__note">{note}</p>)}
+					{openedFormNotes.map((note) => <p key={note} className="beast__note">{note}</p>)}
 					{drawer.wildShape && !openedForm && <UnresolvedValue reason="Your own scores are not complete, so this is the Beast's stat block without your Intelligence, Wisdom, Charisma and proficiencies." />}
 					<BeastStatBody
 						beast={openedForm?.beast ?? drawer.beast}
