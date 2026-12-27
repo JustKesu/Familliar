@@ -44,7 +44,7 @@ import { magicalCunningSlots, slotOffers, slotRefreshes, type SlotOffer } from '
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
 import { computeSavingThrows, deathSaveMode, deathSaveProficiency, deathSaveRegainsFrom, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
-import { computePassiveInsight, computePassiveInvestigation, computePassivePerception, computeSkills, SKILL_ABILITIES, SKILL_LABELS, SKILLS, type Skill, type SkillValue } from '../calculation/skills'
+import { computePassiveInsight, computePassiveInvestigation, computePassivePerception, computeSkills, SKILL_ABILITIES, SKILL_LABELS, SKILLS, withArmourStealthNote, type Skill, type SkillValue } from '../calculation/skills'
 import { ABILITY_ABBREVIATIONS, type AbilityAbbreviation } from '../calculation/abilityAbbreviations'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting, type ClassSpellcastingAbility } from '../calculation/spellcasting'
 import { itemSpellGrants, withItemSpellSpent } from '../inventory/customItemGrants'
@@ -2584,6 +2584,7 @@ function CharacterSheetBody({
 	const armourTraining = weaponAttackDataError === null ? weaponAttackData?.proficiencies.armor.map((entry) => entry.key) : undefined
 	const equippedGear = buildEquippedGear(character.inventory ?? [], itemRefs ?? [], armourTraining)
 	const armourClass = computeArmourClass(character, gearInArmorModel(character, equippedGear), acFormulaKeys, feats, itemFlatBonuses.armourClass, itemAbilityGrants)
+	const shownSkills = withArmourStealthNote(skills, armourClass.status === 'known' ? armourClass.value.stealthDisadvantage : [])
 	/* Step 7 slice e2b: an item's own speed adjustment arrives through the same `adjustments` parameter slice b's heavy-armour penalty does. */
 	const speed = computeSpeed(character, speciesTraitsData, [
 		/* D486, Arcane Armor: "If the armor normally has a Strength requirement, the Arcane Armor lacks this requirement for you." */
@@ -4317,7 +4318,7 @@ function CharacterSheetBody({
 
 			{drawer?.kind === 'skill' && (
 				<Drawer title={SKILL_LABELS[drawer.skill]} onClose={() => setDrawer(null)}>
-					<RowBreakdown result={skills[drawer.skill]} />
+					<RowBreakdown result={shownSkills[drawer.skill]} />
 					<RuleTextRow texts={ruleTexts} kind="skill" name={SKILL_LABELS[drawer.skill]} label={`${SKILL_LABELS[drawer.skill]} description`} />
 				</Drawer>
 			)}
@@ -4347,7 +4348,7 @@ function CharacterSheetBody({
 					<RuleTextRow texts={ruleTexts} kind="variantrule" name="Expertise" />
 					{SKILLS.map((skill) => (
 						<DrawerSection key={skill} title={SKILL_LABELS[skill]}>
-							<RowBreakdown result={skills[skill]} />
+							<RowBreakdown result={shownSkills[skill]} />
 							<RuleTextRow texts={ruleTexts} kind="skill" name={SKILL_LABELS[skill]} label={`${SKILL_LABELS[skill]} description`} />
 						</DrawerSection>
 					))}

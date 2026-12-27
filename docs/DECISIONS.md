@@ -6990,3 +6990,16 @@ počítá se sesílací vlastností, k tomu Radiant kostky podle úrovně (stoj�
 (c) Bez vhodné zbraně v ruce zůstane řádek kouzla s poznámkou, co potřebuje.
 (d) Když kouzlo dává víc zdrojů, platí ten s nejvyšší vlastností. Great Weapon Master se nepřipomíná, platí jen pro Attack action.
 (e) Odhad CR a souboje ho počítá jako jeden zásah i s kostkami navíc.
+
+## D521 — Předměty s výhodou na dovednosti a iniciativu, nevýhoda z předmětů
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482 a D518. Čísla se nemění, výhoda se dál jen píše (D482 c).
+(a) Nově píše výhodu v rozpisu dovednosti devět předmětů: Belt of Dwarvenkind, Book of Exalted Deeds, Book of Vile Darkness, Demonomicon of
+Iggwilv, Eyes of Minute Seeing, Garb of Light and Shadow, Genie Robe, Talisman of the Sphere a Winter Camouflage.
+Řádek vždy říká, kdy platí. U iniciativy nechybělo nic.
+(b) Když text dovednost nejmenuje, řádek je u všech, které podle pravidel připadají v úvahu: „ovlivnit“ = Deception, Intimidation,
+Performance, Persuasion (akce Influence), „vybavit si“ = Arcana, History, Nature, Religion (akce Study).
+(c) Bez řádku zůstává, co se musí použít, vypít nebo nanést (Crowbar, Perfume, Potion of Climbing…), Costume (nejmenuje, jaký hod)
+a Baba Yaga's Mortar and Pestle (hod na nástroj, ten sheet nemá).
+(d) Žádný předmět v datech nedává svému nositeli stálou nevýhodu na jeho hody. Jediná je Stealth ve zbroji: dřív stála jen u AC,
+teď i v rozpisu Stealth.

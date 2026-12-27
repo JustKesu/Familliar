@@ -77,6 +77,27 @@ test('c2: at 390 px worn Dragon Scale Mail helps against dragon breath, a shield
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })
 
+for (const width of [1280, 390]) {
+  test(`c3: at ${width} px a skill names the Advantage of an item and the Disadvantage of worn armour (D521)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await open(page, [
+      { name: 'Winter Camouflage', source: 'FRHoF', quantity: 1 },
+      { name: 'Chain Mail', source: 'XPHB', quantity: 1, equipped: 'worn' },
+      attuned('Belt of Dwarvenkind'),
+    ])
+    await page.getByRole('button', { name: 'Skills details' }).click()
+    const skills = page.getByRole('dialog')
+    await expect(skills).toContainText('Winter Camouflage: Advantage on Dexterity (Stealth) checks in an appropriate environment')
+    await expect(skills).toContainText('Chain Mail: Disadvantage on Dexterity (Stealth) checks')
+    await expect(skills).toContainText('Belt of Dwarvenkind: Advantage on Charisma (Persuasion) checks to interact with dwarves and duergar')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    if (process.env.SHOTS) {
+      await skills.getByText(/Chain Mail: Disadvantage/).scrollIntoViewIfNeeded()
+      await page.screenshot({ path: `/tmp/z/skills-${width}.png` })
+    }
+  })
+}
+
 test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {

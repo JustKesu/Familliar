@@ -213,6 +213,13 @@ export function computeSkills(
 	>
 }
 
+/** D521: worn armour's Disadvantage, named on Stealth itself; like every Advantage on a check it changes no number (D482). */
+export function withArmourStealthNote(skills: Record<Skill, Calculated<SkillValue>>, armourNames: readonly string[]): Record<Skill, Calculated<SkillValue>> {
+	if (skills.stealth.status === 'unknown' || armourNames.length === 0) return skills
+	const notes = armourNames.map((source) => ({ source, amount: 0, note: 'Disadvantage on Dexterity (Stealth) checks' }))
+	return { ...skills, stealth: { ...skills.stealth, breakdown: [...skills.stealth.breakdown, ...notes] } }
+}
+
 /**
  * D48 — 10 + the named skill's bonus, so a bonus to the skill raises it too (PHB: every modifier to the check).
  * `passiveBonuses` (R14a1) reach this value only, never the skill roll.

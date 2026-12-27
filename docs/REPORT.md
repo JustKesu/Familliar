@@ -1,31 +1,31 @@
-# Report: True Strike has its own attack line (27. 12. 2026)
+# Report: item Advantage on skills and Initiative, item Disadvantage (27. 12. 2026)
 
-Task: True Strike had no weapon attack line on the sheet and was missing from the CR estimate; check for other spells like it.
+Task: go through the items that give Advantage on skill checks or Initiative and those that give Disadvantage on rolls, add what
+`src/inventory/itemTextEffects.ts` lacks, and add a guard test like the one for saves (D518).
 
-Data (`scripts/investigate-weapon-spells.mjs`, all 512 spells): only Booming Blade, Green-Flame Blade and True Strike attack with the
-weapon used in the casting. True Strike has neither `spellAttack` nor `savingThrow`, which is why it was skipped. Written to DATA.md.
+Data (`scripts/investigate-item-advantages.mjs`, all 947 items): nothing was missing for Initiative. Nine steady items were missing for
+skills. No item puts a steady Disadvantage on its bearer's own rolls. Written to DATA.md.
 
-Changed (D520):
-- `src/sheet/trueStrike.ts` (new): one more `HeldWeapon` per held weapon the character is proficient with (or the pact weapon), with
-  `spell` = ability and extra dice. `computeWeaponAttacks` uses that ability for both rolls. Ammunition, magic bonus, fighting
-  styles and critical range work as on the plain line.
-- `CharacterSheet.tsx`: the lines stand after the weapons on the Actions tab; the plain spell row shows only when there is no such line.
-- `spellActionRowData.ts`: True Strike is a weapon cantrip with its own note, on the Spells tab too; `SpellCaster` carries `ability`.
-- `npcCr.ts`: True Strike counts as one hit with its extra dice, never multiplied by Extra Attack.
+Changed (D521):
+- `itemTextEffects.ts`: notes for Belt of Dwarvenkind, Book of Exalted Deeds, Book of Vile Darkness, Demonomicon of Iggwilv, Eyes of
+  Minute Seeing, Garb of Light and Shadow, Genie Robe, Talisman of the Sphere, Winter Camouflage. Each names its condition.
+- `skills.ts` `withArmourStealthNote`, used in `CharacterSheet.tsx`: worn armour's Disadvantage also stands in the Stealth breakdown.
+  Before, only the Armour Class card said it. Steel Hawk 7 and the Infiltrator model still cancel it.
+- `itemTextEffects.test.ts`: two guards, one for Advantage on checks and Initiative, one for any Disadvantage, with named exceptions.
 
-No saved data changed, schemas stay at 85 and 9.
+No number and no saved data changed.
 
-Verified: typecheck, validate-data, unit tests, full e2e on 4 workers. New scenarios in `e2e/spellAtSlot.spec.ts` at 1280 and 390 px;
-screenshots looked at in both widths.
+Verified: typecheck, validate-data, unit tests, full e2e. New scenario c3 in `e2e/itemTextEffects.spec.ts` at 1280 and 390 px;
+screenshot looked at.
 
 Rozhodnutí v kódu:
-- All of D520 was chosen by Claude. Feature-made weapons (Psychic Blade, claws, Armorer's weapon) and Unarmed Strikes get no line.
-- The Radiant dice stand beside the roll like Lifedrinker's; the choice of Radiant for the weapon's own dice is a note.
-- A custom item's True Strike with a fixed attack bonus has no known ability, so it makes no line.
+- All of D521 was chosen by Claude. A check with no named skill is noted on every skill the rules table for it lists.
 
-Left as it is:
-- Shillelagh changes later attacks for a minute, so it is not a spell that attacks. The sheet and the estimate do not count it yet;
-  the same `spell` field would carry it, with the die by level.
-- A cantrip in place of one attack (Eldritch Knight, Bladesinger, Valor) is not in the estimate, for Booming Blade neither.
+For the user to decide:
+- Passive Perception with steady Advantage (Sentinel Shield, Rod of Alertness, Ioun Stone of Awareness). The rules add 5; the app only
+  writes the Advantage (D482 c). Recommended: add the 5 for these three, not for items limited to sight or another condition.
+
+Found, not done: Rings of Elemental Command give Advantage on attack rolls against Elementals; the attack lines do not say it. No
+survey of item Advantage on attack rolls has been made.
 
 Manual browser check for the user: none needed.

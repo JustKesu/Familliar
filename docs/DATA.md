@@ -2499,6 +2499,9 @@ its test holds every row against the text.
 - Advantage on saves (D518): 28 items plus Candle of Invocation ("D20 Test") name it. 20 are steady and in the table, none covers every
   save. The ten Dragon Scale Mails say it only in the shared `item-entries.json` template, so a search of `items.json` alone misses them.
   `itemTextEffects.test.ts` fails when a new item names it and is neither in the table nor in its list of exceptions
+- Advantage on checks or Initiative and any Disadvantage (D521, `scripts/investigate-item-advantages.mjs`): 37 items give or name the
+  first, 26 name the second. No item puts a steady Disadvantage on its bearer's rolls; the usual cursed weapons and armour (Berserker Axe,
+  Sword of Vengeance, Demon Armor) are not in `items.json`. Two guards in `itemTextEffects.test.ts` fail when a new item names either
 - `Staff`, `Wooden Staff` (type SCF) and `Wand of Orcus` (WD) carry `dmg1` and `weaponCategory`: weapons without a weapon type code
 - `bonusWeapon` on the Wraps of Unarmed Power and the Eldritch Claw Tattoo is for Unarmed Strikes
 

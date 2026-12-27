@@ -44,10 +44,10 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Barrier Tattoo (Large)': [/Armor Class of 18\./],
 	'Barrier Tattoo (Medium)': [/Armor Class of 15 \+ your Dexterity modifier \(maximum of \+2\)/],
 	'Barrier Tattoo (Small)': [/Armor Class of 12 \+ your dexterity bonus/i],
-	'Belt of Dwarvenkind': [/You know Dwarvish/, /Darkvision with a range of 60 feet/, /avoid or end the Poisoned condition/],
+	'Belt of Dwarvenkind': [/You know Dwarvish/, /Darkvision with a range of 60 feet/, /avoid or end the Poisoned condition/, /Advantage on Charisma \(Persuasion\) checks made to interact with dwarves and duergar/],
 	Blackrazor: [/Immunity to the Charmed and Frightened conditions, and you have Blindsight with a range of 30 feet/],
-	'Book of Exalted Deeds': [/Immunity to the Charmed and Frightened conditions and Resistance to Psychic damage/],
-	'Book of Vile Darkness': [/Immunity to the Exhaustion condition/],
+	'Book of Exalted Deeds': [/Immunity to the Charmed and Frightened conditions and Resistance to Psychic damage/, /While present, the halo gives you Advantage on Charisma \(Persuasion\) checks/],
+	'Book of Vile Darkness': [/Immunity to the Exhaustion condition/, /Intelligence check to recall information about some aspect of evil.*you have Advantage on that check/],
 	'Boots of Elvenkind': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Boots of Striding and Springing': [/your Speed becomes 30 feet unless your Speed is higher, and your Speed isn't reduced by .* wearing Heavy Armor/],
 	'Cloak of Arachnida': [/Climb Speed equal to your Speed/],
@@ -55,9 +55,13 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Cloak of the Bat': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Cloak of the Manta Ray': [/Swim Speed of 60 feet/],
 	...Object.fromEntries(refs.filter((ref) => ref.name.endsWith(' Dragon Scale Mail')).map((ref) => [ref.name, [/Advantage on saving throws against the breath weapons of Dragons/]])),
+	'Demonomicon of Iggwilv': [/Intelligence check to discern information about demons or a Wisdom \(Survival\) check related to the Abyss\. When you do so, you gain Advantage/],
 	Ebonbane: [/Advantage on saving throws against spells and other magical effects/],
 	'Eye of Vecna': [/Truesight out to 240 feet/],
+	'Eyes of Minute Seeing': [/range of 1 foot, .*Advantage on Intelligence \(Investigation\) checks made to examine something within that range/],
 	'Eyes of the Eagle': [/Advantage on Wisdom \(Perception\) checks that rely on sight/],
+	'Garb of Light and Shadow': [/Advantage on ability checks to influence Fey associated with that Domain of Delight/],
+	'Genie Robe': [/Advantage on ability checks made to influence Elementals associated with that plane/],
 	'Gloves of Thievery': [/\+5 bonus to Dexterity \(Sleight of Hand\) checks/],
 	'Goggles of Night': [/Darkvision out to 60 feet\. If you already have Darkvision, wearing the goggles increases its range by 60 feet/],
 	"Harkon's Bite": [/\+1 bonus to ability checks and saving throws/],
@@ -85,7 +89,9 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Spellguard Shield': [/Advantage on saving throws against spells and other magical effects/],
 	'Staff of the Magi': [/Advantage on saving throws against spells/],
 	'Sword of Kas': [/Resistance to Necrotic damage/, /add 1d10 to your Initiative rolls/],
+	'Talisman of the Sphere': [/Advantage on any Intelligence \(Arcana\) check you make to control a Sphere of Annihilation/],
 	'Teeth of Dahlver-Nar': [/reptilian scales, granting you a \+2 bonus to your AC/],
+	'Winter Camouflage': [/in an appropriate environment, you have Advantage on Dexterity \(Stealth\) checks/],
 	Wave: [/Advantage on Initiative rolls/],
 }
 
@@ -139,6 +145,50 @@ it('every item whose text gives Advantage on a save is in the table or a known e
 		.filter((name) => plainText(name).split(/(?<=[.!])\s+/).some((sentence) => /\badvantage\b/i.test(sentence) && /\bsav(e|es|ing)\b|D20 Test/i.test(sentence)))
 	const covered = refs.filter((ref) => ref.saveAdvantage || ref.conditionAdvantage).map((ref) => ref.name)
 	expect(naming.sort()).toEqual([...covered, ...NOT_STEADY].sort())
+})
+
+/** Items that name Advantage on a check or Initiative without giving it to whoever has them all the time (D76, D521). */
+const NO_CHECK_ADVANTAGE = [
+	"Baba Yaga's Mortar and Pestle", // a tool check, and the sheet has no line for one
+	'Candle of Invocation', // in its light
+	"Cobbler's Tools", // the next check, after Utilize
+	'Costume', // names no skill
+	'Crowbar', // a use of the item, as are the next ones
+	'Deck of Many Things', // a drawn card
+	"Luba's Tarokka of Souls", // a drawn card
+	'Magnifying Glass',
+	'Military Saddle',
+	'Monster Camouflage', // the observer's check
+	'Perfume', // applied, 1 hour
+	'Perfume of Bewitching', // applied, 1 hour
+	'Pole',
+	'Portable Ram',
+	'Potion of Climbing', // drunk, 1 hour
+	'Rope of Climbing',
+]
+
+/** Items that name Disadvantage. None puts it on its bearer's own rolls all the time (D521). */
+const DISADVANTAGE_ELSEWHERE = [
+	// On the rolls of others: against you, your mount or your lock, or to see through you.
+	...['Book of Exalted Deeds', 'Boots of Speed', 'Cloak of Displacement', 'Cloak of Elvenkind', 'Devil Mask', 'Lock of Trickery'],
+	...['Ring of Elemental Command (Air)', 'Ring of Elemental Command (Earth)', 'Ring of Elemental Command (Fire)', 'Ring of Elemental Command (Water)'],
+	...['Robe of Scintillating Colors', 'Saddle of the Cavalier', 'Spellguard Shield'],
+	// On a target of the item or of a spell.
+	...['Demonomicon of Iggwilv', 'Duplicitous Manuscript', "Heart Weaver's Primer", 'Manacles', 'Outer Essence Shard (Chaotic)', 'Rival Coin'],
+	...['Shadowfell Shard', 'Staff of Withering', 'Talisman of Pure Good', 'Talisman of Ultimate Evil'],
+	// A drawn card, or one implanted tooth.
+	...['Deck of Many Things', "Luba's Tarokka of Souls", 'Teeth of Dahlver-Nar'],
+]
+
+const namesWhere = (test: (sentence: string) => boolean): string[] => items.map((item) => item.name).filter((name) => plainText(name).split(/(?<=[.!])\s+/).some(test))
+
+it('every item whose text gives Advantage on a check or Initiative is in the table or a known exception (D521)', () => {
+	const covered = refs.filter((ref) => ref.itemNotes?.some(({ note }) => note.startsWith('Advantage'))).map((ref) => ref.name)
+	expect(namesWhere((sentence) => /\badvantage\b.*(\bchecks?\b|\binitiative\b|D20 Test)/i.test(sentence)).sort()).toEqual([...covered, ...NO_CHECK_ADVANTAGE].sort())
+})
+
+it('every item whose text names Disadvantage is a known exception (D521)', () => {
+	expect(namesWhere((sentence) => /\bdisadvantage\b/i.test(sentence)).sort()).toEqual([...DISADVANTAGE_ELSEWHERE].sort())
 })
 
 describe('Armour Class', () => {
@@ -231,6 +281,12 @@ describe('defenses, checks and attacks', () => {
 		expect(bonuses([row('Boots of Elvenkind')]).skillFor.stealth).toEqual([{ source: 'Boots of Elvenkind', amount: 0, note: 'Advantage on Dexterity (Stealth) checks' }])
 		expect(bonuses([row('Sentinel Shield')]).initiative[0].note).toContain('not applied: you are not holding it')
 		expect(bonuses([row('Sentinel Shield', { equipped: 'held' })]).initiative[0].note).toBe('Advantage on Initiative rolls')
+	})
+	it('a check no single skill names is noted on each skill it can use, attuned only (D521)', () => {
+		const noted = (inventory: CharacterInventoryItem[]) => Object.entries(bonuses(inventory).skillFor).flatMap(([skill, lines]) => (lines.some((line) => line.note?.startsWith('Advantage')) ? [skill] : []))
+		expect(noted([row('Garb of Light and Shadow')])).toEqual(['deception', 'intimidation', 'performance', 'persuasion'])
+		expect(noted([attuned('Demonomicon of Iggwilv')])).toEqual(['arcana', 'history', 'nature', 'religion', 'survival'])
+		expect(noted([row('Demonomicon of Iggwilv')])).toEqual([])
 	})
 	it('Wraps of Unarmed Power raise the Unarmed Strike and nothing else', () => {
 		const inventory = [row('+2 Wraps of Unarmed Power'), row('Longsword', { equipped: 'held' })]
