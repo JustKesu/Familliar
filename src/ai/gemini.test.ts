@@ -28,7 +28,7 @@ describe('parseGeminiResponse', () => {
 
 	it('maps statuses to typed errors and keeps the API text as detail', () => {
 		const cases: [number, string][] = [
-			[400, 'invalid-key'],
+			[400, 'refused'],
 			[403, 'invalid-key'],
 			[404, 'model'],
 			[429, 'limit'],
@@ -40,6 +40,18 @@ describe('parseGeminiResponse', () => {
 		}
 		expect(parseGeminiResponse(429, apiError(429, 'quota'))).toMatchObject({ error: { message: 'The free AI limit is reached. It resets at midnight Pacific time.' } })
 		expect(parseGeminiResponse(502, 'Bad gateway')).toMatchObject({ error: { kind: 'server', detail: 'Bad gateway' } })
+	})
+
+	it('blames the key for a 400 only when Google does (D498)', () => {
+		expect(parseGeminiResponse(400, apiError(400, 'API key not valid. Please pass a valid API key.'))).toMatchObject({ error: { kind: 'invalid-key' } })
+		expect(parseGeminiResponse(400, apiError(400, 'User location is not supported for the API use.'))).toMatchObject({ error: { kind: 'refused', detail: 'User location is not supported for the API use.' } })
+	})
+
+	it('tells a per-minute limit from the daily one (D498)', () => {
+		const limit = (...quotaIds: string[]) => JSON.stringify({ error: { code: 429, message: 'quota', details: [{ '@type': 'x' }, { violations: quotaIds.map((quotaId) => ({ quotaId })) }] } })
+		const minute = 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'
+		expect(parseGeminiResponse(429, limit(minute))).toMatchObject({ error: { kind: 'minute-limit', message: 'Too many AI requests in one minute. Wait a minute and try again.' } })
+		expect(parseGeminiResponse(429, limit(minute, 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'))).toMatchObject({ error: { kind: 'limit' } })
 	})
 
 	it('reports an empty or non-JSON answer as invalid', () => {
@@ -74,6 +86,19 @@ describe('geminiProvider fallback', () => {
 		const result = await geminiProvider({ apiKey: 'k', model: DEFAULT_AI_MODEL }, limitedOn(DEFAULT_AI_MODEL)).generateJson('p', SCHEMA)
 		expect(result).toEqual({ ok: true, value: {}, fallbackModel: FALLBACK_AI_MODEL })
 		expect(urls).toHaveLength(2)
+	})
+
+	it('keeps the limit message when the lite model fails for another reason (D498)', async () => {
+		const fetchImpl = (async (url: string) => (url.includes(`/${DEFAULT_AI_MODEL}:`) ? new Response(apiError(429, 'quota'), { status: 429 }) : new Response(apiError(404, 'gone'), { status: 404 }))) as unknown as typeof fetch
+		expect(await geminiProvider({ apiKey: 'k', model: DEFAULT_AI_MODEL }, fetchImpl).generateJson('p', SCHEMA)).toMatchObject({ ok: false, error: { kind: 'limit', detail: 'quota' } })
+	})
+
+	it('reports a call that never answers as a timeout (D498)', async () => {
+		const stalled = (async (_: string, init: RequestInit) => {
+			expect(init.signal).toBeInstanceOf(AbortSignal)
+			throw new DOMException('The operation timed out.', 'TimeoutError')
+		}) as unknown as typeof fetch
+		expect(await geminiProvider({ apiKey: 'k', model: 'm' }, stalled).generateJson('p', SCHEMA)).toMatchObject({ ok: false, error: { kind: 'timeout' } })
 	})
 
 	it('keeps a model the user typed', async () => {

@@ -3,7 +3,7 @@ import { ConfirmDialog } from '../app/ConfirmDialog'
 import { DEFAULT_AI_MODEL, loadAiSettings } from '../ai/aiSettings'
 import { geminiProvider } from '../ai/gemini'
 import { aiError, type AiError } from '../ai/provider'
-import { aiFillPrompt, aiFillSchema, validateAiFill, type AiFillLists } from '../encounters/aiFill'
+import { aiFillPrompt, aiMainGroupName, aiFillSchema, validateAiFill, type AiFillLists } from '../encounters/aiFill'
 import { cancelAiNotes, writeAiNotes, type AiNotesContext } from '../encounters/aiNotes'
 import { difficultyLabel, loadEncounterRules, monsterIndex, partyThresholds } from '../encounters/encounterDifficulty'
 import { EncounterStore, type EncounterParty, type GeneratorSnapshot } from '../encounters/encounterStore'
@@ -81,6 +81,8 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 	const [boss, setBoss] = useState<string | null>(snap?.boss ?? null)
 	const [dropped, setDropped] = useState<string[]>([])
 	const [mainName, setMainName] = useState(snap?.mainName ?? '')
+	/** The main group name as the AI wrote it: a new Fill starts without it, a name typed by hand stays (D498). */
+	const [aiMainName, setAiMainName] = useState(() => aiMainGroupName(snap?.lastAnswer))
 	const [confirmReplace, setConfirmReplace] = useState(false)
 	const [aiEncounterName, setAiEncounterName] = useState<string | null>(null)
 	const [result, setResult] = useState<{
@@ -140,7 +142,8 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 		setFillError(null)
 		setFallbackModel(null)
 		setQuestion(null)
-		const form = { players: size.trim(), level: level.trim(), sheets: sheets.length, length, danger, shape, type, environment, mainGroupName: mainName.trim() }
+		const staleName = request === undefined && aiMainName !== null && mainName === aiMainName
+		const form = { players: size.trim(), level: level.trim(), sheets: sheets.length, length, danger, shape, type, environment, mainGroupName: staleName ? '' : mainName.trim() }
 		const prompt = aiFillPrompt(description, aiLists, form, request === undefined ? undefined : { previous: lastAnswer, request })
 		const answer = await geminiProvider(aiSettings).generateJson(prompt, aiFillSchema(aiLists))
 		setFilling(false)
@@ -166,10 +169,16 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 		if (values.shape) setShape(values.shape)
 		if (values.type !== null) setType(values.type)
 		if (values.environment !== null) setEnvironment(values.environment)
-		setPreferred(values.preferredMonsters)
-		setBoss(values.boss)
-		setDropped(values.droppedMonsters)
-		if (values.mainGroupName) setMainName(values.mainGroupName)
+		// D498: a change whose answer leaves the creatures out keeps the ones already picked.
+		if (request === undefined || Array.isArray((answer.value as { creatures?: unknown }).creatures)) {
+			setPreferred(values.preferredMonsters)
+			setBoss(values.boss)
+			setDropped(values.droppedMonsters)
+		}
+		if (values.mainGroupName) {
+			setMainName(values.mainGroupName)
+			setAiMainName(values.mainGroupName)
+		} else if (staleName) setMainName('')
 		setAiEncounterName((current) => values.encounterName ?? (request === undefined ? null : current))
 		setQuestion(values.question)
 		setFilled(true)
@@ -193,21 +202,25 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 		const libraryInput = { entries: library.entries, source }
 		let pool = monsterPool(monsters.data.monsters, crStats.data, type || null, environment || null, libraryInput)
 		let poolNote: string | null = null
+		let named = false
 		if (preferred.length > 0) {
 			// D448: preferred monsters replace the type and environment filters.
 			const limited = limitPool(monsterPool(monsters.data.monsters, crStats.data, null, null, libraryInput), preferred)
-			if (limited.length > 0) pool = limited
+			if (limited.length > 0) {
+				pool = limited
+				named = true
+			}
 			else poolNote = 'None of the preferred monsters can be used; picked by type and environment instead.'
 		}
 		const sheetCombatants = sheets.map((sheetId) => combatants[sheetId] ?? null)
 		const leftOut = sheetCombatants.filter((combatant) => combatant === null).length
-		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, boss: boss && preferred.includes(boss) ? boss : null, shown: skipShown ? shown.current : new Set(), random: Math.random, scaling: source })
+		const outcome = generateEncounter({ pool, party: partySide(crStats.data, party, sheetCombatants), shape, length, danger, boss: boss && preferred.includes(boss) ? boss : null, named, shown: skipShown ? shown.current : new Set(), random: Math.random, scaling: source })
 		if ('key' in outcome) shown.current.add(outcome.key)
 		// D: the proposal keeps the inputs it was made for; later edits to the form do not leak into Use this.
-		const named = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
+		const partyNames = sheets.flatMap((id) => characters.filter((c) => c.id === id).map((c) => ({ id, name: c.name })))
 		const defaultName = aiEncounterName ?? `${environment ? `${capitalize(environment)} ` : ''}${shape}`
 		const snapshot: GeneratorSnapshot = { description, players: size, level, sheets, length, danger, shape, type, environment, preferred, boss, mainName, lastAnswer }
-		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named, defaultName, mainName: mainName.trim() || null, poolNote, sheetNote: leftOut > 0 ? leftOutSheetsNote(leftOut) : null, context: { description, environment }, snapshot }))
+		setResult((current) => ({ number: (current?.number ?? 0) + 1, outcome, party, named: partyNames, defaultName, mainName: mainName.trim() || null, poolNote, sheetNote: leftOut > 0 ? leftOutSheetsNote(leftOut) : null, context: { description, environment }, snapshot }))
 	}
 
 	// "Change it" generates once, in the render that already holds the changed form.
@@ -273,7 +286,7 @@ export function EncounterGenerator({ encounterId, navigate }: { encounterId: str
 		<>
 			{fallbackModel && (
 				<p className="encounter-difficulty__note" role="status">
-					Used {fallbackModel} (daily limit of {DEFAULT_AI_MODEL} reached)
+					Used {fallbackModel} (limit of {DEFAULT_AI_MODEL} reached)
 				</p>
 			)}
 			{fillError && (

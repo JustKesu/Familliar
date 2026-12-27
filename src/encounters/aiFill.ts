@@ -173,8 +173,14 @@ const alike = (a: string, b: string): boolean => {
 
 /** D450: the exact name, else a name holding every word of the description, else a name inside the description; the shortest wins. */
 export function resolveCreature(description: string, bestiaryName: string | null, monsters: AiMonsterOption[]): string | null {
-	const exact = bestiaryName && monsters.find((monster) => monster.name.toLowerCase() === bestiaryName.toLowerCase())
+	// The list the AI copies from reads "Mage | 6".
+	const copied = bestiaryName?.split('|')[0]!.trim().toLowerCase()
+	const exact = copied && monsters.find((monster) => monster.name.toLowerCase() === copied)
 	if (exact) return exact.name
+	return byWords(description, monsters) ?? (copied ? byWords(copied, monsters) : null)
+}
+
+function byWords(description: string, monsters: AiMonsterOption[]): string | null {
 	const wanted = words(description)
 	if (wanted.length === 0) return null
 	const names = monsters.map((monster) => ({ name: monster.name, words: words(monster.name) })).sort((a, b) => a.name.length - b.name.length)
@@ -183,6 +189,9 @@ export function resolveCreature(description: string, bestiaryName: string | null
 		names.find((candidate) => candidate.words.length > 0 && wanted.some((_, start) => candidate.words.every((word, i) => start + i < wanted.length && alike(word, wanted[start + i]!))))
 	return found?.name ?? null
 }
+
+/** The main group name of a raw answer, also one kept in a saved snapshot. */
+export const aiMainGroupName = (raw: unknown): string | null => (isRecord(raw) ? text(raw.mainGroupName, 60) : null)
 
 /** null = not an object at all. Unknown fields are ignored and invalid ones become null. */
 export function validateAiFill(raw: unknown, lists: AiFillLists): AiFill | null {
@@ -215,7 +224,7 @@ export function validateAiFill(raw: unknown, lists: AiFillLists): AiFill | null 
 		preferredMonsters: resolved.slice(0, 6).map((creature) => creature.name),
 		boss: resolved[0]?.boss ? resolved[0].name : null,
 		droppedMonsters: dropped,
-		mainGroupName: text(raw.mainGroupName, 60),
+		mainGroupName: aiMainGroupName(raw),
 		encounterName: text(raw.encounterName, 80),
 		question: text(raw.question, 300),
 	}

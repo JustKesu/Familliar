@@ -77,6 +77,8 @@ async function stored(page: Page): Promise<Record<string, unknown>> {
 }
 
 async function openStyleList(page: Page): Promise<void> {
+  // The list comes with its data, and the count below only looks at what is already there.
+  await expect(page.getByRole('button', { name: /^Fighting style/ })).toBeVisible()
   const toggle = page.getByRole('button', { name: /^Fighting style/, expanded: false })
   if ((await toggle.count()) > 0) await toggle.click()
 }

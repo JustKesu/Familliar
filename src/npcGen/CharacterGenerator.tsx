@@ -177,7 +177,7 @@ export function CharacterGenerator({ kind, characters, onOpen }: { kind: Created
 					{result.textsMissing && <p className="encounter-difficulty__note">AI wrote no usable notes this time.</p>}
 					{result.fallbackModel && (
 						<p className="encounter-difficulty__note">
-							Used {result.fallbackModel} (daily limit of {DEFAULT_AI_MODEL} reached)
+							Used {result.fallbackModel} (limit of {DEFAULT_AI_MODEL} reached)
 						</p>
 					)}
 					<div className="encounter-generator__actions">

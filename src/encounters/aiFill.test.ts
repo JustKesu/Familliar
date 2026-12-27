@@ -58,6 +58,13 @@ describe('resolveCreature', () => {
 		expect(resolve('giant crab', 'Mage')).toBe('Mage')
 	})
 
+	it('reads a name copied with its CR, and falls back to a near miss of the bestiary name (D498)', () => {
+		expect(resolve('fire woman', 'Mage | 6')).toBe('Mage')
+		expect(resolve('fire woman', 'Mages')).toBe('Mage')
+		expect(resolve('', 'Giant Crabs')).toBe('Giant Crab')
+		expect(resolve('fire woman', 'Pyro Queen')).toBeNull()
+	})
+
 	it('matches all description words in a name, shortest first, singular and plural alike', () => {
 		expect(resolve('giant crabs')).toBe('Giant Crab')
 		expect(resolve('a giant crab', 'Crab King')).toBe('Giant Crab')

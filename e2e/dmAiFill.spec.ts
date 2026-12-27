@@ -264,7 +264,7 @@ test('AI-2a c: a limit on the default model retries once with the lite model', a
   })
   await open(page, { [AI]: DEFAULT })
   await describeAndFill(page, 'crabs')
-  await expect(page.getByText('Used gemini-3.5-flash-lite (daily limit of gemini-3.5-flash reached)')).toBeVisible()
+  await expect(page.getByText('Used gemini-3.5-flash-lite (limit of gemini-3.5-flash reached)')).toBeVisible()
   await expect(chips(page)).toHaveText([/^Giant Crab/, /^Stirge/])
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(models).toEqual(['gemini-3.5-flash', 'gemini-3.5-flash-lite'])
@@ -333,4 +333,54 @@ test('AI-1 f: a saved key is in neither the exported character nor the exported 
   const libraryFile = readFileSync((await library.path())!, 'utf8')
   expect(libraryFile).toContain('Shadow Wolf')
   expect(libraryFile).not.toContain(KEY)
+})
+
+/* D498: bugs found in the generator. */
+
+async function answersInTurn(page: Page, ...answers: unknown[]): Promise<string[]> {
+  const prompts: string[] = []
+  await page.route(GEMINI, async (route) => {
+    prompts.push(route.request().postDataJSON().contents[0].parts[0].text)
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(geminiOk(answers[prompts.length - 1])) })
+  })
+  return prompts
+}
+
+test('D498 a: a mixed group of far apart CRs is built and the named boss gets the name', async ({ page }) => {
+  await answersInTurn(page, answer({ partySize: 4, partyLevel: 5, shape: 'Mixed group', creatures: [creature('goblin', 'Goblin Warrior | 1/4', 'minion'), creature('ogre', 'Ogre', 'boss')], mainGroupName: 'Grak' }))
+  await open(page, { [AI]: LITE })
+  await describeAndFill(page, 'ogre Grak and his goblins')
+  await expect(chips(page)).toHaveText([/^Ogre/, /^Goblin Warrior/])
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(proposal(page).getByRole('list', { name: 'Proposed monsters' }).locator('li')).toHaveText([/^Grak \(Ogre\) × 1 · CR /, /^Goblin Warrior × \d · CR /])
+})
+
+test('D498 b: a new description drops the name the AI gave the last fight, a typed one stays', async ({ page }) => {
+  const wolves = answer({ creatures: [creature('wolf', 'Wolf')] })
+  const prompts = await answersInTurn(page, ZARA, wolves, wolves)
+  await open(page, { [AI]: LITE })
+  const mainName = page.getByRole('textbox', { name: 'Main group name' })
+  await describeAndFill(page, 'fire mage Zara')
+  await expect(mainName).toHaveValue('Pyromancer Zara')
+  await describeAndFill(page, 'a pack of wolves')
+  await expect(chips(page)).toHaveText([/^Wolf/])
+  await expect(mainName).toHaveValue('')
+  expect(prompts[1]).toContain('Main group name: not set')
+  await mainName.fill('Fang')
+  await describeAndFill(page, 'a big pack of wolves')
+  await expect.poll(() => prompts.length).toBe(3)
+  await expect(fillButton(page)).toBeEnabled()
+  await expect(mainName).toHaveValue('Fang')
+})
+
+test('D498 c: a change answered without creatures keeps the picked monsters', async ({ page }) => {
+  await answersInTurn(page, ZARA, { danger: 'Party could die' })
+  await open(page, { [AI]: LITE })
+  await describeAndFill(page, 'fire mage Zara')
+  await expect(chips(page)).toHaveText([/^Mage/])
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await page.getByRole('textbox', { name: 'What to change' }).fill('deadlier')
+  await page.getByRole('button', { name: 'Change it' }).click()
+  await expect(page.getByRole('button', { name: 'Party could die' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(chips(page)).toHaveText([/^Mage/])
 })

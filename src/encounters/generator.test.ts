@@ -80,6 +80,21 @@ describe('sampleCandidate', () => {
 		}
 		expect(all.some((c) => c.length === 3)).toBe(true)
 	})
+
+	it('D498: the named boss is the solo boss and leads a mixed group alone', () => {
+		for (let i = 0; i < 50; i++) {
+			expect(sampleCandidate(pool, 'Solo boss', random, 'M2', true)!.map((p) => p.entry.monster.name)).toEqual(['M2'])
+			const mixed = sampleCandidate(pool, 'Mixed group', random, 'M2', true)!
+			expect([mixed[0]!.entry.monster.name, mixed[0]!.count]).toEqual(['M2', 1])
+			expect(mixed.length).toBeGreaterThanOrEqual(2)
+		}
+	})
+
+	it('D498: monsters the description named mix whatever their CRs', () => {
+		const far = [pool[0]!, pool[5]!]
+		expect(sampleCandidate(far, 'Mixed group', random)).toBeNull()
+		expect(sampleCandidate(far, 'Mixed group', random, null, true)).toHaveLength(2)
+	})
 })
 
 describe('scoreEstimate', () => {

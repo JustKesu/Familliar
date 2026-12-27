@@ -1,4 +1,4 @@
-export type AiErrorKind = 'no-key' | 'invalid-key' | 'model' | 'limit' | 'network' | 'server' | 'invalid-answer'
+export type AiErrorKind = 'no-key' | 'invalid-key' | 'refused' | 'model' | 'limit' | 'minute-limit' | 'network' | 'timeout' | 'server' | 'invalid-answer'
 
 export interface AiError {
 	kind: AiErrorKind
@@ -28,9 +28,12 @@ export interface AiProvider {
 const MESSAGES: Record<AiErrorKind, string> = {
 	'no-key': 'No AI key is saved. Add one in AI settings.',
 	'invalid-key': 'Google rejected the AI key. Check it in AI settings.',
+	refused: 'Google AI refused this request. Its reason is below.',
 	model: 'This model is not available. Change the model in AI settings.',
 	limit: 'The free AI limit is reached. It resets at midnight Pacific time.',
+	'minute-limit': 'Too many AI requests in one minute. Wait a minute and try again.',
 	network: 'Could not reach Google AI. Check the internet connection.',
+	timeout: 'Google AI did not answer in time. Try again.',
 	server: 'Google AI returned an error. Try again later.',
 	'invalid-answer': 'The AI answer could not be read. Try again or fill it in yourself.',
 }

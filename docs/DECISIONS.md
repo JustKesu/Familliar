@@ -6750,3 +6750,16 @@ dál funguje bez připojení (D149). Na sheetu a v souboji se se zbytkem čeká 
 (c) Soubory v `/assets` a data s `?v=<hash obsahu>` si prohlížeč nechá a neptá se na ně serveru (`vercel.json`): data 30 dní, `/assets` rok.
 Změněný obsah má jinou adresu, stará verze se tedy po nasazení neukáže.
 (d) První otevření sheetu (5,8 s) se nezměnilo, rozhoduje objem dat. Dělit datové soubory podle tříd se kvůli tomu nevyplatí.
+
+## D498 — Opravy generátoru soubojů a hlášek AI
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Mění část D442, D448 a D450.
+(a) Boss pojmenovaný v popisu je i v „Solo boss“ ten jediný nepřítel a v „Mixed group“ jde první a sám. Dřív se vybíralo náhodně
+a jméno od AI mohlo dostat jiné monstrum, třeba celá skupina goblinů.
+(b) „Mixed group“ z monster, která jmenuje popis, nehlídá rozdíl CR (goblini a ogre dřív skončili chybou). Bez jmenovaných monster
+platí dál nejvýš 2 kroky.
+(c) Nové „Fill from description“ začíná bez jména, které AI dala minulému souboji. Ručně napsané jméno zůstává.
+(d) Odpověď na „Change it“, ve které seznam tvorů chybí, vybraná monstra nesmaže. Prázdný seznam je smaže.
+(e) `bestiaryName` opsané i s CR („Mage | 6“) nebo v množném čísle se dohledá.
+(f) Chyby: 400 viní klíč, jen když ho Google v textu jmenuje, jinak „refused“ s důvodem. Limit za minutu má vlastní hlášku („Wait
+a minute“). Když po limitu selže i záložní model z jiného důvodu, ukáže se limit. Volání bez odpovědi končí po 2 minutách.

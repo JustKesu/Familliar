@@ -578,7 +578,7 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 				)}
 				{job?.status === 'done' && job.fallbackModel && (
 					<p className="encounter-difficulty__note" role="status">
-						Used {job.fallbackModel} (daily limit of {DEFAULT_AI_MODEL} reached)
+						Used {job.fallbackModel} (limit of {DEFAULT_AI_MODEL} reached)
 					</p>
 				)}
 				{job?.status === 'done' && job.dropped > 0 && (

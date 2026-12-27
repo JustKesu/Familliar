@@ -209,7 +209,7 @@ v `npcCr.ts`, `damageOver` ve `fightEstimate.ts`. e2e `dmNpcAi`, `dmNpcCr`, `cha
 
 ### AI generátor (Gemini)
 Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate, v NPCs i na úvodní obrazovce) a zůstává jen v localStorage toho prohlížeče.
-Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). AI vybírá jen z bestiáře a její traits nesmí obsahovat
+Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). Druhy chyb a limit 2 minuty `src/ai/` (D498). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
 v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`. Klíč nemá agent ani e2e: odpověď se mockuje přes `page.route`.

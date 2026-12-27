@@ -70,9 +70,12 @@ const between = (random: Random, min: number, max: number): number => min + Math
 const pick = <T>(random: Random, list: T[]): T | undefined => list[Math.floor(random() * list.length)]
 
 /** One random candidate of the shape; null when the pool cannot form it this time. */
-export function sampleCandidate(pool: PoolEntry[], shape: EncounterShape, random: Random, boss?: string | null): CandidatePart[] | null {
+export function sampleCandidate(pool: PoolEntry[], shape: EncounterShape, random: Random, boss?: string | null, named = false): CandidatePart[] | null {
 	// D450: the named boss leads "Boss + minions" when the pool holds a weaker monster for it.
-	const bosses = shape === 'Boss + minions' && boss ? pool.filter((entry) => entry.monster.name === boss && pool.some((other) => other.monster.crNumber < entry.monster.crNumber)) : []
+	// D498: it also is the solo boss and leads a mixed group, otherwise its name lands on another monster.
+	const canLead = (entry: PoolEntry): boolean =>
+		shape === 'Solo boss' || (shape === 'Mixed group' ? pool.length > 1 : shape === 'Boss + minions' && pool.some((other) => other.monster.crNumber < entry.monster.crNumber))
+	const bosses = boss ? pool.filter((entry) => entry.monster.name === boss && canLead(entry)) : []
 	const first = pick(random, bosses.length > 0 ? bosses : pool)
 	if (!first) return null
 	if (shape === 'Solo boss') return [{ entry: first, count: 1 }]
@@ -84,8 +87,9 @@ export function sampleCandidate(pool: PoolEntry[], shape: EncounterShape, random
 	// Mixed group: a 3-step CR window holding the first monster keeps every pair within 2 steps.
 	const low = first.step - between(random, 0, 2)
 	const kinds = between(random, 2, 3)
-	const parts: CandidatePart[] = [{ entry: first, count: between(random, 1, 4) }]
-	let rest = pool.filter((entry) => entry.step >= low && entry.step <= low + 2 && entry.monster !== first.monster)
+	const parts: CandidatePart[] = [{ entry: first, count: bosses.length > 0 ? 1 : between(random, 1, 4) }]
+	// D498: monsters the description names go together whatever their CRs.
+	let rest = pool.filter((entry) => (named || (entry.step >= low && entry.step <= low + 2)) && entry.monster !== first.monster)
 	while (parts.length < kinds && rest.length > 0) {
 		const next = pick(random, rest)!
 		parts.push({ entry: next, count: between(random, 1, 4) })
@@ -122,6 +126,8 @@ export interface GenerateInput {
 	length: FightLength
 	danger: FightDanger
 	boss?: string | null
+	/** The pool holds only monsters the description named (D498). */
+	named?: boolean
 	/** Keys of combinations already shown on this screen. */
 	shown: Set<string>
 	random: Random
@@ -192,7 +198,7 @@ export function generateEncounter(input: GenerateInput): Proposal | { error: str
 	if (input.pool.length === 0) return { error: 'No monsters with stats match this type and environment.' }
 	const found = new Map<string, Scored>()
 	for (let i = 0; i < (input.samples ?? 400); i++) {
-		const parts = sampleCandidate(input.pool, input.shape, input.random, input.boss)
+		const parts = sampleCandidate(input.pool, input.shape, input.random, input.boss, input.named)
 		if (!parts) continue
 		const key = candidateKey(parts)
 		if (input.shown.has(key)) continue
