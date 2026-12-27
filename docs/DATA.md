@@ -2504,6 +2504,9 @@ its test holds every row against the text.
   Sword of Vengeance, Demon Armor) are not in `items.json`. Two guards in `itemTextEffects.test.ts` fail when a new item names either
 - Advantage on attack rolls (D523, same script with `attack`): 10 items name it. Only the four Rings of Elemental Command give it all the
   time, against Elementals. The rest need a charge, a Reaction, a light or a drawn card. A guard in `itemTextEffects.test.ts` covers it
+- Disadvantage on attack rolls against the bearer (D526, same script with `disadvantage`): 9 items name it. Seven give it steadily: the
+  four Rings of Elemental Command, Cloak of Displacement, Book of Exalted Deeds, Spellguard Shield. Boots of Speed and Robe of
+  Scintillating Colors have to be switched on. The Disadvantage guard in `itemTextEffects.test.ts` covers it
 - `Staff`, `Wooden Staff` (type SCF) and `Wand of Orcus` (WD) carry `dmg1` and `weaponCategory`: weapons without a weapon type code
 - `bonusWeapon` on the Wraps of Unarmed Power and the Eldritch Claw Tattoo is for Unarmed Strikes
 

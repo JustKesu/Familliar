@@ -7033,3 +7033,15 @@ Transformation, Guardian of Nature, Tasha's Otherworldly Guise a Alter Self.
 (c) Každé stojí jen tam, kde platí: Magic Weapon a Elemental Weapon ne u magické zbraně, Flame Arrows jen u luků a kuší.
 (d) Smity se nepíšou, sesílají se až po zásahu a mají svůj řádek v Bonus Action. Kouzla, která dávají jen Advantage (Foresight), taky ne.
 (e) Odhad CR je nepočítá, stejně jako Rage a Sneak Attack (D439).
+
+## D526 — Předměty, kvůli kterým mají útočníci nevýhodu
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482, D517, D518, D521 a D523. Čísla ani hody se nemění, nevýhoda se jen píše.
+(a) Stálou nevýhodu útočníků dává v datech sedm předmětů: Cloak of Displacement (ne při Speed 0 a ne po zranění do začátku dalšího tahu),
+čtyři Ring of Elemental Command (jen elementálové), Book of Exalted Deeds (Fiends a Undead do 10 stop, dokud svítí halo) a Spellguard
+Shield (jen útoky kouzlem).
+(b) Sheet to píše v rozpisu Armour Class, i s podmínkou. Platí jen s naladěním a štít jen v ruce. Dva prsteny se píšou jednou.
+Na kartičce AC nic nepřibylo, většina předmětů platí jen proti něčemu.
+(c) V souboji má stejnou větu řádek NPC, protože útoky hráčů na NPC hlídá DM (D517).
+(d) Bez řádku zůstává, co se musí zapnout nebo stojí charge (Boots of Speed, Robe of Scintillating Colors), a Saddle of the Cavalier,
+který chrání jen zvíře pod jezdcem.

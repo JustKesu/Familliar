@@ -888,6 +888,11 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 		<>
 			<span className="combat__sub">{npc.cr !== null ? `NPC · CR ${npc.cr}` : `NPC · ${classLine(character)}`}</span>
 			{slots && <span className="combat__use-counts">{slots}</span>}
+			{stats?.attackersDisadvantage.map((line) => (
+				<span key={line} className="combat__sub">
+					{line}
+				</span>
+			))}
 			{character.play?.concentratingOn && <span className="combat__sub">Concentration: {character.play.concentratingOn.name}</span>}
 			{npcControls.concentration(info)}
 			{deathSaves && <span className="combat__sub">{deathSaves}</span>}

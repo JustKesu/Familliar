@@ -54,7 +54,7 @@ function armourClassNote(ac: ArmourClassValue, formulaError: string | null): str
 }
 
 /** The AC card's own messages, in full — moved out of the 86px card into its drawer view (D166). */
-export function ArmourClassNotes({ armourClass, formulaError }: { armourClass: ArmourClassValue; formulaError: string | null }): ReactNode {
+export function ArmourClassNotes({ armourClass, attackersDisadvantage, formulaError }: { armourClass: ArmourClassValue; attackersDisadvantage: readonly string[]; formulaError: string | null }): ReactNode {
 	return (
 		<>
 			{armourClass.incomplete.length > 0 && (
@@ -71,6 +71,9 @@ export function ArmourClassNotes({ armourClass, formulaError }: { armourClass: A
 			{armourClass.stealthDisadvantage.length > 0 && (
 				<p className="sheet__stealth-note">Disadvantage on Stealth checks ({armourClass.stealthDisadvantage.join(', ')}).</p>
 			)}
+			{attackersDisadvantage.map((line) => (
+				<p key={line}>{line}.</p>
+			))}
 			{formulaError && <p className="error">Could not check for alternative AC formulas: {formulaError}</p>}
 		</>
 	)

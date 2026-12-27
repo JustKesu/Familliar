@@ -9,7 +9,7 @@ import { buildEquippedGear } from '../sheet/armourClassData'
 import { buildItemGrants } from '../sheet/damageResponseData'
 import { armourPenaltyAfterItems, buildItemDarkvisionGrants, buildItemSpeedAdjustments, buildItemSpeedMinimums, buildItemSpeedModeGrants } from '../sheet/itemEffectData'
 import { buildDeathSaveBonuses, buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
-import { buildItemConditionGrants, conditionsGranted, itemAttackAdvantageNotes, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
+import { buildItemConditionGrants, conditionsGranted, itemAttackAdvantageNotes, itemAttackersDisadvantageLines, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
 import { buildHeldWeapons } from '../sheet/weaponAttackData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
 import { customItemFromRef, customItemRef, describeCustomItemProblem, equipSlotOf, extractItemRefs, handsRequiredOf, isWeapon, type ItemRef } from './inventoryData'
@@ -46,11 +46,12 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Barrier Tattoo (Small)': [/Armor Class of 12 \+ your dexterity bonus/i],
 	'Belt of Dwarvenkind': [/You know Dwarvish/, /Darkvision with a range of 60 feet/, /avoid or end the Poisoned condition/, /Advantage on Charisma \(Persuasion\) checks made to interact with dwarves and duergar/],
 	Blackrazor: [/Immunity to the Charmed and Frightened conditions, and you have Blindsight with a range of 30 feet/],
-	'Book of Exalted Deeds': [/Immunity to the Charmed and Frightened conditions and Resistance to Psychic damage/, /While present, the halo gives you Advantage on Charisma \(Persuasion\) checks/],
+	'Book of Exalted Deeds': [/Immunity to the Charmed and Frightened conditions and Resistance to Psychic damage/, /While present, the halo gives you Advantage on Charisma \(Persuasion\) checks/, /Bright Light in a 10-foot radius/, /Fiends and Undead within the halo's Bright Light make attack rolls against you with Disadvantage/],
 	'Book of Vile Darkness': [/Immunity to the Exhaustion condition/, /Intelligence check to recall information about some aspect of evil.*you have Advantage on that check/],
 	'Boots of Elvenkind': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Boots of Striding and Springing': [/your Speed becomes 30 feet unless your Speed is higher, and your Speed isn't reduced by .* wearing Heavy Armor/],
 	'Cloak of Arachnida': [/Climb Speed equal to your Speed/],
+	'Cloak of Displacement': [/any creature to have Disadvantage on attack rolls against you\. If you take damage, the property ceases to function until the start of your next turn\. This property is suppressed while your Speed is 0/],
 	'Cloak of Elvenkind': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Cloak of the Bat': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Cloak of the Manta Ray': [/Swim Speed of 60 feet/],
@@ -72,10 +73,10 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Periapt of Health': [/Advantage on saving throws to avoid or end the Poisoned condition/],
 	'Periapt of Proof against Poison': [/Immunity to the Poisoned condition/],
 	'Quarterstaff of the Acrobat': [/take a Reaction to twirl .* \+5 bonus to your Armor Class against the triggering attack/, /Advantage on Dexterity \(Acrobatics\) checks/],
-	'Ring of Elemental Command (Air)': [/you have Advantage on attack rolls against Elementals/, /You know Auran/, /Fly Speed equal to your Speed/],
-	'Ring of Elemental Command (Earth)': [/you have Advantage on attack rolls against Elementals/, /You know Terran/],
-	'Ring of Elemental Command (Fire)': [/you have Advantage on attack rolls against Elementals/, /You know Ignan/],
-	'Ring of Elemental Command (Water)': [/you have Advantage on attack rolls against Elementals/, /You know Aquan, you gain a Swim Speed of 60 feet/],
+	'Ring of Elemental Command (Air)': [/you have Advantage on attack rolls against Elementals and they have Disadvantage on attack rolls against you/, /You know Auran/, /Fly Speed equal to your Speed/],
+	'Ring of Elemental Command (Earth)': [/you have Advantage on attack rolls against Elementals and they have Disadvantage on attack rolls against you/, /You know Terran/],
+	'Ring of Elemental Command (Fire)': [/you have Advantage on attack rolls against Elementals and they have Disadvantage on attack rolls against you/, /You know Ignan/],
+	'Ring of Elemental Command (Water)': [/you have Advantage on attack rolls against Elementals and they have Disadvantage on attack rolls against you/, /You know Aquan, you gain a Swim Speed of 60 feet/],
 	'Ring of Spell Turning': [/Advantage on saving throws against spells/],
 	'Ring of Swimming': [/Swim Speed of 40 feet/],
 	'Ring of Warmth': [/reduces the damage you take by 2d8/],
@@ -86,7 +87,7 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Sentinel Shield': [/Advantage on Initiative rolls and Wisdom \(Perception\) checks/],
 	'Shadowfell Brand Tattoo': [/darkvision with a range of 60 feet, and you have advantage on Dexterity \(Stealth\) checks/],
 	'Slippers of Spider Climbing': [/Climb Speed equal to your Speed/],
-	'Spellguard Shield': [/Advantage on saving throws against spells and other magical effects/],
+	'Spellguard Shield': [/Advantage on saving throws against spells and other magical effects, and spell attack rolls have Disadvantage against you/],
 	'Staff of the Magi': [/Advantage on saving throws against spells/],
 	'Sword of Kas': [/Resistance to Necrotic damage/, /add 1d10 to your Initiative rolls/],
 	'Talisman of the Sphere': [/Advantage on any Intelligence \(Arcana\) check you make to control a Sphere of Annihilation/],
@@ -178,12 +179,12 @@ const NO_ATTACK_ADVANTAGE = [
 	'Sword of Answering', // its own Reaction only
 ]
 
-/** Items that name Disadvantage. None puts it on its bearer's own rolls all the time (D521). */
+/** Items that name Disadvantage other than on attacks against the bearer (D526). None puts it on its bearer's own rolls all the time (D521). */
 const DISADVANTAGE_ELSEWHERE = [
-	// On the rolls of others: against you, your mount or your lock, or to see through you.
-	...['Book of Exalted Deeds', 'Boots of Speed', 'Cloak of Displacement', 'Cloak of Elvenkind', 'Devil Mask', 'Lock of Trickery'],
-	...['Ring of Elemental Command (Air)', 'Ring of Elemental Command (Earth)', 'Ring of Elemental Command (Fire)', 'Ring of Elemental Command (Water)'],
-	...['Robe of Scintillating Colors', 'Saddle of the Cavalier', 'Spellguard Shield'],
+	// On attacks against you, but only once switched on or for a charge (D76).
+	...['Boots of Speed', 'Robe of Scintillating Colors'],
+	// On the rolls of others: against your mount or your lock, or to see through you.
+	...['Cloak of Elvenkind', 'Devil Mask', 'Lock of Trickery', 'Saddle of the Cavalier'],
 	// On a target of the item or of a spell.
 	...['Demonomicon of Iggwilv', 'Duplicitous Manuscript', "Heart Weaver's Primer", 'Manacles', 'Outer Essence Shard (Chaotic)', 'Rival Coin'],
 	...['Shadowfell Shard', 'Staff of Withering', 'Talisman of Pure Good', 'Talisman of Ultimate Evil'],
@@ -204,8 +205,9 @@ it('every item whose text gives Advantage on an attack roll is in the table or a
 	expect(naming.sort()).toEqual([...covered, ...NO_ATTACK_ADVANTAGE].sort())
 })
 
-it('every item whose text names Disadvantage is a known exception (D521)', () => {
-	expect(namesWhere((sentence) => /\bdisadvantage\b/i.test(sentence)).sort()).toEqual([...DISADVANTAGE_ELSEWHERE].sort())
+it('every item whose text names Disadvantage gives it to attackers in the table or is a known exception (D521, D526)', () => {
+	const covered = refs.filter((ref) => ref.attackersDisadvantage).map((ref) => ref.name)
+	expect(namesWhere((sentence) => /\bdisadvantage\b/i.test(sentence)).sort()).toEqual([...covered, ...DISADVANTAGE_ELSEWHERE].sort())
 })
 
 describe('Armour Class', () => {
@@ -288,6 +290,14 @@ describe('defenses, checks and attacks', () => {
 		const [air, fire] = ['Ring of Elemental Command (Air)', 'Ring of Elemental Command (Fire)']
 		expect(itemAttackAdvantageNotes([attuned(air), attuned(fire)], refs)).toEqual(['Advantage against Elementals (Ring of Elemental Command)'])
 		expect(itemAttackAdvantageNotes([row(air)], refs)).toEqual([])
+	})
+	it('names what hampers attackers, attuned only, a shield only while held, two rings once (D526)', () => {
+		const lines = (...inventory: CharacterInventoryItem[]) => itemAttackersDisadvantageLines(inventory, refs, 'you')
+		expect(lines(attuned('Cloak of Displacement'))).toEqual(['Disadvantage on attack rolls against you (Cloak of Displacement), except at Speed 0 and after taking damage until the next turn starts'])
+		expect(lines(row('Cloak of Displacement'))).toEqual([])
+		expect(lines(attuned('Ring of Elemental Command (Air)'), attuned('Ring of Elemental Command (Fire)'))).toEqual(['Disadvantage on attack rolls by Elementals against you (Ring of Elemental Command)'])
+		expect(lines(attuned('Spellguard Shield', { equipped: 'held' }))).toEqual(['Disadvantage on spell attack rolls against you (Spellguard Shield)'])
+		expect(lines(attuned('Spellguard Shield'))).toEqual([])
 	})
 	it('a bonus to ability checks reaches Initiative', () => {
 		const lines = bonuses([attuned('Stone of Good Luck')])

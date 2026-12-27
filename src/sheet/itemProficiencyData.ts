@@ -70,6 +70,16 @@ export function itemAttackAdvantageNotes(inventory: readonly CharacterInventoryI
 	return [...sources].map(([against, names]) => `Advantage against ${against} (${[...names].join(', ')})`)
 }
 
+/** D526: the items that hamper attackers, for the Armour Class drawer (`target` "you") and the DM's fight ("this NPC"). Same gates as the save lines. */
+export function itemAttackersDisadvantageLines(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[], target: string): string[] {
+	const lines = resolvedWithLabel(inventory, itemRefs).flatMap(({ item, ref, withheldReason }) => {
+		if (!ref.attackersDisadvantage || withheldReason !== undefined || isPutAway(item, ref)) return []
+		const { rolls, limit } = ref.attackersDisadvantage
+		return [`Disadvantage on ${rolls} against ${target} (${ref.name.replace(/ \([^)]*\)$/, '')})${limit ? `, ${limit}` : ''}`]
+	})
+	return [...new Set(lines)]
+}
+
 /** "Advantage on saving throws against Charmed, Frightened (Ring of X)" — one line per item, applied grants only. Text only, no roll changes. */
 export function conditionAdvantageLines(grants: readonly ItemConditionGrant[]): string[] {
 	const bySource = new Map<string, Set<string>>()
