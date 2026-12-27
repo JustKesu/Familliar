@@ -25,6 +25,7 @@
  *   the rest tag reaches.
  */
 
+import { POOL_REFRESHES } from '../calculation/poolRefresh'
 import { type ActionType, classifyActionType, isActionTableFeature } from '../actions/actionTableFeatureData'
 import type { FeatureValue } from '../calculation/featureValues'
 import { comparableText, isTableCounted, plainText, resolveResourceName, speciesTraitUses } from '../calculation/resources'
@@ -84,6 +85,8 @@ function consumedResourceName(feature: { name: string; consumes?: unknown }): st
  * coincidence, which the data does not do).
  */
 export function resourceCandidateName(feature: { name: string; consumes?: unknown }): string {
+	// D515: the pool only buys the use back, the first one is free.
+	if (feature.name in POOL_REFRESHES) return resolveResourceName(feature.name)
 	return consumedResourceName(feature) ?? resolveResourceName(feature.name)
 }
 

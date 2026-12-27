@@ -2251,7 +2251,12 @@ stat-counted. That 55 is NOT the lost September list of 55, only the same size.
 - Uses a spell slot buys back (D507): 25 features in `SLOT_REFRESHES`, prose only, in four wordings: "unless you expend a … spell
   slot", "restore your use of it by expending", "or expend a spell slot to create one", and Font of Inspiration and Wild Resurgence,
   which name another feature's uses. XPHB, FRHoF and TCE Paladin capstones want exactly level 5, three Warlock features a Pact Magic slot.
-  Strixhaven Mascot has it too and is hidden (D200). Bought back with another pool, not a slot: Beguiling Magic (Bardic Inspiration).
+  Strixhaven Mascot has it too and is hidden (D200). Another pool instead of a slot: next entry.
+- Uses another pool buys back (D515, scripts/investigate-pool-refresh.mjs): 16 subclass features in `POOL_REFRESHES`, prose only. Sorcery Points 6
+  (Dragon Wings 3, Trance of Order, Warping Implosion and Crown of Spellfire 5, Umbral Form 6, Clockwork Cavalcade 7), Psionic Energy Die 6
+  (Rend Mind three dice), Rage 2, Superiority Die 1 (Know Your Enemy), Bardic Inspiration 1 (Beguiling Magic). None in classes, feats, options or species.
+  Trap: 11 of them carry `consumes` for the pool, though the first use is free. Crown of Spellfire's `consumes` says 7, its text 5; the text counts.
+  Ghost Walk|RHW is paid with a soul trinket (Tokens of the Departed), which has no counter in the app.
 - Not a fixed count: Power Surge|XGE (store up to INT modifier, resets to one), Limited Wish|TCE (1d4 long rests),
   Greater Divine Intervention|XPHB (2d4 long rests).
 

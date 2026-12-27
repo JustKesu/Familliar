@@ -40,6 +40,8 @@ const SHARED_OWNERS: Record<string, Record<string, string>> = {
 	'Circle of Dreams': { dream: 'Walker in Dreams', scrying: 'Walker in Dreams', 'teleportation circle': 'Walker in Dreams' },
 	// D370: TGS2 Sight Beyond Sight's once-per-Long-Rest use is the Etherealness cast at 17.
 	'Way of the Aether': { etherealness: 'Sight Beyond Sight' },
+	// D515: XPHB Telekinetic Master's own use is this cast.
+	'Psi Warrior': { telekinesis: 'Telekinetic Master' },
 	// D193: class-record grants; the origin name is the class.
 	Paladin: { 'divine smite': "Paladin's Smite", 'find steed': 'Faithful Steed' },
 	Warlock: { 'contact other plane': 'Contact Patron' },
@@ -47,6 +49,9 @@ const SHARED_OWNERS: Record<string, Record<string, string>> = {
 
 // D405: the feat's free cast is its own second limit, whichever spell the player picked.
 const SHARED_OWNER_ANY_SPELL: Record<string, string> = { 'Aberrant Dragonmark': subLimitKey('Aberrant Dragonmark', 'spell') }
+
+/** D515: a cast counted under its spell key until its feature took it over; a use spent before the change stays spent. */
+const OWNERS_WITH_LEGACY_SPELL_KEY: ReadonlySet<string> = new Set(['Telekinetic Master'])
 
 const ABILITY_BY_ABBREVIATION = Object.fromEntries(Object.entries(ABILITY_ABBREVIATIONS).map(([ability, abbreviation]) => [abbreviation, ability])) as Record<
 	string,
@@ -57,7 +62,7 @@ export interface FreeCastCounter {
 	/** The `play.resourceUses` key the free cast spends. */
 	key: string
 	cost: number
-	/** A2-1: the key this counter had before feat instances were told apart, still read when the new key has nothing stored. */
+	/** A2-1: the key this counter had before feat instances were told apart or a feature's own use took it over, still read when the new key has nothing stored. */
 	legacyKey?: string
 }
 
@@ -72,8 +77,8 @@ export function freeCastCounter(spell: { name: string; source: string }, grant: 
 		case 'freePerLongRestByProficiencyBonus': {
 			const spellName = spell.name.toLowerCase()
 			const shared = SHARED_OWNERS[grant.originName]?.[spellName] ?? SHARED_OWNER_ANY_SPELL[grant.originName]
-			if (shared) return { key: shared, cost: 1 }
 			const legacyKey = `spell:${grant.origin}:${grant.originName}:${spellName}|${spell.source.toUpperCase()}`
+			if (shared) return OWNERS_WITH_LEGACY_SPELL_KEY.has(shared) ? { key: shared, cost: 1, legacyKey } : { key: shared, cost: 1 }
 			if (grant.instanceKey === undefined) return { key: legacyKey, cost: 1 }
 			return { key: `spell:${grant.origin}:${grant.originName}#${grant.instanceKey}:${spellName}|${spell.source.toUpperCase()}`, cost: 1, legacyKey }
 		}

@@ -6923,3 +6923,15 @@ změní jen herní pole (HP, sloty, použití, stavy, peníze, poznámky, portr�
 (b) Ubrání HP 0,8 s → 0,1 s, přidání kouzla 0,9–1,1 s → 0,2–0,3 s, přidání předmětu a změna počtu 1,2–1,5 s → 0,3 s.
 (c) Manage Spells ukáže nejdřív prvních 25 kouzel a zbytek seznamu hned potom, hledání nečeká na překreslení seznamu.
 (d) Výpočet, který selhal kvůli síti, se zkusí znovu až při změně postavy nebo po novém otevření sheetu, ne po každém ubrání HP.
+
+## D515 — Obnova použití za Sorcery Points, Bardic Inspiration a další zdroje
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D507, upřesňuje D410.
+(a) 16 schopností podtříd, kterým text dovoluje vrátit použití za jiný zdroj, má po utracení na svém řádku v Actions i Features & Traits
+tlačítko „Regain: 3 Sorcery Points“. Utratí zdroj a vrátí použití. Platí se Sorcery Points (6 schopností), Psionic Energy Dice (6),
+Rage (2), Superiority Die (Know Your Enemy) a Bardic Inspiration (Beguiling Magic). Když zdroj nestačí, je tlačítko šedé.
+(b) Jedenáct z nich (třeba Dragon Wings) ukazovalo na svém řádku počítadlo zdroje místo svého jednoho použití, takže první použití
+zdarma nebylo kde odškrtnout. Teď řádek ukazuje vlastní políčko, zdroj zůstává na řádku rysu, který ho dává (Font of Magic, Psionic Power).
+(c) Telekinetic Master má políčko společné s kouzlem Telekinesis na záložce Spells. Použití utracené před změnou zůstává utracené.
+(d) Kdo má Psionic Energy Dice ze dvou tříd, platí kostkami té třídy, která schopnost dává.
+(e) Ghost Walk (Phantom 13) se obnovuje za soul trinket. Ty appka nepočítá, takže tlačítko nemá.

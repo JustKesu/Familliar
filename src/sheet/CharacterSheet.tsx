@@ -39,6 +39,7 @@ import { computeProficiencyBonus } from '../calculation/proficiencyBonus'
 import { resourceKeyFor, withLegacyPoolUses } from '../calculation/classPools'
 import { canSpendResource, freeCastResources, remainingUses, withFreeCastResources, withLegacyFreeCastUses } from '../calculation/freeCastResources'
 import { computeCharacterResources, shortRestLowersExhaustion, shortRestRecovery, subLimitKey, subLimitKeys, type ResourceFeature } from '../calculation/resources'
+import { poolRefreshes, type HeldPoolRefresh } from '../calculation/poolRefresh'
 import { magicalCunningSlots, slotOffers, slotRefreshes, type SlotOffer } from '../calculation/slotRefresh'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
@@ -729,6 +730,22 @@ function SlotRegain({ name, lowest, offers, onRegain }: { name: string; lowest: 
 				)
 			})}
 		</span>
+	)
+}
+
+/** D515: spends another pool (Sorcery Points, Bardic Inspiration, Rage…) to give the one use of the feature back. */
+function PoolRegain({ name, price, empty, onRegain }: { name: string; price: string; empty: boolean; onRegain: () => void }): ReactNode {
+	return (
+		<button
+			type="button"
+			className="btn--accent-outline sheet__slot-regain-button"
+			aria-label={`Regain a use of ${name} with ${price}`}
+			disabled={empty}
+			title={empty ? `Needs ${price}` : `Spends ${price}`}
+			onClick={onRegain}
+		>
+			Regain: {price}
+		</button>
 	)
 }
 
@@ -2907,8 +2924,11 @@ function CharacterSheetBody({
 	})
 	/* D507: only the row that holds the uses offers it, not every feature that spends the same pool. */
 	const refreshes = slotRefreshes(resourceFeatures)
+	const refreshesFromPool = poolRefreshes(resourceFeatures)
 	function slotRegainFor(featureName: string, resourceName: string): ReactNode {
 		if (featureName === 'Magical Cunning') return magicalCunningButton(resourceName)
+		const fromPool = refreshesFromPool.get(featureName)
+		if (fromPool) return poolRegainButton(featureName, resourceName, fromPool)
 		const refresh = refreshes.get(featureName)
 		if (!refresh || !onEditResourceUses || !onEditSpentSpellSlots) return null
 		const key = refresh.limit ? subLimitKey(resourceName, refresh.limit) : resourceName
@@ -2927,6 +2947,22 @@ function CharacterSheetBody({
 					else spendOrdinarySlot(offer.level, slotMaxima.ordinary[offer.level - 1], 1)
 					spendResource(key, -1)
 				}}
+			/>
+		)
+	}
+	/* D515: both counts go in one write, a second spendResource would start from the same stored counts and undo the first. */
+	function poolRegainButton(featureName: string, resourceName: string, { pool, cost, price, className }: HeldPoolRefresh): ReactNode {
+		const poolKey = resourceKey(pool, className)
+		const poolMax = resourceMaxima.get(poolKey)
+		const spent = resourceUses[resourceName] ?? 0
+		if (!onEditResourceUses || poolMax === undefined || !resourceMaxima.has(resourceName) || spent <= 0) return null
+		const poolSpent = resourceUses[poolKey] ?? 0
+		return (
+			<PoolRegain
+				name={featureName}
+				price={price}
+				empty={poolMax - poolSpent < cost}
+				onRegain={() => onEditResourceUses({ ...storedResourceUses, [resourceName]: spent - 1, [poolKey]: poolSpent + cost })}
 			/>
 		)
 	}

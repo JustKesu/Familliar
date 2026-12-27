@@ -19,7 +19,7 @@ describe('D507: uses a spell slot buys back, against the generated data', () => 
 		const offered =
 			/\bunless you expend an? [^.]*\bslot\b|\bexpend a spell slot to create one\b|\brestore your use of (?:it|this feature) by expending\b|\bexpend an? [^.]*\bslot\b[^.]*\b(?:restore your use|regain one expended use)\b|\bregain uses by expending\b|\bgive yourself one use by expending\b/i
 		const covered = new Set(Object.entries(SLOT_REFRESHES).map(([name, row]) => row.grantedBy ?? name))
-		// Beguiling Magic is bought back with Bardic Inspiration, Strixhaven Mascot is hidden (D200).
+		// Beguiling Magic is bought back with Bardic Inspiration (POOL_REFRESHES, D515), Strixhaven Mascot is hidden (D200).
 		expect([...new Set(features.filter((feature) => offered.test(textOf(feature))).map((feature) => feature.name))].filter((name) => !covered.has(name))).toEqual(['Beguiling Magic', 'Strixhaven Mascot'])
 	})
 
