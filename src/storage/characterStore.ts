@@ -53,6 +53,7 @@ import { hasLand } from '../land/land'
 import { damageTypeChoicesWithin, isEnergyBoonPick } from '../damageResponses/damageTypeChoices'
 import { applyToEntries, notifyStored, syncReadOf, type SyncRead, type SyncWrite } from './syncItems'
 import { isPortentValue, portentDiceWithin } from '../portent/portent'
+import { isSoulTrinketCount, soulTrinketsWithin, STARTING_SOUL_TRINKETS } from '../soulTrinkets/soulTrinkets'
 import { manualFeatKey, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { deathSavesAfterHitPointChange } from '../hitPoints/deathSaves'
 import { pactWeaponInvocations, withoutPactWeapon } from '../sheet/pactWeapon'
@@ -372,6 +373,8 @@ export interface RestFields {
 	concentratingOn?: null
 	/** D459: a Long Rest loses the Portent rolls, used or not; null clears them, absent leaves them. */
 	portentDice?: null
+	/** D516: the trinkets held after a Long Rest; absent leaves them. */
+	soulTrinkets?: number
 	/** D219: the inventory with its item spell counters refilled; absent leaves the inventory as stored. */
 	inventory?: CharacterInventoryItem[]
 }
@@ -413,6 +416,7 @@ function storedPlayState(currentHp: number | undefined, play: CharacterPlayState
 		...(play?.damageTypeChoices && Object.keys(play.damageTypeChoices).length > 0 ? { damageTypeChoices: play.damageTypeChoices } : {}),
 		...(play?.energyResistances && play.energyResistances.length > 0 ? { energyResistances: [...play.energyResistances] } : {}),
 		...(play?.portentDice?.some((die) => die !== null) ? { portentDice: play.portentDice } : {}),
+		...(play?.soulTrinkets !== undefined && play.soulTrinkets !== STARTING_SOUL_TRINKETS ? { soulTrinkets: play.soulTrinkets } : {}),
 	}
 	return Object.keys(stored).length > 0 ? stored : undefined
 }
@@ -497,10 +501,10 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 	const storedSwap = storedAffinitySwap(classes, divineSoulAffinity, divineSoulSpell)
 	const storedCurrentHp = currentHp === undefined ? undefined : Math.max(0, currentHp)
 	// D455: the land goes with Circle of the Land (an Edit to another subclass, a removed level below Druid 3).
-	// D459: the Portent rolls go with the Diviner, the third with level 14.
+	// D459: the Portent rolls go with the Diviner, the third with level 14. D516: the soul trinkets with the Phantom.
 	const storedPlay = storedPlayState(
 		storedCurrentHp,
-		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, armorModel: hasArmorModel(classes) ? play.armorModel : undefined, damageTypeChoices: damageTypeChoicesWithin(play.damageTypeChoices, classes), portentDice: portentDiceWithin(play.portentDice, classes) },
+		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, armorModel: hasArmorModel(classes) ? play.armorModel : undefined, damageTypeChoices: damageTypeChoicesWithin(play.damageTypeChoices, classes), portentDice: portentDiceWithin(play.portentDice, classes), soulTrinkets: soulTrinketsWithin(play.soulTrinkets, classes) },
 	)
 	// D408: a mark left behind by a lost Pact of the Blade would silently return with the invocation.
 	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory, featAsiChoices, grantedFeats }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
@@ -1335,6 +1339,14 @@ export class CharacterStore {
 		this.writePlay(id, { portentDice: portentDiceWithin(dice, character.classes) })
 	}
 
+	/** D516: sets how many soul trinkets the Phantom holds, never above the maximum of its level. */
+	setSoulTrinkets(id: string, held: number): void {
+		if (!isSoulTrinketCount(held)) throw new Error(`Invalid soul trinket count: ${held}`)
+		const character = this.list().find((entry) => entry.id === id)
+		if (!character) throw new CharacterNotFoundError(id)
+		this.writePlay(id, { soulTrinkets: soulTrinketsWithin(held, character.classes) })
+	}
+
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Only known names, no repeats; an empty list clears the field. */
 	setConditions(id: string, conditions: string[]): void {
 		const known: readonly string[] = CONDITION_NAMES
@@ -1387,6 +1399,7 @@ export class CharacterStore {
 			...(rest.exhaustion !== undefined ? { exhaustion: rest.exhaustion } : {}),
 			...(rest.concentratingOn === null ? { concentratingOn: undefined } : {}),
 			...(rest.portentDice === null ? { portentDice: undefined } : {}),
+			...(rest.soulTrinkets !== undefined ? { soulTrinkets: rest.soulTrinkets } : {}),
 		})
 		const updated = [...characters]
 		updated[index] = {

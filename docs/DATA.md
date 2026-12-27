@@ -2256,7 +2256,11 @@ stat-counted. That 55 is NOT the lost September list of 55, only the same size.
   (Dragon Wings 3, Trance of Order, Warping Implosion and Crown of Spellfire 5, Umbral Form 6, Clockwork Cavalcade 7), Psionic Energy Die 6
   (Rend Mind three dice), Rage 2, Superiority Die 1 (Know Your Enemy), Bardic Inspiration 1 (Beguiling Magic). None in classes, feats, options or species.
   Trap: 11 of them carry `consumes` for the pool, though the first use is free. Crown of Spellfire's `consumes` says 7, its text 5; the text counts.
-  Ghost Walk|RHW is paid with a soul trinket (Tokens of the Departed), which has no counter in the app.
+  Ghost Walk|RHW is paid with a soul trinket.
+- Soul trinkets (D516, scripts/investigate-soul-trinkets.mjs): only four Phantom|RHW features name them, prose only, no table column and no `consumes`.
+  Tokens of the Departed 9: starts with two, maximum 2 / 3 / 4 at Rogue 9 / 13 / 17, a Long Rest fills up only to two. Its three uses (Death's Knell,
+  Life Essence, Spirit Query) are entries inside it, not records of their own. Ghost Walk 13, Voice of Death 9 (only a target), Death's Friend 17
+  (one on Initiative when none is left).
 - Not a fixed count: Power Surge|XGE (store up to INT modifier, resets to one), Limited Wish|TCE (1d4 long rests),
   Greater Divine Intervention|XPHB (2d4 long rests).
 

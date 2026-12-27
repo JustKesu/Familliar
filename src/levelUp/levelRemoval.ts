@@ -25,6 +25,7 @@ import { hasArmorModel } from '../armorer/armorModel'
 import { isLandClass } from '../land/land'
 import { damageTypeChoicesWithin } from '../damageResponses/damageTypeChoices'
 import { portentDiceWithin } from '../portent/portent'
+import { heldSoulTrinkets, soulTrinketsWithin } from '../soulTrinkets/soulTrinkets'
 import { SUBCLASS_SKILL_GRANTS } from '../classSkills/subclassSkillGrants'
 import { fightingStyleFor, isConsistentLevelOrder, type Character, type CharacterClass, type LeveledChoice } from '../storage/character'
 import { matchesConcentration } from '../storage/choiceMatch'
@@ -374,6 +375,11 @@ export function levelRemovalCore(
 	const portentDice = character.play?.portentDice
 	const keptPortentDice = className === 'Wizard' ? portentDiceWithin(portentDice, [{ ...characterClass, subclass, level: classLevel - 1 }]) : portentDice
 	for (const die of (portentDice ?? []).slice(keptPortentDice?.length ?? 0)) if (die) dropped.push(`Portent roll: ${die.value}`)
+	// D516: the soul trinkets go with Tokens of the Departed, or down to the lower maximum.
+	const soulTrinkets = character.play?.soulTrinkets
+	const keptSoulTrinkets = soulTrinketsWithin(soulTrinkets, reducedClasses)
+	const lostSoulTrinkets = heldSoulTrinkets(soulTrinkets, character.classes) - heldSoulTrinkets(soulTrinkets, reducedClasses)
+	if (lostSoulTrinkets > 0) dropped.push(`Soul trinkets: ${lostSoulTrinkets}`)
 
 	const hitPointLevels = (character.hitPointLevels ?? []).filter((entry) => {
 		if (entry.level !== level) return true
@@ -399,6 +405,10 @@ export function levelRemovalCore(
 	if (portentDice !== undefined && keptPortentDice !== portentDice) {
 		const { portentDice: _dice, ...restOfPlay } = play ?? {}
 		play = keptPortentDice ? { ...restOfPlay, portentDice: keptPortentDice } : Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
+	}
+	if (soulTrinkets !== undefined && keptSoulTrinkets !== soulTrinkets) {
+		const { soulTrinkets: _trinkets, ...restOfPlay } = play ?? {}
+		play = keptSoulTrinkets !== undefined ? { ...restOfPlay, soulTrinkets: keptSoulTrinkets } : Object.keys(restOfPlay).length > 0 ? restOfPlay : undefined
 	}
 	const concentratingOn = play?.concentratingOn
 	const candidateSpells = [

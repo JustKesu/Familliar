@@ -6935,3 +6935,14 @@ zdarma nebylo kde odškrtnout. Teď řádek ukazuje vlastní políčko, zdroj z�
 (c) Telekinetic Master má políčko společné s kouzlem Telekinesis na záložce Spells. Použití utracené před změnou zůstává utracené.
 (d) Kdo má Psionic Energy Dice ze dvou tříd, platí kostkami té třídy, která schopnost dává.
 (e) Ghost Walk (Phantom 13) se obnovuje za soul trinket. Ty appka nepočítá, takže tlačítko nemá.
+
+## D516 — Soul trinkety Phantoma
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Naplňuje D515 (e), mění poslední větu D492 (c).
+(a) Řádek Tokens of the Departed (Phantom 9, Actions i Features & Traits) má jedno políčko za každý soul trinket, který postava může mít:
+2, od úrovně 13 tři, od 17 čtyři. Vyplněné políčko = zničený trinket, jako u ostatních použití. Klik trinket zničí, klik na vyplněné ho přidá.
+(b) Ukládá se počet držených trinketů (`play.soulTrinkets`, chybějící = 2), ne utracených: vyšší maximum samo trinket nepřidá.
+Long Rest doplní jen do dvou a víc než dva nechá, Short Rest nic. Schéma 85, migrace 84 → 85 jen přeznačí.
+(c) Ghost Walk má po utracení tlačítko „Regain: 1 soul trinket“, bez trinketu šedé.
+(d) Life Essence: s aspoň jedním trinketem ukazuje sheet výhodu na Constitution a death savy a death save hází se dvěma kostkami.
+(e) Trinket za smrt tvora, za hod na iniciativu (Death's Friend, 17) a zničení pro Death's Knell nebo Spirit Query si hráč odklikne sám.

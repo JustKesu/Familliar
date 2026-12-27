@@ -39,7 +39,7 @@ import { computeProficiencyBonus } from '../calculation/proficiencyBonus'
 import { resourceKeyFor, withLegacyPoolUses } from '../calculation/classPools'
 import { canSpendResource, freeCastResources, remainingUses, withFreeCastResources, withLegacyFreeCastUses } from '../calculation/freeCastResources'
 import { computeCharacterResources, shortRestLowersExhaustion, shortRestRecovery, subLimitKey, subLimitKeys, type ResourceFeature } from '../calculation/resources'
-import { poolRefreshes, type HeldPoolRefresh } from '../calculation/poolRefresh'
+import { poolRefreshes, SOUL_TRINKET_POOL, type HeldPoolRefresh } from '../calculation/poolRefresh'
 import { magicalCunningSlots, slotOffers, slotRefreshes, type SlotOffer } from '../calculation/slotRefresh'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
@@ -183,6 +183,8 @@ import { heldInvocations, pendingInvocationFeats, type FeatInstanceKey, type Fea
 import { pactWeaponInvocations } from './pactWeapon'
 import { PORTENT, portentDieCount } from '../portent/portent'
 import { PortentRolls } from '../portent/PortentRolls'
+import { SoulTrinketBoxes } from '../soulTrinkets/SoulTrinketBoxes'
+import { heldSoulTrinkets, lifeEssenceSaveLines, maxSoulTrinkets, TOKENS_OF_THE_DEPARTED } from '../soulTrinkets/soulTrinkets'
 import { afterLongRest, afterShortRest } from '../rest/rest'
 import { DamageRollButton, RollButton } from '../dice/RollButton'
 import { addRollHistoryEntry, RollHistory, type RollHistoryEntry, type RollReport } from '../dice/RollHistory'
@@ -883,7 +885,7 @@ function ActionsSection({
 	onSpendResource,
 	ammoFor,
 	onSpendAmmo,
-	portentRolls,
+	ownTrackers,
 	slotRegainFor,
 	multiclass = false,
 }: {
@@ -914,8 +916,8 @@ function ActionsSection({
 	/** The inventory rows that feed a weapon firing this ammoType (slice 9d3). */
 	ammoFor: (ammoType: string) => AmmoEntry[]
 	onSpendAmmo?: (entry: AmmoEntry) => void
-	/** D459: the Portent row shows its rolls instead of use boxes. */
-	portentRolls: ReactNode
+	/** D459, D516: rows that show a tracker of their own (Portent's rolls, the soul trinkets) instead of use boxes, by feature name. */
+	ownTrackers: ReadonlyMap<string, ReactNode>
 	/** D507: the buttons that buy a spent use back with a spell slot, or null. */
 	slotRegainFor: (featureName: string, resourceName: string) => ReactNode
 	/** D325: a pick's provenance names its class. */
@@ -1016,7 +1018,7 @@ function ActionsSection({
 												)
 											}
 											uses={
-												feature.name === PORTENT ? portentRolls : (
+												ownTrackers.get(feature.name) ?? (
 													<>
 														<FeatureUses
 															resourceName={feature.resourceName}
@@ -1494,7 +1496,7 @@ function FeaturesSection({
 	resourceRecharge,
 	resourceUses,
 	resolverData,
-	portentRolls,
+	ownTrackers,
 	slotRegainFor,
 	onRoll,
 	onSpendResource,
@@ -1506,7 +1508,7 @@ function FeaturesSection({
 	resourceRecharge: ReadonlyMap<string, string>
 	resourceUses: Record<string, number>
 	resolverData: ResolverData
-	portentRolls: ReactNode
+	ownTrackers: ReadonlyMap<string, ReactNode>
 	slotRegainFor: (featureName: string, resourceName: string) => ReactNode
 	onRoll: (report: RollReport) => void
 	onSpendResource?: (name: string, delta: number) => void
@@ -1530,7 +1532,7 @@ function FeaturesSection({
 								source={row.source}
 								cells={row.value && <FeatureValueCell name={row.name} value={row.value} onRoll={onRoll} />}
 								uses={
-									row.name === PORTENT ? portentRolls : row.resourceName !== null && (
+									ownTrackers.get(row.name) ?? (row.resourceName !== null && (
 										<>
 											<FeatureUses
 												resourceName={row.resourceName}
@@ -1541,7 +1543,7 @@ function FeaturesSection({
 											/>
 											{slotRegainFor(row.name, row.resourceName)}
 										</>
-									)
+									))
 								}
 								below={
 									(row.options.length > 0 || row.pending) && (
@@ -1899,6 +1901,7 @@ function CharacterSheetBody({
 	onEditDamageTypeChoice,
 	onEditEnergyResistances,
 	onEditPortentDice,
+	onEditSoulTrinkets,
 	onEditConditions,
 	onEditExhaustion,
 	onAddManualFeat,
@@ -1949,6 +1952,8 @@ function CharacterSheetBody({
 	onEditEnergyResistances?: (types: string[]) => void
 	/** D459: replaces the Diviner's Portent rolls. Absent leaves them read-only. */
 	onEditPortentDice?: (dice: (CharacterPortentDie | null)[]) => void
+	/** D516: sets how many soul trinkets the Phantom holds. Absent leaves them read-only. */
+	onEditSoulTrinkets?: (held: number) => void
 	/** Replaces the active conditions other than Exhaustion (R12, D214). Absent leaves the Conditions card read-only. */
 	onEditConditions?: (conditions: string[]) => void
 	/** Sets the Exhaustion level 0–6 (R12, D214). Absent leaves the level read-only. */
@@ -2706,7 +2711,9 @@ function CharacterSheetBody({
 	})
 	const actionRange = (entry: SheetSpellEntry, detail: SpellDetail) =>
 		riderRange(entry, detail, casterFor(entry, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, null, subclassSpellcastingEntries), riders, totalCharacterLevel(character.classes))
-	const saveAdvantages = [...traitSaveAdvantages, ...concentrationSaveAdvantageLines(invocations, chosenFeats)]
+	const soulTrinketMax = maxSoulTrinkets(character.classes)
+	const soulTrinkets = heldSoulTrinkets(character.play?.soulTrinkets, character.classes)
+	const saveAdvantages = [...traitSaveAdvantages, ...lifeEssenceSaveLines(soulTrinkets), ...concentrationSaveAdvantageLines(invocations, chosenFeats)]
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
 	const spellActions = spellActionRows(
 		combinedSpells,
@@ -2794,7 +2801,10 @@ function CharacterSheetBody({
 		onEditResourceUses({ ...storedResourceUses, [name]: next })
 	}
 	const portentCount = portentDieCount(character.classes)
-	const portentRolls = portentCount > 0 && <PortentRolls count={portentCount} dice={character.play?.portentDice} onChange={onEditPortentDice} onRoll={recordRoll} />
+	const ownTrackers = new Map<string, ReactNode>([
+		...(portentCount > 0 ? [[PORTENT, <PortentRolls count={portentCount} dice={character.play?.portentDice} onChange={onEditPortentDice} onRoll={recordRoll} />] as const] : []),
+		...(soulTrinketMax > 0 ? [[TOKENS_OF_THE_DEPARTED, <SoulTrinketBoxes held={soulTrinkets} max={soulTrinketMax} onChange={onEditSoulTrinkets} />] as const] : []),
+	])
 	/*
 	 * Slice 9b5: what a rest gives back is decided here, where the resource list and
 	 * the hit-point maximum already are. Pact Magic is asked the same question as
@@ -2952,6 +2962,7 @@ function CharacterSheetBody({
 	}
 	/* D515: both counts go in one write, a second spendResource would start from the same stored counts and undo the first. */
 	function poolRegainButton(featureName: string, resourceName: string, { pool, cost, price, className }: HeldPoolRefresh): ReactNode {
+		if (pool === SOUL_TRINKET_POOL) return soulTrinketRegainButton(featureName, resourceName, price)
 		const poolKey = resourceKey(pool, className)
 		const poolMax = resourceMaxima.get(poolKey)
 		const spent = resourceUses[resourceName] ?? 0
@@ -2963,6 +2974,22 @@ function CharacterSheetBody({
 				price={price}
 				empty={poolMax - poolSpent < cost}
 				onRegain={() => onEditResourceUses({ ...storedResourceUses, [resourceName]: spent - 1, [poolKey]: poolSpent + cost })}
+			/>
+		)
+	}
+	/* D516: the trinkets are a field of their own, so the two writes do not undo each other. */
+	function soulTrinketRegainButton(featureName: string, resourceName: string, price: string): ReactNode {
+		const spent = resourceUses[resourceName] ?? 0
+		if (!onEditResourceUses || !onEditSoulTrinkets || !resourceMaxima.has(resourceName) || spent <= 0) return null
+		return (
+			<PoolRegain
+				name={featureName}
+				price={price}
+				empty={soulTrinkets === 0}
+				onRegain={() => {
+					onEditResourceUses({ ...storedResourceUses, [resourceName]: spent - 1 })
+					onEditSoulTrinkets(soulTrinkets - 1)
+				}}
 			/>
 		)
 	}
@@ -3351,7 +3378,7 @@ function CharacterSheetBody({
 					spell={concentrationHit.spell}
 					damage={concentrationHit.damage}
 					save={savingThrows.constitution}
-					advantages={[...armoredFocusLines(character), ...concentrationSaveAdvantageLines(invocations, chosenFeats)]}
+					advantages={[...armoredFocusLines(character), ...lifeEssenceSaveLines(soulTrinkets).filter((line) => line.includes('Constitution')), ...concentrationSaveAdvantageLines(invocations, chosenFeats)]}
 					onRoll={recordRoll}
 					onDrop={onEditConcentration ? () => onEditConcentration(null) : undefined}
 					onDismiss={() => setConcentrationHit(null)}
@@ -3785,7 +3812,7 @@ function CharacterSheetBody({
 				resourceRecharge={resourceRecharge}
 				resourceUses={resourceUses}
 				resolverData={resolverData}
-				portentRolls={portentRolls}
+				ownTrackers={ownTrackers}
 				slotRegainFor={slotRegainFor}
 				onRoll={recordRoll}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
@@ -3877,7 +3904,7 @@ function CharacterSheetBody({
 				onOpenBreakdown={(key) => setDrawer({ kind: 'action', key })}
 				onOpenAttacksPerAction={() => setDrawer({ kind: 'attacksPerAction' })}
 				onChooseAttackAbility={onEditInventory ? chooseAttackAbility : undefined}
-				portentRolls={portentRolls}
+				ownTrackers={ownTrackers}
 				slotRegainFor={slotRegainFor}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
 				ammoFor={(ammoType) => ammoEntriesFor(ammoType, character.inventory ?? [], itemRefs ?? [])}

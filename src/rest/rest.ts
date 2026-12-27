@@ -22,6 +22,7 @@
 import type { RestRecovery } from '../calculation/resources'
 import { applyHealing } from '../hitPoints/damageHealing'
 import { mapItemSpellUses } from '../inventory/customItemGrants'
+import { STARTING_SOUL_TRINKETS } from '../soulTrinkets/soulTrinkets'
 import type { CharacterInventoryItem, CharacterPlayState, CustomItemSpell } from '../storage/character'
 import type { RestFields } from '../storage/characterStore'
 
@@ -107,6 +108,8 @@ export function afterLongRest(
 		exhaustion: Math.max(0, (play?.exhaustion ?? 0) - 1),
 		concentratingOn: null,
 		portentDice: null,
+		// D516: "with fewer than two soul trinkets, you gain soul trinkets until you have two"; more than two stay.
+		...(play?.soulTrinkets !== undefined ? { soulTrinkets: Math.max(STARTING_SOUL_TRINKETS, play.soulTrinkets) } : {}),
 		...inventoryAfterRest(inventory, () => 0),
 	}
 }

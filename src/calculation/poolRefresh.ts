@@ -8,6 +8,9 @@ export interface PoolRefresh {
 	price: string
 }
 
+/** Not a resource of its own: the count is `play.soulTrinkets` (D516). */
+export const SOUL_TRINKET_POOL = 'Soul trinket'
+
 interface PoolRefreshRow extends PoolRefresh {
 	/** The held text must say this (D21). */
 	sentence: RegExp
@@ -39,6 +42,7 @@ export const POOL_REFRESHES: Record<string, PoolRefreshRow> = {
 	'Crown of Spellfire': sorceryPoints(5),
 	'Umbral Form': sorceryPoints(6),
 	'Clockwork Cavalcade': sorceryPoints(7),
+	'Ghost Walk': { pool: SOUL_TRINKET_POOL, cost: 1, price: '1 soul trinket', sentence: /\bunless you destroy one of your soul trinkets\b[^.]*\bto restore your use of it\b/i },
 }
 
 export interface HeldPoolRefresh extends PoolRefresh {

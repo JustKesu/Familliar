@@ -6,7 +6,7 @@ Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 84 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 85 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
@@ -97,8 +97,10 @@ Výměna za klerické kouzlo: `Character.divineSoulSpell`, `affinitySwapFor` / `
 v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.setDivineSoulSpell`.
 
 ### Portent (D459)
-`Character.play.portentDice`, `src/portent/` (`portentDieCount`, `portentDiceWithin`,
-`PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features.
+`play.portentDice`, `src/portent/` (`PortentRolls.tsx`), `CharacterStore.setPortentDice`.
+
+### Soul trinkety (D516)
+`play.soulTrinkets` (držené, chybí = 2), `src/soulTrinkets/`. Řádek: `ownTrackers`, jako Portent.
 
 ### Zbroj, štít a zbraně (D494, D495)
 `EquippedGear.training`, `martialArtsBlockedBy`, e2e `sheetCalculations`; `masteries/weaponMaster*.ts`, e2e `weaponMaster`.
@@ -156,7 +158,7 @@ maximum poolu podle úrovně podtřídy: `LEVEL_SCALED_USES` v `resources.ts` s 
 D416). Počet = modifikátor vlastnosti: `ABILITY_MODIFIER_USES` (D412). Počet = Proficiency Bonus: `PROFICIENCY_BONUS_USES` (D414; rasy
 `speciesTraitUses`). Obě platí, jen když text featury frázi obsahuje; od D415 dávají i řádek
 v Actions. Pool podle úrovně třídy: `CLASS_LEVEL_POOLS` (D418, D503, 4 řádky).
-Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, D503). Obnova za slot: `SLOT_REFRESHES` (D507), za jiný pool: `POOL_REFRESHES` (D515). Skupina akce bez značky:
+Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, D503). Obnova: `SLOT_REFRESHES` (D507), `POOL_REFRESHES` (D515). Skupina akce bez značky:
 `UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, D458). Smysl z textu:
 `OPTIONAL_FEATURE_TEXT_SENSES` v `grantedSenses.ts` (D420, Devil's Sight). Nový rys tohoto typu = řádek v tabulce.
 Předpoklady featů: `classPrereqInfoFor` (D413), zdatnosti z rysů a featů `featurePrerequisites`, `chosenFeatRefs`; volba vlastnosti `featAbilityLimits.ts` (D501).

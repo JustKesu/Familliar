@@ -15,8 +15,7 @@ describe('D515: uses another pool buys back, against the generated data', () => 
 
 	it('has a row for every feature whose text offers it for something other than a spell slot', () => {
 		const offered = /\bunless you (?:expend|spend|destroy|sacrifice) (?![^.]*\bslot\b)[^.]*\brestore your use\b|\brestore (?:your|a) use of (?:it|the feature|this feature) by expending (?![^.]*\bslot\b)/i
-		// Ghost Walk is paid with a soul trinket, which the app does not count.
-		expect([...new Set(features.filter((feature) => offered.test(textOf(feature))).map((feature) => feature.name))].filter((name) => !(name in POOL_REFRESHES))).toEqual(['Ghost Walk'])
+		expect([...new Set(features.filter((feature) => offered.test(textOf(feature))).map((feature) => feature.name))].filter((name) => !(name in POOL_REFRESHES))).toEqual([])
 	})
 
 	it('files each of them under its own use, not under the pool it names', () => {

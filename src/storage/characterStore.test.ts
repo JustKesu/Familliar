@@ -1486,6 +1486,35 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		})
 	})
 
+	/* D516: soul trinkets are stored as held; two is absence, and they go with the Phantom. */
+	describe('soul trinkets', () => {
+		const phantom = { className: 'Rogue', classSource: 'XPHB', subclass: 'Phantom', level: 13 }
+
+		it('sets the count within the maximum, survives a rest that leaves it out and takes one that sets it', () => {
+			const backing = new MemoryStorage()
+			const store = new CharacterStore(backing)
+			const { id } = store.create({ name: 'Aria', classes: [phantom] })
+			const stored = () => new CharacterStore(backing).list()[0].play?.soulTrinkets
+			const rest = { currentHp: 10, resourceUses: {}, spentSpellSlots: {}, spentHitDice: {} }
+			store.setSoulTrinkets(id, 0)
+			store.applyRest(id, rest)
+			expect(stored()).toBe(0)
+			store.applyRest(id, { ...rest, soulTrinkets: 2 })
+			expect(stored()).toBeUndefined()
+			store.setSoulTrinkets(id, 4)
+			expect(stored()).toBe(3)
+			store.update(id, { name: 'Aria', classes: [{ ...phantom, subclass: 'Thief' }], play: { soulTrinkets: 3 } })
+			expect(stored()).toBeUndefined()
+			expect(() => store.setSoulTrinkets(id, -1)).toThrow('Invalid soul trinket count')
+		})
+
+		it.each([-1, 5, 1.5, '2'])('rejects %j in stored data', (soulTrinkets) => {
+			const backing = new MemoryStorage()
+			backing.setItem(STORAGE_KEY, JSON.stringify([{ schemaVersion: CURRENT_SCHEMA_VERSION, id: '1', name: 'Aria', classes: [phantom], play: { soulTrinkets } }]))
+			expectUnreadable(new CharacterStore(backing))
+		})
+	})
+
 	it('stores up to two different types for Boon of Energy Resistance, keeps them on a Long Rest and refuses others (D474)', () => {
 		const backing = new MemoryStorage()
 		const store = new CharacterStore(backing)

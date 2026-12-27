@@ -4,7 +4,7 @@ import type { Character } from '../storage/character'
 /** D514: what changes during play and no per-character load reads. A field a load starts to read must leave this list. */
 function buildKeyOf(character: Character): string {
 	const { currentHp: _hp, currencyCopper: _copper, appearance: _appearance, backstory: _backstory, notes: _notes, portrait: _portrait, play, ...build } = character
-	const { temporaryHitPoints: _temp, deathSaves: _saves, resourceUses: _uses, spentSpellSlots: _slots, spentHitDice: _dice, concentratingOn: _spell, heroicInspiration: _inspiration, conditions: _conditions, exhaustion: _exhaustion, portentDice: _portent, ...choices } = play ?? {}
+	const { temporaryHitPoints: _temp, deathSaves: _saves, resourceUses: _uses, spentSpellSlots: _slots, spentHitDice: _dice, concentratingOn: _spell, heroicInspiration: _inspiration, conditions: _conditions, exhaustion: _exhaustion, portentDice: _portent, soulTrinkets: _trinkets, ...choices } = play ?? {}
 	return JSON.stringify([build, choices])
 }
 

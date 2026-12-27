@@ -454,6 +454,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 					onEditDamageTypeChoice={(feature, option) => handleEditDamageTypeChoice(character.id, feature, option)}
 					onEditEnergyResistances={(types) => store.store && withErrorHandling(() => store.store?.setEnergyResistances(character.id, types))}
 					onEditPortentDice={(dice) => handleEditPortentDice(character.id, dice)}
+					onEditSoulTrinkets={(held) => store.store && withErrorHandling(() => store.store?.setSoulTrinkets(character.id, held))}
 						onEditConditions={(conditions) => handleEditConditions(character.id, conditions)}
 						onEditExhaustion={(level) => handleEditExhaustion(character.id, level)}
 					onAddManualFeat={(feat) => handleAddManualFeat(character.id, feat)}

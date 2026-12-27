@@ -43,6 +43,7 @@ import type {
 } from './character'
 import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
 import { isPortentValue } from '../portent/portent'
+import { isSoulTrinketCount, MOST_SOUL_TRINKETS } from '../soulTrinkets/soulTrinkets'
 import { DAMAGE_TYPE_CHOICES, isEnergyBoonPick } from '../damageResponses/damageTypeChoices'
 import { ARMOR_MODELS, type ArmorModel, CIRCLE_LANDS, type CircleLand, CURRENT_SCHEMA_VERSION, CUSTOM_BACKGROUND_SOURCE, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, isConsistentLevelOrder, isRepeatableOption, isValidPortrait, PORTRAIT_MAX_LENGTH, PORTRAIT_PREFIX } from './character'
 import { canMigrateToCurrent } from './migrations'
@@ -1175,6 +1176,8 @@ export function describePlayError(value: unknown): string | null {
 			return 'play.portentDice must hold null or a roll from 1 to 20'
 		}
 	}
+
+	if (value['soulTrinkets'] !== undefined && !isSoulTrinketCount(value['soulTrinkets'])) return `play.soulTrinkets must be a whole number from 0 to ${MOST_SOUL_TRINKETS}`
 	return null
 }
 
@@ -1316,6 +1319,7 @@ function toCharacterPlayState(value: Record<string, unknown>): CharacterPlayStat
 		...(isRecord(value['damageTypeChoices']) ? { damageTypeChoices: { ...(value['damageTypeChoices'] as Record<string, string>) } } : {}),
 		...(Array.isArray(value['energyResistances']) ? { energyResistances: [...(value['energyResistances'] as string[])] } : {}),
 		...(Array.isArray(value['portentDice']) ? { portentDice: (value['portentDice'] as CharacterPlayState['portentDice'])!.map((die) => (die ? { ...die } : null)) } : {}),
+		...(typeof value['soulTrinkets'] === 'number' ? { soulTrinkets: value['soulTrinkets'] } : {}),
 	}
 }
 

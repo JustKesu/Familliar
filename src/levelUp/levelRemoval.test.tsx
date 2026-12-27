@@ -640,6 +640,26 @@ describe('Portent rolls on a level removal (D459)', () => {
 	})
 })
 
+describe('soul trinkets on a level removal (D516)', () => {
+	it('removing Rogue level 13 takes the third', () => {
+		const removed = plan({ ...single('Rogue', 'Phantom', 13, 1), play: { soulTrinkets: 3 } })
+		expect(removed.result.play?.soulTrinkets).toBe(2)
+		expect(removed.dropped).toContain('Soul trinkets: 1')
+	})
+
+	it('removing Rogue level 9 takes them all, keeping the rest of play', () => {
+		const removed = plan({ ...single('Rogue', 'Phantom', 9, 1), play: { soulTrinkets: 1, heroicInspiration: true } })
+		expect(removed.result.play).toEqual({ heroicInspiration: true })
+		expect(removed.dropped).toContain('Soul trinkets: 1')
+	})
+
+	it('removing Rogue level 14 takes none', () => {
+		const removed = plan({ ...single('Rogue', 'Phantom', 14, 1), play: { soulTrinkets: 0 } })
+		expect(removed.result.play?.soulTrinkets).toBe(0)
+		expect(removed.dropped.join()).not.toContain('Soul trinkets')
+	})
+})
+
 describe('subclass skill picks on a level removal (D177)', () => {
 	const subclassSkills: Character['subclassSkills'] = [{ grantedBy: 'cavalier', name: 'history' }]
 	const cavalierLanguage = { name: 'Elvish', source: 'XPHB', grantedBy: 'cavalier' as const }

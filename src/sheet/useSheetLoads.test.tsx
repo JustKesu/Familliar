@@ -52,6 +52,7 @@ const PLAY_ONLY = {
 		conditions: ['Prone'],
 		exhaustion: 1,
 		portentDice: [null],
+		soulTrinkets: 1,
 	},
 }
 

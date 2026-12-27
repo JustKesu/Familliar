@@ -716,6 +716,12 @@ export const MIGRATIONS: readonly SchemaMigration[] = [
 		/* 84 adds CustomItemDefinition.weaponProperties, .weaponDistance and .ammoType (D509). What a version-83 copy was made from is not stored, so the step only tags. */
 		migrate: (record) => ({ ...record, schemaVersion: 84 }),
 	},
+	{
+		from: 84,
+		to: 85,
+		/* 85 adds Character.play.soulTrinkets (D516). A version-84 Phantom holds the two the feature starts with — the step only tags. */
+		migrate: (record) => ({ ...record, schemaVersion: 85 }),
+	},
 ]
 
 const LEGACY_CUSTOM_BONUS_FIELDS = [

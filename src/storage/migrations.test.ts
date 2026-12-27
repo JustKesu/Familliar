@@ -1065,11 +1065,19 @@ describe('the migration chain (D69)', () => {
 	describe('version 83 to 84', () => {
 		it('only tags', () => {
 			const before = { schemaVersion: 83, id: '1', name: 'Aria', classes: [{ className: 'Rogue', classSource: 'XPHB', subclass: null, level: 1 }], inventory: [{ name: 'Fang', source: 'Custom', quantity: 1, custom: { name: 'Fang', kind: 'weapon', damageDice: '1d8' } }] }
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 84 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D516: a version-84 Phantom holds the two trinkets the feature starts with, stored as absence. */
+	describe('version 84 to 85', () => {
+		it('only tags', () => {
+			const before = { schemaVersion: 84, id: '1', name: 'Aria', classes: [{ className: 'Rogue', classSource: 'XPHB', subclass: 'Phantom', level: 13 }], play: { resourceUses: { 'Ghost Walk': 1 } } }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 85 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(84)
+			expect(CURRENT_SCHEMA_VERSION).toBe(85)
 		})
 	})
 
