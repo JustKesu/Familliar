@@ -6913,3 +6913,13 @@ Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D438.
 Level up a Edit spuštěné z listu NPC, který DM otevřel v běžícím boji, po uložení i po Cancel vedou zpět do toho boje (kolo, tah, HP
 a stavy zůstávají). Dřív skončily na samostatném listu NPC bez cesty zpět, na mobilu tam není ani tlačítko DM. Boj je v adrese
 (`?fight=<id>`), takže návrat přežije obnovení stránky. Odjinud otevřený level up a Edit končí na listu jako dřív.
+
+## D514 — Sheet se po jedné změně překreslí nejvýš dvakrát
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Řeší hlavní část problému odloženého při psaní do textových polí (memoizace, 13 efektů).
+Měřeno na 4x zpomaleném procesoru, mobil 390 px, Wizard 20 a Cleric 20, 12 uložených postav.
+(a) Každá změna spustila 13 výpočtů nad daty a každý z nich zvlášť překreslil celý sheet. Teď se jejich výsledky zapíší najednou, a když se
+změní jen herní pole (HP, sloty, použití, stavy, peníze, poznámky, portrét), výpočty se nespouštějí vůbec (`src/sheet/useSheetLoads.ts`).
+(b) Ubrání HP 0,8 s → 0,1 s, přidání kouzla 0,9–1,1 s → 0,2–0,3 s, přidání předmětu a změna počtu 1,2–1,5 s → 0,3 s.
+(c) Manage Spells ukáže nejdřív prvních 25 kouzel a zbytek seznamu hned potom, hledání nečeká na překreslení seznamu.
+(d) Výpočet, který selhal kvůli síti, se zkusí znovu až při změně postavy nebo po novém otevření sheetu, ne po každém ubrání HP.

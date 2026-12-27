@@ -15,6 +15,7 @@ Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
 ## Mapa kódu
 
 Obrazovky jsou `src/app/lazyView.tsx` (D497), neimportovat staticky. e2e `loading`.
+Výpočty sheetu z dat jdou přes `load(…)` a `build` (`src/sheet/useSheetLoads.ts`, D514), ne přes efekt na `character`.
 
 Review krok wizardu `src/creation/review/ReviewStep.tsx`, pool Expertise `src/creation/expertisePool.ts`, portrét
 s oknem pro ořez (D264). Knihovna portrétů: obrázky, autoři a licence v `public/portraits/`, seznam `src/portrait/portraitLibrary.json`,
@@ -122,17 +123,15 @@ D453: Kensei střelná zbraň jen DEX; invokační kouzla u multiclassu Warlocka
 v toastu (`DamageRollButton` prop `minimum`); `heldWeaponKey`; neatunovaná pact zbraň +1 z IPW (`magicBonus.applied`);
 filtry Actions podle `SpellActionData.timeUnit`.
 D454: `classSpellLimits` bez always-prepared picku; `itemOnlyInvocationGrants`; `loadHeldClassPrepared`
-s pact tabulkou a Genie; `KnownSpellInputs.speciesGrantedSpells` (pevná kouzla druhu zamčená, od D456 „Already have it
-from <druh>“); `formatDuration` „Until dispelled or triggered“.
+s pact tabulkou a Genie; `KnownSpellInputs.speciesGrantedSpells` (pevná kouzla druhu zamčená); `formatDuration` „Until dispelled or triggered“.
 
 ### Úvodní obrazovka
-`AppHeader.tsx`, `CharacterList.tsx` + `CharacterCard.tsx` (od NPC-1 filtruje
-NPC, od NPC-3 volitelný `badge`), animace `IntroOverlay.tsx`. Test animace: `docs/TESTING.md`.
+`AppHeader.tsx`, `CharacterList.tsx` + `CharacterCard.tsx` (bez NPC, volitelný `badge`), animace `IntroOverlay.tsx`.
 
 ### Rasy
 S2 cantrip druhu ze seznamu třídy (D278–D280, `speciesCantrip`). S3 Breath Weapon
 (D313), S4 výhody na záchrany (D314, `sheet/speciesSaveAdvantages.ts`; od D395 i třídy
-`sheet/classSaveAdvantages.ts`), S5 (D357–D359). Zobrazení jmen druhů D362 (od D456 i Spells / Actions provenance).
+`sheet/classSaveAdvantages.ts`), S5 (D357–D359). Zobrazení jmen druhů D362.
 
 ### Ruční tabulky voleb z rysů (prose-only v datech)
 Jazyky `src/languages/classFeatureLanguages.ts` (D171, D172, D176, D203, D392 `choice.from`, D396 sloty Hellborn);

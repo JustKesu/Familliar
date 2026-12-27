@@ -729,8 +729,16 @@ export function extractItemRefs(parsed: unknown): ItemRef[] {
 		.sort((a, b) => compareText(a.name, b.name) || compareText(a.source, b.source))
 }
 
+/** By the parsed file: the sheet asks again after every inventory change (D514). */
+const extractedItemRefs = new WeakMap<object, ItemRef[]>()
+
 export async function loadItemRefs(): Promise<ItemRef[]> {
-	return extractItemRefs(await loadDataFile('data/items.json'))
+	const parsed = await loadDataFile('data/items.json')
+	const known = extractedItemRefs.get(parsed as object)
+	if (known) return known
+	const refs = extractItemRefs(parsed)
+	extractedItemRefs.set(parsed as object, refs)
+	return refs
 }
 
 /*
@@ -1153,6 +1161,9 @@ export interface ResolvedInventoryRow {
 	problem: InventoryRowProblem | null
 }
 
+/** A dozen consumers build a resolver over the same list on every render of the sheet (D514). */
+const itemRefsByKey = new WeakMap<readonly ItemRef[], ReadonlyMap<string, ItemRef>>()
+
 export type InventoryResolver = (item: CharacterInventoryItem) => ResolvedInventoryRow
 
 /**
@@ -1161,7 +1172,8 @@ export type InventoryResolver = (item: CharacterInventoryItem) => ResolvedInvent
  * missed by a call site that predates it.
  */
 export function buildInventoryResolver(itemRefs: readonly ItemRef[]): InventoryResolver {
-	const byKey = new Map(itemRefs.map((ref) => [itemKey(ref), ref]))
+	const byKey = itemRefsByKey.get(itemRefs) ?? new Map(itemRefs.map((ref) => [itemKey(ref), ref]))
+	itemRefsByKey.set(itemRefs, byKey)
 	return (item) => {
 		if (item.custom !== undefined) {
 			const problem = describeCustomItemProblem(item.custom)

@@ -198,9 +198,22 @@ export function damagingCantripsAmong(details: SpellDetail[], known: { name: str
 		.map((pick) => pick.name)
 }
 
+/** The sheet looks up every listed spell on every render (D514). */
+const detailsByKey = new WeakMap<SpellDetail[], Map<string, SpellDetail>>()
+const detailKey = (name: string, source: string): string => `${name.toLowerCase()}|${source.toUpperCase()}`
+
 /** Case-insensitive name match, source compared uppercase — mirrors subclassPreparedSpells.ts's findSpell. */
 export function findSpellDetail(details: SpellDetail[], name: string, source: string): SpellDetail | undefined {
-	return details.find((d) => d.name.toLowerCase() === name.toLowerCase() && d.source.toUpperCase() === source.toUpperCase())
+	let byKey = detailsByKey.get(details)
+	if (!byKey) {
+		byKey = new Map()
+		for (const detail of details) {
+			const key = detailKey(detail.name, detail.source)
+			if (!byKey.has(key)) byKey.set(key, detail)
+		}
+		detailsByKey.set(details, byKey)
+	}
+	return byKey.get(detailKey(name, source))
 }
 
 /**

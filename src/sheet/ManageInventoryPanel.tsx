@@ -844,11 +844,15 @@ function AddItemsList({ itemRefs, itemEntryTemplates, onAdd }: { itemRefs: ItemR
 		setKinds(next)
 	}
 
-	const matches = itemRefs.filter(
-		(ref) =>
-			matchesSearch(ref.name, search) &&
-			(kinds.size === 0 || (kindsByRef.get(ref) ?? []).some((kind) => kinds.has(kind))) &&
-			(!magical || isMagicItem(ref)),
+	const matches = useMemo(
+		() =>
+			itemRefs.filter(
+				(ref) =>
+					matchesSearch(ref.name, search) &&
+					(kinds.size === 0 || (kindsByRef.get(ref) ?? []).some((kind) => kinds.has(kind))) &&
+					(!magical || isMagicItem(ref)),
+			),
+		[itemRefs, kindsByRef, search, kinds, magical],
 	)
 
 	return (

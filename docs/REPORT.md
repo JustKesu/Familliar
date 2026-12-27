@@ -1,31 +1,36 @@
-# Report: places earlier checks left untried (27. 12. 2026)
+# Report: how fast the app answers during play (27. 12. 2026)
 
-Tried in a browser: a new character of each of the 13 classes from the first step to the save (levels 1, 5, 9, 20; widths 1366, 1024, 768); manual
-portrait upload at 1366 and 390 px; level up of an NPC started from a fight; CR changes of two groups in a running fight (17 to 20 to 5 to 17,
-1/4 to 3 to 1 to 1/4) at 1366 and 390 px; tables in the texts of 13 spells and of 12 class and subclass builds at 1366, 768 and 390 px.
+Measured in Chromium at 390 px with the processor slowed 4x, production build, 12 stored characters, from the tap to the next picture (ms).
+Wizard 20 (45 book spells, 20 items) / Cleric 20, before and after:
 
-Fixed:
-- D513: level up and Edit opened from a fight end back in the fight (`?fight=<id>` in the route, `leaveWizard` in `CharacterManager.tsx`). They ended
-  on the NPC's own sheet; on a phone that has no DM button.
-- Sheet at 761-1100 px: the text of an open spell was as wide as the scrolled table and had to be read by scrolling sideways. It now keeps the
-  panel's width (`.sheet__spell-row-text`, container query).
-- Wizard: the name field showed about twenty letters; "Ability" and "Spellcasting ability" touched their selects; on a tablet the heading
-  could stay under a step bar of three or four lines.
+| Action | Before | After |
+|---|---|---|
+| HP damage | 776 / 840 | 96 / 120 |
+| Pick a spell in Manage Spells | 1120 / 920 | 288 / 232 |
+| Add an item | 1272 / 1432 | 312 / 264 |
+| Change an item's quantity | 1168 / 1496 | 288 / 264 |
+| Open Manage Spells | 400 / 272 | 208 / 192 |
+| Open Manage Inventory | 232 / 280 | 216 / 304 (unchanged, noise) |
 
-No fault found:
-- Portrait: rotated 12 and 48 MP photos, WebP, SVG, a 4000 x 40 strip, a 2 x 2 image, HEIC, PDF, an empty file, 21 MB. Refused files keep the
-  previous portrait. Full storage on Create character: message, nothing lost, the second try saves.
-- CR change: damage taken, conditions, rounds, used abilities and the turn stay (D464). Lowering the CR can drop a wounded creature to 0 HP
-  and raising it again leaves it there, as D464 says.
-- Tables: no raw tags, empty cells or words broken inside. The Genie spell table (6 columns) scrolls in its own frame on a phone and a tablet.
+Tabs of the sheet took 100-190 ms and take 70-150. Already quick, left alone: typing in any search (30-90), wizard steps (30-90, into Spells up to
+330 on the first visit), fight with 28 creatures (Next turn 32, Damage 48, Begin 160), Bestiary search and scrolling (one frame over 50 ms).
 
-Verified: typecheck, validate-data, unit tests (4462 passed), full e2e (1241 passed).
-New tests: `dmNpcCombat` D513 (2), `tabletSheet` (2), `route.test.ts` (1). The four e2e tests fail on the old build.
+Cause: each write gave the sheet a new `character`, 13 effects reloaded from cached data, and each result redrew the whole sheet on its own.
 
-Rozhodnutí v kódu: after the level up the fight itself opens, not the NPC's sheet over it.
+Changed (D514):
+- `src/sheet/useSheetLoads.ts`: `useSheetLoads` writes the results of loads started together in one go; `useCharacterBuild` keeps the same object
+  while only play fields change, so HP, slots, conditions and notes start no load at all. `CharacterSheet.tsx` effects use both.
+- `loadItemRefs`, `buildInventoryResolver` and `findSpellDetail` keep their index per data array instead of rebuilding it on every call.
+- `ManageSpellsPanel`: the first 25 offered spells are drawn first, the rest right after; the list follows the search field with low priority.
+- `ManageInventoryPanel`: the item filter runs only when the search or filters change.
 
-Not verified: a real phone or tablet, HEIC in Safari (which can read it), a level up of a multiclass NPC from a fight.
+Verified: typecheck, validate-data, unit tests (4467 passed), full e2e in two halves (621 + 620 passed).
+New test `useSheetLoads.test.tsx` (5): one redraw per batch, a slow load holds nobody back, a replaced character's results are dropped, and no
+load reads a field that `useCharacterBuild` leaves out (fails when such a field is added to the list).
 
-For the user to decide: nothing new.
+Rozhodnutí v kódu: a load that failed for the network is tried again after a change of the character or a reopened sheet, no longer after every
+HP change. No new e2e scenario, nothing the user does or sees changed; the existing ones cover the panels.
 
-Manual browser check for the user: nothing.
+Not verified: a real phone; a character stored with many large portraits.
+
+Manual browser check for the user: none needed.

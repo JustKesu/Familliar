@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useDeferredValue, useState, type ReactNode } from 'react'
 import { AffinitySpellSwap, type AffinitySwapControl } from '../divineSoul/AffinitySpellSwap'
 import type { ResolverData } from '../featureResolver'
 import { compareText } from '../text/compareText'
@@ -81,6 +81,8 @@ function ManagedSpellRow({
 	)
 }
 
+const FIRST_ROWS = 25
+
 function PickButton({ spell, picked, disabled, onClick }: { spell: { name: string; level: number | null }; picked: boolean; disabled?: boolean; onClick: () => void }): ReactNode {
 	const text = spell.level === 0 ? (picked ? 'Delete' : 'Add') : picked ? 'Unprepare' : 'Prepare'
 	return (
@@ -161,6 +163,9 @@ export function ClassSpellsManager({
 	/* D116: search and level pills never reach the character. */
 	const [search, setSearch] = useState('')
 	const [levels, setLevels] = useState<ReadonlySet<number>>(new Set())
+	/* D514: a class offers up to 300 rows. The typed letter and the first screenful come first, the rest of the rows right after. */
+	const listedSearch = useDeferredValue(search)
+	const listedRows = useDeferredValue(Infinity, FIRST_ROWS)
 
 	const poolSpells = pool.status === 'ready' ? pool.spells : []
 	const levelOf = (spell: SpellRef): number | null => {
@@ -231,7 +236,7 @@ export function ClassSpellsManager({
 	const offered = filterSpellsByLevel(poolSpells, spellSlots).filter((spell) => (spell.level === 0 ? cantripCount > 0 : leveledSpellCount > 0))
 	const pillLevels = [...new Set(offered.map((spell) => spell.level))].sort((a, b) => a - b)
 	const shown = offered
-		.filter((spell) => (levels.size === 0 || levels.has(spell.level)) && matchesSearch(spell.name, search))
+		.filter((spell) => (levels.size === 0 || levels.has(spell.level)) && matchesSearch(spell.name, listedSearch))
 		.sort((a, b) => compareText(a.name, b.name))
 
 	function toggleLevel(level: number): void {
@@ -399,7 +404,7 @@ export function ClassSpellsManager({
 					{pool.status === 'loading' && <p className="manage-spells__empty">Loading spells…</p>}
 					{pool.status === 'error' && <p className="error">Could not load spells: {pool.message}</p>}
 					{pool.status === 'ready' && shown.length === 0 && <p className="manage-spells__empty">No spells match.</p>}
-					{groupByLevel(shown).map(([level, group]) => (
+					{groupByLevel(shown.slice(0, listedRows)).map(([level, group]) => (
 						<div key={String(level)}>
 							<h4 className="manage-spells__level">{sectionLabel(level ?? 0)}</h4>
 							<ul>{group.map(renderOffered)}</ul>

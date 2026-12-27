@@ -193,6 +193,7 @@ import { matchesConcentration, matchesPick } from '../storage/choiceMatch'
 import { UnresolvedValue, ValueBreakdown } from './ValueBreakdown'
 import { CalculatedNumber, CalculatedValueOnly, formatModifier } from './calculatedValue'
 import { ArmourClassNotes, FireIcon, formatSpeed, MobileSheetHeader, MobileStatsTop, SheetHeader, type SheetHeaderProps, type StatCard } from './SheetHeader'
+import { useCharacterBuild, useSheetLoads } from './useSheetLoads'
 import { useMobileLayout } from './useMobileLayout'
 import { AbilityModifierCards } from './AbilityModifierCards'
 import { Drawer, DrawerSection } from './Drawer'
@@ -2080,6 +2081,8 @@ function CharacterSheetBody({
 	const [classFeatureChoicesError, setClassFeatureChoicesError] = useState<string | null>(null)
 	/** Same rule as the six above, for the one load that was still swallowing: without it a failed beasts.json fetch removed the whole Familiar section (docs/REPORT.md). */
 	const [beastsError, setBeastsError] = useState<string | null>(null)
+	const build = useCharacterBuild(character)
+	const load = useSheetLoads()
 	/* Which character object each granted-spell load last settled for. Until all four match the one on screen, the spell list may be short a grant, and the concentration guard below must not act on it. */
 	const [spellGrantsSettledFor, setSpellGrantsSettledFor] = useState<Record<'subclass' | 'feat' | 'optionalFeature' | 'race', Character | null>>({
 		subclass: null,
@@ -2210,220 +2213,191 @@ function CharacterSheetBody({
 		}
 	}, [])
 
-	useEffect(() => {
-		let cancelled = false
-		loadClassAndSubclassSpellInfo(character, spellSlotsClassData)
-			.then(({ classInfos, subclassInfos: infos }) => {
-				if (cancelled) return
-				setClassSpellInfo(classInfos)
-				setSubclassSpellInfo(infos)
-				setSubclassSpellsError(null)
-				// The run before the slot tables arrive has no rank-keyed patron grants yet; only the re-run after them is the full list.
-				if (spellSlotsClassData !== null) spellGrantsSettled('subclass', character)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setClassSpellInfo([])
-				setSubclassSpellInfo([])
-				setSubclassSpellsError(messageOf(error))
-				spellGrantsSettled('subclass', character)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character, spellSlotsClassData])
+	useEffect(
+		() =>
+			load(
+				loadClassAndSubclassSpellInfo(build, spellSlotsClassData),
+				({ classInfos, subclassInfos: infos }) => {
+					setClassSpellInfo(classInfos)
+					setSubclassSpellInfo(infos)
+					setSubclassSpellsError(null)
+					// The run before the slot tables arrive has no rank-keyed patron grants yet; only the re-run after them is the full list.
+					if (spellSlotsClassData !== null) spellGrantsSettled('subclass', build)
+				},
+				(error) => {
+					setClassSpellInfo([])
+					setSubclassSpellInfo([])
+					setSubclassSpellsError(messageOf(error))
+					spellGrantsSettled('subclass', build)
+				},
+			),
+		[build, spellSlotsClassData],
+	)
+
+	useEffect(
+		() =>
+			load(
+				loadFeatGrantedSpells(build),
+				(spells) => {
+					setFeatSpells(spells)
+					setFeatSpellsError(null)
+					spellGrantsSettled('feat', build)
+				},
+				(error) => {
+					setFeatSpells([])
+					setFeatSpellsError(messageOf(error))
+					spellGrantsSettled('feat', build)
+				},
+			),
+		[build],
+	)
+
+	useEffect(
+		() =>
+			load(
+				loadChosenClassOptionalFeatures(build.classes, build.optionalFeatureChoices ?? []),
+				(groups) => {
+					setClassOptionalFeatures(groups)
+					setClassOptionalFeaturesError(null)
+				},
+				(error) => {
+					setClassOptionalFeatures([])
+					setClassOptionalFeaturesError(messageOf(error))
+				},
+			),
+		[build],
+	)
 
 	useEffect(() => {
-		let cancelled = false
-		loadFeatGrantedSpells(character)
-			.then((spells) => {
-				if (cancelled) return
-				setFeatSpells(spells)
-				setFeatSpellsError(null)
-				spellGrantsSettled('feat', character)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setFeatSpells([])
-				setFeatSpellsError(messageOf(error))
-				spellGrantsSettled('feat', character)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
-
-	useEffect(() => {
-		let cancelled = false
-		loadChosenClassOptionalFeatures(character.classes, character.optionalFeatureChoices ?? [])
-			.then((groups) => {
-				if (cancelled) return
-				setClassOptionalFeatures(groups)
-				setClassOptionalFeaturesError(null)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setClassOptionalFeatures([])
-				setClassOptionalFeaturesError(messageOf(error))
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
-
-	useEffect(() => {
-		if (character.classes.length < 2) {
-			setOptionOwners([])
+		if (build.classes.length < 2) {
+			// The same empty array, so a single-class sheet is not drawn once more for nothing (D514).
+			setOptionOwners((owners) => (owners.length === 0 ? owners : []))
 			return
 		}
-		let cancelled = false
-		loadOptionOwners(character.classes)
-			.then((owners) => {
-				if (!cancelled) setOptionOwners(owners)
-			})
-			.catch(() => {
-				if (!cancelled) setOptionOwners([])
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character.classes])
+		return load(loadOptionOwners(build.classes), setOptionOwners, () => setOptionOwners([]))
+	}, [build])
 
-	useEffect(() => {
-		let cancelled = false
-		// D43: an empty result on failure, same as the granted-feature source the
-		// actions table already has — a missing row never claims the feature is passive.
-		Promise.all([loadChosenOptionalFeatureOptions(character.optionalFeatureChoices ?? [], character.fightingStyles), loadGrantedOptions(character)])
-			.then(([options, fromItems]) => {
-				if (cancelled) return
-				setChosenOptionalFeatures(options)
-				setItemInvocations(fromItems)
-			})
-			.catch(() => {
-				if (cancelled) return
-				setChosenOptionalFeatures([])
-				setItemInvocations([])
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			// D43: an empty result on failure, same as the granted-feature source the
+			// actions table already has — a missing row never claims the feature is passive.
+			load(
+				Promise.all([loadChosenOptionalFeatureOptions(build.optionalFeatureChoices ?? [], build.fightingStyles), loadGrantedOptions(build)]),
+				([options, fromItems]) => {
+					setChosenOptionalFeatures(options)
+					setItemInvocations(fromItems)
+				},
+				() => {
+					setChosenOptionalFeatures([])
+					setItemInvocations([])
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadOptionalFeatureGrantedSpells(character)
-			.then((spells) => {
-				if (cancelled) return
-				setOptionalFeatureSpells(spells)
-				setOptionalFeatureSpellsError(null)
-				spellGrantsSettled('optionalFeature', character)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setOptionalFeatureSpells([])
-				setOptionalFeatureSpellsError(messageOf(error))
-				spellGrantsSettled('optionalFeature', character)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadOptionalFeatureGrantedSpells(build),
+				(spells) => {
+					setOptionalFeatureSpells(spells)
+					setOptionalFeatureSpellsError(null)
+					spellGrantsSettled('optionalFeature', build)
+				},
+				(error) => {
+					setOptionalFeatureSpells([])
+					setOptionalFeatureSpellsError(messageOf(error))
+					spellGrantsSettled('optionalFeature', build)
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadRaceSpells(character)
-			.then((grants) => {
-				if (cancelled) return
-				setRaceSpells(grants)
-				setRaceSpellsError(null)
-				spellGrantsSettled('race', character)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setRaceSpells({ spells: [], notes: [] })
-				setRaceSpellsError(messageOf(error))
-				spellGrantsSettled('race', character)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadRaceSpells(build),
+				(grants) => {
+					setRaceSpells(grants)
+					setRaceSpellsError(null)
+					spellGrantsSettled('race', build)
+				},
+				(error) => {
+					setRaceSpells({ spells: [], notes: [] })
+					setRaceSpellsError(messageOf(error))
+					spellGrantsSettled('race', build)
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadGrantedSenses(character)
-			.then((senses) => {
-				if (cancelled) return
-				setGrantedSenses(senses)
-				setGrantedSensesError(null)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setGrantedSenses([])
-				setGrantedSensesError(messageOf(error))
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadGrantedSenses(build),
+				(senses) => {
+					setGrantedSenses(senses)
+					setGrantedSensesError(null)
+				},
+				(error) => {
+					setGrantedSenses([])
+					setGrantedSensesError(messageOf(error))
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadChosenClassFeatureChoices(character)
-			.then((choices) => {
-				if (cancelled) return
-				setClassFeatureChoices(choices)
-				setClassFeatureChoicesError(null)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setClassFeatureChoices([])
-				setClassFeatureChoicesError(messageOf(error))
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadChosenClassFeatureChoices(build),
+				(choices) => {
+					setClassFeatureChoices(choices)
+					setClassFeatureChoicesError(null)
+				},
+				(error) => {
+					setClassFeatureChoices([])
+					setClassFeatureChoicesError(messageOf(error))
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadGrantedClassFeatures(character)
-			.then((features) => {
-				if (cancelled) return
-				setGrantedFeatures(features)
-				setGrantedFeaturesError(null)
-				setGrantedFeaturesSettled(true)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setGrantedFeatures([])
-				setGrantedFeaturesError(messageOf(error))
-				setGrantedFeaturesSettled(true)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadGrantedClassFeatures(build),
+				(features) => {
+					setGrantedFeatures(features)
+					setGrantedFeaturesError(null)
+					setGrantedFeaturesSettled(true)
+				},
+				(error) => {
+					setGrantedFeatures([])
+					setGrantedFeaturesError(messageOf(error))
+					setGrantedFeaturesSettled(true)
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadSpeciesTraits(character)
-			.then((traits) => {
-				if (cancelled) return
-				setSpeciesTraits(traits)
-				setSpeciesTraitsError(null)
-				setSpeciesTraitsSettled(true)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setSpeciesTraits([])
-				setSpeciesTraitsError(messageOf(error))
-				setSpeciesTraitsSettled(true)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadSpeciesTraits(build),
+				(traits) => {
+					setSpeciesTraits(traits)
+					setSpeciesTraitsError(null)
+					setSpeciesTraitsSettled(true)
+				},
+				(error) => {
+					setSpeciesTraits([])
+					setSpeciesTraitsError(messageOf(error))
+					setSpeciesTraitsSettled(true)
+				},
+			),
+		[build],
+	)
 
 	/*
 	 * The character's whole spell list, however each spell was come by. Computed
@@ -2478,61 +2452,55 @@ function CharacterSheetBody({
 		}
 	}, [needsBeasts])
 
-	useEffect(() => {
-		let cancelled = false
-		loadAcFormulaKeys(character, knowsMageArmor)
-			.then((keys) => {
-				if (cancelled) return
-				setAcFormulaKeys(keys)
-				setAcFormulaKeysError(null)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				setAcFormulaKeys([])
-				setAcFormulaKeysError(messageOf(error))
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character, knowsMageArmor])
+	useEffect(
+		() =>
+			load(
+				loadAcFormulaKeys(build, knowsMageArmor),
+				(keys) => {
+					setAcFormulaKeys(keys)
+					setAcFormulaKeysError(null)
+				},
+				(error) => {
+					setAcFormulaKeys([])
+					setAcFormulaKeysError(messageOf(error))
+				},
+			),
+		[build, knowsMageArmor],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadWeaponAttackData(character)
-			.then((data) => {
-				if (cancelled) return
-				setWeaponAttackData(data)
-				setWeaponAttackDataError(null)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				// D43: no grants means "proficient with nothing", which is a real state — the error line is what keeps it from reading as one.
-				setWeaponAttackData({ grants: [], martialArtsDie: null, unarmoredMovement: null, featureNames: [], proficiencies: { armor: [], weapons: [], tools: [], languages: [] }, bardicDie: null })
-				setWeaponAttackDataError(messageOf(error))
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadWeaponAttackData(build),
+				(data) => {
+					setWeaponAttackData(data)
+					setWeaponAttackDataError(null)
+				},
+				(error) => {
+					// D43: no grants means "proficient with nothing", which is a real state — the error line is what keeps it from reading as one.
+					setWeaponAttackData({ grants: [], martialArtsDie: null, unarmoredMovement: null, featureNames: [], proficiencies: { armor: [], weapons: [], tools: [], languages: [] }, bardicDie: null })
+					setWeaponAttackDataError(messageOf(error))
+				},
+			),
+		[build],
+	)
 
-	useEffect(() => {
-		let cancelled = false
-		loadDamageResponseData(character)
-			.then((data) => {
-				if (cancelled) return
-				setDamageResponseData(data)
-				setDamageResponseDataError(null)
-			})
-			.catch((error: unknown) => {
-				if (cancelled) return
-				// D43: empty grants is indistinguishable from "this character has none" — the error line is what keeps it from reading as one.
-				setDamageResponseData({ speciesGrants: [], featGrants: [], featureGrants: [] })
-				setDamageResponseDataError(messageOf(error))
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [character])
+	useEffect(
+		() =>
+			load(
+				loadDamageResponseData(build),
+				(data) => {
+					setDamageResponseData(data)
+					setDamageResponseDataError(null)
+				},
+				(error) => {
+					// D43: empty grants is indistinguishable from "this character has none" — the error line is what keeps it from reading as one.
+					setDamageResponseData({ speciesGrants: [], featGrants: [], featureGrants: [] })
+					setDamageResponseDataError(messageOf(error))
+				},
+			),
+		[build],
+	)
 
 	if (loadError) {
 		return (
@@ -2899,7 +2867,7 @@ function CharacterSheetBody({
 	 * loading or failed to load would otherwise drop a concentration that is still valid.
 	 */
 	const spellListComplete =
-		Object.values(spellGrantsSettledFor).every((settledFor) => settledFor === character) &&
+		Object.values(spellGrantsSettledFor).every((settledFor) => settledFor === build) &&
 		[subclassSpellsError, featSpellsError, optionalFeatureSpellsError, raceSpellsError].every((error) => error === null)
 	const concentratingOn =
 		storedConcentration !== null &&
