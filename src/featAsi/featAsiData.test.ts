@@ -151,10 +151,11 @@ describe('featSpellcastingAbilityOptions — against the generated data (D204)',
 		expect(asking.map((feat) => `${feat.name}|${feat.source}`).sort()).toEqual([...darkGifts, ...marks, 'Eldritch Adept|TCE'].sort())
 	})
 
-	it('offers Intelligence/Wisdom/Charisma, and every one is in featsRequiringAbilityChoice', () => {
+	it('offers Intelligence/Wisdom/Charisma, and every one but Eldritch Adept is in featsRequiringAbilityChoice', () => {
 		expect(asking.every((feat) => JSON.stringify(featSpellcastingAbilityOptions(feat)) === JSON.stringify(['intelligence', 'wisdom', 'charisma']))).toBe(true)
 		const requiring = featsRequiringAbilityChoice(selectable)
-		expect(asking.every((feat) => requiring.has(`${feat.name}|${feat.source}`))).toBe(true)
+		// D502: that choice may wait, like the invocation it belongs to.
+		expect(asking.filter((feat) => !requiring.has(`${feat.name}|${feat.source}`)).map((feat) => feat.name)).toEqual(['Eldritch Adept'])
 	})
 })
 

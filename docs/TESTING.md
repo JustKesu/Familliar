@@ -78,6 +78,15 @@ Panely sheetu mají pevnou výšku: pro celou záložku jim v testu nastav `heig
 v Bestiáři foť přes `locator('.monster-card')`. Po `scrollIntoView` ve wizardu použij `block: 'center'`, jinak prvek
 zakryje lišta kroků. Příprava souboje je na celou stránku obří, foť jen její část.
 
+## Porovnání se starší verzí
+
+Když se na `main` sešlo víc oprav najednou: starý commit do `git worktree` mimo repozitář, sestav obě verze a otevři v nich stejné postavy.
+Text celého sheetu (všechny panely `.sheet__panel` zviditelněné přes CSS) porovnej po řádcích, rozdíl musí patřit k některému D.
+
+- Postavy vyrobí ve staré verzi `buildNpc` pro všechny podtřídy (dočasný vitest), další jsou v localStorage na konci starých e2e.
+- Seed vkládej přes `addInitScript` a každé stránce dej vlastní kontext. Jinak zápis jedné stránky vrátí druhou na seznam (D493).
+- Edit Character bez změny a Save nesmí v uložené postavě změnit nic než verzi schématu a pořadí klíčů.
+
 ## Online uložení a emulátor Firebase
 
 `npm test` zkouší slučování proti účtu v paměti (`src/cloud/syncTestKit.ts`). Pravidla přístupu a skutečnou knihovnu zkouší

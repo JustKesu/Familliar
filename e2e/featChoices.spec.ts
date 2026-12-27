@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectStep, nextButton, stepBar } from './wizard.ts'
 
 /* D500-D502: species casts, feat prerequisites and the choices of four feats. Seeded at schema 82, before the choices existed. */
 const STORAGE_KEY = 'familliar:characters'
@@ -106,4 +107,33 @@ test('c: a Firbolg casts Detect Magic once for free', async ({ page }) => {
   const use = page.getByRole('tabpanel', { name: 'Spells' }).getByRole('button', { name: 'Use Detect Magic', exact: true })
   await use.click()
   await expect(use).toBeDisabled()
+})
+
+test('d: a character saved with Eldritch Adept before its choices existed still gets through Edit Character', async ({ page }) => {
+  const paladin = { className: 'Paladin', classSource: XPHB }
+  const refs = (names: string[]) => names.map((name) => ({ name, source: XPHB }))
+  const saved = {
+    ...subject('fc-d', 'Paladin', []),
+    schemaVersion: 80,
+    classes: [{ ...paladin, subclass: 'Oath of Glory', level: 5 }],
+    levelOrder: Array.from({ length: 5 }, () => paladin),
+    createdAtLevel: 5,
+    background: { name: 'Sage', source: XPHB, skillProficiencies: ['arcana', 'history'], toolProficiency: "Calligrapher's Supplies", originFeatOverride: { name: 'Tough', source: XPHB } },
+    abilityBonus: { constitution: 2, wisdom: 1 },
+    languages: refs(['Common', 'Elvish', 'Dwarvish']).map((language, n) => ({ ...language, grantedBy: n === 0 ? 'automatic' : 'creation' })),
+    classSkills: ['athletics', 'insight'],
+    masteries: [{ name: 'Javelin' }, { name: 'Longsword' }],
+    fightingStyles: [{ ...paladin, name: 'Defense', source: XPHB }],
+    spellChoices: [{ ...paladin, spells: refs(['Cure Wounds', 'Bless', 'Aid', 'Gentle Repose', 'Command', 'Lesser Restoration']) }],
+    hitPointLevels: [2, 3, 4, 5].map((level) => ({ level, dieResult: 6, kind: 'average' })),
+    grantedFeats: [],
+    featAsiChoices: [{ level: 4, kind: 'feat', name: 'Eldritch Adept', source: 'TCE' }],
+  }
+  await open(page, saved)
+  await expect(page.locator('.sheet__skills')).toBeVisible()
+  await page.goto('/#/character/fc-d/edit')
+  await stepBar(page).getByRole('button', { name: /ASI \/ Feat/i }).click()
+  await expectStep(page, 'ASI / Feat')
+  await nextButton(page).click()
+  await expectStep(page, 'Hit points')
 })

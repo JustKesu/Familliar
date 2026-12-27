@@ -6934,6 +6934,7 @@ details.beast > .beast__body {
 
 .combat__down,
 .combat__tag {
+  display: inline-block;
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 4px;
@@ -7092,6 +7093,11 @@ details.beast > .beast__body {
 .combat-group__title {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* On a phone the saves follow the title and would run into its last word. */
+.combat-group__title .combat__saves--short {
+  display: flex;
 }
 
 .combat-group__select {

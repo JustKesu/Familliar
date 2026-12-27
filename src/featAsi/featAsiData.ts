@@ -312,6 +312,8 @@ export function featAbilityChoiceOptions(feat: FeatEntry): Ability[] | null {
 	return entry.choose.from.map((abbr) => ABBREV_TO_ABILITY[abbr])
 }
 
+const isEldritchAdept = (feat: { name: string; source: string }): boolean => feat.name === 'Eldritch Adept' && feat.source === 'TCE'
+
 /**
  * D204: a selectable feat whose `additionalSpells` chooses the spellcasting
  * ability while the feat itself has no ability choice (5 Dark Gifts, 12 marks).
@@ -320,7 +322,7 @@ export function featAbilityChoiceOptions(feat: FeatEntry): Ability[] | null {
 export function featSpellcastingAbilityOptions(feat: { name: string; source: string; ability?: unknown; additionalSpells?: unknown }): Ability[] | null {
 	if (HIDDEN_FEAT_KEYS.has(`${feat.name}|${feat.source}`) || isMagicInitiateFamily(feat) || isNamedBlockFeat(feat)) return null
 	// D502: "Your spellcasting ability for the invocation is Intelligence, Wisdom, or Charisma" stands only in the text.
-	if (feat.name === 'Eldritch Adept' && feat.source === 'TCE') return [...MAGIC_INITIATE_ABILITY_OPTIONS]
+	if (isEldritchAdept(feat)) return [...MAGIC_INITIATE_ABILITY_OPTIONS]
 	if (Array.isArray(feat.ability) && feat.ability.some((entry) => isRecord(entry) && 'choose' in entry)) return null
 	if (!Array.isArray(feat.additionalSpells)) return null
 	for (const entry of feat.additionalSpells) {
@@ -334,6 +336,8 @@ export function featSpellcastingAbilityOptions(feat: { name: string; source: str
 export function featsRequiringAbilityChoice(feats: FeatEntry[]): Set<string> {
 	const keys = new Set<string>()
 	for (const feat of feats) {
+		// D502: Eldritch Adept may wait like its invocation; characters saved before the choice existed would be stuck in Edit.
+		if (isEldritchAdept(feat)) continue
 		if (featAbilityChoiceOptions(feat) !== null || featSpellcastingAbilityOptions(feat) !== null) keys.add(`${feat.name}|${feat.source}`)
 	}
 	return keys
