@@ -4,8 +4,9 @@ Jak psát e2e testy, jak zkontrolovat vzhled a na čem se už někdo zasekl.
 
 ## Kde to běží
 
-- Na PC trvá plné e2e asi 3 minuty, v cloudu 9–10. V cloudu ho pusť v popředí s dlouhým timeoutem, a když se utne,
-  doběhni jen soubory, které chybí, a napiš to.
+- Na PC trvá plné e2e asi 3 minuty. V cloudu ho pusť na 4 workerech, `npm run e2e -- --workers=4 --trace off`: 8 až 9 minut místo 9–10,
+  dva plné běhy bez jediného pádu (27. 12.). Pusť ho na pozadí s limitem 30 minut (popředí se utne po 10) a nic velkého vedle něj.
+  Když se utne, doběhni jen soubory, které chybí, a napiš to.
 - `npm run e2e` si appku sestaví a spustí sám. Celý běh neopakuj kvůli jednomu testu, použij `-g "<jméno testu>"`.
 - Chybí-li v cloudu prohlížeč, stahuje se z `cdn.playwright.dev`, který musí být v síti prostředí povolený.
 
@@ -45,6 +46,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | custom background | `customBackgroundCB1` |
 | mobil | `mobileSheetM1`, `mobileRowsM2`, `mobileWizardM3`; šířka 360: `mobileNarrow` |
 | tablet a notebook (pruh čísel, stavy, souboj, lišta wizardu) | `tabletSheet` |
+| NPC v souboji s vlastnostmi ze sheetu | `dmNpcSheetEffects` |
 | DM | `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`, `dmFightEstimate`, `dmGenerator` |
 | druhá záložka, odmítnutý zápis (plné úložiště) | `twoTabs` (`otherTab`, `refuseWrites`) |
 | AI (mock) | `dmAiFill`, `dmAiNotes`, `dmAiSummon`, `dmBackToGenerator` |

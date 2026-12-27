@@ -99,18 +99,16 @@ import { buildHeldWeapons, heldWeaponKey, loadWeaponAttackData, type WeaponAttac
 import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFeatures'
 import { chosenDamageType, damageTypeChoicesFor, ENERGY_BOON, ENERGY_BOON_COUNT, isEnergyBoon } from '../damageResponses/damageTypeChoices'
 import { DamageTypeChoiceSelects, EnergyBoonSelects } from '../damageResponses/DamageTypeChoiceSelects'
-import { buildFeatConditionGrants, buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
-import { buildItemConditionGrants, buildItemProficiencyGrants, conditionAdvantageLines, conditionsGranted, itemSaveAdvantageLines, type ItemConditionGrant } from './itemProficiencyData'
+import { buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
+import { buildItemProficiencyGrants, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
-import { speciesSaveAdvantageLines } from './speciesSaveAdvantages'
-import { classSaveAdvantageLines } from './classSaveAdvantages'
+import { characterConditionImmunities, concentrationReminderLines, saveAdvantages as saveAdvantagesOf } from './saveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
 import { activeArmorModel, ARMOR_MODEL_NOT_CHOSEN, ARMOR_NOT_WORN, armorModelSpeed, armorModelWeapon, gearInArmorModel, hasArmorModel } from '../armorer/armorModel'
 import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
 import { AFFINITY_NOT_CHOSEN, AFFINITY_SWAP_LEVEL, affinitySwapFor, hasDivineSoul, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { ConcentrationReminder } from './ConcentrationReminder'
 import { SurvivalReminder } from './SurvivalReminder'
-import { armoredFocusLines, concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
 import { loadGrantedSenses, type GrantedSense } from './grantedSenses'
 import { combineSenseEntries, SensesList } from './SensesList'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
@@ -184,7 +182,7 @@ import { pactWeaponInvocations } from './pactWeapon'
 import { PORTENT, portentDieCount } from '../portent/portent'
 import { PortentRolls } from '../portent/PortentRolls'
 import { SoulTrinketBoxes } from '../soulTrinkets/SoulTrinketBoxes'
-import { heldSoulTrinkets, lifeEssenceSaveLines, maxSoulTrinkets, TOKENS_OF_THE_DEPARTED } from '../soulTrinkets/soulTrinkets'
+import { heldSoulTrinkets, maxSoulTrinkets, TOKENS_OF_THE_DEPARTED } from '../soulTrinkets/soulTrinkets'
 import { afterLongRest, afterShortRest } from '../rest/rest'
 import { DamageRollButton, RollButton } from '../dice/RollButton'
 import { addRollHistoryEntry, RollHistory, type RollHistoryEntry, type RollReport } from '../dice/RollHistory'
@@ -2569,11 +2567,9 @@ function CharacterSheetBody({
 			: proficiencyBonusResult
 	/* R14b (D217): the list-shaped grants of a custom item — proficiencies and condition immunity / save advantage, gated on attunement like every item effect. */
 	const itemProficiencyGrants = buildItemProficiencyGrants(character.inventory ?? [], itemRefs ?? [])
-	const itemConditionGrants = buildItemConditionGrants(character.inventory ?? [], itemRefs ?? [])
 	const featureConditionGrants = buildFeatureConditionGrants(weaponAttackData?.featureNames ?? [])
-	const conditionImmunities = conditionsGranted([...itemConditionGrants, ...featureConditionGrants, ...buildFeatConditionGrants(characterFeats(character, feats), feats)], 'immune')
+	const conditionImmunities = characterConditionImmunities(character, itemRefs ?? [], feats, weaponAttackData?.featureNames ?? [])
 	const conditionalConditionImmunities = featureConditionGrants.filter((grant) => grant.onlyWhile !== undefined)
-	const traitSaveAdvantages = [...conditionAdvantageLines(itemConditionGrants), ...itemSaveAdvantageLines(character.inventory ?? [], itemRefs ?? []), ...speciesSaveAdvantageLines(character.species), ...classSaveAdvantageLines(character.classes)]
 	const savingThrows = computeSavingThrows(character, savingThrowClassData, feats, itemFlatBonuses.savingThrow, itemFlatBonuses.savingThrowFor, itemProficiencyGrants, itemAbilityGrants)
 	const startingClass = firstClass(character)
 	const startingClasses = startingClass ? [startingClass] : []
@@ -2713,7 +2709,8 @@ function CharacterSheetBody({
 		riderRange(entry, detail, casterFor(entry, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, null, subclassSpellcastingEntries), riders, totalCharacterLevel(character.classes))
 	const soulTrinketMax = maxSoulTrinkets(character.classes)
 	const soulTrinkets = heldSoulTrinkets(character.play?.soulTrinkets, character.classes)
-	const saveAdvantages = [...traitSaveAdvantages, ...lifeEssenceSaveLines(soulTrinkets), ...concentrationSaveAdvantageLines(invocations, chosenFeats)]
+	const saveAdvantageList = saveAdvantagesOf(character, itemRefs ?? [], feats)
+	const saveAdvantages = saveAdvantageList.map(({ line }) => line)
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
 	const spellActions = spellActionRows(
 		combinedSpells,
@@ -3378,7 +3375,7 @@ function CharacterSheetBody({
 					spell={concentrationHit.spell}
 					damage={concentrationHit.damage}
 					save={savingThrows.constitution}
-					advantages={[...armoredFocusLines(character), ...lifeEssenceSaveLines(soulTrinkets).filter((line) => line.includes('Constitution')), ...concentrationSaveAdvantageLines(invocations, chosenFeats)]}
+					advantages={concentrationReminderLines(character, saveAdvantageList)}
 					onRoll={recordRoll}
 					onDrop={onEditConcentration ? () => onEditConcentration(null) : undefined}
 					onDismiss={() => setConcentrationHit(null)}

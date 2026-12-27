@@ -1,5 +1,6 @@
 import { known } from '../calculation/types'
 import { EXHAUSTION } from '../conditions/conditions'
+import { deathSaveState } from '../hitPoints/deathSaves'
 import { damageHitPoints, healHitPoints, type HitPointProps } from '../sheet/HitPoints'
 import { concentrationDc } from '../sheet/ConcentrationReminder'
 import type { Character } from '../storage/character'
@@ -42,6 +43,15 @@ export function concentrationSave(character: Character, max: number | null, dama
 
 export function healNpc(store: CharacterStore, character: Character, max: number | null, amount: number): void {
 	if (max !== null) healHitPoints(hitPointProps(store, character, max), amount, max)
+}
+
+/** Death saves live on the sheet; the fight only shows them, so damage taken at 0 HP does not look like nothing (D517). */
+export function deathSaveLine(character: Character): string | null {
+	const progress = character.play?.deathSaves
+	if (character.currentHp !== 0 || !progress) return null
+	const state = deathSaveState(progress)
+	if (state !== 'rolling') return state === 'dead' ? 'Dead' : 'Stable'
+	return `Death saves: ${progress.successes}/3 successes, ${progress.failures}/3 failures`
 }
 
 /** The sheet's conditions, Exhaustion as a plain chip at the end (D434 has no level in the encounter). */

@@ -5,9 +5,9 @@ import type { Character } from '../storage/character'
 import { CharacterStore, type KeyValueStorage } from '../storage/characterStore'
 import { applyDamage, initiativeEntries, nextTurn, removeEntry, rollSaves, shownUsed, usedCount, type Combat } from './combat'
 import type { EncounterGroup } from './encounterStore'
-import { addNpcCondition, concentrationSave, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from './npcCharacter'
+import { addNpcCondition, concentrationSave, damageNpc, deathSaveLine, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from './npcCharacter'
 import { LEGENDARY_ACTIONS_KEY } from './trackedUses'
-import { loadNpcStats } from './npcStats'
+import { loadNpcStats, npcSaveMode } from './npcStats'
 
 class MemoryStorage implements KeyValueStorage {
 	private data = new Map<string, string>()
@@ -65,7 +65,7 @@ describe('NPC numbers from the sheet calculations (D438)', () => {
 		const npc = seedNpc(new CharacterStore(new MemoryStorage()))
 		const feat = (name: string, level: number) => ({ level, kind: 'feat' as const, name, source: 'XPHB' })
 		const stats = await loadNpcStats({ ...npc, featAsiChoices: [feat('War Caster', 4), feat('Durable', 8)] })
-		expect(stats.concentrationAdvantages).toEqual(['Advantage on Constitution saves to maintain Concentration (War Caster)'])
+		expect(stats.concentrationLines).toEqual(['Advantage on Constitution saves to maintain Concentration (War Caster)'])
 	}, 30000)
 
 	it('knows Evasion and Advantage on Initiative from the class, at the level that gives them (D512)', async () => {
@@ -76,6 +76,43 @@ describe('NPC numbers from the sheet calculations (D438)', () => {
 		const rolls = [4, 16]
 		expect(initiativeEntries([], [], () => 0, () => rolls.shift()!, [{ id: 'n1', bonus: 2, advantage: true }])[0]!.initiative).toBe(18)
 	}, 30000)
+
+	it('reads the save advantages of the sheet: Life Essence, Danger Sense, a species trait (D517)', async () => {
+		const npc = seedNpc(new CharacterStore(new MemoryStorage()))
+		const as = (className: string, level: number, more: Partial<Character> = {}, subclass: string | null = null) => loadNpcStats({ ...npc, classes: [{ className, classSource: 'XPHB', subclass, level }], ...more })
+		const phantom = await as('Rogue', 9, {}, 'Phantom')
+		expect(phantom.concentrationLines).toEqual(['Advantage on Constitution saves (Life Essence)'])
+		expect(npcSaveMode(phantom, 'con', []).mode).toBe('advantage')
+		expect(npcSaveMode(phantom, 'dex', []).mode).toBe('normal')
+		const spent = await as('Rogue', 9, { play: { soulTrinkets: 0 } }, 'Phantom')
+		expect(spent.concentrationLines).toEqual([])
+		expect(npcSaveMode(spent, 'con', []).mode).toBe('normal')
+
+		const barbarian = await as('Barbarian', 2)
+		expect(['str', 'dex', 'con'].map((ability) => npcSaveMode(barbarian, ability as 'str', []).mode)).toEqual(['ask', 'advantage', 'normal'])
+		expect(npcSaveMode(barbarian, 'dex', ['Restrained']).mode).toBe('cancelled')
+		expect(npcSaveMode(barbarian, 'dex', ['Incapacitated']).mode).toBe('normal')
+
+		const gnome = await as('Wizard', 1, { species: { name: 'Gnome', source: 'XPHB' } } as Partial<Character>)
+		expect(['wis', 'con'].map((ability) => npcSaveMode(gnome, ability as 'wis', []).mode)).toEqual(['advantage', 'normal'])
+		const elf = await as('Fighter', 3, { species: { name: 'Elf', source: 'XPHB' } } as Partial<Character>)
+		expect(npcSaveMode(elf, 'wis', [])).toEqual({ mode: 'ask', lines: ['Advantage on saves to avoid or end Charmed (Fey Ancestry)'] })
+	}, 30000)
+
+	it('Armored Focus is a line of the Concentration reminder, not an Advantage (D517)', async () => {
+		const npc = seedNpc(new CharacterStore(new MemoryStorage()))
+		const { concentrationLines } = await loadNpcStats({ ...npc, classes: [{ className: 'Paladin', classSource: 'XPHB', subclass: 'Oath of the Spelldrinker', level: 15 }] })
+		expect(concentrationLines).toHaveLength(1)
+		expect(concentrationLines[0]).toMatch(/^No save is needed/)
+	}, 30000)
+
+	it('an advantage of its own rolls two d20 and leaves no second die to offer (D517)', () => {
+		const combat: Combat = { round: 1, turn: 0, order: [], hp: {}, conditions: {}, adv: {}, saveResults: {} }
+		const roll = (dice: number[], sure: boolean) => rollSaves(combat, ['n1'], 'con', 14, () => 0, () => dice.shift()!, () => true, () => sure).saveResults.n1
+		expect(roll([3, 17], true)).toEqual({ ability: 'con', total: 17, success: true })
+		expect(roll([3, 4], true)).toEqual({ ability: 'con', total: 4, success: false })
+		expect(roll([3, 17], false)?.secondDie).toEqual({ dc: 14, bonus: 0 })
+	})
 
 	it('a hit asks for a Concentration save only while concentrating and still standing (D506)', () => {
 		const store = new CharacterStore(new MemoryStorage())
@@ -153,6 +190,18 @@ describe('NPC HP and conditions write the stored character (D438)', () => {
 		expect(fresh(store, npc.id).currentHp).toBe(25)
 		damageNpc(store, fresh(store, npc.id), 25, 40)
 		expect(fresh(store, npc.id).currentHp).toBe(0)
+	})
+
+	it('damage at 0 HP shows as a failed death save (D517)', () => {
+		const store = new CharacterStore(new MemoryStorage())
+		const npc = seedNpc(store)
+		store.setHitPoints(npc.id, { currentHp: 0 })
+		expect(deathSaveLine(fresh(store, npc.id))).toBeNull()
+		damageNpc(store, fresh(store, npc.id), 25, 4)
+		expect(deathSaveLine(fresh(store, npc.id))).toBe('Death saves: 0/3 successes, 1/3 failures')
+		damageNpc(store, fresh(store, npc.id), 25, 4)
+		damageNpc(store, fresh(store, npc.id), 25, 4)
+		expect(deathSaveLine(fresh(store, npc.id))).toBe('Dead')
 	})
 
 	it('an NPC without current HP starts at its maximum', () => {

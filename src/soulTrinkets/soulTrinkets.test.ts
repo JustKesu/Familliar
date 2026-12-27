@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { plainText } from '../calculation/resources'
 import { afterLongRest, afterShortRest } from '../rest/rest'
 import type { CharacterPlayState } from '../storage/character'
-import { heldSoulTrinkets, lifeEssenceSaveLines, maxSoulTrinkets, soulTrinketsWithin } from './soulTrinkets'
+import { heldSoulTrinkets, lifeEssenceSaveAdvantages, maxSoulTrinkets, soulTrinketsWithin } from './soulTrinkets'
 
 const phantom = (level: number) => [{ className: 'Rogue', classSource: 'XPHB', subclass: 'Phantom', level }]
 
@@ -40,7 +40,7 @@ describe('soul trinkets (D516)', () => {
 	})
 
 	it('Life Essence needs one', () => {
-		expect(lifeEssenceSaveLines(0)).toEqual([])
-		expect(lifeEssenceSaveLines(1)).toHaveLength(2)
+		expect(lifeEssenceSaveAdvantages(0)).toEqual([])
+		expect(lifeEssenceSaveAdvantages(1)).toHaveLength(2)
 	})
 })

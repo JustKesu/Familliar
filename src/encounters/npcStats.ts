@@ -1,21 +1,20 @@
 import { ABILITIES } from '../abilities/abilityScores'
 import { computeArmourClass } from '../calculation/armourClass'
 import { computeInitiative } from '../calculation/initiative'
-import { characterFeats } from '../calculation/featEffects'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { totalCharacterLevel } from '../calculation/characterLevel'
 import { computeSavingThrows } from '../calculation/savingThrows'
 import { characterSpellSlotMaxima, spentSpellSlotsWithinMaxima, type CharacterSpellSlotMaxima } from '../calculation/spellSlots'
-import { heldInvocations } from '../featAsi/featInstances'
 import { loadCharacterMaxHp } from '../hitPoints/hpDefault'
 import { loadItemRefs } from '../inventory/inventoryData'
 import type { AbilityKey } from '../monsters/monsterData'
 import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from '../sheet/armourClassData'
-import { concentrationSaveAdvantageLines } from '../sheet/concentrationSaveAdvantages'
 import { loadCombinedSpells } from '../sheet/combinedSpells'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
 import { buildItemProficiencyGrants } from '../sheet/itemProficiencyData'
+import { characterConditionImmunities, concentrationReminderLines, saveAdvantages, saveAdvantagesFor } from '../sheet/saveAdvantages'
+import type { SaveAdvantage } from '../sheet/saveAdvantageTypes'
 import { loadGrantedClassFeatures } from '../sheet/grantedClassFeatures'
 import { loadFeatEffectEntries, loadSavingThrowClassData } from '../sheet/sheetData'
 import { loadWeaponAttackData } from '../sheet/weaponAttackData'
@@ -37,8 +36,11 @@ export interface NpcStats {
 	saves: Record<AbilityKey, NpcSave>
 	maxHp: number | null
 	slots: CharacterSpellSlotMaxima | null
-	/** Lines of the feats and invocations that give Advantage on a save to keep Concentration. */
-	concentrationAdvantages: string[]
+	/** What the sheet lists under Saving Throws. */
+	saveAdvantages: SaveAdvantage[]
+	/** The lines of the sheet's Concentration reminder. */
+	concentrationLines: string[]
+	conditionImmunities: string[]
 	/** Evasion from Monk 7 or Rogue 7. */
 	evasion: boolean
 }
@@ -76,6 +78,7 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		}),
 	) as Record<AbilityKey, NpcSave>
 	const slots = characterSpellSlotMaxima(character, slotData)
+	const advantages = saveAdvantages(character, itemRefs, feats)
 	return {
 		ac: ac.status === 'known' ? ac.value.value : null,
 		initiative: initiative.status === 'known' ? initiative.value : null,
@@ -83,9 +86,19 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		saves,
 		maxHp: maxHp.status === 'known' ? maxHp.value : null,
 		slots: slots.status === 'known' ? slots.value : null,
-		concentrationAdvantages: concentrationSaveAdvantageLines(heldInvocations(character), characterFeats(character, feats)).filter((line) => line.includes('Concentration')),
+		saveAdvantages: advantages,
+		concentrationLines: concentrationReminderLines(character, advantages),
+		conditionImmunities: characterConditionImmunities(character, itemRefs, feats, weaponData.featureNames).map(({ condition }) => condition),
 		evasion: features.some((feature) => feature.name === 'Evasion'),
 	}
+}
+
+/** How the sheet's advantages change one save of an NPC (D517). `cancelled`: a Restrained creature has Disadvantage on Dexterity saves, so one d20 is rolled. */
+export function npcSaveMode(stats: Pick<NpcStats, 'saveAdvantages'> | undefined, ability: AbilityKey, conditions: readonly string[]): { mode: 'normal' | 'advantage' | 'cancelled' | 'ask'; lines: string[] } {
+	const { certain, sometimes } = saveAdvantagesFor(stats?.saveAdvantages ?? [], ABILITIES[SAVE_ABILITIES.indexOf(ability)], conditions)
+	const restrained = ability === 'dex' && conditions.includes('Restrained')
+	if (certain.length > 0) return { mode: restrained ? 'cancelled' : 'advantage', lines: certain.map(({ line }) => line) }
+	return sometimes.length > 0 && !restrained ? { mode: 'ask', lines: sometimes.map(({ line }) => line) } : { mode: 'normal', lines: [] }
 }
 
 const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th']

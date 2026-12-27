@@ -55,8 +55,8 @@ import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyTh
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { ENCOUNTER_STORAGE_KEY, EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
 import { isIncapacitated } from '../conditions/conditions'
-import { addNpcCondition, concentrationSave, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition, type ConcentrationSave } from '../encounters/npcCharacter'
-import { classLine, loadNpcStats, slotLine, type NpcSave, type NpcStats } from '../encounters/npcStats'
+import { addNpcCondition, concentrationSave, damageNpc, deathSaveLine, healNpc, npcConditions, npcCurrentHp, removeNpcCondition, type ConcentrationSave } from '../encounters/npcCharacter'
+import { classLine, loadNpcStats, npcSaveMode, slotLine, type NpcSave, type NpcStats } from '../encounters/npcStats'
 import { dropsToZero, regenerationDue, rollFortitude, type FortitudeSave, type Regeneration } from '../encounters/survival'
 import type { Character } from '../storage/character'
 import { CHARACTERS_KEY, CharacterStore } from '../storage/characterStore'
@@ -409,9 +409,9 @@ function InitiativeStep({
 	)
 }
 
-function SaveChip({ result, name, conditions, onFlip }: { result: SaveResult | undefined; name: string; conditions: string[]; onFlip: () => void }): ReactNode {
+function SaveChip({ result, name, conditions, cancelled = false, onFlip }: { result: SaveResult | undefined; name: string; conditions: string[]; /** An Advantage of the creature's own makes up for the Disadvantage. */ cancelled?: boolean; onFlip: () => void }): ReactNode {
 	if (!result) return null
-	const warning = saveWarning(result.ability, conditions)
+	const warning = cancelled ? null : saveWarning(result.ability, conditions)
 	const chip = (
 		<button
 			type="button"
@@ -539,6 +539,24 @@ function FailedSaveOptions({ info, combat, update }: { info: MemberInfo; combat:
 					Legendary Resistance ({left} left)
 				</button>
 			)}
+		</span>
+	)
+}
+
+/** D517: what the sheet's lines under Saving Throws mean for the save just rolled. */
+function NpcSaveOptions({ info, combat, update }: { info: NpcInfo; combat: Combat; update: (change: (combat: Combat) => Combat) => void }): ReactNode {
+	const result = combat.saveResults[info.npc.id]
+	if (!result || saveWarning(result.ability, info.conditions)?.startsWith('auto-fail')) return null
+	const { mode, lines } = npcSaveMode(info.stats, result.ability, info.conditions)
+	if (mode === 'advantage') return <span className="combat__sub">{lines.join('. ')}</span>
+	if (mode === 'cancelled') return <span className="combat__sub">{lines.join('. ')}, cancelled by Restrained</span>
+	if (mode !== 'ask' || result.secondDie === undefined) return null
+	return (
+		<span className="combat__save-options">
+			<span className="combat__sub">{lines.join('. ')}</span>
+			<button type="button" aria-label={`Advantage applies for ${info.label}: roll the second d20`} onClick={() => update((c) => rollSecondDie(c, info.npc.id))}>
+				It applies: roll 2nd d20
+			</button>
 		</span>
 	)
 }
@@ -845,12 +863,13 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 	const chips = conditions.length > 0 && (
 		<span className="combat__conditions">
 			{conditions.map((condition) => (
-				<ConditionChip key={condition} condition={condition} rounds={combat.conditionRounds?.[npc.id]?.[condition]} name={label} onRemove={() => npcControls.removeCondition(info, condition)} />
+				<ConditionChip key={condition} condition={condition} rounds={combat.conditionRounds?.[npc.id]?.[condition]} name={label} immune={stats?.conditionImmunities.includes(condition)} onRemove={() => npcControls.removeCondition(info, condition)} />
 			))}
 		</span>
 	)
 	const checkbox = <input type="checkbox" aria-label={`Select ${label}`} checked={selected.has(npc.id)} onChange={() => toggle(npc.id)} />
-	const saveChip = <SaveChip result={combat.saveResults[npc.id]} name={label} conditions={conditions} onFlip={() => update((c) => flipSave(c, npc.id))} />
+	const saveResult = combat.saveResults[npc.id]
+	const saveChip = <SaveChip result={saveResult} name={label} conditions={conditions} cancelled={saveResult && npcSaveMode(stats, saveResult.ability, conditions).mode === 'cancelled'} onFlip={() => update((c) => flipSave(c, npc.id))} />
 	const sheetButton = (
 		<button type="button" className="combat__stat-button" aria-label={`Sheet for ${label}`} disabled={!npcControls.openSheet} onClick={() => npcControls.openSheet?.(character.id)}>
 			≡
@@ -864,16 +883,19 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 		</span>
 	)
 	const slots = stats ? slotLine(character, stats.slots) : null
+	const deathSaves = deathSaveLine(character)
 	const subtitle = (
 		<>
 			<span className="combat__sub">{npc.cr !== null ? `NPC · CR ${npc.cr}` : `NPC · ${classLine(character)}`}</span>
 			{slots && <span className="combat__use-counts">{slots}</span>}
 			{character.play?.concentratingOn && <span className="combat__sub">Concentration: {character.play.concentratingOn.name}</span>}
 			{npcControls.concentration(info)}
+			{deathSaves && <span className="combat__sub">{deathSaves}</span>}
 			{controls.halfOnSuccess && npcEvades(info, combat) && <span className="combat__sub">{`Evasion: ${combat.saveResults[npc.id]?.success ? 'no damage' : 'half damage'}`}</span>}
 			{max === null && <span className="combat__sub combat__hp-unknown">Max HP unknown - set HP on the sheet</span>}
 		</>
 	)
+	const saveOptions = <NpcSaveOptions info={info} combat={combat} update={update} />
 	// D440: an unknown maximum shows "—" and the NPC takes no Damage or Heal.
 	const hpCell =
 		max === null ? (
@@ -894,6 +916,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 					{stats && <SaveBonuses saves={stats.saves} short />}
 					{chips}
 					{saveChip}
+					{saveOptions}
 				</span>
 				{hpCell}
 				{sheetButton}
@@ -909,6 +932,7 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 				{name}
 				{subtitle}
 				{chips}
+				{saveOptions}
 			</span>
 			<span className="combat__ac">{stats?.ac ?? '—'}</span>
 			{hpCell}
@@ -1051,10 +1075,10 @@ function CombatScreen({
 			// The spell may have ended or changed on the sheet since the hit.
 			if (!save || character?.play?.concentratingOn?.name !== save.spell) return null
 			const bonus = stats?.saves.con.bonus ?? null
-			const advantages = stats?.concentrationAdvantages ?? []
+			const advantages = stats?.concentrationLines ?? []
 			const roll = () => {
 				if (bonus === null) return
-				const d20 = combat.adv[npc.id] || advantages.length > 0 ? Math.max(rollD20(), rollD20()) : rollD20()
+				const d20 = combat.adv[npc.id] || advantages.some((line) => line.startsWith('Advantage')) ? Math.max(rollD20(), rollD20()) : rollD20()
 				setConcentrationSave(npc.id, { ...save, total: d20 + bonus })
 			}
 			return (
@@ -1092,8 +1116,9 @@ function CombatScreen({
 		if (ability === '' || dcValue === null) return
 		// An NPC at 0 HP is not rolled for, like a down monster.
 		const rolled = [...monsterIds, ...selectedNpcs.filter((info) => !info.down).map((info) => info.npc.id)]
+		const modeOf = (id: string) => (npcs.has(id) ? npcSaveMode(npcs.get(id)?.stats, ability, npcs.get(id)?.conditions ?? []).mode : 'normal')
 		// J: an NPC whose sheet cannot give the bonus is not rolled for.
-		update((c) => rollSaves(c, rolled, ability, dcValue, (id) => (npcs.has(id) ? (npcs.get(id)?.stats?.saves[ability].bonus ?? null) : saveBonus(members.get(id)?.monster, ability)), undefined, (id) => hasMagicResistance(members.get(id)?.monster)))
+		update((c) => rollSaves(c, rolled, ability, dcValue, (id) => (npcs.has(id) ? (npcs.get(id)?.stats?.saves[ability].bonus ?? null) : saveBonus(members.get(id)?.monster, ability)), undefined, (id) => hasMagicResistance(members.get(id)?.monster) || modeOf(id) === 'ask', (id) => modeOf(id) === 'advantage'))
 	}
 	const damage = () => {
 		if (amountValue === null) return

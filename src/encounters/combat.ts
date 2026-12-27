@@ -20,7 +20,7 @@ export interface SaveResult {
 	ability: AbilityKey
 	total: number
 	success: boolean
-	/** D470: a failed save of a creature with Magic Resistance, rolled without advantage; present while its second d20 can still be rolled. */
+	/** D470: a failed save of a creature that may have Advantage (Magic Resistance, an NPC's own traits), rolled without it; present while its second d20 can still be rolled. */
 	secondDie?: { dc: number; bonus: number }
 }
 
@@ -353,7 +353,7 @@ export function rollRecharge(combat: Combat, memberId: string, key: string, from
 	return { combat: success ? setUsed(combat, memberId, key, 0) : combat, roll: value, success }
 }
 
-/** With advantage two d20, the higher counts. Down members and unknown bonuses (null) are not rolled for. */
+/** With advantage (ADV, or `advantageOf`) two d20, the higher counts; `secondDieOf` = an advantage only the DM can confirm (D470, D517). Down members and unknown bonuses (null) are not rolled for. */
 export function rollSaves(
 	combat: Combat,
 	memberIds: string[],
@@ -361,16 +361,18 @@ export function rollSaves(
 	dc: number,
 	bonusOf: (memberId: string) => number | null,
 	roll: () => number = rollD20,
-	magicResistant: (memberId: string) => boolean = () => false,
+	secondDieOf: (memberId: string) => boolean = () => false,
+	advantageOf: (memberId: string) => boolean = () => false,
 ): Combat {
 	const saveResults = { ...combat.saveResults }
 	for (const id of memberIds) {
 		const bonus = bonusOf(id)
 		if (isDown(combat, id) || bonus === null) continue
-		const d20 = combat.adv[id] ? Math.max(roll(), roll()) : roll()
+		const advantage = combat.adv[id] === true || advantageOf(id)
+		const d20 = advantage ? Math.max(roll(), roll()) : roll()
 		const total = d20 + bonus
 		const success = total >= dc
-		saveResults[id] = { ability, total, success, ...(!success && !combat.adv[id] && magicResistant(id) ? { secondDie: { dc, bonus } } : {}) }
+		saveResults[id] = { ability, total, success, ...(!success && !advantage && secondDieOf(id) ? { secondDie: { dc, bonus } } : {}) }
 	}
 	return { ...combat, saveResults }
 }

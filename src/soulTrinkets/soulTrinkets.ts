@@ -1,3 +1,4 @@
+import type { SaveAdvantage } from '../sheet/saveAdvantageTypes'
 import type { CharacterClass } from '../storage/character'
 
 type TrinketClass = Pick<CharacterClass, 'className' | 'classSource' | 'subclass' | 'level'>
@@ -31,6 +32,10 @@ export function isSoulTrinketCount(value: unknown): value is number {
 }
 
 /** RHW Life Essence: "While you have at least one soul trinket, you have Advantage on Death Saving Throws and Constitution saving throws." */
-export function lifeEssenceSaveLines(held: number): string[] {
-	return held > 0 ? ['Advantage on Death Saving Throws (Life Essence)', 'Advantage on Constitution saves (Life Essence)'] : []
+export function lifeEssenceSaveAdvantages(held: number): SaveAdvantage[] {
+	if (held === 0) return []
+	return [
+		{ line: 'Advantage on Death Saving Throws (Life Essence)', abilities: [] },
+		{ line: 'Advantage on Constitution saves (Life Essence)', abilities: ['constitution'], applies: 'always' },
+	]
 }

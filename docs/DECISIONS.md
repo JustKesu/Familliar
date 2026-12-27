@@ -6946,3 +6946,16 @@ Long Rest doplní jen do dvou a víc než dva nechá, Short Rest nic. Schéma 85
 (c) Ghost Walk má po utracení tlačítko „Regain: 1 soul trinket“, bez trinketu šedé.
 (d) Life Essence: s aspoň jedním trinketem ukazuje sheet výhodu na Constitution a death savy a death save hází se dvěma kostkami.
 (e) Trinket za smrt tvora, za hod na iniciativu (Death's Friend, 17) a zničení pro Death's Knell nebo Spirit Query si hráč odklikne sám.
+
+## D517 — Souboj bere výhody na savy, imunity a death savy ze sheetu NPC
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D438, D470, D489, D506, D512 a D516. Mění D482 (c) jen pro souboj.
+(a) Sheet i souboj čtou výhody na savy z jednoho místa (`src/sheet/saveAdvantages.ts`), takže se nemůžou rozejít.
+(b) Výhoda, která platí vždy (Life Essence s trinketem, Gnomish Cunning, Dual Mind, Danger Sense mimo Incapacitated), hází NPC v „Roll saves“
+dvěma d20 a řádek napíše proč. Restrained a Danger Sense se u Dexterity vyruší, hází se jednou.
+(c) Výhoda jen za podmínky (proti kouzlům, proti Charmed, při Rage) se po neúspěchu nabídne tlačítkem „It applies: roll 2nd d20“, jako
+Magic Resistance u monster. Rozhodne DM.
+(d) Připomínka Concentration má stejné řádky jako sheet: přibyla Life Essence a Armored Focus. Druhou kostku dává jen výhoda.
+(e) Stav, proti kterému je NPC imunní, má štítek „immune“. Imunita s podmínkou (Aura of Courage) se nehlásí, jako u monster.
+(f) Řádek NPC na 0 HP píše death savy, Stable nebo Dead. Házejí se dál na sheetu.
+(g) Připomínka Concentration na sheetu už neukazuje výhodu na death savy z featu Durable, na tenhle hod nemá vliv.

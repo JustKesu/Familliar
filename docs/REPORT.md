@@ -1,25 +1,29 @@
-# Report: soul trinkets of the Phantom, and Ghost Walk bought back with one (27. 12. 2026)
+# Report: an NPC in the DM's fight has the save advantages, immunities and death saves of its sheet (27. 12. 2026)
 
-Task: the one feature D515 left out. The app had no counter for Tokens of the Departed. Text checked with `scripts/investigate-soul-trinkets.mjs`.
+Task: find where the fight and the sheet disagree for characters and NPCs with a class, fix the clear cases.
 
-Changed (D516):
-- `src/soulTrinkets/`: maximum by Rogue level (2 / 3 / 4 at 9 / 13 / 17), held count, `SoulTrinketBoxes` in the Tokens of the Departed row (Actions, Features).
-- Saved data: `play.soulTrinkets`, schema 85, the 84 to 85 step only tags. It stores trinkets HELD, absent = 2. A spent count would hand out a third
-  trinket on reaching level 13 and could not say that a Long Rest fills up only to two.
-- `POOL_REFRESHES` has Ghost Walk; the button "Regain: 1 soul trinket" writes the use and the trinket.
-- Life Essence: with a trinket left the sheet lists Advantage on Constitution and Death saves, the death save rolls two dice, the Concentration
-  reminder says it. This changes the last sentence of D492 (c), which had left it out as conditional.
-- Remove level and a changed subclass take the trinkets over the new maximum; Remove level lists them.
-- `portentRolls` prop became `ownTrackers`, a map of rows with a tracker of their own.
+Changed (D517):
+- New `src/sheet/saveAdvantages.ts` + `saveAdvantageTypes.ts`: the lines under Saving Throws, the Concentration reminder and the condition
+  immunities are put together once; `CharacterSheet` and `loadNpcStats` both call it. The class and species tables say which abilities a line
+  covers and whether it always applies.
+- Fight, "Roll saves": a certain advantage rolls two d20 (`npcSaveMode`, `rollSaves` got `advantageOf`), a conditional one offers the second
+  d20 after a failure (`NpcSaveOptions`), Restrained cancels Danger Sense.
+- Fight: Life Essence and Armored Focus in the Concentration reminder, "immune" on condition chips, death saves / Stable / Dead in the row.
+- Sheet: the Concentration reminder no longer lists Durable's Advantage on Death Saving Throws.
 
-Verified: typecheck, validate-data, unit tests (4484 passed), full e2e (1254 passed). New `soulTrinkets.test.ts` compares the numbers with the data,
-new `e2e/soulTrinkets.spec.ts` (6) covers the button at 1366, 390 and 360 px, Long Rest, reload, Life Essence, level 8. Looked at on screenshots at 1366 and 390 px.
+Compared by reading the code and already the same: AC, save bonuses, initiative, max HP, slots, Evasion (same calculation calls).
+No saved data changed, schemas stay at 85 and 9.
+
+Verified: typecheck, validate-data, unit tests (4488 passed), full e2e on 4 workers (1260 passed in 8.7 minutes, none flaky; TESTING.md now
+recommends it). New `e2e/dmNpcSheetEffects.spec.ts` at 1366, 390 and 360 px, looked at on screenshots at 1366 and 360 px.
 
 Rozhodnutí v kódu:
-- A filled box is a destroyed trinket, like every spent use on the sheet. A click on it gains one.
-- The recharge label says "/ Long Rest up to 2" from level 13, where the maximum is higher than what the rest gives.
-- Death's Knell, Spirit Query, the Reaction on a death and Death's Friend on Initiative are clicked by hand, no buttons of their own.
+- All of D517 was chosen by Claude. It follows D470, D489 and D512; D482 (c) "an advantage is only written" now holds for the sheet only.
+- Conditional lines are offered on every ability the text does not limit, so a failed Dexterity save of an elf also offers Fey Ancestry.
 
-Not covered: an NPC Phantom in a fight does not get the Life Essence line in the DM's Concentration reminder.
+Left as it is:
+- Resistances of an NPC are only on its sheet (≡ in the row). Damage in a fight has no type, for monsters either.
+- `docs/QUESTIONS.md` still asks about the 9 to 10 minute e2e. 4 workers save about a minute, the question stays with the user.
+- Players in a fight are a name and an initiative number (D434), so there is nothing to compare.
 
 Manual browser check for the user: none needed.

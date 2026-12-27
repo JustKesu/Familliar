@@ -1,6 +1,6 @@
 # Status
 
-Co v appce je a kde to v kódu najít. Není to deník: oprav řádek, který přestal platit.
+Co v appce je a kde to v kódu najít. Oprav řádek, který přestal platit.
 Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
 
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
@@ -132,8 +132,7 @@ s pact tabulkou a Genie; `KnownSpellInputs.speciesGrantedSpells` (pevná kouzla 
 
 ### Rasy
 S2 cantrip druhu ze seznamu třídy (D278–D280, `speciesCantrip`). S3 Breath Weapon
-(D313), S4 výhody na záchrany (D314, `sheet/speciesSaveAdvantages.ts`; od D395 i třídy
-`sheet/classSaveAdvantages.ts`), S5 (D357–D359). Zobrazení jmen druhů D362.
+(D313), S4 výhody na záchrany (D314, D395: `speciesSaveAdvantages.ts`, `classSaveAdvantages.ts`), S5 (D357–D359). Zobrazení jmen druhů D362.
 
 ### Ruční tabulky voleb z rysů (prose-only v datech)
 Jazyky `src/languages/classFeatureLanguages.ts` (D171, D172, D176, D203, D392 `choice.from`, D396 sloty Hellborn);
@@ -197,7 +196,7 @@ u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fi
   (kaskáda D347–D352).
 - Edit: `ClassSwitcher.tsx`, Expertise a Mastery per třída (`creation/heldClassPicks.ts`). Úrovně voleb po změně
   třídy nebo podtřídy v Editu: `creation/grantSlots.ts` (D461).
-- M11 end-to-end e2e `e2e/multiclassEndToEnd.spec.ts`.
+- e2e `multiclassEndToEnd`.
 
 ### NPC a hráčská postava z věty (D466, D467, D471)
 `src/npcGen/`: `npcJob.ts` (volání, změna, undo), `npcJobState.ts` (stav mimo React), `aiNpc.ts` (prompty,
@@ -212,7 +211,7 @@ Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v 
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). Druhy chyb a limit 2 minuty `src/ai/` (D498). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
-v `EncounterRun.tsx`, `rollSecondDie`, `resistLegendary`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`. Odebraní (D511): `removeAbsent`. NPC v boji (D512): `npcStats.ts`.
+v `EncounterRun.tsx`, `rollSecondDie`, `resistLegendary`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`. Odebraní (D511): `removeAbsent`. NPC v boji (D512, D517): `npcStats.ts`, výhody na savy a imunity i pro sheet `sheet/saveAdvantages.ts`.
 
 ### Online uložení (D472), skryté, dokud `src/cloud/firebaseConfig.ts` je null
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis
