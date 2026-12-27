@@ -23,7 +23,7 @@ okno `PortraitLibraryDialog.tsx`, výběr od AI `src/npcGen/aiPortrait.ts`, mons
 ### DM rozhraní (D431–D452)
 Tlačítko DM v `src/app/AppHeader.tsx` (na mobilu skryté jen při otevřeném sheetu). Routy v `src/navigation/route.ts`:
 `#/dm` (Encounters), `#/dm/bestiary`, `#/dm/npcs`, `#/dm/npcs/new`, `#/dm/encounter/new`, `#/dm/encounter/<id>`
-(příprava), `…/run` (boj), `#/dm/generate` (generátor), `#/dm/generate/<id>` (generátor otevřený ze souboru, GB-1).
+(příprava), `…/run` (boj), `#/dm/generate` (generátor), `#/dm/generate/<id>` (GB-1); Edit a level up z boje `?fight=` (D513).
 Data `data/monsters.json`, `data/legendary-groups.json`,
 `data/encounter-rules.json`, `data/cr-statistics.json` (extraktor `extractMonsters()`, `extractCrStatistics()`, řazení
 `localeCompare('en')`, validace ve `validate-data.js`, DATA.md „Monsters (MON-1)“). Kód: `src/monsters/` (loader,

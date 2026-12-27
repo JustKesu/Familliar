@@ -73,4 +73,17 @@ describe('route parse — invalid and trailing-slash hashes fall back to the lis
 			expect(parseRoute(hash)).toEqual({ view: 'list' })
 		})
 	}
+
+	it('D513: a wizard opened from a fight carries the fight; no other view does', () => {
+		for (const route of [
+			{ view: 'level-up', id: 'a b', fight: 'enc/1' },
+			{ view: 'level-up', id: 'abc', levelClass: { className: 'Blood Hunter', classSource: 'XPHB' }, fight: 'enc' },
+			{ view: 'edit', id: 'abc', fight: 'enc' },
+		] as const) {
+			expect(parseRoute(formatRoute(route))).toEqual(route)
+		}
+		for (const hash of ['#/character/abc?fight=enc', '#/dm?fight=enc', '#/character/abc/edit?fight=', '#/character/abc/edit?fight=%']) {
+			expect(parseRoute(hash)).toEqual({ view: 'list' })
+		}
+	})
 })

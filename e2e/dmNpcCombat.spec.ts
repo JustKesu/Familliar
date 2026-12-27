@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { chooseButton, chooseLevelAsi, expectStep, next, wizardNav } from './wizard.ts'
 
 /* NPC-2 (D438): NPCs in encounters. Mira = Fighter 3 (XPHB), STR 15 DEX 14 CON 13: initiative +2, STR save +4, CON +3, DEX +2, AC 12, max HP 25
    (the same numbers npcCombat.test.ts reads from data/). Wolf (XMM): CR 1/4, 50 XP, 11 HP. CR 1 = 200 XP. Party 4 × level 2: Low 400. */
@@ -313,5 +314,70 @@ for (const width of [1366, 390]) {
 
     await page.getByRole('button', { name: 'End encounter' }).click()
     await expect(page.getByRole('alertdialog', { name: 'End encounter?' })).toContainText('NPCs keep the HP and conditions they have now')
+  })
+}
+
+for (const width of [1366, 390]) {
+  test(`D513: a level up or Edit opened from a fight ends back in that fight, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const mira = {
+      ...npc('n-mira', 'Mira'),
+      classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: 'Champion', level: 3 }],
+      species: { name: 'Dwarf', source: 'XPHB' },
+      classSkills: ['perception', 'survival'],
+      fightingStyles: [{ name: 'Defense', source: 'XPHB', className: 'Fighter', classSource: 'XPHB' }],
+      masteries: ['Longsword', 'Greatsword', 'Handaxe'].map((name) => ({ name })),
+      play: { conditions: ['Prone'] },
+    }
+    const combat = {
+      round: 3,
+      turn: 1,
+      order: [{ kind: 'npc', npcId: 'e-mira', initiative: 15, bonus: 2 }, { kind: 'member', groupId: 'g-wolf', memberId: 'w1', initiative: 10, bonus: 2 }],
+      hp: { w1: 5 },
+      conditions: {},
+      adv: {},
+      saveResults: {},
+    }
+    await seed(page, encounter({ players: [], npcs: [{ id: 'e-mira', characterId: 'n-mira', name: 'Mira', cr: '1' }], combat }))
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHARACTERS, JSON.stringify([mira])])
+    await page.goto(`/#/dm/encounter/${ID}/run`)
+    const hp = row(page, 'Mira').locator('.combat__hp-text')
+    await expect(hp).toHaveText('20 / 28')
+
+    const openFromSheet = async (button: string) => {
+      await row(page, 'Mira').getByRole('button', { name: 'Sheet for Mira' }).click()
+      if (width < 760) await page.getByRole('button', { name: 'More actions' }).click()
+      await page.getByRole('button', { name: button }).click()
+    }
+    const backInFight = async () => {
+      await expect(page).toHaveURL(new RegExp(`#/dm/encounter/${ID}/run$`))
+      await expect(row(page, 'Wolf')).toHaveAttribute('aria-current', 'true')
+      await expect(row(page, 'Wolf').locator('.combat__hp-text')).toHaveText('5 / 11')
+    }
+
+    await openFromSheet('Edit character')
+    await expectStep(page, 'Class and level')
+    if (width < 760) await page.locator('.wizard__step-toggle').click()
+    await page.getByRole('button', { name: 'Cancel', exact: true }).first().click()
+    const discard = page.getByRole('alertdialog').getByRole('button').last()
+    if (await discard.isVisible()) await discard.click()
+    await backInFight()
+
+    await openFromSheet('Level up to 4')
+    await page.getByRole('dialog', { name: 'Level up which class?' }).locator('.level-up-class__option').click()
+    await expectStep(page, 'Class and level')
+    // The way back is in the address, so a reload does not lose it.
+    await page.reload()
+    await chooseButton(page, 'Battleaxe').first().click()
+    await next(page)
+    await chooseLevelAsi(page, 4, 'strength')
+    await next(page)
+    await page.getByRole('radio', { name: /^Average/ }).check()
+    await next(page)
+    await wizardNav(page).getByRole('button', { name: 'Save level 4' }).click()
+    await backInFight()
+    // Fighter average 6 + CON 1 + Dwarven Toughness 1.
+    await expect(hp).toHaveText('28 / 36')
+    await expect(row(page, 'Mira')).toContainText('Prone')
   })
 }

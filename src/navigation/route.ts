@@ -9,9 +9,10 @@ export type CharacterRoute =
 	| { view: 'list' }
 	| { view: 'new' }
 	| { view: 'sheet'; id: string }
-	| { view: 'edit'; id: string }
+	/** D513: `fight` = the running encounter whose NPC sheet opened the wizard; leaving the wizard goes back there. */
+	| { view: 'edit'; id: string; fight?: string }
 	/** D329: the class gaining the level rides in the URL for a multiclass character, so F5 keeps it. */
-	| { view: 'level-up'; id: string; levelClass?: { className: string; classSource: string } }
+	| { view: 'level-up'; id: string; levelClass?: { className: string; classSource: string }; fight?: string }
 
 export type DmTab = 'encounters' | 'bestiary' | 'npcs'
 
@@ -35,7 +36,13 @@ export function parseRoute(hash: string): Route {
 }
 
 function matchRoute(hash: string): Route {
-	const path = hash.startsWith('#') ? hash.slice(1) : hash
+	const full = hash.startsWith('#') ? hash.slice(1) : hash
+	const fightMatch = /^(.+)\?fight=([^/?]+)$/.exec(full)
+	if (fightMatch) {
+		const route = matchRoute(fightMatch[1])
+		return route.view === 'edit' || route.view === 'level-up' ? { ...route, fight: decodeURIComponent(fightMatch[2]) } : LIST_ROUTE
+	}
+	const path = full
 	if (path === '' || path === '/') return LIST_ROUTE
 	if (path === '/new') return { view: 'new' }
 	if (path === '/markup-demo') return { view: 'markup-demo' }
@@ -76,6 +83,8 @@ function matchRoute(hash: string): Route {
 	return LIST_ROUTE
 }
 
+const fightSuffix = (fight: string | undefined): string => (fight === undefined ? '' : `?fight=${encodeURIComponent(fight)}`)
+
 export function formatRoute(route: Route): string {
 	switch (route.view) {
 		case 'list':
@@ -94,10 +103,12 @@ export function formatRoute(route: Route): string {
 		case 'sheet':
 			return `#/character/${encodeURIComponent(route.id)}`
 		case 'edit':
-			return `#/character/${encodeURIComponent(route.id)}/edit`
+			return `#/character/${encodeURIComponent(route.id)}/edit${fightSuffix(route.fight)}`
 		case 'level-up':
-			return route.levelClass
-				? `#/character/${encodeURIComponent(route.id)}/level-up/${encodeURIComponent(route.levelClass.className)}/${encodeURIComponent(route.levelClass.classSource)}`
-				: `#/character/${encodeURIComponent(route.id)}/level-up`
+			return (
+				(route.levelClass
+					? `#/character/${encodeURIComponent(route.id)}/level-up/${encodeURIComponent(route.levelClass.className)}/${encodeURIComponent(route.levelClass.classSource)}`
+					: `#/character/${encodeURIComponent(route.id)}/level-up`) + fightSuffix(route.fight)
+			)
 	}
 }

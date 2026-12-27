@@ -1,27 +1,31 @@
-# Report: look check on desktop and tablet (27. 12. 2026)
+# Report: places earlier checks left untried (27. 12. 2026)
 
-Photographed and measured (overflow, clipped text, words broken inside, covered controls, contrast) in both themes: home, wizard (first step only
-for a new character), Edit, level up (first steps), every sheet tab and most drawers for 10 characters of levels 1-20, bestiary, NPCs, encounter setup, fight, stat block,
-NPC sheet from a fight, generator, portrait library. Widths 1280, 1366 (625 px tall), 1920, 768, 1024; the sheet also at 820. No dialog or drawer was cut off.
+Tried in a browser: a new character of each of the 13 classes from the first step to the save (levels 1, 5, 9, 20; widths 1366, 1024, 768); manual
+portrait upload at 1366 and 390 px; level up of an NPC started from a fight; CR changes of two groups in a running fight (17 to 20 to 5 to 17,
+1/4 to 3 to 1 to 1/4) at 1366 and 390 px; tables in the texts of 13 spells and of 12 class and subclass builds at 1366, 768 and 390 px.
 
-Fixed, all in `src/index.css`:
-- 1101-1400 px: a two or three-digit HP pushed the HP card to its own line and took 96 px from the tabs. Smaller gaps, below 1340 px also narrower cards.
-- 1280 px: the Spells table scrolled sideways by 12 px.
-- 761-1100 px: a long name ran under the Normal / Advantage switch; the switch and the rests are now below the name.
-- 761-1100 px: "+ Add condition" lay over the condition chips and Defenses was cut; a card with long content takes its own line.
-- 761-960 px: names in a fight broke inside the word; the saves take two lines, the HP column is narrower.
-- Wizard, Proficiencies: an empty box under the languages (`.wizard__card:empty` lost to a more specific rule).
-- Wizard on a tablet: after a step change the heading could stay under the two-line step bar (`scroll-margin-top`).
-- Wizard: "Class", "Level", "+2" and "+1" touched their selects.
+Fixed:
+- D513: level up and Edit opened from a fight end back in the fight (`?fight=<id>` in the route, `leaveWizard` in `CharacterManager.tsx`). They ended
+  on the NPC's own sheet; on a phone that has no DM button.
+- Sheet at 761-1100 px: the text of an open spell was as wide as the scrolled table and had to be read by scrolling sideways. It now keeps the
+  panel's width (`.sheet__spell-row-text`, container query).
+- Wizard: the name field showed about twenty letters; "Ability" and "Spellcasting ability" touched their selects; on a tablet the heading
+  could stay under a step bar of three or four lines.
 
-Verified: typecheck, validate-data, unit tests (4461 passed), full e2e in three parts (1237 passed). New: 5 tests in `tabletSheet.spec.ts`, all five
-fail on the old stylesheet.
+No fault found:
+- Portrait: rotated 12 and 48 MP photos, WebP, SVG, a 4000 x 40 strip, a 2 x 2 image, HEIC, PDF, an empty file, 21 MB. Refused files keep the
+  previous portrait. Full storage on Create character: message, nothing lost, the second try saves.
+- CR change: damage taken, conditions, rounds, used abilities and the turn stay (D464). Lowering the CR can drop a wounded creature to 0 HP
+  and raising it again leaves it there, as D464 says.
+- Tables: no raw tags, empty cells or words broken inside. The Genie spell table (6 columns) scrolls in its own frame on a phone and a tablet.
 
-Seen and left alone: tables of Actions, Spells and Extras scroll sideways on a portrait tablet; the sixth tab wraps there; `--text-mute` has contrast
-4.1 on some surfaces; a defeated creature is dimmed on purpose; a long creature name does not fit its field in the setup (it scrolls).
+Verified: typecheck, validate-data, unit tests (4462 passed), full e2e (1241 passed).
+New tests: `dmNpcCombat` D513 (2), `tabletSheet` (2), `route.test.ts` (1). The four e2e tests fail on the old build.
 
-Not verified: steps of a new character after the first, the Remove level dialog, a real tablet.
+Rozhodnutí v kódu: after the level up the fight itself opens, not the NPC's sheet over it.
 
-For the user to decide: nothing new. That the Damage / Heal bar of a fight scrolls away on a computer is already asked in another thread.
+Not verified: a real phone or tablet, HEIC in Safari (which can read it), a level up of a multiclass NPC from a fight.
+
+For the user to decide: nothing new.
 
 Manual browser check for the user: nothing.

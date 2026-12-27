@@ -130,7 +130,13 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 
 	function handleWizardSaved(character: Character): void {
 		refresh()
-		navigate({ view: 'sheet', id: character.id }, { replace: true })
+		leaveWizard(character.id)
+	}
+
+	/** D513: a wizard opened from a fight ends in that fight, any other on the character's sheet. */
+	function leaveWizard(id: string): void {
+		const fight = route.view === 'edit' || route.view === 'level-up' ? route.fight : undefined
+		navigate(fight === undefined ? { view: 'sheet', id } : { view: 'dm', tab: 'encounters', encounter: { id: fight, run: true } }, { replace: true })
 	}
 
 	function handleRename(id: string, name: string): void {
@@ -494,7 +500,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 
 	if (route.view === 'edit') {
 		if (editCharacterBlockedReason(character) !== null) {
-			return <BounceToSheet onBounce={() => navigate({ view: 'sheet', id: character.id }, { replace: true })} />
+			return <BounceToSheet onBounce={() => leaveWizard(character.id)} />
 		}
 		return (
 			<main>
@@ -508,7 +514,7 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 								character={opened}
 								onSaved={handleWizardSaved}
 								/* Nothing has been written at this point — the stored character is untouched. */
-								onCancel={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
+								onCancel={() => leaveWizard(character.id)}
 							/>
 						)}
 					</AsOpened>
@@ -528,8 +534,8 @@ function CharacterManager({ route, navigate }: { route: CharacterRoute | DmRoute
 							character={opened}
 							levelClass={route.levelClass}
 							onSaved={handleWizardSaved}
-							onCancel={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
-							onUnavailable={() => navigate({ view: 'sheet', id: character.id }, { replace: true })}
+							onCancel={() => leaveWizard(character.id)}
+							onUnavailable={() => leaveWizard(character.id)}
 						/>
 					)}
 				</AsOpened>

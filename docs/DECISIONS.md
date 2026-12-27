@@ -6906,3 +6906,10 @@ Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D438, D482 
 (c) Řádek NPC píše dočasné HP („+5 temp“). Dřív zranění, které pohltily, vypadalo, jako by se nic nestalo.
 (d) Okno End encounter u souboje s NPC říká, že jim HP a stavy zůstávají. Mazání celého boje se jich netýká (D438).
 (e) Smazané NPC se v poznámce o XP jmenuje „deleted“, ne „without CR“, a jeho tlačítko Remove není šedé.
+
+## D513 — Level up a Edit NPC otevřené ze souboje se vracejí do souboje
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D438.
+Level up a Edit spuštěné z listu NPC, který DM otevřel v běžícím boji, po uložení i po Cancel vedou zpět do toho boje (kolo, tah, HP
+a stavy zůstávají). Dřív skončily na samostatném listu NPC bez cesty zpět, na mobilu tam není ani tlačítko DM. Boj je v adrese
+(`?fight=<id>`), takže návrat přežije obnovení stránky. Odjinud otevřený level up a Edit končí na listu jako dřív.

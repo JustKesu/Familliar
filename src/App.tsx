@@ -32,7 +32,15 @@ function App() {
 						route={route}
 						navigate={navigate}
 						npcs={<CharacterManager route={route} navigate={navigate} />}
-						sheet={(id) => <CharacterManager route={{ view: 'sheet', id }} navigate={navigate} />}
+						sheet={(id) => (
+							<CharacterManager
+								route={{ view: 'sheet', id }}
+								navigate={(next, options) => {
+									const fight = typeof route.encounter === 'object' ? route.encounter.id : undefined
+									navigate(next.view === 'edit' || next.view === 'level-up' ? { ...next, fight } : next, options)
+								}}
+							/>
+						)}
 					/>
 				) : (
 					<CharacterManager route={characterRoute} navigate={navigate} />

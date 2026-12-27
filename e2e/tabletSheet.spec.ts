@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { chooseButton, expectStep, next, select } from './wizard.ts'
 
 /* Between the phone layout (D428) and a wide desktop, a wide tab must not push the sheet past the window. */
 const XPHB = 'XPHB'
@@ -151,4 +152,47 @@ test('at 768 px a name in a fight breaks between words, not inside them', async 
   })
   expect(lines).toBe(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768)
+})
+
+test('at 768 px the text and tables of an open spell are read without scrolling sideways', async ({ page }) => {
+  const reader = { ...wizard, classes: [{ ...wizard.classes[0]!, level: 9 }], levelOrder: Array.from({ length: 9 }, () => wizard.levelOrder[0]!), spellChoices: [{ className: 'Wizard', classSource: XPHB, spells: spells(['Fire Bolt', 'Confusion', 'Creation']) }] }
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.addInitScript((payload) => localStorage.setItem('familliar:characters', payload), JSON.stringify([reader]))
+  await page.goto(`/#/character/${reader.id}`)
+  await page.getByRole('tab', { name: 'Spells', exact: true }).click()
+  const table = page.locator('.sheet__spell-table')
+  await table.locator('.sheet__group-row-toggle').filter({ hasText: 'Creation' }).click()
+  const text = table.locator('.sheet__spell-row-text')
+  await expect(text.getByRole('row', { name: 'Gems 10 minutes' })).toBeVisible()
+  for (const scrolled of [0, 1000]) {
+    await table.evaluate((element, left) => (element.scrollLeft = left), scrolled)
+    const box = (await text.boundingBox())!
+    const panel = (await table.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(panel.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width)
+  }
+})
+
+test('a level 20 caster at 768 px: the heading stays clear of a step bar of several lines, labels do not touch their selects', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 600 })
+  await page.goto('/#/new')
+  await page.getByLabel('Character name').fill('Bartholomew Featherstonehaugh')
+  const field = page.getByLabel('Character name')
+  expect(await field.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+  await select(page, 'Class').selectOption('Sorcerer|XPHB')
+  await select(page, 'Level').selectOption('20')
+  await page.getByRole('checkbox', { name: 'Arcana', exact: true }).check()
+  await page.getByRole('checkbox', { name: 'Deception', exact: true }).check()
+  await chooseButton(page, 'Wild Magic Sorcery').click()
+  await next(page)
+  await expectStep(page, 'Species')
+  await select(page, 'Species').selectOption('Aarakocra|MPMM')
+  const ability = page.locator('.species-spellcasting-ability-picker__field > select')
+  await expect(ability).toHaveCSS('margin-left', '6px')
+  await page.evaluate(() => window.scrollTo(0, 150))
+  await page.getByRole('navigation', { name: 'Wizard steps' }).getByRole('button', { name: /Class and level/ }).click()
+  await expect(page.locator('.wizard__title')).toHaveText('Class and level')
+  const bar = (await page.locator('.wizard__bar').boundingBox())!
+  expect(bar.height).toBeGreaterThan(110)
+  expect((await page.locator('.wizard__title').boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height)
 })

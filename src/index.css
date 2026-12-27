@@ -591,6 +591,11 @@ label.wizard__field {
   max-width: 100%;
 }
 
+/* The browser's own width cut a name after some twenty letters. */
+.wizard-portrait__row > .wizard__field {
+  flex: 0 1 360px;
+}
+
 .wizard-portrait {
   display: flex;
   flex: none;
@@ -2735,8 +2740,8 @@ label.wizard__field {
   letter-spacing: 0;
   text-transform: none;
   color: var(--text);
-  /* F-22: clear of the sticky bar, two lines of steps on a tablet. */
-  scroll-margin-top: 110px;
+  /* F-22: clear of the sticky bar, up to four lines of steps on a tablet. */
+  scroll-margin-top: 200px;
 }
 
 /* F-21: the heading takes focus only programmatically on a step change; a ring on plain text would be noise. */
@@ -2761,6 +2766,8 @@ label.wizard__field {
 }
 
 .class-picker__field > select,
+.species-spellcasting-ability-picker__field > select,
+.feat-asi-picker__feat-ability > select,
 .background-picker__ability-bonus-selects > label > select {
   margin-left: 6px;
 }
@@ -5056,6 +5063,20 @@ details.beast > .beast__body {
 
   .sheet__concentration {
     flex-grow: 1;
+  }
+
+  /* The table can be wider than its panel and scrolls sideways; the text of an open spell must not need that. */
+  .sheet__spell-table {
+    container-type: inline-size;
+  }
+
+  .sheet__spell-row-text {
+    position: sticky;
+    left: 12px;
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    width: calc(100cqi - 24px);
+    margin-left: 0;
   }
 }
 
