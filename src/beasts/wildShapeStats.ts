@@ -1,8 +1,11 @@
 import { ABILITIES, type Ability } from '../abilities/abilityScores'
 import { abilityModifier, type AbilityScoreValue } from '../calculation/abilityScores'
+import type { ItemAbilityGrant } from '../calculation/itemAbilityScores'
+import type { FlatBonusTarget, ItemFlatBonusGrant } from '../calculation/itemFlatBonuses'
+import type { ItemProficiencyGrant } from '../calculation/itemProficiencies'
 import type { SavingThrowValue } from '../calculation/savingThrows'
 import { FORM_ATTACK, riderNotesFor, type AttackRider } from '../calculation/featureValues'
-import { SKILL_ABILITIES, SKILLS, type Skill, type SkillValue } from '../calculation/skills'
+import { SKILL_ABILITIES, SKILL_LABELS, SKILLS, type Skill, type SkillValue } from '../calculation/skills'
 import type { Calculated } from '../calculation/types'
 import type { Beast } from './beastData'
 
@@ -11,6 +14,7 @@ type BeastAbility = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
 const BEAST_ABILITY: Record<Ability, BeastAbility> = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' }
 const RETAINED: readonly Ability[] = ['intelligence', 'wisdom', 'charisma']
 
+/** D529: the druid's numbers WITHOUT their items; an item that merges into the form has no effect and the form's AC leaves items out too. */
 export interface WildShapeSelf {
 	abilityScores: Record<Ability, Calculated<AbilityScoreValue>>
 	savingThrows: Record<Ability, Calculated<SavingThrowValue>>
@@ -103,4 +107,43 @@ export function wildShapeFormNotes(featureNames: ReadonlySet<string>): string[] 
 export function wildShapeAttackNotes(beast: Beast, riders: readonly AttackRider[], itemNotes: readonly string[]): string[] {
 	if (!JSON.stringify([beast.action, beast.bonus]).includes('{@atkr')) return []
 	return [...riderNotesFor(FORM_ATTACK, riders), ...itemNotes.map((note) => `${note}, only while the form wears the item. An item merged into the form has no effect.`)]
+}
+
+const capitalized = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1)
+
+/** What a flat bonus raises, in words; null for a target the stat block of a form has no number for. */
+function formTargetLabel(target: FlatBonusTarget): string | null {
+	if (target === 'armourClass') return 'AC'
+	if (target === 'savingThrow') return 'saving throws'
+	if (target === 'abilityCheck') return 'ability checks'
+	if (target === 'initiative') return 'Initiative'
+	const [kind, name] = target.split(':')
+	if (kind === 'savingThrow') return `${capitalized(name)} saving throws`
+	if (kind === 'skill') return SKILL_LABELS[name as Skill]
+	if (kind === 'passive') return `passive ${SKILL_LABELS[name as Skill]}`
+	return null
+}
+
+/** D529: the items in effect on the druid that the form's numbers leave out, in one line; empty without any. Wild Shape (XPHB): "Worn equipment functions as normal". */
+export function wildShapeItemNotes(flat: readonly ItemFlatBonusGrant[], abilities: readonly ItemAbilityGrant[], proficiencies: readonly ItemProficiencyGrant[]): string[] {
+	const byItem = new Map<string, Set<string>>()
+	const add = (item: string, part: string) => byItem.set(item, (byItem.get(item) ?? new Set()).add(part))
+	for (const { sourceName, target, amount, note, withheldReason, unresolvedReason } of flat) {
+		const label = formTargetLabel(target)
+		if (label === null || withheldReason !== undefined || unresolvedReason !== undefined) continue
+		if (note !== undefined) add(sourceName, note)
+		else if (amount !== 0) add(sourceName, `${signed(amount)} to ${label}`)
+	}
+	for (const { sourceName, ability, effect, withheldReason } of abilities) {
+		if (!effect || withheldReason !== undefined) continue
+		add(sourceName, effect.kind === 'set' ? `${capitalized(ability)} ${effect.score} if lower` : `${signed(effect.amount)} to ${capitalized(ability)}`)
+	}
+	for (const { sourceName, proficiency, withheldReason } of proficiencies) {
+		if (withheldReason !== undefined) continue
+		if (proficiency.kind === 'savingThrow') add(sourceName, `proficiency in ${capitalized(proficiency.ability)} saving throws`)
+		if (proficiency.kind === 'skill') add(sourceName, `${proficiency.expertise ? 'Expertise' : 'proficiency'} in ${SKILL_LABELS[proficiency.skill as Skill] ?? proficiency.skill}`)
+	}
+	if (byItem.size === 0) return []
+	const items = [...byItem].map(([item, parts]) => `${item} (${[...parts].join(', ')})`)
+	return [`Not included: ${items.join('; ')}. An item counts only while the form wears it. An item merged into the form has no effect.`]
 }

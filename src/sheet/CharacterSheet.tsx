@@ -54,7 +54,7 @@ import { computeSpellCounts, type ClassSpellCountData } from '../calculation/spe
 import { preparedSubclassGrants } from '../spells/alsoCastableWithSlot'
 import { loadSpellCountClassData } from '../spells/spellCountClassData'
 import { WILD_SHAPE_CLASS_NAME, wildShapeLimitsFor } from '../beasts/wildShapeData'
-import { wildShapeAttackNotes, wildShapeFormNotes, wildShapeStats } from '../beasts/wildShapeStats'
+import { wildShapeAttackNotes, wildShapeFormNotes, wildShapeItemNotes, wildShapeStats } from '../beasts/wildShapeStats'
 import { circleFormsArmourClass, wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
 import { computeDarkvision, computeSize, computeSpeed, type GrantedDarkvision, type SpeciesTraitsData } from '../calculation/speciesTraits'
 import { type Calculated } from '../calculation/types'
@@ -2558,10 +2558,8 @@ function CharacterSheetBody({
 	const abilityScores = computeAbilityScores(character, feats, itemAbilityGrants)
 	const baseAbilityScores = computeAbilityScores(character, feats)
 	/* Step 7 slice h: a worn magic item's flat bonuses, gated on attunement, each landing on the value that owns it. */
-	const itemFlatBonuses = flatBonusesByTarget(
-		buildItemFlatBonusGrants(character.inventory ?? [], itemRefs ?? []),
-		totalCharacterLevel(character.classes),
-	)
+	const itemFlatBonusGrants = buildItemFlatBonusGrants(character.inventory ?? [], itemRefs ?? [])
+	const itemFlatBonuses = flatBonusesByTarget(itemFlatBonusGrants, totalCharacterLevel(character.classes))
 	const proficiencyBonusResult = computeProficiencyBonus(character.classes)
 	/* The proficiency bonus item bonus is a note only — itemFlatBonuses.ts says why the number is left alone. Every amount is 0, so the total does not move. */
 	const proficiencyBonus =
@@ -3150,14 +3148,27 @@ function CharacterSheetBody({
 		? "A familiar can't attack, but it can take other actions."
 		: `A familiar attacks only when you forgo one of your own attacks (its Reaction)${chainMaster ? ' or command it as a Bonus Action' : ''}.`
 	const grantedFeatureNames = new Set(grantedFeatures.map((feature) => feature.name))
-	// D496: the opened form as this druid, null for a familiar or when a number of the druid's own is unknown.
+	// D496: the opened form as this druid, null for a familiar or when a number of the druid's own is unknown. D529: computed without items.
 	const openedForm =
 		drawer?.kind === 'beast' && drawer.wildShape
-			? wildShapeStats(drawer.beast, { abilityScores, savingThrows, skills, proficiencyBonus, initiative, passivePerception, increasedToughness: grantedFeatureNames.has('Improved Circle Forms') }, beastInitiative(drawer.beast))
+			? wildShapeStats(
+					drawer.beast,
+					{
+						abilityScores: baseAbilityScores,
+						savingThrows: computeSavingThrows(character, savingThrowClassData, feats),
+						skills: computeSkills(character, feats),
+						proficiencyBonus,
+						initiative: computeInitiative(character, feats),
+						passivePerception: computePassivePerception(character, feats),
+						increasedToughness: grantedFeatureNames.has('Improved Circle Forms'),
+					},
+					beastInitiative(drawer.beast),
+				)
 			: null
 	const openedFormNotes = openedForm
 		? [
 				...wildShapeFormNotes(grantedFeatureNames),
+				...wildShapeItemNotes(itemFlatBonusGrants, itemAbilityGrants, itemProficiencyGrants),
 				...wildShapeAttackNotes(openedForm.beast, [...featureRiders, ...weaponSpellRiders(castableNames, riders.foeSlayer, 'If already cast (not included)')], itemAttackNotes),
 			]
 		: []
@@ -3867,7 +3878,7 @@ function CharacterSheetBody({
 				onOpenFamiliarHitPoints={() => setDrawer({ kind: 'familiarHitPoints' })}
 				wildShapeTransform={wildShapeTransform}
 				chainMaster={chainMaster}
-				circleFormsAc={circleFormsArmourClass(grantedFeatures, abilityScores.wisdom.status === 'known' ? abilityScores.wisdom.value.modifier : null)}
+				circleFormsAc={circleFormsArmourClass(grantedFeatures, baseAbilityScores.wisdom.status === 'known' ? baseAbilityScores.wisdom.value.modifier : null)}
 			/>
 			</div>
 

@@ -7,7 +7,7 @@ import type { Beast } from './beastData'
 import { attackRiders, type FeatureValueInputs } from '../calculation/featureValues'
 import { WEAPON_SPELL_RIDERS, weaponSpellRiders } from '../sheet/weaponSpellRiders'
 import type { Character } from '../storage/character'
-import { wildShapeAttackNotes, wildShapeFormNotes, wildShapeStats, type WildShapeSelf } from './wildShapeStats'
+import { wildShapeAttackNotes, wildShapeFormNotes, wildShapeItemNotes, wildShapeStats, type WildShapeSelf } from './wildShapeStats'
 
 // XMM Wolf.
 const WOLF: Beast = { name: 'Wolf', source: 'XMM', size: ['M'], type: 'beast', cr: '1/4', crNumber: 0.25, ac: [12], hp: { average: 11 }, speed: { walk: 40 }, str: 14, dex: 15, con: 12, int: 3, wis: 12, cha: 6, skill: { perception: '+5', stealth: '+4' }, passive: 15, action: [] }
@@ -90,5 +90,37 @@ describe('wildShapeAttackNotes (D528)', () => {
 	it('an item helps only while the form wears it, and a form without an attack says nothing', () => {
 		expect(wildShapeAttackNotes(biting, [], [RING])).toEqual([`${RING}, only while the form wears the item. An item merged into the form has no effect.`])
 		expect(wildShapeAttackNotes(WOLF, weaponSpellRiders(['Hex'], false), [RING])).toEqual([])
+	})
+})
+
+describe('wildShapeItemNotes (D529)', () => {
+	it('names each item in effect once with everything it would add', () => {
+		const notes = wildShapeItemNotes(
+			[
+				{ sourceName: 'Cloak of Protection', target: 'armourClass', amount: 1 },
+				{ sourceName: 'Cloak of Protection', target: 'savingThrow', amount: 1 },
+				{ sourceName: 'Lucky Charm', target: 'savingThrow:wisdom', amount: 2 },
+				{ sourceName: 'Lucky Charm', target: 'passive:perception', amount: 5 },
+				{ sourceName: 'Sentinel Shield', target: 'initiative', amount: 0, note: 'Advantage on Initiative rolls' },
+			],
+			[{ sourceName: 'Headband of Intellect', ability: 'intelligence', effect: { kind: 'set', score: 19 } }],
+			[{ sourceName: 'Lucky Charm', proficiency: { kind: 'skill', skill: 'stealth', expertise: true } }],
+		)
+		expect(notes).toEqual([
+			'Not included: Cloak of Protection (+1 to AC, +1 to saving throws); Lucky Charm (+2 to Wisdom saving throws, +5 to passive Perception, Expertise in Stealth); Sentinel Shield (Advantage on Initiative rolls); Headband of Intellect (Intelligence 19 if lower). An item counts only while the form wears it. An item merged into the form has no effect.',
+		])
+	})
+
+	it('says nothing about an item that is not in effect or that raises no number of a form', () => {
+		expect(
+			wildShapeItemNotes(
+				[
+					{ sourceName: 'Cloak of Protection', target: 'savingThrow', amount: 1, withheldReason: 'not attuned' },
+					{ sourceName: '+1 Moon Sickle', target: 'spellAttack', amount: 1 },
+				],
+				[{ sourceName: 'Headband of Intellect', ability: 'intelligence', effect: { kind: 'set', score: 19 }, withheldReason: 'not attuned' }],
+				[],
+			),
+		).toEqual([])
 	})
 })

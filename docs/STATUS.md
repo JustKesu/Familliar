@@ -185,7 +185,7 @@ Zisky level upu (`levelGainsFor`) se po volbě podtřídy na kroku Class přepo�
 Review ukazuje třídy s podtřídou.
 
 ### Wild Shape, plamen, Edit
-Wild Shape formy jdou vybírat ve wizardu i v Manage Extras; otevřená forma s čísly druida a s tím, co posiluje její útoky, `src/beasts/wildShapeStats.ts` (D496, D528). Vyvolaní tvorové
+Wild Shape formy jdou vybírat ve wizardu i v Manage Extras; otevřená forma s čísly druida bez předmětů a s tím, co posiluje její útoky, `src/beasts/wildShapeStats.ts` (D496, D528, D529). Vyvolaní tvorové
 statblok nemají. Edit Character
 u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fixedLevel`). Okno Remove level vypisuje ztracené volby.
 

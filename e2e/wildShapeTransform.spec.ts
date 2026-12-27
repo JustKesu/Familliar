@@ -161,3 +161,33 @@ for (const width of [1280, 390]) {
     if (process.env.SHOTS) await page.screenshot({ path: `/tmp/z/form-${width}.png` })
   })
 }
+
+/* D529: the numbers of D496 a stay the same with the items on, while the sheet itself counts them. */
+for (const width of [1280, 390]) {
+  test(`D529 at ${width} px: an opened form leaves the items out of its numbers and names them`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const items = ['Cloak of Protection', 'Headband of Intellect', 'Ioun Stone, Insight']
+    const seed = { ...moon3('d529'), inventory: items.map((name) => ({ name, source: 'XDMG', quantity: 1, attuned: true })) }
+    await page.addInitScript(({ key, payload }) => localStorage.setItem(key, payload), { key: STORAGE_KEY, payload: JSON.stringify([seed]) })
+    await page.goto('/#/character/d529')
+    if (width === 390) {
+      await page.getByRole('tab', { name: 'More' }).click()
+      await page.getByRole('button', { name: 'Extras', exact: true }).click()
+    } else {
+      await page.getByRole('tab', { name: 'Extras' }).click()
+    }
+    // Circle Forms: 13 + Wisdom 15 without the Ioun Stone's +2.
+    await expect(page.locator('.extras-tab__item', { hasText: 'Wolf' }).locator('.extras-tab__cell').first()).toHaveText('15')
+    await page.getByRole('button', { name: 'Wolf', exact: true }).click()
+    const body = beastDrawer(page)
+    await expect(body.locator('.beast__abilities')).toContainText('INT10')
+    await expect(body.locator('.beast__abilities')).toContainText('WIS15')
+    await expect(body).toContainText('Str +2, Dex +2, Con +1, Int +2, Wis +4, Cha +1')
+    const note = page.locator('.beast__note', { hasText: 'Not included:' })
+    await expect(note).toContainText('Cloak of Protection (+1 to AC, +1 to saving throws)')
+    await expect(note).toContainText('Headband of Intellect (Intelligence 19 if lower)')
+    await expect(note).toContainText('Ioun Stone, Insight (+2 to Wisdom)')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/z/items-${width}.png` })
+  })
+}

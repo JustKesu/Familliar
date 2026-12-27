@@ -7070,3 +7070,13 @@ Enlarge/Reduce, Alter Self a další kouzla pro zbraně tam proto nejsou.
 (d) Primal Strike a Gathered Swarm na útok formy platí a jsou tam taky. Ostatní rysy (Rage, Sneak Attack, Divine Fury) chtějí zbraň nebo
 Unarmed Strike.
 (e) Ring of Elemental Command má dovětek, že platí, jen když ho forma nosí. Forma bez útoku (Seahorse) nepíše nic.
+
+## D529 — Čísla otevřené formy Wild Shape nepočítají předměty
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Opravuje D496 a D478, navazuje na D528.
+(a) Záchrany, dovednosti, pasivní Perception, iniciativa a Intelligence, Wisdom a Charisma otevřené formy se počítají bez předmětů. Dřív
+v nich byl třeba Cloak of Protection nebo Headband of Intellect, zatímco AC a útoky formy předměty nepočítaly.
+(b) Wild Shape (XPHB): předmět splynulý s formou nemá žádný účinek, nošený funguje normálně a o nošení rozhoduje DM. Nad statblokem proto
+stojí „Not included“ se jmény předmětů, které na postavě právě platí, a s tím, co by formě přidaly.
+(c) AC z Circle Forms (13 + Wisdom) bere Wisdom také bez předmětů.
+(d) Hit Pointy zůstávají „your own“; předmět, který zvedá Constitution nebo maximum HP, se u formy neodečítá.

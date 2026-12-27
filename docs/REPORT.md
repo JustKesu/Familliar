@@ -1,26 +1,27 @@
-# Report: an opened Wild Shape form names what strengthens its attacks (27. 12. 2026)
+# Report: an opened Wild Shape form leaves items out of its numbers (27. 12. 2026)
 
-Task: the form's attacks did not mention Ring of Elemental Command (D523) or the prepared spells that change them (D524, D525).
+Task: check whether the form's saves and skills wrongly count items that merged into it (Cloak of Protection). They did.
 
-Changed (D528):
-- `AttackTraits.form` and `FORM_ATTACK` in `featureValues.ts`; the rider tables there and in `weaponSpellRiders.ts` know that a form's attack
-  is neither a weapon nor an Unarmed Strike. Weapon, Unarmed Strike and spell rows on the Actions tab read as before.
-- `wildShapeAttackNotes` in `wildShapeStats.ts`, shown above the stat block of a form opened in Extras: spells under "If already cast
-  (not included)", Primal Strike, Gathered Swarm, and the ring "only while the form wears the item".
-- Rule text checked in the data: Wild Shape (XPHB), the 20 spells of D524, the features of D505. DATA.md has what was learned.
+Found: `wildShapeStats` got the druid's finished numbers, so item bonuses to saves, checks, Initiative and passive Perception, set or raised
+Intelligence / Wisdom / Charisma and item proficiencies were in the form, while its AC and attacks left items out. Circle Forms' AC used the raised Wisdom.
+
+Changed (D529):
+- `CharacterSheet.tsx` computes the druid's numbers for an opened form without items; Circle Forms' AC uses the item-free Wisdom.
+- `wildShapeItemNotes` in `wildShapeStats.ts`: one "Not included" line above the stat block names every item in effect and what it would add.
+- Rule text checked in the data (Wild Shape, XPHB): merged equipment has no effect, worn equipment works, the DM decides what can be worn.
 
 Saved data did not change, schemas stay at 85 and 9.
 
-Verified: typecheck, validate-data, unit tests (4549 passed) and the full e2e in two halves (1278 passed).
+Verified: typecheck, validate-data, unit tests (4551 passed) and the full e2e in two halves (1280 passed), all before main with D526 was merged in.
+After the merge: typecheck, validate-data, unit tests and the e2e files both changes touch.
 New unit tests in `wildShapeStats.test.ts`, new scenario in `e2e/wildShapeTransform.spec.ts` at 1280 and 390 px, screenshots of both looked at.
 
 Rozhodnutí v kódu:
-- All of D528 was chosen by Claude, the user can revert it.
-- The notes stand above the stat block, not inside each attack, because the attacks are prose.
-- Spells that ask for "a weapon or an Unarmed Strike" (Crusader's Mantle, Enlarge/Reduce) are left out by the letter of the text.
+- All of D529 was chosen by Claude, the user can revert it.
+- Default is "item not counted", like the form's AC and the ring in D528; the player adds what the DM lets the form wear.
 
 Left as it is:
-- The Wild Shape pickers (wizard, Manage Extras) still show the plain Beast (D496).
-- When a score of the druid is unknown the opened form shows neither the D496 notes nor these.
+- Hit Points stay "your own": an item that raises Constitution or the HP maximum (Amulet of Health) is not taken off while merged.
+- Items that give speed, senses, resistances or save Advantage in words are not listed at the form.
 
 Manual browser check for the user: none needed.
