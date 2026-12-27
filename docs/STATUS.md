@@ -1,8 +1,7 @@
 # Status
 
-Co v appce je a kde to v kódu najít. Není to deník: oprav řádek, který přestal platit,
-a nepřipisuj záznam o tasku. Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
-Starý STATUS: `git show 17bac40:docs/STATUS.md`.
+Co v appce je a kde to v kódu najít. Není to deník: oprav řádek, který přestal platit.
+Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
 
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
@@ -50,7 +49,7 @@ s pilulkami; řádky Actions / Spells / Extras jako dvouřádkové bloky; wizard
 `[aria-controls="wizard-step-panel"]` (`WizardMobileStepBar` v `WizardShell.tsx`) a „Step navigation“ jako pevná
 spodní lišta. E2e mobilu s `test.use({ viewport: { width: 390, height: 844 } })`.
 Tablet (761–1100 px) má desktopový sheet, jen levý sloupec je jeden (280 px, Skills pod Proficiencies); žádná záložka nesmí
-sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`).
+sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`). Notebook 1101–1400 px: užší pruh čísel.
 Nejužší hlídaná šířka je 360 px (e2e `mobileNarrow`): popisky voleb a selecty ve wizardu a v drawerech se tam zalamují a nesmí stránku roztáhnout.
 
 ### Kniha kouzel Wizarda (D422–D426, D454)

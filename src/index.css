@@ -2735,6 +2735,8 @@ label.wizard__field {
   letter-spacing: 0;
   text-transform: none;
   color: var(--text);
+  /* F-22: clear of the sticky bar, two lines of steps on a tablet. */
+  scroll-margin-top: 110px;
 }
 
 /* F-21: the heading takes focus only programmatically on a step change; a ring on plain text would be noise. */
@@ -2750,6 +2752,17 @@ label.wizard__field {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
+}
+
+/* JSX drops the space between the label's text and its select. */
+.class-picker__field,
+.background-picker__ability-bonus-selects > label {
+  margin-right: 12px;
+}
+
+.class-picker__field > select,
+.background-picker__ability-bonus-selects > label > select {
+  margin-left: 6px;
 }
 
 /* W21: content groups are cards; a floated legend sits inside the card instead of on its border. */
@@ -2771,7 +2784,8 @@ label.wizard__field {
   gap: 14px;
 }
 
-.wizard__card:empty {
+/* As specific as the rule above, which otherwise wins and shows an empty box. */
+.wizard__panel > section.wizard__card:empty {
   display: none;
 }
 
@@ -5019,6 +5033,76 @@ details.beast > .beast__body {
   .sheet__left-b {
     flex: none;
   }
+
+  /* The roll mode and rests go under the name: beside it they squeezed it into a column it ran out of. */
+  .sheet__header-row {
+    flex-wrap: wrap;
+  }
+
+  .sheet__header-main {
+    flex: 1 0 calc(100% - 56px - 1rem);
+  }
+
+  /* A card with long content takes its own line instead of cutting it or laying the button over it. */
+  .sheet__status-row {
+    flex-wrap: wrap;
+  }
+
+  .sheet__defenses,
+  .sheet__status-conditions {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+
+  .sheet__concentration {
+    flex-grow: 1;
+  }
+}
+
+/* Laptop: slightly smaller gaps keep the HP card on the strip's line (D166); on its own line it cost the tabs 96px. */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .sheet__strip,
+  .ability-cards {
+    gap: 8px;
+  }
+
+  .sheet__strip > .sheet__hit-points {
+    padding: 0 12px;
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1340px) {
+  .sheet__strip {
+    gap: 6px;
+  }
+
+  .ability-cards {
+    gap: 6px;
+    margin-right: 0;
+  }
+
+  .ability-card {
+    width: 62px;
+  }
+
+  .sheet__strip > section:not(.sheet__hit-points) {
+    min-width: 66px;
+    padding: 0 8px;
+  }
+
+  .sheet__strip > .sheet__heroic-inspiration {
+    min-width: 78px;
+  }
+
+  .sheet__hit-points-value {
+    font-size: 30px;
+  }
+
+  .sheet__spell-table {
+    grid-template-columns: 66px minmax(136px, 2.2fr) 52px minmax(64px, 1fr) auto minmax(76px, 1.2fr) minmax(80px, 1.4fr);
+    column-gap: 8px;
+  }
 }
 
 /* ---- phone sheet (D428) — the elements below are rendered only at ≤ 760px (useMobileLayout) ---- */
@@ -6919,6 +7003,22 @@ details.beast > .beast__body {
 .combat-group__head {
   grid-template-columns: 34px 52px minmax(0, 1fr) auto;
   background: var(--surface-2);
+}
+
+/* Tablet: the saves go to two lines, so the name keeps more than a few letters per line. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .combat-row {
+    grid-template-columns: 28px 48px minmax(0, 1fr) 32px 96px 150px 44px;
+  }
+
+  .combat-group__head {
+    grid-template-columns: 28px 48px minmax(0, 1fr) auto;
+  }
+
+  .combat-row .combat__saves {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
 }
 
 .combat-row--head {

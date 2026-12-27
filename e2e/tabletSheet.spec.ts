@@ -72,3 +72,83 @@ test('at 1366 px the left side keeps its two columns', async ({ page }) => {
   expect(skills.y).toBe(saves.y)
   expect(skills.x).toBeGreaterThan(saves.x + saves.width)
 })
+
+/* The look check of 27. 12. 2026: a long name, a three-digit HP and six conditions. */
+const crowded = {
+  ...wizard,
+  name: 'Bartholomew Featherstonehaugh the Magnificent',
+  maxHpOverride: 142,
+  currentHp: 142,
+  play: { conditions: ['Blinded', 'Charmed', 'Deafened', 'Frightened', 'Grappled', 'Poisoned'] },
+}
+
+async function openCrowded(page: Page, width: number, height: number, hash = ''): Promise<void> {
+  await page.setViewportSize({ width, height })
+  await page.addInitScript((payload) => localStorage.setItem('familliar:characters', payload), JSON.stringify([crowded]))
+  await page.goto(`/#/character/${crowded.id}${hash}`)
+}
+
+for (const width of [1280, 1366]) {
+  test(`at ${width} px the HP card stays on the line of the numbers and the Spells table needs no sideways scroll`, async ({ page }) => {
+    await openCrowded(page, width, 700)
+    await expect(page.locator('.sheet__hit-points-value')).toHaveText('142 / 142')
+    const card = (await page.locator('.sheet__hit-points').boundingBox())!
+    expect(card.y).toBe((await page.locator('.ability-card').first().boundingBox())!.y)
+    const temp = (await page.locator('.sheet__temporary-hit-points').boundingBox())!
+    expect(temp.x + temp.width).toBeLessThanOrEqual(card.x + card.width)
+    await page.getByRole('tab', { name: 'Spells', exact: true }).click()
+    const table = page.locator('.sheet__spell-table')
+    await expect(table).toContainText('Fire Bolt')
+    expect(await table.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('at 768 px the name and the conditions run under no button', async ({ page }) => {
+  await openCrowded(page, 768, 1024)
+  const name = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  const mode = (await page.locator('.sheet__header-row .roll-mode').boundingBox())!
+  expect(mode.y).toBeGreaterThanOrEqual(name.y + name.height)
+  const add = (await page.getByRole('button', { name: /Add condition/ }).boundingBox())!
+  for (const chip of await page.locator('.sheet__chip').all()) {
+    const box = (await chip.boundingBox())!
+    expect(box.x + box.width <= add.x || box.y + box.height <= add.y || box.y >= add.y + add.height).toBe(true)
+  }
+})
+
+test('at 768 px a wizard step shows no empty card and its heading stays clear of the step bar', async ({ page }) => {
+  await openCrowded(page, 768, 600, '/edit')
+  const steps = page.getByRole('navigation', { name: 'Wizard steps' })
+  await steps.getByRole('button', { name: /Proficiencies/ }).click()
+  await expect(page.getByRole('heading', { name: 'Languages' })).toBeVisible()
+  expect(await page.locator('.wizard__card').evaluateAll((cards) => cards.filter((card) => card.childNodes.length === 0 && card.getBoundingClientRect().height > 0).length)).toBe(0)
+  for (const y of [60, 100, 140]) {
+    await steps.getByRole('button', { name: /Proficiencies/ }).click()
+    await expect(page.locator('.wizard__title')).toHaveText('Proficiencies')
+    await page.evaluate((top) => window.scrollTo(0, top), y)
+    await steps.getByRole('button', { name: /Class and level/ }).click()
+    await expect(page.locator('.wizard__title')).toHaveText('Class and level')
+    const bar = (await page.locator('.wizard__bar').boundingBox())!
+    expect((await page.locator('.wizard__title').boundingBox())!.y, String(y)).toBeGreaterThanOrEqual(bar.y + bar.height)
+  }
+})
+
+test('at 768 px a name in a fight breaks between words, not inside them', async ({ page }) => {
+  const monster = { id: 'g', monster: { name: 'Adult Red Dragon', source: 'XMM' }, oneInitiative: false, members: [{ id: 'm', name: 'Vermithraxxus the Everburning Tyrant' }] }
+  const combat = { round: 1, turn: 0, order: [{ kind: 'member', groupId: 'g', memberId: 'm', initiative: 10, bonus: 0 }], hp: {}, conditions: {}, adv: {}, saveResults: {} }
+  const encounter = { id: 'enc', name: 'Lair', createdAt: '2026-12-27T10:00:00.000Z', updatedAt: '2026-12-27T10:00:00.000Z', party: { size: 4, level: 12 }, players: [], partySheets: [], groups: [monster], npcs: [], combat, notes: '' }
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.addInitScript((payload) => localStorage.setItem('familliar:encounters', payload), JSON.stringify({ schemaVersion: 9, encounters: [encounter] }))
+  await page.goto('/#/dm/encounter/enc/run')
+  const name = page.locator('.combat__name').filter({ hasText: 'Vermithraxxus' })
+  await expect(name).toBeVisible()
+  const lines = await name.evaluate((element) => {
+    const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.includes('Vermi'))!
+    const range = document.createRange()
+    const start = text.textContent!.indexOf('Vermi')
+    range.setStart(text, start)
+    range.setEnd(text, start + 'Vermithraxxus'.length)
+    return range.getClientRects().length
+  })
+  expect(lines).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768)
+})
