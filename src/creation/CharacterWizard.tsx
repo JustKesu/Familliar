@@ -78,7 +78,7 @@ import { featMasteryWeapons } from '../masteries/weaponMaster'
 import { FeatSubChoicePicker, magicInitiateListsOf, type FeatChoiceHeld } from '../featAsi/FeatSubChoicePicker'
 import { featsRequiringAbilityChoice, loadFeatAsiGrants, loadFeats } from '../featAsi/featAsiData'
 import { featAsiStepValid, grantedFeatsOf, pickedFeats, useFeatAsiStepData } from '../featAsi/featAsiLevels'
-import { featFixedExpertiseSkills, featProficiencyChoiceShape, type FeatEffectEntry } from '../calculation/featEffects'
+import { featFixedExpertiseSkills, featProficiencyChoiceShape, upgradesHeldSkill, type FeatEffectEntry } from '../calculation/featEffects'
 import { OriginFeatSwapPicker } from '../featAsi/OriginFeatSwapPicker'
 import { SpeciesOriginFeatPicker } from '../featAsi/SpeciesOriginFeatPicker'
 import { speciesOriginFeatComplete, useSpeciesOriginFeat } from '../featAsi/speciesOriginFeat'
@@ -1315,10 +1315,22 @@ export function CharacterWizard({
 		? state.data.speciesSkills.map((skill) => ({ skill, source: state.data.speciesChoice!.name }))
 		: []
 
-	/** D330/D177: the later classes' multiclass skill picks and Khoravar's own skill are held like the three above. */
+	// A pick's own grant names its subclass; state.data.subclass is empty while a multiclass edit holds the subclass in the drafted classes.
+	const subclassPickSource = (pick: { grantedBy: string }): string => {
+		const grant = heldSubclassGrants.find((candidate) => candidate.choice?.grantedBy === pick.grantedBy)
+		return grant ? subclassSkillGrantOwner(grant) : (state.data.subclass?.name ?? '')
+	}
+	const subclassSkillSources: DisabledSkill[] = [
+		...state.data.subclassSkills.map((pick) => ({ skill: pick.name, source: subclassPickSource(pick) })),
+		...heldSubclassGrants.flatMap((grant) => (grant.fixed ?? []).map((skill) => ({ skill, source: subclassSkillGrantOwner(grant) }))),
+	]
+
+	/** D330/D177: what the later steps already gave, so Edit cannot take the same skill twice. Keen Mind and Observant stay out: on a held skill they give Expertise (D501). */
 	const otherSkillsAsDisabled: DisabledSkill[] = [
 		...(state.data.speciesExtraSkill && state.data.speciesChoice ? [{ skill: state.data.speciesExtraSkill, source: state.data.speciesChoice.name }] : []),
 		...multiclassSkillSources(state.data.multiclassPicks),
+		...subclassSkillSources,
+		...featSkillSources(draftFeatInstances.filter((instance) => !upgradesHeldSkill(instance)), proficiencyData.fixedSkills),
 	]
 
 	/**
@@ -1347,17 +1359,11 @@ export function CharacterWizard({
 	// D177: a skill a subclass already gives expertise in (Scout) is never offered again.
 	const featFixedExpertise = (instances: readonly FeatRef[]): string[] => instances.flatMap((instance) => proficiencyData.fixedExpertise[`${instance.name}|${instance.source}`] ?? [])
 	const classFixedExpertise = [...(wizardClassChoice ? subclassExpertiseSkills(multiclassLevelUp || multiclassEdit ? draftClasses : [wizardClassChoice], state.data.subclassSkills) : []), ...featFixedExpertise(draftFeatInstances)]
-	// A pick's own grant names its subclass; state.data.subclass is empty while a multiclass edit holds the subclass in the drafted classes.
-	const subclassPickSource = (pick: { grantedBy: string }): string => {
-		const grant = heldSubclassGrants.find((candidate) => candidate.choice?.grantedBy === pick.grantedBy)
-		return grant ? subclassSkillGrantOwner(grant) : (state.data.subclass?.name ?? '')
-	}
 	/** E-1: Expertise draws on every skill proficiency, not only class/background/species; kept apart from proficientSkills, which heldForFeat reads as "held outside the feat being edited". */
 	const skillsOutsideFeats: DisabledSkill[] = [
 		...proficientSkills,
 		...(state.data.speciesExtraSkill && state.data.speciesChoice ? [{ skill: state.data.speciesExtraSkill, source: state.data.speciesChoice.name }] : []),
-		...state.data.subclassSkills.map((pick) => ({ skill: pick.name, source: subclassPickSource(pick) })),
-		...heldSubclassGrants.flatMap((grant) => (grant.fixed ?? []).map((skill) => ({ skill, source: subclassSkillGrantOwner(grant) }))),
+		...subclassSkillSources,
 	]
 	const fixedExpertise = [...classFixedExpertise, ...upgradedExpertise(draftFeatInstances, skillsOutsideFeats, proficiencyData.fixedSkills)]
 	const expertiseSourceSkills = [...skillsOutsideFeats, ...featSkillSources(draftFeatInstances, proficiencyData.fixedSkills)].filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)

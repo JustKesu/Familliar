@@ -33,6 +33,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | Wizard a kniha kouzel | `spellbookSB1`–`SB3`, `spellMasteryWM1b`, `sheetSpellsFSS`, `reviewFixesHLSB` (`evoker3`) |
 | Edit s nedokončenou volbou (Druid, Fighter / Warlock Genie) | `wizardFixesFW` |
 | wizard, kde se po změně volby zaseklo Next nebo uložení | `wizardDeadEnds` |
+| Edit, kde dovednost už drží podtřída nebo feat, a změna povolání v Editu | `editHeldSkills` |
 | Fighter | `poolGrantorTracker` (Battle Master), `proficiencyBonusUses` (Rune Knight), `abilityUses`, `psionicPools` |
 | Paladin, Cleric | `layOnHands`, `poolAmountLH2`, `fixesFSC`, `fightingStyleClassFeats` |
 | Druid, Bard, Ranger, Barbarian | `circleLand`, `twoLimits`, `rb2`, `primalHellbornRB1` |

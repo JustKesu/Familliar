@@ -45,3 +45,14 @@ it.each([
 	await new Promise((resolve) => setTimeout(resolve, 20))
 	expect(screen.getByRole('status').textContent).toBe(expected)
 })
+
+it('opens held skills only when no other is left to pick', async () => {
+	const picker = (skills: string[]) => (
+		<SpeciesSkillPicker speciesName="Human" speciesSource="XPHB" value={[]} onChange={() => {}} disabledSkills={skills.map((skill) => ({ skill, source: 'Cavalier' }))} />
+	)
+	const { rerender } = render(picker(['insight']))
+	const insight = (await screen.findByRole('checkbox', { name: /Insight/ })) as HTMLInputElement
+	expect(insight.disabled).toBe(true)
+	rerender(picker(['insight', 'perception']))
+	expect(insight.disabled).toBe(false)
+})

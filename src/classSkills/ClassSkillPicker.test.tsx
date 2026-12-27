@@ -115,4 +115,17 @@ describe('ClassSkillPicker', () => {
 		const nature = screen.getByRole('checkbox', { name: /Nature/ }) as HTMLInputElement
 		expect(nature.checked).toBe(false)
 	})
+
+	it('opens held skills only when the list has too few others left to fill the count', async () => {
+		const held = (skills: string[]) => skills.map((skill) => ({ skill, source: 'Skilled' }))
+		const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement
+		const picker = (skills: string[]) => <ClassSkillPicker className="Barbarian" classSource="XPHB" value={[]} onChange={() => {}} disabledSkills={held(skills)} />
+		const { rerender } = render(picker(['athletics', 'nature', 'perception', 'survival']))
+		await screen.findByText('Athletics')
+		expect(box(/Athletics/).disabled).toBe(true)
+
+		rerender(picker(['athletics', 'nature', 'perception', 'survival', 'intimidation']))
+		expect(box(/Athletics/).disabled).toBe(false)
+		expect(screen.getAllByText(/already granted by Skilled/)).toHaveLength(5)
+	})
 })

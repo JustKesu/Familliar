@@ -75,6 +75,8 @@ export function ClassSkillPicker({
 
 	const { count, options } = state.choice
 	const remaining = count - value.length
+	// The count is owed either way, so a list with too few skills left opens the held ones instead of blocking the step.
+	const enoughLeft = options.filter((skill) => !value.includes(skill) && !findDisabled(skill, disabledSkills)).length >= remaining
 
 	function toggle(skill: string): void {
 		if (value.includes(skill)) {
@@ -104,7 +106,7 @@ export function ClassSkillPicker({
 									type="checkbox"
 									checked={checked}
 									// D461: a pick made before the other source granted it can still be taken off.
-									disabled={!checked && (Boolean(disabled) || atLimit)}
+									disabled={!checked && ((Boolean(disabled) && enoughLeft) || atLimit)}
 									onChange={() => toggle(skill)}
 								/>
 								{skillLabel(skill)}

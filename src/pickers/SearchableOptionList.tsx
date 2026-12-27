@@ -93,6 +93,13 @@ export function SearchableOptionList({
 	const chosen = chosenCount ?? options.filter((option) => option.selected).length
 	const [open, setOpen] = useState(defaultOpen ?? chosen < required)
 	const [query, setQuery] = useState('')
+	// A change elsewhere (class, subclass) can empty a complete list. Closed, it would hide what Next is waiting for.
+	const unmet = chosen < required
+	const [wasUnmet, setWasUnmet] = useState(unmet)
+	if (unmet !== wasUnmet) {
+		setWasUnmet(unmet)
+		if (unmet && defaultOpen === undefined) setOpen(true)
+	}
 
 	const searching = query.trim() !== ''
 	const matches = (option: SearchableOption): boolean => matchesSearch(option.name, query)

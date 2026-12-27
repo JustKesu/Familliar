@@ -249,4 +249,16 @@ describe('SearchableOptionList, choose variant (F-1)', () => {
 		expect(screen.getByRole('button', { name: 'Choose Battle Master' })).toBeTruthy()
 		expect(screen.getAllByText('Champion')).toHaveLength(2)
 	})
+
+	it('opens a closed list when a change elsewhere empties it, and not when the picks stay', () => {
+		const list = (selected: boolean, name = 'Champion') => (
+			<SearchableOptionList legend="Subclass" name="subclass" inputType="radio" options={[{ key: 'a', name, selected }]} required={1} renderCount={renderCount} onToggle={() => {}} />
+		)
+		const { rerender } = render(list(true))
+		const expanded = () => screen.getByRole('button', { name: /Subclass/ }).getAttribute('aria-expanded')
+		rerender(list(true, 'Samurai'))
+		expect(expanded()).toBe('false')
+		rerender(list(false, 'Assassin'))
+		expect(expanded()).toBe('true')
+	})
 })
