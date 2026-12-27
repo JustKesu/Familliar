@@ -1,28 +1,25 @@
-# Report: spell attacks name the spells that would strengthen them (27. 12. 2026)
+# Report: the CR estimate counts a cantrip in place of one attack (27. 12. 2026)
 
-Task: extend the "If cast (not included)" reminder (D524) from weapons and Unarmed Strike to spell attacks, checking each spell's text.
+Task: Eldritch Knight, Bladesinger and College of Valor may replace one attack of the Attack action with a cantrip; the CR and fight
+estimates ignored it, also for Booming Blade and True Strike.
 
-Changed (D525):
-- `featureValues.ts`: `AttackTraits.spell` marks a spell attack and whether its spell needs Concentration; `spellAttackTraits` builds it.
-- `weaponSpellRiders.ts`: weapon-only spells skip spell attacks, `withSpellRiders` adds the note to a spell's Actions row.
-- `spellActionRowData.ts`: a row carries `spellAttack` (melee, ability). `subclassWeapons.ts`: `melee` per attack and a `riders` argument.
-- Rows of the character's spells, of custom item spells and of subclass spell attacks all get the note.
+Changed (D527):
+- `npcCr.ts`: hand table `CANTRIP_FOR_ATTACK`, `withCantrip`. Every attack line of the Attack action with two or more attacks is also
+  tried with one attack swapped for each allowed cantrip. The strongest option wins, as before.
+- `scripts/investigate-cantrip-in-attack.mjs` searches the data for such features: three, plus Improved War Magic. DATA.md has the texts.
 
-No numbers and no saved data changed, schemas stay at 85 and 9. DATA.md lists which spells reach which attacks.
+The sheet itself, saved data and stored NPC CRs did not change, schemas stay at 85 and 9.
 
-Verified: typecheck, validate-data, unit tests, full e2e on 4 workers (two old expectations of Eldritch Blast's exact note updated and passing). After
-merging the parallel D523: typecheck, validate-data, unit tests and the e2e files both changes touch. New scenario in
-`e2e/spellAtSlot.spec.ts` at 1280 and 390 px, screenshots looked at in both.
+Verified: typecheck, validate-data, unit tests (4546 passed) and the full e2e in two halves (1276 passed). New unit tests per subclass and level,
+new scenario in `e2e/dmNpcCr.spec.ts`. Nothing visual changed, no screenshots taken.
 
 Rozhodnutí v kódu:
-- All of D525 was chosen by Claude, the user can revert it.
-- A spell that needs Concentration does not name spells that need it too: Witch Bolt never runs beside Hex.
-- Booming Blade and Green-Flame Blade rows name nothing, the weapon's own line does.
+- All of D527 was chosen by Claude, the user can revert it.
+- "Wizard cantrip" is read as a cantrip on the Wizard spell list, whatever granted it.
+- The mixed turn takes the attack bonus or DC of the part that deals more, because the estimate has room for one.
 
 Left as it is:
-- Bestow Curse also adds 1d8 to a damaging spell without an attack roll (Fireball); save-only rows do not say so.
-- The Spells tab has no reminder, the same as D524.
-- From D523, still open: items that give attackers Disadvantage against their bearer are not named at Armour Class; attacks of a Wild
-  Shape form carry neither the ring's note nor this one. Passive Perception +5 waits on the user (D521).
+- Improved War Magic (Eldritch Knight 18) is not counted.
+- The level sets the lowest CR (D475), so the shown CR often stays the same and only the tooltip's offence CR moves.
 
 Manual browser check for the user: none needed.

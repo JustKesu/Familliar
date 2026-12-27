@@ -217,6 +217,47 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect(await loadNpcOffence(barbarian)).toEqual({ dpr: 16.5, bonus: 5, kind: 'attack' })
 	}, 30000)
 
+	describe('D527: a cantrip in place of one attack', () => {
+		const MARTIAL = { strength: 15, dexterity: 10, constitution: 13, intelligence: 14, wisdom: 12, charisma: 14 }
+		const offence = (className: string, subclass: string | null, level: number, cantrip: { name: string; source: string }, weapon = 'Longsword') =>
+			loadNpcOffence(
+				seed([{ className, classSource: 'XPHB', subclass, level }], MARTIAL, {
+					spellChoices: [{ className, classSource: 'XPHB', spells: [cantrip] }],
+					inventory: [{ name: weapon, source: 'XPHB', quantity: 1, equipped: 'held' }],
+				}),
+			)
+		const fireBolt = { name: 'Fire Bolt', source: 'XPHB' }
+		const boomingBlade = { name: 'Booming Blade', source: 'TCE' }
+
+		it('Eldritch Knight from level 7, one attack only', async () => {
+			// Longsword 1d8 + 2 = 6.5. Level 6: two swings. Level 7: one swing and Fire Bolt 2d10, which deals more, so its bonus (+2 INT +3 PB) counts.
+			expect(await offence('Fighter', 'Eldritch Knight', 6, fireBolt)).toEqual({ dpr: 13, bonus: 5, kind: 'attack' })
+			expect(await offence('Fighter', 'Eldritch Knight', 7, fireBolt)).toEqual({ dpr: 17.5, bonus: 5, kind: 'attack' })
+			// Level 11: two of three swings and 3d10.
+			expect(await offence('Fighter', 'Eldritch Knight', 11, fireBolt)).toEqual({ dpr: 29.5, bonus: 6, kind: 'attack' })
+			expect(await offence('Fighter', 'Champion', 7, fireBolt)).toEqual({ dpr: 13, bonus: 5, kind: 'attack' })
+		}, 30000)
+
+		it('Booming Blade and True Strike bring their weapon hit along', async () => {
+			// 6.5 + (6.5 + 1d8); 6.5 + (1d8 + INT 2 + 1d6).
+			expect(await offence('Fighter', 'Eldritch Knight', 7, boomingBlade)).toEqual({ dpr: 17.5, bonus: 5, kind: 'attack' })
+			expect(await offence('Fighter', 'Eldritch Knight', 7, { name: 'True Strike', source: 'XPHB' })).toEqual({ dpr: 16.5, bonus: 5, kind: 'attack' })
+		}, 30000)
+
+		it('Bladesinger from level 6; a save cantrip that deals more gives the turn its DC', async () => {
+			// Dagger 1d4 + 2 = 4.5, Mind Sliver 2d6 against a save.
+			expect(await offence('Wizard', 'Bladesinger', 5, { name: 'Mind Sliver', source: 'XPHB' }, 'Dagger')).toEqual({ dpr: 7, bonus: 13, kind: 'save' })
+			expect(await offence('Wizard', 'Bladesinger', 6, { name: 'Mind Sliver', source: 'XPHB' }, 'Dagger')).toEqual({ dpr: 11.5, bonus: 13, kind: 'save' })
+		}, 30000)
+
+		it('College of Valor takes any cantrip, the other two Wizard cantrips only', async () => {
+			const viciousMockery = { name: 'Vicious Mockery', source: 'XPHB' }
+			// 6.5 + 2d6; a Fighter holding the Bard cantrip keeps two swings.
+			expect(await offence('Bard', 'College of Valor', 6, viciousMockery)).toEqual({ dpr: 13.5, bonus: 13, kind: 'save' })
+			expect(await offence('Fighter', 'Eldritch Knight', 7, viciousMockery)).toEqual({ dpr: 13, bonus: 5, kind: 'attack' })
+		}, 30000)
+	})
+
 	it('reads the dice lines of leveled spells', () => {
 		expect(['8d6', '10d6 + 40', '1d8 − 1', '1d8 + mod', '2d8 + 2×1d6'].map(diceLineAverage)).toEqual([28, 75, 3.5, 4.5, 16])
 		expect(diceLineAverage('half the damage')).toBeNull()

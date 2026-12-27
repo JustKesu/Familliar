@@ -99,6 +99,23 @@ test('D519: an attack a subclass gives counts in the estimate', async ({ page })
   await expect(badge(page)).toHaveAttribute('title', /the sheet gives CR 1 \(DMG 2014 method: defence CR 1\/4, offence CR 2,/)
 })
 
+test('D527: an Eldritch Knight puts a cantrip in place of one attack', async ({ page }) => {
+  /* Fighter 7: HP 53, AC 12 → defence CR 1/2. Two Longsword swings are 13 at +5 → offence CR 2; one swing and Booming Blade 6.5 + 11 = 17.5 → CR 3. */
+  const knight = (subclass: string) => ({
+    ...mira,
+    classes: [{ className: 'Fighter', classSource: 'XPHB', subclass, level: 7 }],
+    spellChoices: [{ className: 'Fighter', classSource: 'XPHB', spells: [{ name: 'Booming Blade', source: 'TCE' }] }],
+    inventory: [{ name: 'Longsword', source: 'XPHB', quantity: 1, equipped: 'held' }],
+  })
+  await seed(page, encounter(), knight('Champion'))
+  await page.goto('/#/dm/npcs')
+  await expect(badge(page)).toHaveAttribute('title', /defence CR 1\/2, offence CR 2,/)
+  await seed(page, encounter(), knight('Eldritch Knight'))
+  await page.goto('/#/dm/npcs')
+  await page.reload()
+  await expect(badge(page)).toHaveAttribute('title', /defence CR 1\/2, offence CR 3,/)
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

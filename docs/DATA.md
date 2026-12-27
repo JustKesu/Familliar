@@ -2560,6 +2560,10 @@ The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher
 Leveled spells whose one hit deals two rolls at once ("2d10 Bludgeoning damage and 4d6 Cold damage"): Destructive Wave, Flame
 Strike, Ice Storm, Jallarzi's Storm of Radiance, Meteor Swarm. The same sentence shape in Melf's Acid Arrow and Vitriolic
 Sphere means a later turn, in Fire Shield and Spirit Guardians an alternative, so the list is by hand (`npcCr.ts`).
+A cantrip in place of one attack of the Attack action is prose only, in three features: War Magic (Eldritch Knight 7, Wizard
+cantrips), Extra Attack (Bladesinger 6, Wizard cantrips) and Extra Attack (College of Valor 6, any of "your cantrips"), all with a
+casting time of an action. Improved War Magic (Eldritch Knight 18) swaps two attacks for a level 1 or 2 Wizard spell. Hand table in
+`npcCr.ts` (D527), search in `scripts/investigate-cantrip-in-attack.mjs`.
 
 The Armorer's model weapons (Force Demolisher, Thunder Pulse, Lightning Launcher) are prose only and have no attack line.
 

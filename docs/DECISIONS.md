@@ -7045,3 +7045,14 @@ Unarmed Strike.
 (c) Útok kouzla, které samo potřebuje Concentration (Witch Bolt, Spiritual Weapon), nepíše kouzla, která ji potřebují taky, protože
 naráz běžet nemůžou. Zůstává Absorb Elements a Bestow Curse seslaná ze slotu 5.
 (d) Řádky jen se záchranou a záložka Spells připomínku nemají.
+
+## D527 — Odhad CR počítá cantrip místo jednoho útoku
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D439, D519, D520 a D522.
+(a) Eldritch Knight od úrovně 7, Bladesinger od 6 a College of Valor od 6 smí v Attack action vyměnit jeden útok za cantrip. Odhad CR
+a souboje jim proto počítá i tah „ostatní útoky + jeden cantrip“ a bere nejsilnější možnost. Platí i pro Booming Blade, Green-Flame
+Blade a True Strike.
+(b) Eldritch Knight a Bladesinger smí jen cantripy ze seznamu Wizarda (i když je mají z featu nebo druhu), College of Valor jakýkoli svůj.
+Kouzlo z předmětu se nepočítá a cantrip musí trvat akci.
+(c) Tah má v odhadu jeden útočný bonus nebo DC: platí ten od části, která dává víc zranění.
+(d) Improved War Magic (Eldritch Knight 18, kouzlo úrovně 1 nebo 2 místo dvou útoků) se nepočítá.
