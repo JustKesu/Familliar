@@ -220,6 +220,7 @@ import { prunedBookPicks, withClassBookPicks } from '../spells/wizardBookPicks'
 import { SHILLELAGH, shillelaghWeapons } from './shillelagh'
 import { DamageHealingColumn, HitPointsCard, HitPointsPanel, type HitPointProps } from './HitPoints'
 import { loadSpeciesTraits, speciesTraitsAtLevel, type SpeciesTrait } from './speciesTraitNames'
+import { weaponSpellRiders } from './weaponSpellRiders'
 import { TRUE_STRIKE, trueStrikeWeapons, type WeaponSpellSource } from './trueStrike'
 import { featuresTabGroups, type FeatureTabGroup, type FeatureTabGroupKind, type FeatureTabOption } from './featuresTabData'
 
@@ -2738,7 +2739,10 @@ function CharacterSheetBody({
 	const weaponAttacks = [...computeWeaponAttacks(character, [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...heldWeapons, ...shillelaghLines, ...trueStrikeLines], weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
-	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, attackRiders(character, grantedFeatures, featureValueInputs)), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
+	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, [
+		...attackRiders(character, grantedFeatures, featureValueInputs),
+		...weaponSpellRiders([...combinedSpells, ...itemSpells.map((spell) => spell.entry)].map((entry) => entry.name), riders.foeSlayer),
+	]), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
 		// An attack that could not be worked out only says why.
 		.map((attack) => (attack.kind === null ? attack : { ...attack, notes: [...attack.notes, ...itemAttackNotes] }))
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */

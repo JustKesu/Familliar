@@ -26,7 +26,7 @@
  *    or Light Martial Melee, read structurally, not from prose (D21/D77).
  */
 
-import type { Ability } from '../abilities/abilityScores'
+import { ABILITIES, type Ability } from '../abilities/abilityScores'
 import { invocationAttackGrants, TOTAL_ATTACKS_BY_FEATURE_NAME } from '../attacks/extraAttackData'
 import { heldKenseiWeapons } from '../kensei/kensei'
 import { featMasteryWeapons } from '../masteries/weaponMaster'
@@ -36,7 +36,7 @@ import { computeAbilityScore } from './abilityScores'
 import type { EquippedGear } from './armourClass'
 import { characterFeats, type FeatEffectEntry } from './featEffects'
 import { hasSubclass } from './featureGrants'
-import type { AttackRider, AttackTraits } from './featureValues'
+import { riderNotesFor, type AttackRider, type AttackTraits } from './featureValues'
 import { hasFightingStyle } from './fightingStyles'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import type { MagicBonus } from './magicBonus'
@@ -430,7 +430,7 @@ export function computeWeaponAttacks(
 	/** D505: extra dice of class features, named in the notes of the attacks they can ride on. */
 	riders: readonly AttackRider[] = [],
 ): WeaponAttack[] {
-	const riderNotes = (attack: AttackTraits): string[] => riders.filter((rider) => rider.applies(attack)).map((rider) => rider.note)
+	const riderNotes = (attack: AttackTraits): string[] => riderNotesFor(attack, riders)
 	const abilities: Ability[] = ['strength', 'dexterity']
 	const modifiers = {} as Record<Ability, number>
 	const scores: Partial<Record<Ability, number>> = {}
@@ -553,7 +553,7 @@ export function computeWeaponAttacks(
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),
 			damage: scoresUnknown ? unknown(scoresUnknown) : noDice ? unknown(noDice) : known(damage, damage.breakdown),
-			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...riderNotes({ unarmed: false, melee: weapon.typeCode === MELEE_TYPE_CODE, ranged: weapon.typeCode === RANGED_TYPE_CODE, finesse: hasProperty(weapon, FINESSE), strength: using === 'strength' }), ...masterNotes, ...(noDice ? [noDice] : [])],
+			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...riderNotes({ unarmed: false, melee: weapon.typeCode === MELEE_TYPE_CODE, ranged: weapon.typeCode === RANGED_TYPE_CODE, finesse: hasProperty(weapon, FINESSE), strength: using === 'strength', ability: using, magic: row.magic === true, ...(weapon.ammoType !== undefined ? { ammunition: weapon.ammoType } : {}) }), ...masterNotes, ...(noDice ? [noDice] : [])],
 			abilityChoice: row.noAbilityChoice ? null : choice,
 			...(weapon.ammoType !== undefined ? { ammoType: weapon.ammoType } : {}),
 		}
@@ -567,8 +567,9 @@ export function computeWeaponAttacks(
 	if (hasSubclass(character, 'Monk', 'Way of the Astral Self', 3)) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, ASTRAL_ARMS.damageType, ASTRAL_ARMS, [], unarmedBonus))
 	for (const attack of attacks) {
 		if (attack.kind !== 'unarmed') continue
-		const strength = attack.toHit.status === 'known' && attack.toHit.breakdown[0]?.source === abilityLabel('strength')
-		attack.notes.push(...riderNotes({ unarmed: true, melee: true, ranged: false, finesse: false, strength }))
+		const source = attack.toHit.status === 'known' ? attack.toHit.breakdown[0]?.source : undefined
+		const ability = ABILITIES.find((entry) => source?.startsWith(abilityLabel(entry)))
+		attack.notes.push(...riderNotes({ unarmed: true, melee: true, ranged: false, finesse: false, strength: source === abilityLabel('strength'), ...(ability ? { ability } : {}) }))
 	}
 	const critical = criticalRangeNote(character)
 	const reach = reachBonusOf(character.species)

@@ -7021,3 +7021,15 @@ Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482, D518 
 podtříd i kouzla s hodem na útok, na záložce Actions i Spells. Dva prsteny ji píšou jednou. Kouzla se savem ji nemají.
 (c) Bez poznámky zůstává, co stojí charge nebo reakci nebo platí jen chvíli: Blood Fury Tattoo, Sword of Answering, Planecaller's Codex,
 Candle of Invocation, Deck of Many Things, Luba's Tarokka of Souls.
+
+## D524 — Útok připomíná připravená kouzla, která ho posilují
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D505 a D522, drží se D76.
+(a) Útoky zbraní a Unarmed Strike na záložce Actions píšou „If cast (not included)“ a za tím každé kouzlo, které postava umí nebo má
+připravené a které by ten útok změnilo. Čísla útoku se nemění, appka neví, jestli kouzlo běží.
+(b) Kouzla: Divine Favor, Magic Weapon, Elemental Weapon, Holy Weapon, Flame Arrows, Hex, Hunter's Mark, Bestow Curse, Bless, Crusader's
+Mantle, Enlarge/Reduce, Spirit Shroud, Conjure Minor Elementals, Fount of Moonlight, Absorb Elements, Zephyr Strike, Tenser's
+Transformation, Guardian of Nature, Tasha's Otherworldly Guise a Alter Self.
+(c) Každé stojí jen tam, kde platí: Magic Weapon a Elemental Weapon ne u magické zbraně, Flame Arrows jen u luků a kuší.
+(d) Smity se nepíšou, sesílají se až po zásahu a mají svůj řádek v Bonus Action. Kouzla, která dávají jen Advantage (Foresight), taky ne.
+(e) Odhad CR je nepočítá, stejně jako Rage a Sneak Attack (D439).

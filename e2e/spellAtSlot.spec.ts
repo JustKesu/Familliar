@@ -123,3 +123,19 @@ for (const width of [1280, 390]) {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+for (const width of [1280, 390]) {
+  test(`weapon lines name the prepared spells that would strengthen them at ${width} px (D524)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openSpells(page, seeded('Paladin', 'Oath of Devotion', 9, [['Divine Favor', 'XPHB'], ['Magic Weapon', 'XPHB'], ["Crusader's Mantle", 'XPHB'], ['Cure Wounds', 'XPHB']], {
+      inventory: [{ name: 'Longsword', source: 'XPHB', quantity: 1, equipped: 'held' }],
+    }))
+    await page.getByRole('tab', { name: 'Actions' }).click()
+    const line = (name: string) => page.locator('tr.sheet__action-row').filter({ hasText: name }).first()
+    await expect(line('Longsword')).toContainText("If cast (not included): Divine Favor +1d4 radiant; Magic Weapon +1 to hit and damage")
+    await expect(line('Unarmed Strike')).toContainText("(not included): Crusader's Mantle +1d4 radiant")
+    await expect(line('Unarmed Strike')).not.toContainText('Divine Favor')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}
