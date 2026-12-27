@@ -10,7 +10,6 @@ import {
 	flipSave,
 	initiativeEntries,
 	isCombat,
-	isIncapacitated,
 	keepDamageTaken,
 	nextTurn,
 	removeCondition,
@@ -24,6 +23,7 @@ import {
 	type Combat,
 	type InitiativeEntry,
 } from './combat'
+import { isIncapacitated } from '../conditions/conditions'
 import type { EncounterGroup } from './encounterStore'
 
 const wolves: EncounterGroup = {

@@ -1,32 +1,36 @@
-# Report: classes and subclasses against their rules text (27. 12. 2026)
+# Report: one game evening played in the browser (27. 12. 2026)
 
-Compared by script every class and subclass feature, levels 1 to 20: choices, always-prepared spells, free casts, growing dice, attacks, multiclass.
+Played in the built app with throwaway Playwright scripts outside the repo. DM at 1366 px: Ghast Gravecaller with a seeded AI summon, 3 Ghouls,
+2 Zombies, Troll and an NPC Evoker 7, five rounds (group saves, conditions with rounds, Undead Fortitude, Regeneration, summoner dying, NPC to 0 HP
+and back, reload mid-fight, End encounter). Player at 390 px: Life Cleric 5, Berserker 7, Fiend Warlock 9, Open Hand Monk 11, all built by
+`buildNpc`: attacks, casting, damage, Concentration, 0 HP, death saves, instant death, rests, new items, money, level up.
 
-Fixed (D503 to D505, no schema change):
-- Free casts: nine features of seven subclasses had no counter or no spell at all; Diviner's See Invisibility no longer asks for a slot.
-- Pools and boxes: Warrior of the Gods, Healing Light, Balm of the Summer Court, Tides of Chaos, Arcane Ward and five TCE features.
-- Attacks made by a subclass now have rows: Psychic Blade, Form of the Beast, Radiant Sun Bolt, Astral Arms, Spirit Strike, Magic Coin, Archer,
-  Tentacle of the Deeps.
-- 42 growing dice and numbers show on their rows (rollable where dice), 12 of them also as a note beside the attacks they can ride on.
-  All read the level in their own class.
+Fixed (D506, no schema change):
+- Incapacitated, Paralyzed, Petrified, Stunned and Unconscious left Concentration running, on the sheet and on an NPC in a fight. `setConditions` ends it.
+- An NPC's Concentration was invisible in the fight and damage there skipped the D487 reminder. The row names the spell and offers the save.
+- The encounter list left out NPCs; a fight of NPCs only read "No monsters" beside its XP.
+- The Spells tab of a character without spells was a blank page; it says so now.
 
-Found right: skill, tool and language choices, fighting styles, always-prepared lists.
+Found right by hand calculation: AC, HP, saves, spell DC and attack, upcast dice, Martial Arts and Deflect Attacks, rest recovery, HP on level up,
+fight XP and countdowns.
 
-Not fixed:
-- A Genie Warlock's Mystic Arcanum at 17 does not offer Wish, though the text adds it to the Warlock list. Left alone: D407 (Daniel) says Wish is
-  not added. That was before the arcanum could be picked (D463). `classFeatureChoicesFrom` would need the subclass. No other patron is affected.
-- Choices made each rest stay text as in D477: Hunter's Prey, Defensive Tactics, Aspect of the Wilds, Bestial Soul, Whispers of the Dead.
-- Artificer's Replicate Magic Item plans are not picked anywhere.
-- Swapping choices on level up was not surveyed again (F-20 did); companions and Dueling's +2 were left out on purpose.
+Slow at the table, not changed (the first three went to the user as proposals):
+- Desktop fight: the Damage / condition toolbar and Next turn scroll away, so hitting a creature low in the order means scrolling up and back.
+- A potion has no roll and no "use one": roll elsewhere, heal by hand, then Manage Inventory, past Add Items, to lower the quantity.
+- Phone: a spell in Actions has no Cast, so its slot is spent on the Spells tab after scrolling to its level.
+- Phone: the roll bubble covers the bottom of the list for 6 s and swallows taps there.
+- Great Weapon Master's extra damage is only in the damage breakdown, while Rage and Frenzy stand beside the attack (D505).
+- Relentless Endurance is not offered at 0 HP; Magical Cunning's box does not give the slots back.
 
-Verified: typecheck, 4384 unit tests, validate-data, full e2e 1170 of 1170 (9.1 min in the cloud).
+Verified: typecheck, 4387 unit tests, validate-data, full e2e 1174 of 1174 (9.5 min in the cloud).
 
-Rozhodnutí v kódu: Reanimated Companion keeps its single box; the Psychic Blade has no Strength / Dexterity selector (no inventory row to store it on);
-the last KNOWN-ACCEPTED note about hidden die sizes was removed because it is fixed. `investigate-class-kits`, `-class-spells` and `-feature-values` stay in scripts/.
+Rozhodnutí v kódu: the save in the fight rolls two d20 with War Caster or Eldritch Mind, because it is always a Concentration save; the sheet
+still only writes the line (D373). A deleted NPC stands in the encounter list as "(NPC deleted)", as in the setup.
 
-For the user to decide: Wish as a Mystic Arcanum option for the Genie (recommended on). Still waiting: Human (Resourceful) and Heroic Inspiration on every Long Rest (D167; recommended on).
+For the user to decide: the three proposals above. Still waiting: Wish as a Mystic Arcanum option for the Genie (recommended on); Human
+(Resourceful) and Heroic Inspiration on every Long Rest (D167; recommended on).
 
 Still open from other tasks: party sheets of different levels in the XP bar, stat blocks for companions and summons, Dueling's +2 (D76), use boxes
 on phones 16 or 26 px (MN-1).
 
-Manual browser check for the user: whether the longer notes beside attacks are comfortable to read at the table.
+Manual browser check for the user: none needed.

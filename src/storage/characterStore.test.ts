@@ -1541,6 +1541,18 @@ describe('CharacterStore hand-set hit points (persistent-header slice 1; the max
 		expect('play' in new CharacterStore(backing).list()[0]).toBe(false)
 	})
 
+	it('a condition that includes Incapacitated ends Concentration, any other leaves it (D506)', () => {
+		const store = new CharacterStore(new MemoryStorage())
+		const { id } = store.create({ name: 'Aria', currentHp: 20 })
+		for (const name of ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious']) {
+			store.setConcentration(id, { name: 'Bless', source: 'XPHB' })
+			store.setConditions(id, ['Poisoned', 'Prone', 'Restrained'])
+			expect(store.list()[0].play?.concentratingOn?.name).toBe('Bless')
+			store.setConditions(id, ['Poisoned', name])
+			expect(store.list()[0].play).toEqual({ conditions: ['Poisoned', name] })
+		}
+	})
+
 	it('rejects unknown, repeated and Exhaustion names, and a bad exhaustion level, on write and on load', () => {
 		const backing = new MemoryStorage()
 		const store = new CharacterStore(backing)

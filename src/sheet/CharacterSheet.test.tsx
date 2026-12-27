@@ -7458,6 +7458,7 @@ describe('CharacterSheet', () => {
 			const { container } = render(<CharacterSheet character={fighter} />)
 			await screen.findByRole('heading', { name: 'Plain Fighter' })
 
+			expect(await screen.findByText('This character has no spells.')).toBeDefined()
 			expect(container.querySelector('.sheet__spells')).toBeNull()
 		})
 

@@ -1,6 +1,7 @@
 import { known } from '../calculation/types'
 import { EXHAUSTION } from '../conditions/conditions'
 import { damageHitPoints, healHitPoints, type HitPointProps } from '../sheet/HitPoints'
+import { concentrationDc } from '../sheet/ConcentrationReminder'
 import type { Character } from '../storage/character'
 import type { CharacterStore } from '../storage/characterStore'
 
@@ -22,6 +23,21 @@ function hitPointProps(store: CharacterStore, character: Character, max: number)
 /** D440: with the maximum unknown nothing is written, rather than HP against a made-up maximum. */
 export function damageNpc(store: CharacterStore, character: Character, max: number | null, amount: number): void {
 	if (max !== null && amount > 0) damageHitPoints(hitPointProps(store, character, max), amount)
+}
+
+/** D506: the save an NPC owes after a hit taken while concentrating (D487); null when it was not, or when the hit took it down. */
+export interface ConcentrationSave {
+	spell: string
+	dc: number
+	damage: number
+	total?: number
+}
+
+export function concentrationSave(character: Character, max: number | null, damage: number): ConcentrationSave | null {
+	const spell = character.play?.concentratingOn?.name
+	const hp = npcCurrentHp(character, max)
+	if (!spell || max === null || hp === null || damage <= 0 || damage >= hp + (character.play?.temporaryHitPoints ?? 0)) return null
+	return { spell, dc: concentrationDc(damage), damage }
 }
 
 export function healNpc(store: CharacterStore, character: Character, max: number | null, amount: number): void {

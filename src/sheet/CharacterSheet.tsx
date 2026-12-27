@@ -3037,6 +3037,7 @@ function CharacterSheetBody({
 		{ what: 'species-granted spells', message: raceSpellsError },
 	].filter((entry): entry is { what: string; message: string } => entry.message !== null)
 
+	const hasSpellsTab = isCaster || combinedSpells.length > 0 || itemSpells.length > 0 || spellLoadErrors.length > 0 || raceSpells.notes.length > 0
 	/* D183: in the Short Rest drawer (moved out of the Hit Points drawer) — same section class, no logic change. */
 	const hitDiceLine = (
 		<section className="sheet__hit-dice">
@@ -3501,8 +3502,10 @@ function CharacterSheetBody({
 				</div>
 			)}
 
+			{/* Once loaded for any version of the character: every edit reloads the grants, and the line must not blink. */}
+			{!hasSpellsTab && spellcastingAbilityData !== null && Object.values(spellGrantsSettledFor).every((settledFor) => settledFor !== null) && <p className="sheet__action-group-empty">This character has no spells.</p>}
 			{/* The section appears for a failed grant load even with nothing to list — an empty spell list and a spell list that could not be built must not look alike (D43). */}
-			{(isCaster || combinedSpells.length > 0 || itemSpells.length > 0 || spellLoadErrors.length > 0 || raceSpells.notes.length > 0) && (
+			{hasSpellsTab && (
 				<SpellsSection
 					sections={spellSections}
 					casterOf={(row) => spellsTabRowCaster(row, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, subclassSpellcastingEntries)}

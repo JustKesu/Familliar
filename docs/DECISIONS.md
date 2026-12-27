@@ -6828,3 +6828,12 @@ ze Strength a Dexterity bez výběru. Odhad CR postavy počítá i Psychic Blade
 Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D76 a D477. Rys, jehož kostka nebo číslo roste (Sneak Attack, Rage,
 Bardic Inspiration, Superiority Die, Second Wind…), ukazuje aktuální hodnotu na svém řádku v Actions i Features & Traits a kostky jdou
 hodit. Každý takový rys má řádek v Actions. U útoků, na které může padnout, je jen v poznámce a do čísla se nepočítá.
+
+## D506 — Koncentrace NPC v souboji, konec koncentrace při Incapacitated
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D469 a D487.
+(a) Stav Incapacitated a stavy, které ho obsahují (Paralyzed, Petrified, Stunned, Unconscious), ukončí koncentraci, na sheetu
+i u NPC v souboji. Text pravidla: „Your Concentration is broken.“
+(b) Řádek NPC v souboji píše, na co se soustředí. Po zranění ukáže Constitution save s DC jako D487, hod a tlačítko na ukončení
+kouzla. War Caster a Eldritch Mind hází dvěma d20, protože tenhle save je vždycky na koncentraci. Kouzlo ukončuje DM.
+(c) Seznam soubojů jmenuje i NPC. Záložka Spells u postavy bez kouzel píše, že žádná nemá.

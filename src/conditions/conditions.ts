@@ -22,6 +22,11 @@ export const CONDITION_NAMES = [
 	'Unconscious',
 ] as const
 
+/** Each of these includes Incapacitated. */
+export const INCAPACITATING_CONDITIONS = ['Paralyzed', 'Petrified', 'Stunned', 'Unconscious'] as const
+
+export const isIncapacitated = (conditions: readonly string[]): boolean => conditions.includes('Incapacitated') || INCAPACITATING_CONDITIONS.some((name) => conditions.includes(name))
+
 /** One data/conditions.json entry (D214): XPHB rule text only. */
 export interface ConditionRule {
 	name: string

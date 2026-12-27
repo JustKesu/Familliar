@@ -65,7 +65,8 @@ sekce Spellbook (`ManageSpellsPanel.tsx` `ClassSpellsManager` prop `spellbook`).
 Upozornění na nepřipravená Savant kouzla na Spells tabu (D426, `unpreparedSavantSpells` v `manageSpellsData.ts`).
 Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST + upcast).
 
-Připomenutí Concentration po zranění (D487): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`.
+Připomenutí Concentration po zranění (D487): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`;
+u NPC v boji `ConcentrationOptions` (`EncounterRun.tsx`). Incapacitated ji ruší v `setConditions` (D506).
 
 ### Armor model Armorera (D486)
 `Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,
@@ -186,7 +187,7 @@ Review ukazuje třídy s podtřídou.
 
 ### Wild Shape, plamen, Edit
 Wild Shape formy jdou vybírat ve wizardu i v Manage Extras; otevřená forma s čísly druida `src/beasts/wildShapeStats.ts` (D496). Vyvolaní tvorové
-statblok nemají. Vypínač plamene vpravo v hlavičce. Edit Character
+statblok nemají. Edit Character
 u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fixedLevel`). Okno Remove level vypisuje ztracené volby.
 
 ### Multiclass (D316–D342)
@@ -213,7 +214,7 @@ Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v 
 Výchozí model Flash, při chybě 429 záloha Flash-Lite (D450). Druhy chyb a limit 2 minuty `src/ai/` (D498). AI vybírá jen z bestiáře a její traits nesmí obsahovat
 čísla. Vyvolání (D468): `src/encounters/aiSummon.ts` (limit síly, text pravidel), `group.aiSummon`, v boji `combat.summoned`
 (`fightGroups`, `summonIntoFight`, `dismissSummoned` v `combat.ts`), e2e `dmAiSummon`. Neúspěšný save (D470): `FailedSaveOptions`
-v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`. Klíč nemá agent ani e2e: odpověď se mockuje přes `page.route`.
+v `EncounterRun.tsx`, `rollSecondDie` a `resistLegendary` v `combat.ts`; sloty NPC `slotLine` v `npcStats.ts`; e2e `dmSaveHelp`. Počet kol u stavu (D485): `conditionRounds`, `tickConditions` v `combat.ts`, e2e `dmConditionRounds`. Evasion, imunity na stavy, recharge kouzel (D489): `evasionTrait` v `trackedUses.ts`, e2e `dmMonsterTraits`. Undead Fortitude a Regeneration (D491): `survival.ts`, e2e `dmSurvival`.
 
 ### Online uložení (D472), skryté, dokud `src/cloud/firebaseConfig.ts` je null
 `src/cloud/`: `merge.ts` (čisté třístranné slučování), `syncEngine.ts` (běh, nahrávání, stav), `localItems.ts` (čtení a zápis

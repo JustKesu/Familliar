@@ -5,7 +5,7 @@ import type { Character } from '../storage/character'
 import { CharacterStore, type KeyValueStorage } from '../storage/characterStore'
 import { applyDamage, initiativeEntries, nextTurn, removeEntry, rollSaves, shownUsed, usedCount, type Combat } from './combat'
 import type { EncounterGroup } from './encounterStore'
-import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from './npcCharacter'
+import { addNpcCondition, concentrationSave, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from './npcCharacter'
 import { LEGENDARY_ACTIONS_KEY } from './trackedUses'
 import { loadNpcStats } from './npcStats'
 
@@ -60,6 +60,26 @@ describe('NPC numbers from the sheet calculations (D438)', () => {
 		const combat: Combat = { round: 1, turn: 0, order: [], hp: {}, conditions: {}, adv: {}, saveResults: {} }
 		expect(rollSaves(combat, ['n1'], 'dex', 14, () => null, () => 10).saveResults.n1).toBeUndefined()
 	}, 30000)
+
+	it('War Caster gives its line for the Concentration save, Durable does not (D506)', async () => {
+		const npc = seedNpc(new CharacterStore(new MemoryStorage()))
+		const feat = (name: string, level: number) => ({ level, kind: 'feat' as const, name, source: 'XPHB' })
+		const stats = await loadNpcStats({ ...npc, featAsiChoices: [feat('War Caster', 4), feat('Durable', 8)] })
+		expect(stats.concentrationAdvantages).toEqual(['Advantage on Constitution saves to maintain Concentration (War Caster)'])
+	}, 30000)
+
+	it('a hit asks for a Concentration save only while concentrating and still standing (D506)', () => {
+		const store = new CharacterStore(new MemoryStorage())
+		const { id } = seedNpc(store)
+		store.setHitPoints(id, { currentHp: 25, temporaryHitPoints: 10 })
+		expect(concentrationSave(fresh(store, id), 25, 24)).toBeNull()
+		store.setConcentration(id, { name: 'Haste', source: 'XPHB' })
+		expect(concentrationSave(fresh(store, id), 25, 24)).toEqual({ spell: 'Haste', dc: 12, damage: 24 })
+		expect(concentrationSave(fresh(store, id), 25, 34)?.dc).toBe(17)
+		expect(concentrationSave(fresh(store, id), 25, 35)).toBeNull()
+		expect(concentrationSave(fresh(store, id), 25, 0)).toBeNull()
+		expect(concentrationSave(fresh(store, id), null, 24)).toBeNull()
+	})
 
 	it('rolls initiative and saves with the sheet bonus', () => {
 		expect(initiativeEntries([], [], () => 0, () => 10, [{ id: 'n1', bonus: 2 }])).toEqual([{ kind: 'npc', npcId: 'n1', initiative: 12, bonus: 2 }])

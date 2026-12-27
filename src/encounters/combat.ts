@@ -1,4 +1,4 @@
-import { CONDITION_NAMES, EXHAUSTION } from '../conditions/conditions'
+import { CONDITION_NAMES, EXHAUSTION, INCAPACITATING_CONDITIONS } from '../conditions/conditions'
 import type { AbilityKey, Monster } from '../monsters/monsterData'
 import type { EncounterGroup } from './encounterStore'
 import { LEGENDARY_ACTIONS_KEY } from './trackedUses'
@@ -182,14 +182,9 @@ export function addToOrder(combat: Combat, missing: MissingEntry, initiative: nu
 	return { ...combat, order, turn: combat.order.length > 0 && at <= combat.turn ? combat.turn + 1 : combat.turn }
 }
 
-const AUTO_FAIL_CONDITIONS = ['Paralyzed', 'Petrified', 'Stunned', 'Unconscious']
-
-/** Paralyzed, Petrified, Stunned and Unconscious all include Incapacitated. */
-export const isIncapacitated = (conditions: string[]): boolean => conditions.includes('Incapacitated') || AUTO_FAIL_CONDITIONS.some((name) => conditions.includes(name))
-
 /** D444: a reminder next to a rolled save; the result itself is not changed. */
 export function saveWarning(ability: AbilityKey, conditions: string[]): string | null {
-	const autoFail = ability === 'str' || ability === 'dex' ? AUTO_FAIL_CONDITIONS.find((name) => conditions.includes(name)) : undefined
+	const autoFail = ability === 'str' || ability === 'dex' ? INCAPACITATING_CONDITIONS.find((name) => conditions.includes(name)) : undefined
 	if (autoFail) return `auto-fail (${autoFail})`
 	return ability === 'dex' && conditions.includes('Restrained') ? 'disadvantage (Restrained)' : null
 }

@@ -9,8 +9,9 @@ import type { Navigate } from '../navigation/useRoute'
 import { useLoaded } from './Bestiary'
 import { storedCharacters, uncountedNote } from './EncounterSetup'
 
-export function encounterSummary(encounter: Encounter): string {
-	return encounter.groups.map((group) => (group.members.length > 1 ? `${groupName(group)} x${group.members.length}` : groupName(group))).join(', ')
+export function encounterSummary(encounter: Encounter, npcName: (characterId: string) => string | undefined): string {
+	const monsters = encounter.groups.map((group) => (group.members.length > 1 ? `${groupName(group)} x${group.members.length}` : groupName(group)))
+	return [...monsters, ...encounter.npcs.map((npc) => npcName(npc.characterId) ?? `${npc.name} (NPC deleted)`)].join(', ')
 }
 
 export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
@@ -86,7 +87,7 @@ export function EncounterList({ navigate }: { navigate: Navigate }): ReactNode {
 					<li key={encounter.id} className="encounters__item">
 						<div className="encounters__main">
 							<strong className="encounters__name">{encounter.name}</strong>
-							<span className="encounters__summary">{encounterSummary(encounter) || 'No monsters'}</span>
+							<span className="encounters__summary">{encounterSummary(encounter, (id) => npcCharacters.find((character) => character.id === id)?.name) || 'No monsters'}</span>
 							<span className="encounters__xp">{xpText(encounter)}</span>
 						</div>
 						<div className="encounters__actions">

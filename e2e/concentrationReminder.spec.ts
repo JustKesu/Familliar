@@ -61,6 +61,21 @@ for (const width of [1366, 390]) {
   })
 }
 
+test('c: Stunned ends the spell, Prone does not (D506)', async ({ page }) => {
+  await open(page, cleric('conc-c'))
+  const toggle = async (name: string) => {
+    await page.getByRole('button', { name: '+ Add condition' }).click()
+    const drawer = page.getByRole('dialog', { name: 'Conditions' })
+    await drawer.getByRole('button', { name: `Toggle ${name}` }).click()
+    await drawer.getByRole('button', { name: 'Close' }).click()
+  }
+  await toggle('Prone')
+  expect(await stored(page)).toBe('Bless')
+  await toggle('Stunned')
+  await expect.poll(() => stored(page)).toBeNull()
+  await expect(page.locator('.sheet__status-conditions')).toContainText('Stunned')
+})
+
 test('b: Dismiss keeps the spell; healing, no concentration and 0 hit points show nothing', async ({ page }) => {
   await open(page, cleric('conc-b'))
   await change(page, 'Heal', 5)

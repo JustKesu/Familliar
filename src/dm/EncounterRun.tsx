@@ -23,7 +23,6 @@ import {
 	flipSave,
 	initiativeEntries,
 	isDown,
-	isIncapacitated,
 	isInLair,
 	nextTurn,
 	removeCondition,
@@ -55,7 +54,8 @@ import { AI_SUMMON_KEY, summonAction, summonedGroup, summonUse, withPossibleSumm
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, partyThresholds, uncountedNpcs } from '../encounters/encounterDifficulty'
 import { groupMonster, loadScaledMonsterData, type ScaledMonsterData } from '../encounters/scaleMonster'
 import { ENCOUNTER_STORAGE_KEY, EncounterStore, groupName, type Encounter, type EncounterGroup, type EncounterMember, type EncounterNpc } from '../encounters/encounterStore'
-import { addNpcCondition, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition } from '../encounters/npcCharacter'
+import { isIncapacitated } from '../conditions/conditions'
+import { addNpcCondition, concentrationSave, damageNpc, healNpc, npcConditions, npcCurrentHp, removeNpcCondition, type ConcentrationSave } from '../encounters/npcCharacter'
 import { classLine, loadNpcStats, slotLine, type NpcSave, type NpcStats } from '../encounters/npcStats'
 import { dropsToZero, regenerationDue, rollFortitude, type FortitudeSave, type Regeneration } from '../encounters/survival'
 import type { Character } from '../storage/character'
@@ -660,6 +660,30 @@ function FortitudeOptions({ save, name, onRoll, onStand, onDismiss }: { save: Fo
 	)
 }
 
+/** D506: D487's reminder in the fight; the DM rolls and ends the spell. */
+function ConcentrationOptions({ save, bonus, advantages, name, onRoll, onEnd, onDismiss }: { save: ConcentrationSave; bonus: number | null; advantages: string[]; name: string; onRoll: () => void; onEnd: () => void; onDismiss: () => void }): ReactNode {
+	return (
+		<span className="combat__save-options">
+			<span className="combat__sub">
+				DC {save.dc} CON save to keep Concentration on {save.spell} ({save.damage} damage taken).
+				{advantages.map((line) => ` ${line}.`)}
+				{save.total !== undefined && <strong>{` Rolled ${save.total}: ${save.total >= save.dc ? 'success' : 'failure'}`}</strong>}
+			</span>
+			{save.total === undefined && bonus !== null && (
+				<button type="button" aria-label={`Roll Concentration for ${name}`} onClick={onRoll}>
+					Roll {formatModifier(bonus)}
+				</button>
+			)}
+			<button type="button" aria-label={`End ${save.spell} for ${name}`} onClick={onEnd}>
+				End {save.spell}
+			</button>
+			<button type="button" aria-label={`Dismiss Concentration for ${name}`} onClick={onDismiss}>
+				×
+			</button>
+		</span>
+	)
+}
+
 interface Controls {
 	selected: Set<string>
 	toggle: (id: string) => void
@@ -785,6 +809,7 @@ interface NpcControls {
 	removeCondition: (info: NpcInfo, condition: string) => void
 	openSheet: ((characterId: string) => void) | undefined
 	remove: (npcId: string) => void
+	concentration: (info: NpcInfo) => ReactNode
 }
 
 function NpcRow({ info, initiative, current, controls, npcControls }: { info: NpcInfo; initiative: number; current: boolean; controls: Controls; npcControls: NpcControls }): ReactNode {
@@ -837,6 +862,8 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 		<>
 			<span className="combat__sub">{npc.cr !== null ? `NPC · CR ${npc.cr}` : `NPC · ${classLine(character)}`}</span>
 			{slots && <span className="combat__use-counts">{slots}</span>}
+			{character.play?.concentratingOn && <span className="combat__sub">Concentration: {character.play.concentratingOn.name}</span>}
+			{npcControls.concentration(info)}
 			{max === null && <span className="combat__sub combat__hp-unknown">Max HP unknown - set HP on the sheet</span>}
 		</>
 	)
@@ -931,6 +958,7 @@ function CombatScreen({
 	const [reminders, setReminders] = useState<Reminder[]>([])
 	const [regenerations, setRegenerations] = useState<RegenerationReminder[]>([])
 	const [fortitudes, setFortitudes] = useState<Record<string, FortitudeSave>>({})
+	const [concentrations, setConcentrations] = useState<Record<string, ConcentrationSave>>({})
 	const [confirmEnd, setConfirmEnd] = useState(false)
 	const [panelOpen, setPanelOpen] = useState(false)
 
@@ -1001,6 +1029,8 @@ function CombatScreen({
 			/>
 		)
 	}
+	const setConcentrationSave = (npcId: string, save: ConcentrationSave | null) =>
+		setConcentrations(({ [npcId]: _old, ...others }) => (save ? { ...others, [npcId]: save } : others))
 	const controls: Controls = { selected, toggle, combat, update, openStats, mobile, summonedLine, halfOnSuccess: onSuccess === 'half', fortitude }
 	const npcControls: NpcControls = {
 		removeCondition: (info, name) => {
@@ -1009,6 +1039,31 @@ function CombatScreen({
 			update((c) => setConditionRounds(c, [info.npc.id], name, null))
 		},
 		openSheet,
+		concentration: ({ npc, character, stats, label }) => {
+			const save = concentrations[npc.id]
+			// The spell may have ended or changed on the sheet since the hit.
+			if (!save || character?.play?.concentratingOn?.name !== save.spell) return null
+			const bonus = stats?.saves.con.bonus ?? null
+			const advantages = stats?.concentrationAdvantages ?? []
+			const roll = () => {
+				if (bonus === null) return
+				const d20 = combat.adv[npc.id] || advantages.length > 0 ? Math.max(rollD20(), rollD20()) : rollD20()
+				setConcentrationSave(npc.id, { ...save, total: d20 + bonus })
+			}
+			return (
+				<ConcentrationOptions
+					save={save}
+					bonus={bonus}
+					advantages={advantages}
+					name={label}
+					onRoll={roll}
+					onEnd={() => {
+						if (writeNpcs((store) => store.setConcentration(character.id, null))) setConcentrationSave(npc.id, null)
+					}}
+					onDismiss={() => setConcentrationSave(npc.id, null)}
+				/>
+			)
+		},
 		remove: (npcId) => {
 			const acting = combat.order[combat.turn]
 			const after = removeNpc(npcId)
@@ -1041,6 +1096,10 @@ function CombatScreen({
 			for (const info of selectedNpcs) damageNpc(store, info.character, info.max, damageTaken(combat, info.npc.id, amountValue, saveChosen, onSuccess))
 		})
 		if (!written) return
+		for (const { npc, character, max } of selectedNpcs) {
+			const save = concentrationSave(character, max, damageTaken(combat, npc.id, amountValue, saveChosen, onSuccess))
+			if (save) setConcentrationSave(npc.id, save)
+		}
 		const evades = (id: string) => activeEvasion(members.get(id), combat) !== null
 		const damaged = applyDamage(combat, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id), evades)
 		const { combat: after, saves } = dropsToZero(combat, damaged, monsterIds, (id) => members.get(id)?.monster, maxOf, (id) => damageTaken(combat, id, amountValue, saveChosen, onSuccess, evades(id)))

@@ -31,7 +31,7 @@ import type {
 	FeatChoiceDetails,
 	SpentSpellSlots,
 } from './character'
-import { CONDITION_NAMES, MAX_EXHAUSTION } from '../conditions/conditions'
+import { CONDITION_NAMES, isIncapacitated, MAX_EXHAUSTION } from '../conditions/conditions'
 import {
 	CURRENT_SCHEMA_VERSION,
 	isConsistentLevelOrder,
@@ -1341,7 +1341,8 @@ export class CharacterStore {
 		if (conditions.some((name) => !known.includes(name)) || new Set(conditions).size !== conditions.length) {
 			throw new Error(`Invalid conditions: ${conditions.join(', ')}`)
 		}
-		this.writePlay(id, { conditions })
+		// D506: Incapacitated breaks Concentration.
+		this.writePlay(id, { conditions, ...(isIncapacitated(conditions) ? { concentratingOn: undefined } : {}) })
 	}
 
 	/** Sets the Exhaustion level (R12, D214): a whole number 0–6, 0 clears the field. */

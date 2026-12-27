@@ -1,14 +1,17 @@
 import { ABILITIES } from '../abilities/abilityScores'
 import { computeArmourClass } from '../calculation/armourClass'
 import { computeInitiative } from '../calculation/initiative'
+import { characterFeats } from '../calculation/featEffects'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { totalCharacterLevel } from '../calculation/characterLevel'
 import { computeSavingThrows } from '../calculation/savingThrows'
 import { characterSpellSlotMaxima, spentSpellSlotsWithinMaxima, type CharacterSpellSlotMaxima } from '../calculation/spellSlots'
+import { heldInvocations } from '../featAsi/featInstances'
 import { loadCharacterMaxHp } from '../hitPoints/hpDefault'
 import { loadItemRefs } from '../inventory/inventoryData'
 import type { AbilityKey } from '../monsters/monsterData'
 import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from '../sheet/armourClassData'
+import { concentrationSaveAdvantageLines } from '../sheet/concentrationSaveAdvantages'
 import { loadCombinedSpells } from '../sheet/combinedSpells'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
@@ -31,6 +34,8 @@ export interface NpcStats {
 	saves: Record<AbilityKey, NpcSave>
 	maxHp: number | null
 	slots: CharacterSpellSlotMaxima | null
+	/** Lines of the feats and invocations that give Advantage on a save to keep Concentration. */
+	concentrationAdvantages: string[]
 }
 
 export async function loadNpcStats(character: Character): Promise<NpcStats> {
@@ -71,6 +76,7 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		saves,
 		maxHp: maxHp.status === 'known' ? maxHp.value : null,
 		slots: slots.status === 'known' ? slots.value : null,
+		concentrationAdvantages: concentrationSaveAdvantageLines(heldInvocations(character), characterFeats(character, feats)).filter((line) => line.includes('Concentration')),
 	}
 }
 

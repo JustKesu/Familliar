@@ -224,3 +224,54 @@ test.describe('phone', () => {
     await expect(page.getByRole('list', { name: 'Turn order' })).toBeVisible()
   })
 })
+
+for (const width of [1366, 390]) {
+  test(`D506: a concentrating NPC owes a save after damage and loses the spell when Paralyzed, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const concentrating = { ...npc('n-mira', 'Mira'), play: { concentratingOn: { name: 'Hold Person', source: 'XPHB' } } }
+    const combat = {
+      round: 1,
+      turn: 0,
+      order: [{ kind: 'npc', npcId: 'e-mira', initiative: 15, bonus: 2 }, { kind: 'member', groupId: 'g-wolf', memberId: 'w1', initiative: 10, bonus: 2 }],
+      hp: {},
+      conditions: {},
+      adv: {},
+      saveResults: {},
+    }
+    await seed(page, encounter({ npcs: [{ id: 'e-mira', characterId: 'n-mira', name: 'Mira', cr: '1' }], combat }))
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHARACTERS, JSON.stringify([concentrating])])
+    await page.goto(`/#/dm/encounter/${ID}/run`)
+    const mira = row(page, 'Mira')
+    const spell = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!)[0].play?.concentratingOn?.name ?? null, CHARACTERS)
+    const damage = async (amount: number) => {
+      await page.getByRole('spinbutton', { name: 'Amount' }).fill(String(amount))
+      await page.getByRole('button', { name: 'Damage', exact: true }).click()
+    }
+    await expect(mira).toContainText('Concentration: Hold Person')
+    await page.getByRole('checkbox', { name: 'Select Mira' }).check()
+    await damage(4)
+    await expect(mira).toContainText('DC 10 CON save to keep Concentration on Hold Person (4 damage taken).')
+    await mira.getByRole('button', { name: 'Roll Concentration for Mira' }).click()
+    await expect(mira).toContainText(/Rolled \d+: (success|failure)/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    expect(await spell()).toBe('Hold Person')
+    await mira.getByRole('button', { name: 'End Hold Person for Mira' }).click()
+    await expect(mira).not.toContainText('Concentration')
+    expect(await spell()).toBeNull()
+
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHARACTERS, JSON.stringify([concentrating])])
+    await page.reload()
+    await expect(mira).toContainText('Concentration: Hold Person')
+    await page.getByRole('checkbox', { name: 'Select Mira' }).check()
+    await page.getByRole('combobox', { name: 'Add condition' }).selectOption('Paralyzed')
+    await expect(mira).toContainText('Paralyzed')
+    await expect(mira).not.toContainText('Concentration')
+    expect(await spell()).toBeNull()
+  })
+}
+
+test('the encounter list names the NPCs of a fight', async ({ page }) => {
+  await seed(page, encounter({ groups: [], npcs: [{ id: 'e-mira', characterId: 'n-mira', name: 'Old name', cr: '1' }] }))
+  await page.goto('/#/dm')
+  await expect(page.locator('.encounters__summary')).toHaveText('Mira')
+})
