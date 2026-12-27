@@ -1,5 +1,7 @@
 import type { Ability } from '../abilities/abilityScores'
+import { hasArmorModel } from '../armorer/armorModel'
 import { computeProficiencies, extractFeatProficiencyEntries } from '../calculation/proficiencies'
+import { isMonkWeapon } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { loadNpcStats } from '../encounters/npcStats'
 import { plainName } from '../encounters/trackedUses'
@@ -18,6 +20,7 @@ import {
 	loadItemRefs,
 	type ItemRef,
 } from '../inventory/inventoryData'
+import { heldKenseiWeapons } from '../kensei/kensei'
 import type { Character, CharacterInventoryItem } from '../storage/character'
 import { isProficientWithWeapon, weaponProficiencyGrantsFor } from '../weapons/weaponProficiency'
 import type { NamePicker } from './namePicker'
@@ -306,7 +309,9 @@ export async function equipNpc(character: Character, originFeat: FeatRef | null,
 
 	// XPHB Martial Arts and Unarmored Movement end with armour or a shield.
 	const armoured = className !== 'Monk'
-	const suits = armoured ? carried.filter((item) => armourCategoryOf(item) !== null && !(item.strength && modifiers.strength < Math.floor((Number(item.strength) - 10) / 2))) : []
+	// D486: the Arcane Armor has no Strength requirement.
+	const anyStrength = hasArmorModel(character.classes) && character.play?.armorModel !== undefined
+	const suits = armoured ? carried.filter((item) => armourCategoryOf(item) !== null && !(!anyStrength && item.strength && modifiers.strength < Math.floor((Number(item.strength) - 10) / 2))) : []
 	let dressed = base
 	let bestAc = (await loadNpcStats({ ...character, inventory: base })).ac ?? 0
 	for (const suit of suits) {
@@ -318,7 +323,10 @@ export async function equipNpc(character: Character, originFeat: FeatRef | null,
 		}
 	}
 
-	const weapons = carried.filter((item) => isWeapon(item) && !isConsumable(item)).sort((a, b) => weaponScore(b, modifiers) - weaponScore(a, modifiers))
+	// D494: any other weapon in a Monk's hand switches Martial Arts off, for Unarmed Strikes too.
+	const kensei = heldKenseiWeapons(character.classes, character.kenseiWeapons).map((pick) => pick.name)
+	const usable = (item: ItemRef) => armoured || isMonkWeapon(item, kensei)
+	const weapons = carried.filter((item) => isWeapon(item) && !isConsumable(item) && usable(item)).sort((a, b) => weaponScore(b, modifiers) - weaponScore(a, modifiers))
 	const shield = armoured ? carried.filter(isShield).sort((a, b) => (itemMagicBonusOf(b) ?? 0) - (itemMagicBonusOf(a) ?? 0))[0] : undefined
 	const weapon = shield && !(weapons[0] && isMagicItem(weapons[0])) ? (weapons.find((item) => handsRequiredOf(item, undefined) === 1) ?? weapons[0]) : weapons[0]
 	if (weapon) dressed = equipped(dressed, weapon, resolve)

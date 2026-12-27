@@ -237,7 +237,7 @@ function hasProperty(weapon: ResolvedWeapon, property: string): boolean {
  * Martial Melee weapon with the Light property. Melee is the type code "M"
  * (docs/DATA.md). Never taken from the feature's prose.
  */
-function isMonkWeapon(weapon: ResolvedWeapon, kenseiWeapons: readonly string[]): boolean {
+export function isMonkWeapon(weapon: ResolvedWeapon, kenseiWeapons: readonly string[]): boolean {
 	// D344, XGE: "Weapons of the chosen types are monk weapons for you."
 	if (kenseiWeapons.includes(weapon.name)) return true
 	if (weapon.typeCode !== MELEE_TYPE_CODE) return false

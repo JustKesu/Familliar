@@ -35,14 +35,14 @@ function encounter(npcs: unknown[] = []) {
   }
 }
 
-async function seed(page: Page, enc = encounter()): Promise<void> {
+async function seed(page: Page, enc = encounter(), npc: unknown = mira): Promise<void> {
   await page.goto('/')
   await page.evaluate(
     ([c, cv, e, ev]) => {
       localStorage.setItem(c, cv)
       localStorage.setItem(e, ev)
     },
-    [CHARACTERS, JSON.stringify([mira]), ENCOUNTERS, JSON.stringify({ schemaVersion: 3, encounters: [enc] })],
+    [CHARACTERS, JSON.stringify([npc]), ENCOUNTERS, JSON.stringify({ schemaVersion: 3, encounters: [enc] })],
   )
 }
 
@@ -85,6 +85,18 @@ test('NPC-3 d: an NPC stored with no CR keeps it empty', async ({ page }) => {
   await expect(page.getByRole('combobox', { name: 'Mira CR' })).toHaveValue('')
   await expect(page.getByText('1 NPC without CR not counted', { exact: true })).toBeVisible()
   await expect(page.locator('.encounter-difficulty__total')).toHaveText('50 XP')
+})
+
+test('D519: an attack a subclass gives counts in the estimate', async ({ page }) => {
+  /* Bard 6, CON 13, CHA 15: HP 39, AC 12 → defence CR 1/4. Magic Coin 2d12 = 13 at +5 → offence CR 1 and one step up; unarmed alone would be CR 0. */
+  await seed(page, encounter(), {
+    ...mira,
+    classes: [{ className: 'Bard', classSource: 'XPHB', subclass: 'College of Mercantile', level: 6 }],
+    abilityScores: { method: 'standardArray', scores: { strength: 8, dexterity: 14, constitution: 13, intelligence: 10, wisdom: 12, charisma: 15 } },
+    inventory: [],
+  })
+  await page.goto('/#/dm/npcs')
+  await expect(badge(page)).toHaveAttribute('title', /the sheet gives CR 1 \(DMG 2014 method: defence CR 1\/4, offence CR 2,/)
 })
 
 test.describe('phone', () => {

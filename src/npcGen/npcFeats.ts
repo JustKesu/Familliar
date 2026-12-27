@@ -1,4 +1,5 @@
 import { ABILITIES, type Ability } from '../abilities/abilityScores'
+import { upgradesHeldSkill } from '../calculation/featEffects'
 import { ALL_SKILLS } from '../classSkills/classSkillData'
 import {
 	featAbilityChoiceOptions,
@@ -130,7 +131,13 @@ export async function npcFeatDetails(feat: FeatRef, entry: FeatEntry | undefined
 	if (choice) {
 		const { shape } = choice
 		shape.fixedSkills.forEach((skill) => held.skills.add(skill))
-		const skills = shape.skills ? picker.pick(`Skills from ${feat.name}`, shape.skills.from.filter((skill) => !held.skills.has(skill)), shape.skills.count) : []
+		const label = `Skills from ${feat.name}`
+		const upgradable = upgradesHeldSkill(feat) ? (shape.skills?.from ?? []).filter((skill) => held.skills.has(skill) && !held.expertise.has(skill)) : []
+		const fresh = (shape.skills?.from ?? []).filter((skill) => !held.skills.has(skill))
+		// D501: Keen Mind or Observant turns a held skill into Expertise; taken when it had one before or no new skill is left.
+		const offered = [...fresh, ...upgradable.filter((skill) => fresh.length === 0 || picker.hadAt(label).includes(skill))]
+		const skills = shape.skills ? picker.pick(label, offered, shape.skills.count) : []
+		skills.filter((skill) => upgradable.includes(skill)).forEach((skill) => held.expertise.add(skill))
 		skills.push(...picker.pick(`Skills from ${feat.name}`, shape.skillsOrTools > 0 ? ALL_SKILLS.filter((skill) => !held.skills.has(skill)) : [], shape.skillsOrTools))
 		skills.forEach((skill) => held.skills.add(skill))
 		const tools = shape.tools ? picker.pick(`Tools from ${feat.name}`, withoutHeld(choice.toolOptions, held.tools), shape.tools.count) : []

@@ -6959,3 +6959,15 @@ Magic Resistance u monster. Rozhodne DM.
 (e) Stav, proti kterému je NPC imunní, má štítek „immune“. Imunita s podmínkou (Aura of Courage) se nehlásí, jako u monster.
 (f) Řádek NPC na 0 HP píše death savy, Stable nebo Dead. Házejí se dál na sheetu.
 (g) Připomínka Concentration na sheetu už neukazuje výhodu na death savy z featu Durable, na tenhle hod nemá vliv.
+
+## D519 — NPC z věty a odhad CR dohnaly sheet
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D439, D476, D486, D488, D494, D501 a D504.
+(a) Monk z věty dostane do ruky jen Monk weapon (u Kensei i zvolenou zbraň). Dřív často držel Shortbow a tím si vypnul Martial Arts.
+(b) Armorer z věty si vezme těžkou zbroj i bez potřebné Strength, Arcane Armor ji nevyžaduje.
+(c) Observant a Keen Mind u postavy z věty: když už umí všechny nabízené dovednosti, dostane v jedné Expertise. Dřív volba zůstala prázdná.
+(d) Odhad CR a odhad souboje počítají útoky podtříd podle ceny: Radiant Sun Bolt a Spirit Strike za útok, Magic Coin za akci, ty za Bonus
+Action (Archer, Tentacle of the Deeps) ne. Claws (Path of the Beast) mají o útok víc.
+(e) Booming Blade a Green-Flame Blade se počítají jako jeden zásah nejlepší zbraní na blízko v ruce a kostky navíc podle úrovně.
+(f) Odhad souboje počítá všechny paprsky Scorching Ray a výboje Spellfire Flare, dřív jen jeden.
+(g) Rysy jako Sneak Attack a Rage se dál nepočítají (D439), CR hlídá spodní hranice podle úrovně (D475).

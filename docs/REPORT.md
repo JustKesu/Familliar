@@ -1,29 +1,29 @@
-# Report: an NPC in the DM's fight has the save advantages, immunities and death saves of its sheet (27. 12. 2026)
+# Report: NPCs from a sentence and the CR estimate catch up with the sheet (27. 12. 2026)
 
-Task: find where the fight and the sheet disagree for characters and NPCs with a class, fix the clear cases.
+Task: check whether `buildNpc` and the CR estimate miss anything the sheet can do since D486 to D517, fix the clear cases.
 
-Changed (D517):
-- New `src/sheet/saveAdvantages.ts` + `saveAdvantageTypes.ts`: the lines under Saving Throws, the Concentration reminder and the condition
-  immunities are put together once; `CharacterSheet` and `loadNpcStats` both call it. The class and species tables say which abilities a line
-  covers and whether it always applies.
-- Fight, "Roll saves": a certain advantage rolls two d20 (`npcSaveMode`, `rollSaves` got `advantageOf`), a conditional one offers the second
-  d20 after a failure (`NpcSaveOptions`), Restrained cancels Danger Sense.
-- Fight: Life Essence and Armored Focus in the Concentration reminder, "immune" on condition chips, death saves / Stable / Dead in the row.
-- Sheet: the Concentration reminder no longer lists Durable's Advantage on Death Saving Throws.
+How: every subclass built at levels 3, 9 and 17 and its attack lines read for warnings; every feat built on two classes and its picks counted;
+`loadNpcTurns` compared with the calls in `CharacterSheet`.
 
-Compared by reading the code and already the same: AC, save bonuses, initiative, max HP, slots, Evasion (same calculation calls).
-No saved data changed, schemas stay at 85 and 9.
+Changed (D519):
+- `npcGear.ts`: a Monk holds only a Monk weapon (all 9 subclasses, built with a Soldier background, held a Shortbow, Martial Arts was off);
+  an Armorer ignores the Strength requirement of heavy armour.
+- `npcFeats.ts`, `buildNpc.ts`: Observant / Keen Mind with no new skill left upgrade a held one, which then leaves the Expertise pool.
+- `npcCr.ts`: subclass spell attacks (`uses` in `subclassWeapons.ts`), the extra claw attack, Booming Blade and Green-Flame Blade with
+  the weapon in hand, every ray of Scorching Ray and Spellfire Flare (`hitCountAtSlot`).
 
-Verified: typecheck, validate-data, unit tests (4488 passed), full e2e on 4 workers (1260 passed in 8.7 minutes, none flaky; TESTING.md now
-recommends it). New `e2e/dmNpcSheetEffects.spec.ts` at 1366, 390 and 360 px, looked at on screenshots at 1366 and 360 px.
+No saved data changed, schemas stay at 85 and 9. NPCs already saved keep their gear; their CR estimate is worked out again, a CR stored in
+an encounter stays.
+
+Verified: typecheck, validate-data, unit tests (4495 passed), full e2e on 4 workers (1261 passed in 8.3 minutes). After merging the parallel
+D518 (magic items and saves): typecheck, unit tests and validate-data again, plus the e2e files both changes touch.
 
 Rozhodnutí v kódu:
-- All of D517 was chosen by Claude. It follows D470, D489 and D512; D482 (c) "an advantage is only written" now holds for the sheet only.
-- Conditional lines are offered on every ability the text does not limit, so a failed Dexterity save of an elf also offers Fey Ancestry.
+- All of D519 was chosen by Claude. Sneak Attack, Rage and the like stay out of the estimate (D439, D475).
+- Bonus Action attacks are not counted, like bonus action spells (D476 c).
 
 Left as it is:
-- Resistances of an NPC are only on its sheet (≡ in the row). Damage in a fight has no type, for monsters either.
-- `docs/QUESTIONS.md` still asks about the 9 to 10 minute e2e. 4 workers save about a minute, the question stays with the user.
-- Players in a fight are a name and an initiative number (D434), so there is nothing to compare.
+- True Strike is not in the estimate: the sheet gives it no attack line either.
+- Magic Coin's extra 1 bludgeoning is not in the average, like the extra dice of Lifedrinker.
 
 Manual browser check for the user: none needed.

@@ -5,7 +5,7 @@ import { totalCharacterLevel } from '../calculation/characterLevel'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting } from '../calculation/spellcasting'
 import { characterSpellSlotMaxima } from '../calculation/spellSlots'
-import { subclassWeapons } from '../calculation/subclassWeapons'
+import { extraAttacksWith, subclassSpellAttacks, subclassSpellAttackUses, subclassWeapons } from '../calculation/subclassWeapons'
 import { averageOf, computeAttacksPerAction, computeWeaponAttacks, unarmedStrikeOptions, type AttackDamage } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { heldInvocations } from '../featAsi/featInstances'
@@ -18,10 +18,11 @@ import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildBracersOfArcheryBonus, buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
 import { itemSpellActionRows, itemSpells as buildItemSpells } from '../sheet/itemSpellRows'
 import { pactWeaponInvocations } from '../sheet/pactWeapon'
-import { casterFor, hasAgonizingBlast, spellActionData, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
+import { attacksWithWeapon, casterFor, hasAgonizingBlast, spellActionData, spellActionRows, toCaster, type SpellActionData } from '../sheet/spellActionRowData'
 import { spellEntryKey } from '../sheet/SpellList'
 import { loadFeatEffectEntries, loadSpellcastingAbilityClassData } from '../sheet/sheetData'
 import { buildHeldWeapons, loadWeaponAttackData } from '../sheet/weaponAttackData'
+import { hitCountAtSlot } from '../spells/spellAtSlot'
 import { findSpellDetail } from '../spells/spellDetailData'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import type { Character } from '../storage/character'
@@ -177,7 +178,14 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const pactKeys = new Set(held.filter((row) => row.pactWeapon).map((row) => row.key))
 	for (const attack of attacks) {
 		if (attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
-		options.push({ dpr: weaponAverage(attack.damage.value) * (pactKeys.has(attack.key) ? pactCount : count), bonus: attack.toHit.value, kind: 'attack' })
+		options.push({ dpr: weaponAverage(attack.damage.value) * ((pactKeys.has(attack.key) ? pactCount : count) + extraAttacksWith(attack.key)), bonus: attack.toHit.value, kind: 'attack' })
+	}
+
+	// D519: the same attack lines the sheet adds (D504); a Bonus Action one comes on top of a turn, so it is no turn of its own.
+	for (const attack of subclassSpellAttacks(character, weaponData.martialArtsDie, feats, bonuses.spellAttack, itemAbilityGrants)) {
+		const uses = subclassSpellAttackUses(attack.key)
+		if (uses === 'bonus' || attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
+		options.push({ dpr: weaponAverage(attack.damage.value) * (uses === 'attack' ? count : 1), bonus: attack.toHit.value, kind: 'attack' })
 	}
 
 	const known = <T>(result: { status: 'known'; value: T[] } | { status: 'unknown' }): T[] => (result.status === 'known' ? result.value : [])
@@ -210,8 +218,20 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 		subclassEntries,
 		agonizingBlast,
 	)
+	const heldKeys = new Set(buildHeldWeapons(inventory, itemRefs).map((row) => row.key))
+	/** The one hit Booming Blade and Green-Flame Blade make, with the best melee weapon in hand. */
+	const heldMelee = attacks.reduce<NpcOffence | null>((best, attack) => {
+		if (attack.kind !== 'melee' || !heldKeys.has(attack.key) || attack.toHit.status !== 'known' || attack.damage.status !== 'known') return best
+		const dpr = weaponAverage(attack.damage.value)
+		return best === null || dpr > best.dpr ? { dpr, bonus: attack.toHit.value, kind: 'attack' } : best
+	}, null)
 	for (const spell of rows) {
 		if (spell.level !== 0 || spell.unresolved) continue
+		if (attacksWithWeapon(spell)) {
+			const onHit = diceLineAverage(/^(.+) \w+ damage on hit$/.exec(spell.damage.find((line) => line.endsWith(' damage on hit')) ?? '')?.[1] ?? '')
+			if (onHit !== null && heldMelee) options.push({ ...heldMelee, dpr: heldMelee.dpr + onHit })
+			continue
+		}
 		const average = cantripAverage(spell)
 		if (average === null) continue
 		if (spell.attack) options.push({ dpr: average, bonus: spell.attack.bonus, kind: 'attack' })
@@ -230,7 +250,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 			const roll = row?.attack ? { bonus: row.attack.bonus, kind: 'attack' as const } : row?.save ? { bonus: row.save.dc, kind: 'save' as const } : null
 			if (!row || !roll) continue
 			const averages = row.damage.map((line) => diceLineAverage(line) ?? 0)
-			const dpr = ALL_ROLLS_IN_ONE_HIT.includes(entry.name) ? averages.reduce((sum, average) => sum + average, 0) : Math.max(0, ...averages)
+			const dpr = ALL_ROLLS_IN_ONE_HIT.includes(entry.name) ? averages.reduce((sum, average) => sum + average, 0) : Math.max(0, ...averages) * hitCountAtSlot(detail, slotLevel)
 			const area = (detail.areaTags ?? []).some((tag) => tag !== 'ST' && tag !== 'MT')
 			if (dpr > 0 && (best === null || dpr * (area ? 2 : 1) > best.dpr * (best.area ? 2 : 1))) best = { dpr, ...roll, area }
 		}

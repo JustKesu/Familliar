@@ -16,6 +16,8 @@ interface SubclassWeapon {
 	weapon: ResolvedWeapon
 	magic?: true
 	notes: readonly string[]
+	/** Attacks the Attack action gives on top of its usual number (D519). */
+	extraAttacks?: number
 }
 
 const RAGING = 'Only while your Rage is active, one form per Rage'
@@ -43,6 +45,7 @@ export const SUBCLASS_WEAPONS: readonly SubclassWeapon[] = [
 		label: 'Claws (Form of the Beast)',
 		weapon: { name: 'Claws', source: 'TCE', typeCode: 'M', weaponCategory: 'simple', dmg1: '1d6', dmgTypeFull: 'slashing' },
 		notes: [RAGING, 'Once on each of your turns, the Attack action with a claw gives one more claw attack'],
+		extraAttacks: 1,
 	},
 	{
 		className: 'Barbarian',
@@ -53,9 +56,15 @@ export const SUBCLASS_WEAPONS: readonly SubclassWeapon[] = [
 	},
 ]
 
+const subclassWeaponKey = (weapon: ResolvedWeapon): string => `subclass-weapon-${weapon.name}`
+
+export function extraAttacksWith(attackKey: string): number {
+	return SUBCLASS_WEAPONS.find(({ weapon }) => subclassWeaponKey(weapon) === attackKey)?.extraAttacks ?? 0
+}
+
 export function subclassWeapons(character: Character): HeldWeapon[] {
 	return SUBCLASS_WEAPONS.filter(({ className, subclass }) => hasSubclass(character, className, subclass, 3)).map(({ label, weapon, magic, notes }) => ({
-		key: `subclass-weapon-${weapon.name}`,
+		key: subclassWeaponKey(weapon),
 		name: weapon.name,
 		source: weapon.source,
 		weapon,
@@ -80,6 +89,8 @@ interface SubclassSpellAttack {
 	damageType: string
 	extraDamage?: string
 	notes: readonly string[]
+	/** What it costs: one attack of the Attack action, the whole action, or a Bonus Action (D519). */
+	uses: 'attack' | 'action' | 'bonus'
 }
 
 /** D504: spell attacks a subclass feature gives without casting a spell; all stand in prose only. */
@@ -93,6 +104,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		dice: (_level, die) => die,
 		addsModifier: true,
 		damageType: 'radiant',
+		uses: 'attack',
 		notes: ['Ranged spell attack, usable for any attack of the Attack action', '1 Focus Point: two more as a Bonus Action'],
 	},
 	{
@@ -104,6 +116,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		dice: (_level, die) => die,
 		addsModifier: true,
 		damageType: 'force',
+		uses: 'attack',
 		notes: ['Melee spell attack in place of an Unarmed Strike'],
 	},
 	{
@@ -116,6 +129,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		addsModifier: false,
 		damageType: 'thunder',
 		extraDamage: '1 bludgeoning',
+		uses: 'action',
 		notes: ['Ranged spell attack, a Magic action'],
 	},
 	{
@@ -127,6 +141,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		dice: (level) => (level >= 10 ? '2d8' : '1d8'),
 		addsModifier: true,
 		damageType: 'radiant',
+		uses: 'bonus',
 		notes: ['Ranged spell attack, a Bonus Action, only while the Archer constellation is active'],
 	},
 	{
@@ -138,9 +153,16 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		dice: (level) => (level >= 10 ? '2d8' : '1d8'),
 		addsModifier: false,
 		damageType: 'cold',
+		uses: 'bonus',
 		notes: ['Melee spell attack against a creature within 10 ft. of the tentacle, a Bonus Action', 'A creature hit has its Speed reduced by 10 ft. until your next turn'],
 	},
 ]
+
+const spellAttackKey = (name: string): string => `subclass-attack-${name}`
+
+export function subclassSpellAttackUses(attackKey: string): SubclassSpellAttack['uses'] | undefined {
+	return SUBCLASS_SPELL_ATTACKS.find(({ name }) => spellAttackKey(name) === attackKey)?.uses
+}
 
 export function subclassSpellAttacks(
 	character: Character,
@@ -154,7 +176,7 @@ export function subclassSpellAttacks(
 		const dice = row.dice(level, martialArtsDie)
 		// The Monk table is still loading.
 		if (dice === null) return []
-		const base = { key: `subclass-attack-${row.name}`, name: row.name, kind: 'spell' as const, range: row.range, notes: [...row.notes], abilityChoice: null }
+		const base = { key: spellAttackKey(row.name), name: row.name, kind: 'spell' as const, range: row.range, notes: [...row.notes], abilityChoice: null }
 		const numbers = computeAbilitySpellcasting(character, row.ability, feats, itemBonuses, [], itemAbilityGrants, row.className)
 		if (numbers.status === 'unknown') return [{ ...base, toHit: numbers, damage: numbers }]
 		const { spellAttackBonus, spellAttackBreakdown } = numbers.value

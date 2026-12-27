@@ -149,6 +149,45 @@ describe('NPC numbers for the estimate from the sheet calculations (D439)', () =
 		expect((await loadNpcTurns(wizard)).spells.map((turn) => turn.dpr)).toEqual([dpr])
 	}, 30000)
 
+	const CASTER = { strength: 8, dexterity: 14, constitution: 13, intelligence: 15, wisdom: 12, charisma: 10 }
+
+	it('D519: every ray of Scorching Ray counts, one more per slot level', async () => {
+		const wizard = seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 5 }], CASTER, {
+			spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name: 'Scorching Ray', source: 'XPHB' }] }],
+		})
+		// Slots 4 / 3 / 2: none at level 1, three rays of 2d6 at level 2, four at level 3.
+		expect((await loadNpcTurns(wizard)).spells).toEqual([21, 21, 21, 28, 28].map((dpr) => ({ dpr, bonus: 5, kind: 'attack', area: false })))
+	}, 30000)
+
+	it('D519: Booming Blade is one hit of the weapon in hand with the extra dice of its level', async () => {
+		const wizard = (level: number, inventory: unknown[]) =>
+			seed([{ className: 'Wizard', classSource: 'XPHB', subclass: null, level }], CASTER, {
+				spellChoices: [{ className: 'Wizard', classSource: 'XPHB', spells: [{ name: 'Booming Blade', source: 'TCE' }] }],
+				inventory,
+			})
+		const dagger = [{ name: 'Dagger', source: 'XPHB', quantity: 1, equipped: 'held' }]
+		// Dagger 1d4 + 2 = 4.5; on a hit nothing more at level 1, 1d8 at 5, 2d8 at 11.
+		expect(await loadNpcOffence(wizard(1, dagger))).toEqual({ dpr: 4.5, bonus: 4, kind: 'attack' })
+		expect(await loadNpcOffence(wizard(5, dagger))).toEqual({ dpr: 9, bonus: 5, kind: 'attack' })
+		expect(await loadNpcOffence(wizard(11, dagger))).toEqual({ dpr: 13.5, bonus: 6, kind: 'attack' })
+		expect((await loadNpcOffence(wizard(5, [])))?.dpr).toBeLessThan(1)
+	}, 30000)
+
+	it('D519: subclass attacks count by what they cost: Magic Coin an action, Radiant Sun Bolt an attack, a Bonus Action one not at all', async () => {
+		const offence = (className: string, subclass: string, level: number) => loadNpcOffence(seed([{ className, classSource: 'XPHB', subclass, level }], { ...CASTER, charisma: 15, intelligence: 10 }))
+		// 2d12 at Bard 6; charisma +2 and proficiency +3.
+		expect(await offence('Bard', 'College of Mercantile', 6)).toEqual({ dpr: 13, bonus: 5, kind: 'attack' })
+		// 1d8 + 2, two attacks.
+		expect(await offence('Monk', 'Way of the Sun Soul', 5)).toEqual({ dpr: 13, bonus: 5, kind: 'attack' })
+		expect((await offence('Druid', 'Circle of the Stars', 5))?.dpr).toBeLessThan(1)
+	}, 30000)
+
+	it('D519: the claws of the Path of the Beast give one more attack', async () => {
+		const barbarian = seed([{ className: 'Barbarian', classSource: 'XPHB', subclass: 'Path of the Beast', level: 5 }], { ...CASTER, strength: 15, intelligence: 8 })
+		// Claws 1d6 + 2 three times beat Bite 1d8 + 2 twice.
+		expect(await loadNpcOffence(barbarian)).toEqual({ dpr: 16.5, bonus: 5, kind: 'attack' })
+	}, 30000)
+
 	it('reads the dice lines of leveled spells', () => {
 		expect(['8d6', '10d6 + 40', '1d8 − 1', '1d8 + mod', '2d8 + 2×1d6'].map(diceLineAverage)).toEqual([28, 75, 3.5, 4.5, 16])
 		expect(diceLineAverage('half the damage')).toBeNull()

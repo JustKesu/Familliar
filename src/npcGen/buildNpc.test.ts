@@ -159,6 +159,37 @@ describe('buildNpc', () => {
 		expect(input.currentHp).toBe(58)
 	})
 
+	it('puts only a Monk weapon in the hand of a Monk, so Martial Arts stays on (D494, D519)', async () => {
+		// The Soldier brings a Shortbow, which scores best on its dice.
+		const monk = { className: 'Monk', level: 5, background: { name: 'Soldier', source: 'XPHB' }, abilityPriority: ['dexterity', 'wisdom', 'constitution', 'strength', 'intelligence', 'charisma'] as Ability[] }
+		const held = async (name: string, wanted: string[] = []) => (await buildNpc(plan({ ...monk, wanted, subclass: await subclassOf('Monk', 'XPHB', name) }))).input.inventory!.filter((item) => item.equipped).map((item) => item.name)
+		const open = await held('Warrior of the Open Hand')
+		expect(open).toHaveLength(1)
+		expect(open).not.toContain('Shortbow')
+		expect(await held('Way of the Kensei', ['Shortbow'])).toEqual(['Shortbow'])
+	})
+
+	it('lets an Armorer wear heavy armour without the Strength for it (D486, D519)', async () => {
+		const kept = { items: [{ name: 'Plate Armor', source: 'XPHB', quantity: 1 }], feats: [] }
+		const armorer = await buildNpc(plan({ className: 'Artificer', classSource: 'EFA', level: 3, kept, subclass: await subclassOf('Artificer', 'EFA', 'Armorer') }))
+		expect(armorer.input.inventory!.find((item) => item.name === 'Plate Armor')?.equipped).toBe('worn')
+		const fighter = await buildNpc(plan({ className: 'Fighter', level: 3, kept, subclass: await subclassOf('Fighter', 'XPHB', 'Champion') }))
+		expect(fighter.input.inventory!.find((item) => item.name === 'Plate Armor')?.equipped).toBeUndefined()
+	})
+
+	it('turns a held skill into Expertise when Observant has no new one to give, and keeps it on a rebuild (D501, D519)', async () => {
+		const rogue = { className: 'Rogue', level: 4, subclass: await subclassOf('Rogue', 'XPHB', 'Thief'), background: { name: 'Acolyte', source: 'XPHB' } }
+		const observant = (input: Partial<Character>) => input.featAsiChoices!.flatMap((choice) => (choice.kind === 'feat' && choice.name === 'Observant' ? (choice.proficiencies?.skills ?? []) : []))
+		const { input } = await buildNpc(plan({ ...rogue, wanted: ['Observant', 'investigation', 'perception'] }))
+		const [skill] = observant(input)
+		expect(['insight', 'investigation', 'perception']).toContain(skill)
+		const expertise = (input.expertiseSkills ?? []).map((entry) => (typeof entry === 'string' ? entry : entry.name))
+		expect(expertise).toHaveLength(2)
+		expect(expertise).not.toContain(skill)
+		const again = await buildNpc(plan({ ...rogue, wanted: storedNames({ ...input, id: 'x' } as Character), previous: { ...input, id: 'x' } as Character }))
+		expect(observant(again.input)).toEqual([skill])
+	})
+
 	it('gives a player character what the book table gives at its level (D471)', () => {
 		const total = (level: number) => Object.values(playerItemCounts(level)).reduce((sum, count) => sum + count, 0)
 		expect([1, 2, 4, 5, 10, 11, 16, 17, 20].map(total)).toEqual([0, 1, 1, 2, 2, 6, 6, 10, 10])

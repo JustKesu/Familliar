@@ -13,7 +13,7 @@ import { areClassFeatureChoicesComplete, loadClassFeatureChoices } from '../clas
 import { loadBaseClasses } from '../classes/classData'
 import { loadClassSkillChoice } from '../classSkills/classSkillData'
 import { subclassExpertiseSkills, subclassSkillChoiceCount, subclassSkillGrantsFor } from '../classSkills/subclassSkillGrants'
-import { expertisePoolOf, featSkillSources } from '../creation/expertisePool'
+import { expertisePoolOf, featSkillSources, upgradedExpertise } from '../creation/expertisePool'
 import { wizardMaxSpellLevel } from '../creation/wizardSpellbook'
 import {
 	emptyWizardData,
@@ -453,13 +453,14 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	}
 
 	// Expertise
+	const outsideFeats = [...data.classSkills, ...background.skillProficiencies, ...data.speciesSkills, ...(data.speciesExtraSkill ? [data.speciesExtraSkill] : []), ...data.subclassSkills.map((pick) => pick.name), ...heldGrants.flatMap((grant) => grant.fixed ?? [])].map((skill) => ({ skill, source: '' }))
 	const fixedExpertise = [...subclassExpertiseSkills([cls], data.subclassSkills), ...instances.flatMap((feat) => featEffects.filter((entry) => entry.name === feat.name && entry.source === feat.source).flatMap(featFixedExpertiseSkills))]
 	const eligibility = await loadExpertiseEligibility(className, classSource, level)
 	const fixedFeatSkills = Object.fromEntries(
 		featEffects.map((entry) => [`${entry.name}|${entry.source}`, (entry.skillProficiencies ?? []).flatMap((row) => Object.entries(row).flatMap(([skill, value]) => (value === true ? [skill] : [])))]),
 	)
-	const sourceSkills = [...data.classSkills, ...background.skillProficiencies, ...data.speciesSkills, ...(data.speciesExtraSkill ? [data.speciesExtraSkill] : []), ...data.subclassSkills.map((pick) => pick.name), ...heldGrants.flatMap((grant) => grant.fixed ?? [])]
-		.map((skill) => ({ skill, source: '' }))
+	fixedExpertise.push(...upgradedExpertise(instances, outsideFeats, fixedFeatSkills))
+	const sourceSkills = outsideFeats
 		.concat(featSkillSources(instances, fixedFeatSkills))
 		.filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)
 	const { pool: expertisePool } = expertisePoolOf({ sourceSkills, fixedExpertise, feats: instances, restrictedTo: eligibility?.restrictedTo, picked: [] })

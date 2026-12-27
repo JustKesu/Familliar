@@ -68,10 +68,15 @@ export function diceAtSlot(detail: Pick<SpellDetail, 'name'>, slotLevel: number)
 	return DICE_AT_SLOT[detail.name]?.(slotLevel) ?? null
 }
 
+/** How many separate hits of the shown dice one casting makes. */
+export function hitCountAtSlot(detail: Pick<SpellDetail, 'name'>, slotLevel: number): number {
+	return HITS_AT_SLOT[detail.name]?.count(slotLevel) ?? 1
+}
+
 /** "4 darts", or null for a spell that hits once. */
 export function hitsAtSlot(detail: Pick<SpellDetail, 'name'>, slotLevel: number): string | null {
 	const hits = HITS_AT_SLOT[detail.name]
-	const count = hits?.count(slotLevel) ?? 1
+	const count = hitCountAtSlot(detail, slotLevel)
 	return hits && count > 1 ? `${count} ${hits.word}` : null
 }
 
