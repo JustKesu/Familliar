@@ -74,6 +74,13 @@ describe('subclassSpellAttacks (D504)', () => {
 		expect(damage(subclassSpellAttacks(mixed, null)[0])).toBe('1d12 thunder + 1 bludgeoning')
 	})
 
+	it('names the riders that apply, melee as its own note says (D525)', () => {
+		const riders = [{ note: 'melee rider', applies: (attack: { melee: boolean }) => attack.melee }]
+		const noted = (className: string, subclass: string) => subclassSpellAttacks(hero(className, subclass, 5), '1d8', [], [], [], riders)[0]!.notes.includes('melee rider')
+		expect([noted('Monk', 'Way of the Aether'), noted('Monk', 'Way of the Sun Soul')]).toEqual([true, false])
+		for (const row of SUBCLASS_SPELL_ATTACKS) expect(row.notes[0]!.startsWith(row.melee ? 'Melee' : 'Ranged'), row.name).toBe(true)
+	})
+
 	it('every name is a subclass of the data and its text gives the attack', () => {
 		const subclasses = read('classes').filter((entry) => entry['entryType'] === 'subclass')
 		const features = read('subclass-features')

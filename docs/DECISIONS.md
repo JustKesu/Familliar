@@ -7024,3 +7024,15 @@ Transformation, Guardian of Nature, Tasha's Otherworldly Guise a Alter Self.
 (c) Každé stojí jen tam, kde platí: Magic Weapon a Elemental Weapon ne u magické zbraně, Flame Arrows jen u luků a kuší.
 (d) Smity se nepíšou, sesílají se až po zásahu a mají svůj řádek v Bonus Action. Kouzla, která dávají jen Advantage (Foresight), taky ne.
 (e) Odhad CR je nepočítá, stejně jako Rage a Sneak Attack (D439).
+
+## D525 — Připravená kouzla připomíná i útok kouzlem
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Rozšiřuje D524, čísla se pořád nemění (D76).
+(a) „If cast (not included)“ stojí na záložce Actions i u kouzel s útokem (Eldritch Blast, Fire Bolt), u kouzel vlastních předmětů a
+u útoků podtříd (Radiant Sun Bolt, Spirit Strike, Magic Coin, Archer, Tentacle of the Deeps).
+(b) Podle textu platí na každý útok Hex, Hunter's Mark, Bestow Curse, Bless, Spirit Shroud a Conjure Minor Elementals, jen na útok zblízka
+Fount of Moonlight a Absorb Elements, Guardian of Nature (Great Tree) na útok přes Wisdom nebo Dexterity. Ostatní chtějí zbraň nebo
+Unarmed Strike.
+(c) Útok kouzla, které samo potřebuje Concentration (Witch Bolt, Spiritual Weapon), nepíše kouzla, která ji potřebují taky, protože
+naráz běžet nemůžou. Zůstává Absorb Elements a Bestow Curse seslaná ze slotu 5.
+(d) Řádky jen se záchranou a záložka Spells připomínku nemají.

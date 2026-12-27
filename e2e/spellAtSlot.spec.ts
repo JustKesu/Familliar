@@ -139,3 +139,22 @@ for (const width of [1280, 390]) {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+for (const width of [1280, 390]) {
+  test(`spell attacks name the prepared spells that would strengthen them at ${width} px (D525)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openSpells(page, seeded('Warlock', 'The Fathomless', 5, [['Eldritch Blast', 'XPHB'], ['Mind Sliver', 'XPHB'], ['Hex', 'XPHB'], ['Spirit Shroud', 'TCE'], ['Witch Bolt', 'XPHB']]))
+    await page.getByRole('tab', { name: 'Actions' }).click()
+    const line = (name: string) => page.locator('tr.sheet__action-row').filter({ hasText: name }).first()
+    await expect(line('Eldritch Blast')).toContainText('2 beams')
+    await expect(line('Eldritch Blast')).toContainText('If cast (not included): Hex +1d6 necrotic against the cursed target; Spirit Shroud +1d8')
+    await expect(line('Tentacle of the Deeps')).toContainText('Hex +1d6 necrotic')
+    // Mind Sliver asks for a save; Witch Bolt needs the Concentration that Hex would hold.
+    await expect(line('Mind Sliver')).toBeVisible()
+    await expect(line('Mind Sliver')).not.toContainText('If cast')
+    await expect(line('Witch Bolt')).toBeVisible()
+    await expect(line('Witch Bolt')).not.toContainText('If cast')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}

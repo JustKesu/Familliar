@@ -1,16 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { riderNotesFor, type AttackTraits } from '../calculation/featureValues'
+import { riderNotesFor, spellAttackTraits, type AttackTraits } from '../calculation/featureValues'
 import { extractSpellDetails } from '../spells/spellDetailData'
-import { WEAPON_SPELL_RIDERS, weaponSpellRiders } from './weaponSpellRiders'
+import { spellActionData } from './spellActionRowData'
+import { WEAPON_SPELL_RIDERS, weaponSpellRiders, withSpellRiders } from './weaponSpellRiders'
 
 const plain = (node: unknown): string => {
 	let text = JSON.stringify(node ?? [])
 	while (/\{@\w+ [^{}]*\}/.test(text)) text = text.replace(/\{@\w+ ([^{}|]*)[^{}]*\}/g, '$1')
 	return text
 }
-const spells = extractSpellDetails(JSON.parse(readFileSync(join(process.cwd(), 'data', 'spells.json'), 'utf8'))).map((detail) => ({ name: detail.name, text: plain([detail.entries, detail.entriesHigherLevel]) }))
+const details = extractSpellDetails(JSON.parse(readFileSync(join(process.cwd(), 'data', 'spells.json'), 'utf8')))
+const spells = details.map((detail) => ({ name: detail.name, text: plain([detail.entries, detail.entriesHigherLevel]) }))
 
 const sword: AttackTraits = { unarmed: false, melee: true, ranged: false, finesse: false, strength: true, ability: 'strength', magic: false }
 const bow: AttackTraits = { ...sword, melee: false, ranged: true, strength: false, ability: 'dexterity', ammunition: 'arrow|xphb' }
@@ -62,5 +64,35 @@ describe('weaponSpellRiders (D524)', () => {
 
 	it("Hunter's Mark is a d10 with Foe Slayer", () => {
 		expect(notes(["Hunter's Mark"], bow, true)[0]).toContain('+1d10 force')
+	})
+
+	describe('spell attacks (D525)', () => {
+		const ranged = spellAttackTraits(false, 'charisma', false)
+		const melee = spellAttackTraits(true, 'charisma', false)
+		const named = (attack: AttackTraits) => WEAPON_SPELL_RIDERS.filter((name) => notes([name], attack).length > 0)
+
+		it('name only the spells that ask for any attack, or for a melee one', () => {
+			const any = ['Hex', "Hunter's Mark", 'Bestow Curse', 'Bless', 'Spirit Shroud', 'Conjure Minor Elementals']
+			expect(named(ranged)).toEqual(any)
+			expect(named(melee)).toEqual([...any, 'Fount of Moonlight', 'Absorb Elements'])
+		})
+
+		it('Great Tree gives Advantage to a Wisdom spell attack, Primal Beast nothing', () => {
+			expect(notes(['Guardian of Nature'], spellAttackTraits(true, 'wisdom', false))).toEqual(['If cast (not included): Guardian of Nature Advantage as Great Tree'])
+		})
+
+		it('a spell that needs Concentration names only what runs without it', () => {
+			expect(named(spellAttackTraits(true, 'charisma', true))).toEqual(['Bestow Curse', 'Absorb Elements'])
+			expect(notes(['Bestow Curse'], spellAttackTraits(false, 'charisma', true))[0]).toContain('cast it from slot 5')
+			const free = details.filter((detail) => WEAPON_SPELL_RIDERS.includes(detail.name) && (!detail.concentration || JSON.stringify(detail.entriesHigherLevel).includes("doesn't require {@status Concentration")))
+			for (const name of ['Bestow Curse', 'Absorb Elements']) expect(free.map((detail) => detail.name)).toContain(name)
+			expect(free.map((detail) => detail.name).filter((name) => named(ranged).includes(name) || named(melee).includes(name)).sort()).toEqual(['Absorb Elements', 'Bestow Curse'])
+		})
+
+		it('stand on the row of a spell attack, not on a save or a weapon cantrip', () => {
+			const row = (name: string) => withSpellRiders(spellActionData(name, name, details.find((detail) => detail.name === name)!, () => ({ reason: 'none' }), 5)!, weaponSpellRiders(['Hex'], false)).notes ?? ''
+			expect(row('Eldritch Blast')).toMatch(/2 beams.* · If cast \(not included\): Hex \+1d6 necrotic/)
+			expect(['Fireball', 'Booming Blade', 'Witch Bolt'].filter((name) => row(name).includes('Hex'))).toEqual([])
+		})
 	})
 })

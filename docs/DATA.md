@@ -2574,6 +2574,9 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
   1d4 Light weapon without Thrown (D522, guarded in `shillelagh.test.ts`).
 - A spell that changes the caster's later attacks says so in prose only, no field marks it (`AAD` in `miscTags` also covers smites and
   auras). 20 spells, hand table `src/sheet/weaponSpellRiders.ts`; its test reads the prose and fails on a missing one (D524).
+- Of those 20, six change any attack roll and so a spell attack too (Hex, Hunter's Mark, Bestow Curse, Bless, Spirit Shroud, Conjure Minor
+  Elementals), Fount of Moonlight and Absorb Elements only a melee one, Guardian of Nature a Wisdom or Dexterity one. Crusader's Mantle and
+  Enlarge/Reduce say "weapon or Unarmed Strike". Of these nine only Absorb Elements, and Bestow Curse from slot 5, need no Concentration (D525).
 - No tag for what a higher slot changes besides an increment: 12 durations (two of them drop Concentration), Vortex Warp's
   range, replaced dice (Shadow Blade, Elemental Weapon), the number of hits (Magic Missile, Scorching Ray, Spellfire Flare).
   Hand table `src/spells/spellAtSlot.ts`; its test reads the prose and fails on a spell that is missing there.
