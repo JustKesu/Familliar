@@ -6,6 +6,7 @@ Jak psát e2e testy, jak zkontrolovat vzhled a na čem se už někdo zasekl.
 
 - Na PC trvá plné e2e asi 3 minuty. V cloudu ho pusť na 4 workerech, `npm run e2e -- --workers=4 --trace off`: 8 až 9 minut místo 9–10,
   dva plné běhy bez jediného pádu (27. 12.). Pusť ho na pozadí s limitem 30 minut (popředí se utne po 10) a nic velkého vedle něj.
+  Jde to i v popředí na dvě půlky po 4 minutách: přidej `--shard=1/2`, pak `--shard=2/2`.
   Když se utne, doběhni jen soubory, které chybí, a napiš to.
 - `npm run e2e` si appku sestaví a spustí sám. Celý běh neopakuj kvůli jednomu testu, použij `-g "<jméno testu>"`.
 - Chybí-li v cloudu prohlížeč, stahuje se z `cdn.playwright.dev`, který musí být v síti prostředí povolený.

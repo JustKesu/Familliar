@@ -7057,3 +7057,14 @@ Na kartičce AC nic nepřibylo, většina předmětů platí jen proti něčemu.
 (c) V souboji má stejnou větu řádek NPC, protože útoky hráčů na NPC hlídá DM (D517).
 (d) Bez řádku zůstává, co se musí zapnout nebo stojí charge (Boots of Speed, Robe of Scintillating Colors), a Saddle of the Cavalier,
 který chrání jen zvíře pod jezdcem.
+
+## D527 — Odhad CR počítá cantrip místo jednoho útoku
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D439, D519, D520 a D522.
+(a) Eldritch Knight od úrovně 7, Bladesinger od 6 a College of Valor od 6 smí v Attack action vyměnit jeden útok za cantrip. Odhad CR
+a souboje jim proto počítá i tah „ostatní útoky + jeden cantrip“ a bere nejsilnější možnost. Platí i pro Booming Blade, Green-Flame
+Blade a True Strike.
+(b) Eldritch Knight a Bladesinger smí jen cantripy ze seznamu Wizarda (i když je mají z featu nebo druhu), College of Valor jakýkoli svůj.
+Kouzlo z předmětu se nepočítá a cantrip musí trvat akci.
+(c) Tah má v odhadu jeden útočný bonus nebo DC: platí ten od části, která dává víc zranění.
+(d) Improved War Magic (Eldritch Knight 18, kouzlo úrovně 1 nebo 2 místo dvou útoků) se nepočítá.

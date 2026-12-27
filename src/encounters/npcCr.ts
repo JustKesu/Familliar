@@ -2,6 +2,7 @@ import { ABILITIES } from '../abilities/abilityScores'
 import { ABILITY_ABBREVIATIONS } from '../calculation/abilityAbbreviations'
 import { armorModelWeapon } from '../armorer/armorModel'
 import { totalCharacterLevel } from '../calculation/characterLevel'
+import { hasSubclass } from '../calculation/featureGrants'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting } from '../calculation/spellcasting'
 import { characterSpellSlotMaxima } from '../calculation/spellSlots'
@@ -25,6 +26,7 @@ import { loadFeatEffectEntries, loadSpellcastingAbilityClassData } from '../shee
 import { isTrueStrikeKey, TRUE_STRIKE, trueStrikeWeapons, type WeaponSpellSource } from '../sheet/trueStrike'
 import { buildHeldWeapons, loadWeaponAttackData } from '../sheet/weaponAttackData'
 import { hitCountAtSlot } from '../spells/spellAtSlot'
+import { loadClassSpellList } from '../spells/classSpellListData'
 import { findSpellDetail } from '../spells/spellDetailData'
 import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import type { Character } from '../storage/character'
@@ -125,6 +127,26 @@ function weaponAverage(damage: AttackDamage): number {
 /** Hand list: "takes 2d10 Bludgeoning damage and 4d6 Cold damage", one hit that deals every roll at once (DATA.md). */
 const ALL_ROLLS_IN_ONE_HIT = ['Destructive Wave', 'Flame Strike', 'Ice Storm', "Jallarzi's Storm of Radiance", 'Meteor Swarm']
 
+/** D527, hand list: features that let an action cantrip take the place of one attack of the Attack action; the text exists only as prose (DATA.md). */
+const CANTRIP_FOR_ATTACK = [
+	{ className: 'Bard', subclass: 'College of Valor', level: 6, wizardOnly: false },
+	{ className: 'Fighter', subclass: 'Eldritch Knight', level: 7, wizardOnly: true },
+	{ className: 'Wizard', subclass: 'Bladesinger', level: 6, wizardOnly: true },
+]
+
+/** One attack line as the Attack action uses it: `count` attacks of `hit` average damage. */
+interface AttackActionLine {
+	hit: number
+	count: number
+	bonus: number
+}
+
+/** The turn has one roll in the estimate, so it takes the one of the part that deals more. */
+function withCantrip(line: AttackActionLine, cantrip: NpcOffence): NpcOffence {
+	const attacks = line.hit * (line.count - 1)
+	return { ...(cantrip.dpr > attacks ? cantrip : { bonus: line.bonus, kind: 'attack' as const }), dpr: attacks + cantrip.dpr }
+}
+
 /** "2d10 Fire damage", "1d10 + 3 Force"; "+ mod" (no known modifier) counts the dice only. */
 function cantripAverage(spell: SpellActionData): number | null {
 	const match = /^(\d+)d(\d+)(?:\s*([+−])\s*(\d+))?/.exec(spell.damage[0] ?? '')
@@ -168,6 +190,8 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const itemAbilityGrants = buildItemAbilityGrants(inventory, itemRefs)
 	const bonuses = flatBonusesByTarget(buildItemFlatBonusGrants(inventory, itemRefs), level)
 	const options: NpcOffence[] = []
+	const attackActions: AttackActionLine[] = []
+	const replacingCantrips: NpcOffence[] = []
 
 	const known = <T>(result: { status: 'known'; value: T[] } | { status: 'unknown' }): T[] => (result.status === 'known' ? result.value : [])
 	const classEntries = known(computeSpellcasting(character, spellcastingData, feats, bonuses.spellAttack, bonuses.spellSaveDc, itemAbilityGrants))
@@ -218,22 +242,41 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	const pactCount = countOf(computeAttacksPerAction(weaponData.featureNames, heldInvocations(character).map((pick) => pick.name)))
 	const count = countOf(computeAttacksPerAction(weaponData.featureNames))
 	const pactKeys = new Set(held.filter((row) => row.pactWeapon).map((row) => row.key))
+	const replacing = CANTRIP_FOR_ATTACK.filter((row) => hasSubclass(character, row.className, row.subclass, row.level))
+	const wizardList = replacing.length > 0 && replacing.every((row) => row.wizardOnly) ? await loadClassSpellList('Wizard', 'XPHB') : null
+	/** The character's own cantrips only: a spell cast from an item is not one of "your cantrips". */
+	const replacingEntries = replacing.length === 0 ? [] : spells.entries.filter((entry) => {
+		const detail = findSpellDetail(spells.spellDetails, entry.name, entry.source)
+		return detail?.level === 0 && detail.time[0]?.unit === 'action' && (wizardList === null || wizardList.some((spell) => spell.name === detail.name && spell.source === detail.source))
+	})
+	const replacingKeys = new Set(replacingEntries.map(spellEntryKey))
+	const trueStrikeReplaces = replacingEntries.some((entry) => entry.name === TRUE_STRIKE)
+	const addAttackAction = (line: AttackActionLine) => {
+		attackActions.push(line)
+		options.push({ dpr: line.hit * line.count, bonus: line.bonus, kind: 'attack' })
+	}
+	const addCantrip = (cantrip: NpcOffence, replaces: boolean) => {
+		options.push(cantrip)
+		if (replaces) replacingCantrips.push(cantrip)
+	}
 	for (const attack of attacks) {
 		if (attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
 		if (isTrueStrikeKey(attack.key)) {
 			// D520: one attack per casting, with the spell's own extra dice.
 			const extraDice = held.find((row) => row.key === attack.key)?.spell?.extraDice
-			options.push({ dpr: weaponAverage(attack.damage.value) + (extraDice ? averageOf(extraDice) : 0), bonus: attack.toHit.value, kind: 'attack' })
+			addCantrip({ dpr: weaponAverage(attack.damage.value) + (extraDice ? averageOf(extraDice) : 0), bonus: attack.toHit.value, kind: 'attack' }, trueStrikeReplaces)
 			continue
 		}
-		options.push({ dpr: weaponAverage(attack.damage.value) * ((pactKeys.has(attack.key) ? pactCount : count) + extraAttacksWith(attack.key)), bonus: attack.toHit.value, kind: 'attack' })
+		addAttackAction({ hit: weaponAverage(attack.damage.value), count: (pactKeys.has(attack.key) ? pactCount : count) + extraAttacksWith(attack.key), bonus: attack.toHit.value })
 	}
 
 	// D519: the same attack lines the sheet adds (D504); a Bonus Action one comes on top of a turn, so it is no turn of its own.
 	for (const attack of subclassSpellAttacks(character, weaponData.martialArtsDie, feats, bonuses.spellAttack, itemAbilityGrants)) {
 		const uses = subclassSpellAttackUses(attack.key)
 		if (uses === 'bonus' || attack.toHit.status !== 'known' || attack.damage.status !== 'known') continue
-		options.push({ dpr: weaponAverage(attack.damage.value) * (uses === 'attack' ? count : 1), bonus: attack.toHit.value, kind: 'attack' })
+		const hit = weaponAverage(attack.damage.value)
+		if (uses === 'attack') addAttackAction({ hit, count, bonus: attack.toHit.value })
+		else options.push({ dpr: hit, bonus: attack.toHit.value, kind: 'attack' })
 	}
 
 	const heldKeys = new Set([...weaponsInHand, ...shillelaghLines].map((row) => row.key))
@@ -245,15 +288,19 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 	}, null)
 	for (const spell of rows) {
 		if (spell.level !== 0 || spell.unresolved) continue
+		const replaces = replacingKeys.has(spell.key)
 		if (attacksWithWeapon(spell)) {
 			const onHit = diceLineAverage(/^(.+) \w+ damage on hit$/.exec(spell.damage.find((line) => line.endsWith(' damage on hit')) ?? '')?.[1] ?? '')
-			if (onHit !== null && heldMelee) options.push({ ...heldMelee, dpr: heldMelee.dpr + onHit })
+			if (onHit !== null && heldMelee) addCantrip({ ...heldMelee, dpr: heldMelee.dpr + onHit }, replaces)
 			continue
 		}
 		const average = cantripAverage(spell)
 		if (average === null) continue
-		if (spell.attack) options.push({ dpr: average, bonus: spell.attack.bonus, kind: 'attack' })
-		else if (spell.save) options.push({ dpr: average, bonus: spell.save.dc, kind: 'save' })
+		if (spell.attack) addCantrip({ dpr: average, bonus: spell.attack.bonus, kind: 'attack' }, replaces)
+		else if (spell.save) addCantrip({ dpr: average, bonus: spell.save.dc, kind: 'save' }, replaces)
+	}
+	for (const line of attackActions) {
+		if (line.count > 1) options.push(...replacingCantrips.map((cantrip) => withCantrip(line, cantrip)))
 	}
 
 	const atWill = options.reduce<NpcOffence | null>((best, option) => (best === null || option.dpr > best.dpr ? option : best), null)

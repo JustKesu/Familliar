@@ -17,7 +17,7 @@ No number, roll, CR estimate or saved data changed.
 
 Verified: typecheck, validate-data, unit tests, full e2e. New scenarios: c5 in `e2e/itemTextEffects.spec.ts` (1280 and 390 px) and one
 in `e2e/dmNpcSheetEffects.spec.ts` (1366, 390 and 360 px); screenshots looked at.
-After merging the parallel D525: typecheck, validate-data, unit tests and the e2e files both changes touch.
+After merging the parallel D525 and D527: typecheck, validate-data, unit tests and the e2e files both changes touch.
 
 Rozhodnutí v kódu:
 - All of D526 was chosen by Claude. The AC card itself has no flag, only the drawer: most of the items hold against some attackers only.

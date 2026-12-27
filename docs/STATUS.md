@@ -206,7 +206,7 @@ schémata, validace), `buildNpc.ts` (kroky wizardu bez obrazovek, `forPlayer`), 
 `CharacterGenerator.tsx` v `NpcList` a v `CharacterList` (Create with AI). Nový krok nebo volba ve wizardu patří i do
 `buildNpc.ts`; hlídá to test přes všechny podtřídy. Úroveň NPC podle party a obtížnosti a CR podle úrovně (D475):
 `src/encounters/npcLevel.ts`, řádek i na kartě NPC v `EncounterSetup`. Kouzla NPC v odhadu souboje (D476): `loadNpcTurns`
-v `npcCr.ts`, `damageOver` ve `fightEstimate.ts`; co se počítá, D519, D520 a D522. e2e `dmNpcAi`, `dmNpcCr`, `characterAi`. Změna (D510): `previous` v `buildNpc.ts`, `had` v `namePicker.ts`, `mergeInventory` v `npcGear.ts`.
+v `npcCr.ts`, `damageOver` ve `fightEstimate.ts`; co se počítá, D519, D520, D522 a D527. e2e `dmNpcAi`, `dmNpcCr`, `characterAi`. Změna (D510): `previous` v `buildNpc.ts`, `had` v `namePicker.ts`, `mergeInventory` v `npcGear.ts`.
 
 ### AI generátor (Gemini)
 Klíč zadává uživatel v appce (AI settings, `src/dm/AiSettingsPanel.tsx`, v Generate, v NPCs i na úvodní obrazovce) a zůstává jen v localStorage toho prohlížeče.
