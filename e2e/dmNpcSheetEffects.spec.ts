@@ -25,6 +25,7 @@ const NPCS = [
   npc('n-barb', 'Barb', 'Barbarian', 2, { currentHp: 20 }),
   npc('n-elf', 'Elf', 'Fighter', 3, { species: { name: 'Elf', source: 'XPHB' }, currentHp: 20 }),
   npc('n-dru', 'Dru', 'Druid', 10, { classes: [{ className: 'Druid', classSource: 'XPHB', subclass: 'Circle of the Land', level: 10 }] }),
+  npc('n-mail', 'Mail', 'Fighter', 3, { currentHp: 20, inventory: [{ name: 'Red Dragon Scale Mail', source: 'XDMG', quantity: 1, attuned: true, equipped: 'worn' }] }),
   npc('n-low', 'Low', 'Fighter', 3, { currentHp: 0 }),
 ]
 
@@ -113,6 +114,14 @@ for (const width of [1366, 390, 360]) {
       await second.click()
       await expect(chip(page, 'Elf')).toContainText('✓')
       await expect(second).toHaveCount(0)
+      await pick(page, 'Elf').uncheck()
+
+      // Magic armour that helps only against dragon breath: the DM decides too (D518).
+      await pick(page, 'Mail').check()
+      await rollSave(page, 'dex', 2, 19)
+      await expect(row(page, 'Mail')).toContainText('against the breath weapons of Dragons (Red Dragon Scale Mail)')
+      await page.getByRole('button', { name: 'Advantage applies for Mail: roll the second d20' }).click()
+      await expect(chip(page, 'Mail')).toContainText('✓')
     })
 
     test('Concentration, condition immunity and death saves match the sheet', async ({ page }) => {

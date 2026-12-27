@@ -19,6 +19,8 @@ const SIGHT_ADVANTAGE: ItemNote = { target: 'skill:perception', note: 'Advantage
 const STEALTH_ADVANTAGE: ItemNote = { target: 'skill:stealth', note: 'Advantage on Dexterity (Stealth) checks' }
 const SPELLS = 'spells'
 const SPELLS_AND_MAGIC = 'spells and other magical effects'
+const DRAGON_BREATH = 'the breath weapons of Dragons'
+const DRAGON_SCALE_COLOURS = ['Black', 'Blue', 'Brass', 'Bronze', 'Copper', 'Gold', 'Green', 'Red', 'Silver', 'White']
 const CON_BY_2 = { ability: 'constitution' as const, effect: { kind: 'add' as const, amount: 2, max: 20 } }
 
 /**
@@ -58,6 +60,7 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 	'Cloak of Elvenkind': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Cloak of the Bat': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Cloak of the Manta Ray': { swimSpeed: 60 },
+	...Object.fromEntries(DRAGON_SCALE_COLOURS.map((colour) => [`${colour} Dragon Scale Mail`, { saveAdvantage: DRAGON_BREATH }])),
 	Ebonbane: { saveAdvantage: SPELLS_AND_MAGIC },
 	'Eye of Vecna': { truesight: 240 },
 	'Eyes of the Eagle': { itemNotes: [SIGHT_ADVANTAGE] },

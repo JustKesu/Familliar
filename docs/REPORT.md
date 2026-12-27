@@ -1,29 +1,32 @@
-# Report: an NPC in the DM's fight has the save advantages, immunities and death saves of its sheet (27. 12. 2026)
+# Report: magic items with Advantage on saving throws (27. 12. 2026)
 
-Task: find where the fight and the sheet disagree for characters and NPCs with a class, fix the clear cases.
+Task: go through the items that give Advantage on saves, tell the ones that cover every roll from the ones that cover only something, and
+feed them to `src/sheet/saveAdvantages.ts`.
 
-Changed (D517):
-- New `src/sheet/saveAdvantages.ts` + `saveAdvantageTypes.ts`: the lines under Saving Throws, the Concentration reminder and the condition
-  immunities are put together once; `CharacterSheet` and `loadNpcStats` both call it. The class and species tables say which abilities a line
-  covers and whether it always applies.
-- Fight, "Roll saves": a certain advantage rolls two d20 (`npcSaveMode`, `rollSaves` got `advantageOf`), a conditional one offers the second
-  d20 after a failure (`NpcSaveOptions`), Restrained cancels Danger Sense.
-- Fight: Life Essence and Armored Focus in the Concentration reminder, "immune" on condition chips, death saves / Stable / Dead in the row.
-- Sheet: the Concentration reminder no longer lists Durable's Advantage on Death Saving Throws.
+Found:
+- 28 items name it, plus Candle of Invocation ("D20 Test"). 20 are steady, 9 have to be used up, drunk, drawn, or are the target's save.
+- None of the steady ones covers every roll: spells (4), spells and other magic (3), Poisoned (3), breath weapons of Dragons (10). So no item
+  rolls two d20 by itself in a fight, they all go through "It applies: roll 2nd d20".
+- Ten were already in the table since D482. The missing ten are the Dragon Scale Mails; their text is in `item-entries.json`.
 
-Compared by reading the code and already the same: AC, save bonuses, initiative, max HP, slots, Evasion (same calculation calls).
-No saved data changed, schemas stay at 85 and 9.
+Changed (D518):
+- `itemTextEffects.ts`: a row for each Dragon Scale Mail.
+- `itemProficiencyData.ts`: a save advantage of armour counts only while worn, of a shield only while held. Before, an attuned Spellguard
+  Shield in the pack still showed its line.
+- `itemTextEffects.test.ts`: a permanent guard. An item naming Advantage on a save must be in the table or in the list of exceptions.
+- DATA.md, STATUS.md, DECISIONS.md D518. No saved data changed, schemas stay at 85 and 9.
 
-Verified: typecheck, validate-data, unit tests (4488 passed), full e2e on 4 workers (1260 passed in 8.7 minutes, none flaky; TESTING.md now
-recommends it). New `e2e/dmNpcSheetEffects.spec.ts` at 1366, 390 and 360 px, looked at on screenshots at 1366 and 360 px.
+Verified: typecheck, validate-data, unit tests (4500 passed), full e2e on 4 workers (1261 passed in 8.2 minutes). The sheet at 390 px and the
+fight at 1366, 390 and 360 px are covered by the e2e scenarios `itemTextEffects` and `dmNpcSheetEffects`.
 
 Rozhodnutí v kódu:
-- All of D517 was chosen by Claude. It follows D470, D489 and D512; D482 (c) "an advantage is only written" now holds for the sheet only.
-- Conditional lines are offered on every ability the text does not limit, so a failed Dexterity save of an elf also offers Fey Ancestry.
+- All of D518 was chosen by Claude.
+- Resistance of a Dragon Scale Mail still follows attunement only (D216), unlike its new save line.
 
 Left as it is:
-- Resistances of an NPC are only on its sheet (≡ in the row). Damage in a fight has no type, for monsters either.
-- `docs/QUESTIONS.md` still asks about the 9 to 10 minute e2e. 4 workers save about a minute, the question stays with the user.
-- Players in a fight are a name and an initiative number (D434), so there is nothing to compare.
+- Staffs and weapons "while holding" (Staff of the Magi, Ebonbane) follow attunement only, as their other bonuses do.
+- Cuddly Strixhaven Mascot: once per Long Rest and declared before the roll, so the second d20 after a failure would break its rule.
+- Items with automatic success on a save (Bedroll, Desert Clothing, Warm Fungal Clothing, Luba's Tarokka for divination spells) stay as text.
+- A copy of an item made into a custom one does not carry "against spells"; that would need a new saved field.
 
 Manual browser check for the user: none needed.

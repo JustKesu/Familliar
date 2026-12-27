@@ -6959,3 +6959,12 @@ Magic Resistance u monster. Rozhodne DM.
 (e) Stav, proti kterému je NPC imunní, má štítek „immune“. Imunita s podmínkou (Aura of Courage) se nehlásí, jako u monster.
 (f) Řádek NPC na 0 HP píše death savy, Stable nebo Dead. Házejí se dál na sheetu.
 (g) Připomínka Concentration na sheetu už neukazuje výhodu na death savy z featu Durable, na tenhle hod nemá vliv.
+
+## D518 — Předměty s výhodou na savy: zbytek knih
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482 a D517.
+(a) Přibylo deset Dragon Scale Mail (výhoda proti dechu draků). Ostatní stálé předměty už v tabulce byly.
+(b) Žádný předmět v datech nedává výhodu na každý hod, všechny platí jen proti něčemu. V souboji se proto druhá d20 nabízí, nehází se sama.
+(c) Zbroj dává výhodu jen oblečená a štít jen v ruce (Spellguard Shield), jako jejich AC. Ostatní předměty dál jen podle naladění (D216).
+(d) Bez řádku zůstává, co se musí zapnout, vypít nebo utratit: Antitoxin, Blanket, Candle of Invocation, Cuddly Strixhaven Mascot,
+Deck of Many Things, Luba's Tarokka of Souls, Murgaxor's Elixir of Life.

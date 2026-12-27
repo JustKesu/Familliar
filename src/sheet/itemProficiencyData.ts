@@ -12,18 +12,18 @@
 import { isAttuned } from '../calculation/attunement'
 import type { ItemProficiencyGrant } from '../calculation/itemProficiencies'
 import { magicItemLabel } from '../calculation/magicBonus'
-import { buildInventoryResolver, CUSTOM_CONDITION_NAMES, type ItemRef } from '../inventory/inventoryData'
+import { armourCategoryOf, buildInventoryResolver, CUSTOM_CONDITION_NAMES, isShield, type ItemRef } from '../inventory/inventoryData'
 import type { CharacterInventoryItem } from '../storage/character'
 
 const NOT_ATTUNED = 'requires attunement and you are not attuned to it'
 
-function resolvedWithLabel(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): { ref: ItemRef; label: string; withheldReason?: string }[] {
+function resolvedWithLabel(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): { item: CharacterInventoryItem; ref: ItemRef; label: string; withheldReason?: string }[] {
 	const resolve = buildInventoryResolver(itemRefs)
 	return inventory.flatMap((item) => {
 		const { ref } = resolve(item)
 		if (!ref) return []
 		const withheld = ref.requiresAttunement === true && !isAttuned(item)
-		return [{ ref, label: magicItemLabel(ref.name, item.magicBonus ?? 0), ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) }]
+		return [{ item, ref, label: magicItemLabel(ref.name, item.magicBonus ?? 0), ...(withheld ? { withheldReason: NOT_ATTUNED } : {}) }]
 	})
 }
 
@@ -53,9 +53,12 @@ export function buildItemConditionGrants(inventory: readonly CharacterInventoryI
 	})
 }
 
+/** Armour in the pack and a shield on the back protect nobody; their texts say "while wearing" and "while holding" (D518). */
+const isPutAway = (item: CharacterInventoryItem, ref: ItemRef): boolean => (isShield(ref) && item.equipped !== 'held') || (armourCategoryOf(ref) !== null && item.equipped !== 'worn')
+
 /** D482: "Advantage on saving throws against spells (Mantle of Spell Resistance)" — attuned items only, one line each. */
 export function itemSaveAdvantageLines(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): string[] {
-	return [...new Set(resolvedWithLabel(inventory, itemRefs).flatMap(({ ref, label, withheldReason }) => (ref.saveAdvantage && withheldReason === undefined ? [`Advantage on saving throws against ${ref.saveAdvantage} (${label})`] : [])))]
+	return [...new Set(resolvedWithLabel(inventory, itemRefs).flatMap(({ item, ref, label, withheldReason }) => (ref.saveAdvantage && withheldReason === undefined && !isPutAway(item, ref) ? [`Advantage on saving throws against ${ref.saveAdvantage} (${label})`] : [])))]
 }
 
 /** "Advantage on saving throws against Charmed, Frightened (Ring of X)" — one line per item, applied grants only. Text only, no roll changes. */

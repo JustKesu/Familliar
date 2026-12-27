@@ -13,15 +13,18 @@ import { buildItemConditionGrants, conditionsGranted, itemSaveAdvantageLines } f
 import { buildHeldWeapons } from '../sheet/weaponAttackData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
 import { customItemFromRef, customItemRef, describeCustomItemProblem, equipSlotOf, extractItemRefs, handsRequiredOf, isWeapon, type ItemRef } from './inventoryData'
+import { extractItemEntryTemplates, resolveItemEntryRefs } from './itemEntryResolver'
 import { itemRefsFor } from './nimbleLancer'
 import { ITEM_TEXT_EFFECTS } from './itemTextEffects'
 
-const items = JSON.parse(readFileSync('data/items.json', 'utf8')) as { name: string; entries?: unknown[] }[]
+const items = JSON.parse(readFileSync('data/items.json', 'utf8')) as { name: string; entries?: unknown[]; resist?: string[] }[]
 const refs = extractItemRefs(items)
+const templates = extractItemEntryTemplates(JSON.parse(readFileSync('data/item-entries.json', 'utf8')))
 
 /** 5etools markup down to the words it shows, so a phrase can be matched (DATA.md). */
 function plainText(name: string): string {
-	let text = JSON.stringify(items.find((item) => item.name === name)?.entries ?? '')
+	const item = items.find((candidate) => candidate.name === name)
+	let text = JSON.stringify(resolveItemEntryRefs(item?.entries, { ...item }, templates))
 	for (let previous = ''; previous !== text; ) {
 		previous = text
 		text = text.replace(/\{@\w+ ([^{}|]*)(?:\|[^{}]*)?\}/g, '$1')
@@ -51,6 +54,7 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Cloak of Elvenkind': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Cloak of the Bat': [/Advantage on Dexterity \(Stealth\) checks/],
 	'Cloak of the Manta Ray': [/Swim Speed of 60 feet/],
+	...Object.fromEntries(refs.filter((ref) => ref.name.endsWith(' Dragon Scale Mail')).map((ref) => [ref.name, [/Advantage on saving throws against the breath weapons of Dragons/]])),
 	Ebonbane: [/Advantage on saving throws against spells and other magical effects/],
 	'Eye of Vecna': [/Truesight out to 240 feet/],
 	'Eyes of the Eagle': [/Advantage on Wisdom \(Perception\) checks that rely on sight/],
@@ -114,6 +118,27 @@ describe('the table against the item text', () => {
 	it('attaches to a real item once', () => {
 		for (const name of Object.keys(ITEM_TEXT_EFFECTS)) expect(refs.filter((ref) => ref.name === name)).toHaveLength(1)
 	})
+})
+
+/** Items that name Advantage on a save but do not give it to whoever carries them all the time (D76, D518). */
+const NOT_STEADY = [
+	'Antitoxin', // drunk, 1 hour
+	'Blanket', // while wrapped in it
+	'Candle of Invocation', // in its light, D20 Tests
+	'Cuddly Strixhaven Mascot', // once per Long Rest, declared before the roll
+	'Deck of Many Things', // drawn cards
+	'Iron Flask', // the target's save
+	"Luba's Tarokka of Souls", // a drawn card
+	'Mirror of Life Trapping', // the target's save
+	"Murgaxor's Elixir of Life", // drunk, 24 hours
+]
+
+it('every item whose text gives Advantage on a save is in the table or a known exception', () => {
+	const naming = items
+		.map((item) => item.name)
+		.filter((name) => plainText(name).split(/(?<=[.!])\s+/).some((sentence) => /\badvantage\b/i.test(sentence) && /\bsav(e|es|ing)\b|D20 Test/i.test(sentence)))
+	const covered = refs.filter((ref) => ref.saveAdvantage || ref.conditionAdvantage).map((ref) => ref.name)
+	expect(naming.sort()).toEqual([...covered, ...NOT_STEADY].sort())
 })
 
 describe('Armour Class', () => {
@@ -184,6 +209,13 @@ describe('defenses, checks and attacks', () => {
 		expect(immune(row('Periapt of Proof against Poison'))).toEqual([])
 		expect(itemSaveAdvantageLines([attuned('Mantle of Spell Resistance')], refs)).toEqual(['Advantage on saving throws against spells (Mantle of Spell Resistance)'])
 		expect(itemSaveAdvantageLines([row('Mantle of Spell Resistance')], refs)).toEqual([])
+	})
+	it('armour gives its save advantage only while worn, a shield only while held (D518)', () => {
+		const breath = ['Advantage on saving throws against the breath weapons of Dragons (Red Dragon Scale Mail)']
+		expect(itemSaveAdvantageLines([attuned('Red Dragon Scale Mail', { equipped: 'worn' })], refs)).toEqual(breath)
+		expect(itemSaveAdvantageLines([attuned('Red Dragon Scale Mail'), row('Red Dragon Scale Mail', { equipped: 'worn' })], refs)).toEqual([])
+		expect(itemSaveAdvantageLines([attuned('Spellguard Shield', { equipped: 'held' })], refs)).toHaveLength(1)
+		expect(itemSaveAdvantageLines([attuned('Spellguard Shield')], refs)).toEqual([])
 	})
 	it('a bonus to ability checks reaches Initiative', () => {
 		const lines = bonuses([attuned('Stone of Good Luck')])
