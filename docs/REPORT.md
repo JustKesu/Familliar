@@ -1,27 +1,27 @@
-# Report: bug hunt in rests (27. 12. 2026)
+# Report: bug hunt in feats, epic boons, species and backgrounds (27. 12. 2026)
 
-`scripts/investigate-rests.mjs` (new; `features`, `subclasses`, `others`) prints every rest sentence next to the counter and Short Rest
-recovery the app gives it. Read by hand for all classes, subclasses at 20, feats and options; species traits by a one-off script.
+Read by hand against `data/`: 159 feat entries, all species and their spells, 37 backgrounds (printed by one-off scripts, not kept).
 
-Fixed (D499): Tireless and Exhaustion on a Short Rest; Flash of Genius at Artificer 14 and 20; Aberrant Fortitude with Greater Aberrant
-Mark; Phantom's Speak with Dead and Ancestral Guardian's Augury / Clairvoyance as free casts back on a Short Rest; counters for Walker in
-Dreams, Consult the Spirits, Boon of Fate. Two stale lines removed from KNOWN-ACCEPTED (Flash of Genius "fix later", Speak with Dead
-"unverified").
+Fixed:
+- D500, species spells: missing free casts (Aarakocra, Firbolg, Earth Genasi), Yuan-Ti Animal Friendship at will, ten MPMM records castable
+  with a slot, a counter for Merge with Stone's Blade Ward.
+- D501, feat rules: armor / weapon prerequisites also read lower feats and class or subclass features; Fighting Style prerequisite knows
+  College of Swords; Keen Mind and Observant give Expertise in a held skill; Resilient and Potent Dragonmark restrict the ability.
+- D502, missing choices (schema 83, tag-only step): Elemental Adept, Fighting Initiate, Metamagic Adept, Eldritch Adept, in the wizard, Manage
+  Feats and generated NPCs; effects go through the same readers as class styles and item invocations.
 
-No bug found: Pact Magic against ordinary slots, class pools in a multiclass, Hit Dice, HP, temporary HP, Exhaustion on a Long Rest,
-Concentration, death saves, Portent, custom item spells, species traits. An NPC between fights uses the same sheet and the same rest
-buttons (D438), so the fixes apply there. The app tracks no item charges, so nothing is due at dawn.
+No bug found: backgrounds, repeatable feats, score caps 20 and 30, Magic Initiate's different list, the fixed spells of feats.
 
-Verified: typecheck, 4283 unit tests, validate-data, full e2e 1157 of 1157 (7.8 min with 3 workers in the cloud).
+Verified: typecheck, 4296 unit tests, validate-data, full e2e 1161 of 1161 (10.5 min with 2 workers in the cloud). New `e2e/featChoices.spec.ts` (Manage Feats at 1366 and 390 px,
+Firbolg's free cast); the wizard's use of the four new selects and the Merge with Stone counter have only unit-level coverage.
 
-Rozhodnutí v kódu: everything in D499. Recovery on Initiative (Superior Inspiration, Persistent Rage, Perfect Focus, Archdruid, Boon of
-Fate...) stays a click by the player, the app does nothing when Initiative is rolled.
+Rozhodnutí v kódu: everything in D500 to D502. An invalid stored Resilient or Potent Dragonmark ability stays on the sheet; the wizard blocks
+Next until it is changed, except on levels a level up cannot touch. A class picker still offers a Metamagic or invocation a feat already taught.
+The swap those TCE feats allow on a later level is not enforced, Manage Feats lets the player change it any time.
 
-For the user to decide: Human (Resourceful) gains Heroic Inspiration on every Long Rest. D167 left all automatic granting off. Recommended:
-switch it on for Humans on a Long Rest.
+For the user to decide: nothing new. Still waiting: Human (Resourceful) and Heroic Inspiration on every Long Rest (D167; recommended on).
 
-Left alone: Celestial Resilience gives temporary HP on finishing a rest, the player types them (the app grants none by itself outside Wild
-Shape).
+Left alone: Eldritch Adept's Pact of the Tome has no spell picks (same gap as an item's), Elemental Adept's effect is text only.
 
 Still open from other tasks (`git log -p docs/REPORT.md`): party sheets of different levels in the XP bar, stat blocks for companions and
 summons, counters for uses that come back for a spell slot, Dueling's +2 (D76), use boxes on phones 16 or 26 px (MN-1).

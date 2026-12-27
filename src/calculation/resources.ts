@@ -39,6 +39,7 @@ import type { ArmorModel, Character, CharacterClass } from '../storage/character
 import { compareText } from '../text/compareText'
 import type { AbilityScoreValue } from './abilityScores'
 import { classPoolKey } from './classPools'
+import { heldFightingStyles } from './fightingStyles'
 import { computeProficiencyBonus } from './proficiencyBonus'
 import { type Calculated, type Contribution, known, unknown } from './types'
 
@@ -211,7 +212,7 @@ function levelScaledMax(name: string, character: Character): Calculated<number> 
 
 function holdsSuperiorTechnique(character: Character): boolean {
 	const named = (pick: { name: string }) => pick.name === 'Superior Technique'
-	return (character.fightingStyles ?? []).some(named) || (character.optionalFeatureChoices ?? []).some((entry) => entry.choices.some(named))
+	return heldFightingStyles(character).some(named) || (character.optionalFeatureChoices ?? []).some((entry) => entry.choices.some(named))
 }
 
 /*
@@ -389,6 +390,8 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	'Favored by the Gods': ONCE_PER_SHORT_REST,
 	'Ghostly Gaze': ONCE_PER_SHORT_REST,
 	// D477: the feat's own extra spell slot for the mark's spells.
+	// D502: the feat's own points, "can be used only on Metamagic", so they never join a Sorcerer's pool.
+	'Metamagic Adept': { sentence: /\bgain 2 sorcery points to spend on Metamagic\b/i, shortRest: null, uses: 2 },
 	'Potent Dragonmark': { sentence: /\bone extra spell slot\b/i, shortRest: 'all' },
 	"Magic-User's Nemesis": ONCE_PER_SHORT_REST,
 	'Mantle of Whispers': ONCE_PER_SHORT_REST,
@@ -483,12 +486,15 @@ export interface SpeciesTraitUses {
 	shortRest: boolean
 }
 
-/** A species trait's own tracked uses, or null. A trait stating both (Merge with Stone) has two independent limits and gets neither. */
+/** D500: the once-per-Long-Rest limit in this trait is its Pass without Trace, which raceSpells.ts counts; the trait's own boxes are the Blade Ward casts. */
+const ONCE_LIMIT_IS_A_SPELL = new Set(['Merge with Stone'])
+
+/** A species trait's own tracked uses, or null. A trait stating both has two independent limits and gets neither, unless one of them is counted elsewhere. */
 export function speciesTraitUses(trait: ResourceFeature): SpeciesTraitUses | null {
 	const text = plainText(trait.entries).join(' ')
 	const byProficiency = text.match(SPECIES_PROFICIENCY_USES)
 	const once = text.match(SPECIES_ONCE)
-	if (byProficiency && once) return null
+	if (byProficiency && once && !ONCE_LIMIT_IS_A_SPELL.has(trait.name)) return null
 	const match = byProficiency ?? once
 	return match ? { max: byProficiency ? 'proficiencyBonus' : 'one', shortRest: /Short/i.test(match[1]) } : null
 }

@@ -13,7 +13,7 @@ export interface PactWeaponInvocations {
 	lifedrinker: boolean
 }
 
-export function pactWeaponInvocations(character: Pick<Character, 'optionalFeatureChoices' | 'inventory'>): PactWeaponInvocations {
+export function pactWeaponInvocations(character: Pick<Character, 'optionalFeatureChoices' | 'inventory' | 'featAsiChoices' | 'grantedFeats'>): PactWeaponInvocations {
 	const held = heldInvocations(character)
 	const holds = (ref: { name: string; source: string }): boolean => held.some((invocation) => invocation.name === ref.name && (invocation.source ?? 'XPHB') === ref.source)
 	return { pactOfTheBlade: holds(PACT_OF_THE_BLADE), improvedPactWeapon: holds(IMPROVED_PACT_WEAPON), lifedrinker: holds(LIFEDRINKER) }

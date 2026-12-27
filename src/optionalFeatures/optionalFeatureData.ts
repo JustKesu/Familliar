@@ -16,8 +16,9 @@
 
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { isClassFightingStyleCategory, subclassStyleProgression } from '../fightingStyle/fightingStyleData'
+import { featOptionGrants, type FeatHolder, type FeatOptionChoice } from '../featAsi/featOptionChoices'
 import { itemInvocationGrants, type ItemInvocationGrant } from '../inventory/customItemGrants'
-import { choiceNames, type CharacterInventoryItem, type CharacterOptionalFeaturePick } from '../storage/character'
+import { choiceNames, type CharacterOptionalFeaturePick } from '../storage/character'
 import { findPicked, type StoredPick } from '../storage/choiceMatch'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -725,6 +726,13 @@ export const ITEM_INVOCATION_FEATURE_TYPE = 'EI'
 export interface ItemInvocationOption {
 	option: OptionalFeatureOption
 	itemNames: string[]
+	/** D502: the feats that teach the option (Eldritch Adept, Metamagic Adept, Fighting Initiate). */
+	featNames?: string[]
+}
+
+/** D502: what a feat may teach — the Fighting Styles every class shares, the Metamagic options or the invocations. */
+export function featOptions(parsedOptionalFeatures: unknown, parsedFeats: unknown, featureType: FeatOptionChoice['featureType']): OptionalFeatureOption[] {
+	return featureType === 'FS' ? fightingStyleFeats(parsedFeats) : optionalFeaturesByType(parsedOptionalFeatures, featureType)
 }
 
 /** The granting items' invocations as option records, one per invocation naming every item that grants it; one the data no longer has is skipped (D43). */
@@ -762,10 +770,21 @@ export async function loadFeatProgressionCategories(ref: { name: string; source:
 	return featProgressionCategories(await loadDataFile('data/optional-features.json'), ref)
 }
 
-export async function loadItemInvocationOptions(inventory: readonly CharacterInventoryItem[] | undefined): Promise<ItemInvocationOption[]> {
-	const grants = itemInvocationGrants(inventory)
-	if (grants.length === 0) return []
-	return itemInvocationOptions(await loadDataFile('data/optional-features.json'), grants)
+/** The options held without a class pick: a custom item's invocations and what the character's feats teach (D502). */
+export async function loadGrantedOptions(character: FeatHolder): Promise<ItemInvocationOption[]> {
+	const fromItems = itemInvocationGrants(character.inventory)
+	const fromFeats = featOptionGrants(character)
+	if (fromItems.length === 0 && fromFeats.length === 0) return []
+	const [optionalFeatures, feats] = await Promise.all([loadDataFile('data/optional-features.json'), loadDataFile('data/feats.json')])
+	const out = itemInvocationOptions(optionalFeatures, fromItems)
+	for (const grant of fromFeats) {
+		const option = pickedOptions(featOptions(optionalFeatures, feats, grant.featureType), [grant])[0]
+		if (!option) continue
+		const held = out.find((entry) => entry.option.name === option.name && entry.option.source === option.source)
+		if (held) held.featNames = [...(held.featNames ?? []), grant.featName]
+		else out.push({ option: { ...option, featureType: grant.featureType }, itemNames: [], featNames: [grant.featName] })
+	}
+	return out
 }
 
 /** Fetches classes.json, optional-features.json and feats.json and returns classOptionalFeatureGroupsFor's result. */

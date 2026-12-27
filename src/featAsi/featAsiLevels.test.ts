@@ -263,3 +263,53 @@ describe('D255: the same feat name from two books', () => {
 		expect(featAsiChoiceProblem(levels, { level: 4, kind: 'feat', name: 'Alert', source: 'PHB' })).toBe('Alert is already taken (Background) — choose another feat.')
 	})
 })
+
+describe('D501: armor and weapon prerequisites, and the ability a feat may raise', () => {
+	const rules = [
+		{ name: 'Lightly Armored', source: 'XPHB', category: 'G', armorProficiencies: [{ light: true, shield: true }] },
+		{ name: 'Moderately Armored', source: 'XPHB', category: 'G', prerequisite: [{ proficiency: [{ armor: 'light' }] }], armorProficiencies: [{ medium: true }] },
+		{ name: 'Heavily Armored', source: 'XPHB', category: 'G', prerequisite: [{ proficiency: [{ armor: 'medium' }] }] },
+		{ name: 'Fighting Initiate', source: 'TCE', category: 'G', prerequisite: [{ proficiency: [{ weapon: 'martial' }] }] },
+		{ name: 'Resilient', source: 'XPHB', category: 'G', ability: [{ choose: { from: ['str', 'dex', 'con', 'int', 'wis', 'cha'] } }] },
+		{ name: 'Potent Dragonmark', source: 'EFA', category: 'G', ability: [{ choose: { from: ['str', 'dex', 'con', 'int', 'wis', 'cha'] } }] },
+		{ name: 'Mark of Making', source: 'EFA', category: 'D', additionalSpells: [{ ability: { choose: ['int', 'wis', 'cha'] } }] },
+		{ name: 'Aberrant Dragonmark', source: 'EFA', category: 'D', additionalSpells: [{ ability: 'con' }] },
+	] as unknown as FeatEntry[]
+	const rawClasses = [{ entryType: 'class', name: 'Cleric', source: 'XPHB', proficiency: ['wis', 'cha'] }]
+	const at = (choices: FeatAsiChoice[], extra: Partial<Character> = {}) => featAsiLevels({ ...data, feats: rules, rawClasses }, choices, [], draft(12, { classes: [{ className: 'Cleric', classSource: 'XPHB', subclass: null, level: 8 }], ...extra }))
+	const eligible = (levels: ReturnType<typeof at>, level: number, name: string) => featAsiLevelOffers(levels, level).find((offer) => offer.feat.name === name)!.result.eligible
+	const feat = (level: number, name: string, source = 'XPHB', extra: object = {}): FeatAsiChoice => ({ level, kind: 'feat', name, source, ...extra })
+
+	it('a lower feat opens the next one, a higher one does not', () => {
+		expect(eligible(at([]), 6, 'Moderately Armored')).toBe(false)
+		expect(eligible(at([feat(4, 'Lightly Armored')]), 6, 'Moderately Armored')).toBe(true)
+		expect(eligible(at([feat(8, 'Lightly Armored')]), 6, 'Moderately Armored')).toBe(false)
+		expect(eligible(at([feat(4, 'Lightly Armored'), feat(6, 'Moderately Armored')]), 8, 'Heavily Armored')).toBe(true)
+	})
+
+	it('Protector counts as Martial weapon training', () => {
+		const protector = { classFeatureChoices: [{ className: 'Cleric', classSource: 'XPHB', featureName: 'Divine Order', optionName: 'Protector' }] } as unknown as Partial<Character>
+		expect(eligible(at([]), 4, 'Fighting Initiate')).toBe(false)
+		expect(eligible(at([], protector), 4, 'Fighting Initiate')).toBe(true)
+	})
+
+	it('Resilient refuses a save the class gives', () => {
+		const problem = (chosenAbility: string) => {
+			const choice = feat(4, 'Resilient', 'XPHB', { chosenAbility })
+			return featAsiChoiceProblem(at([choice]), choice)
+		}
+		expect(problem('wisdom')).toContain('already proficient in this save')
+		expect(problem('constitution')).toBeNull()
+	})
+
+	it('Potent Dragonmark raises the ability of the mark, Constitution for the aberrant one', () => {
+		const potent = (chosenAbility: string) => feat(8, 'Potent Dragonmark', 'EFA', { chosenAbility })
+		const problem = (mark: FeatAsiChoice, chosenAbility: string) => featAsiChoiceProblem(at([mark, potent(chosenAbility)]), potent(chosenAbility))
+		const making = feat(4, 'Mark of Making', 'EFA', { chosenAbility: 'intelligence' })
+		expect(problem(making, 'intelligence')).toBeNull()
+		expect(problem(making, 'strength')).toContain('not your Dragonmark’s ability')
+		expect(problem(feat(4, 'Aberrant Dragonmark', 'EFA'), 'constitution')).toBeNull()
+		expect(problem(feat(4, 'Aberrant Dragonmark', 'EFA'), 'charisma')).not.toBeNull()
+		expect(problem(feat(4, 'Mark of Making', 'EFA'), 'strength')).toBeNull()
+	})
+})

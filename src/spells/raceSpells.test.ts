@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Character } from '../storage/character'
 import { raceSpellsFor } from './raceSpells'
@@ -164,5 +165,23 @@ describe('raceSpellsFor', () => {
 		const noSpecies: Character = { id: 'x', name: 'X', classes: [] }
 		expect(raceSpellsFor(noSpecies, species, spells)).toEqual({ spells: [], notes: [] })
 		expect(raceSpellsFor(character('Nonexistent', 5), species, spells)).toEqual({ spells: [], notes: [] })
+	})
+})
+
+describe('raceSpellsFor — against the generated data (D500)', () => {
+	const read = (file: string): unknown => JSON.parse(readFileSync(`data/${file}.json`, 'utf8'))
+	const species = read('species')
+	const spellData = read('spells')
+	const usages = (name: string) =>
+		Object.fromEntries(raceSpellsFor({ id: '', name: '', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 5 }], species: { name, source: 'MPMM' } }, species, spellData).spells.map((spell) => [spell.name, spell.usage?.kind ?? null]))
+
+	it('a cast that only the trait text limits is once per Long Rest', () => {
+		expect(usages('Aarakocra')).toEqual({ 'Gust of Wind': 'onceFreePerLongRest' })
+		expect(usages('Firbolg')).toEqual({ 'Detect Magic': 'onceFreePerLongRest', 'Disguise Self': 'onceFreePerLongRest' })
+		expect(usages('Earth')).toMatchObject({ 'Pass without Trace': 'onceFreePerLongRest' })
+	})
+
+	it('Yuan-Ti casts Animal Friendship at will', () => {
+		expect(usages('Yuan-Ti')).toMatchObject({ 'Animal Friendship': 'atWill' })
 	})
 })

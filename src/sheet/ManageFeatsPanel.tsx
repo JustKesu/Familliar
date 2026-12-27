@@ -4,10 +4,12 @@ import { compareText } from '../text/compareText'
 import { ALL_SKILLS } from '../classSkills/classSkillData'
 import { multiclassSkillSources } from '../multiclass/multiclassPicks'
 import type { DisabledSkill } from '../classSkills/ClassSkillPicker'
-import { subclassSkillSourceNames } from '../classSkills/subclassSkillGrants'
+import { subclassExpertiseSkills, subclassSkillSourceNames } from '../classSkills/subclassSkillGrants'
 import { firstClass, totalCharacterLevel } from '../calculation/characterLevel'
 import { prerequisiteClassProficiencies } from '../calculation/classProficiencies'
 import { computeProficiencies, extractFeatProficiencyEntries, toolsHeldElsewhere, type ProficiencyItem } from '../calculation/proficiencies'
+import { featurePrerequisites } from '../calculation/featureGrants'
+import { upgradedExpertise } from '../creation/expertisePool'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { AsiSubPicker, FilterChoiceSpellSubPicker, NamedBlockSubPicker } from '../featAsi/FeatAsiPicker'
 import {
@@ -26,6 +28,7 @@ import {
 	type PrerequisiteContext,
 	type FeatOffer,
 } from '../featAsi/featAsiData'
+import { featAbilityBlocked, featAbilityLimits, NO_ABILITY_LIMITS } from '../featAsi/featAbilityLimits'
 import { featDisplayName, featOriginLabel, LESSONS_OF_THE_FIRST_ONES, pendingInvocationFeats, type FeatInstance, type FeatInstanceKey, type FeatRef } from '../featAsi/featInstances'
 import { loadFeatProgressionCategories } from '../optionalFeatures/optionalFeatureData'
 import { isClassFightingStyleCategory } from '../fightingStyle/fightingStyleData'
@@ -36,6 +39,7 @@ import type { KnownSpell } from '../spells/knownSpells'
 import { featMasteryWeapons } from '../masteries/weaponMaster'
 import { choiceNames, type AbilityIncreaseMap, type Character, type FeatChoiceDetails } from '../storage/character'
 import { findPicked } from '../storage/choiceMatch'
+import { itemInvocationGrants } from '../inventory/customItemGrants'
 import { DrawerSection } from './Drawer'
 import { featEditableInManageFeats, levelFeatChip, type FeatureTabRow } from './featuresTabData'
 import type { FeatTextEntry } from './sheetData'
@@ -69,6 +73,8 @@ function choiceDetailsOf(instance: FeatInstance): FeatChoiceDetails {
 		...(instance.blockName !== undefined ? { blockName: instance.blockName } : {}),
 		...(instance.proficiencies !== undefined ? { proficiencies: instance.proficiencies } : {}),
 		...(instance.masteryWeapon !== undefined ? { masteryWeapon: instance.masteryWeapon } : {}),
+		...(instance.damageType !== undefined ? { damageType: instance.damageType } : {}),
+		...(instance.options !== undefined ? { options: instance.options } : {}),
 	}
 }
 
@@ -107,6 +113,8 @@ async function loadPanelData(character: Character): Promise<Loaded> {
 		loadDataFile('data/feats.json'),
 		loadFeatProgressionCategories(LESSONS_OF_THE_FIRST_ONES),
 	])
+	const classProficiencies = prerequisiteClassProficiencies(character, rawClasses)
+	const features = featurePrerequisites(character, rawClasses)
 	return {
 		feats,
 		invocationFeatCategories,
@@ -114,9 +122,10 @@ async function loadPanelData(character: Character): Promise<Loaded> {
 		rawClasses,
 		featProficiencyEntries: extractFeatProficiencyEntries(rawFeats),
 		ctx: {
-			hasFightingStyleFeature: classInfo.some((c) => c.fightingStyle),
 			hasSpellcasting: classInfo.some((c) => c.info?.hasSpellcasting),
-			...prerequisiteClassProficiencies(character, rawClasses),
+			hasFightingStyleFeature: classInfo.some((c) => c.fightingStyle) || features.fightingStyle,
+			armorProficiencies: [...classProficiencies.armorProficiencies, ...features.armor],
+			weaponProficiencies: [...classProficiencies.weaponProficiencies, ...features.weapons],
 			speciesName: species?.name ?? null,
 			speciesRaceTags: speciesInfo?.raceTags ?? [],
 			speciesSize: speciesInfo?.size ?? character.speciesSize ?? null,
@@ -235,7 +244,7 @@ export function ManageFeatsPanel({
 	const [search, setSearch] = useState('')
 	const [category, setCategory] = useState<string | null>(null)
 
-	const classKey = character.classes.map((c) => `${c.className}|${c.classSource}|${c.level}`).join(';')
+	const classKey = JSON.stringify([character.classes, character.classFeatureChoices])
 	useEffect(() => {
 		let cancelled = false
 		loadPanelData(character)
@@ -261,21 +270,28 @@ export function ManageFeatsPanel({
 	})
 	// D463: a subclass's extra style (Champion 7, College of Swords) is the same feat, held already.
 	const subclassStyles = (character.optionalFeatureChoices ?? []).filter((entry) => entry.featureType.startsWith('FS:')).flatMap((entry) => entry.choices.flatMap((choice) => findPicked(styleFeats, choice) ?? []))
-	const held: FeatRef[] = [...instances, ...fightingStyles.map(({ feat }) => feat), ...subclassStyles]
+	// D502: Fighting Initiate's style is that same feat too.
+	const featStyles = instances.flatMap((instance) => (instance.options ?? []).flatMap((option) => findPicked(styleFeats, option) ?? []))
+	const held: FeatRef[] = [...instances, ...fightingStyles.map(({ feat }) => feat), ...subclassStyles, ...featStyles]
 
 	/** D160: what the character has apart from the feat at `key` — same shape FeatAsiPicker's heldForFeat builds for the wizard, but read straight off the saved character instead of wizard draft state. */
 	function heldForFeat(key: FeatInstanceKey): FeatChoiceHeld {
 		const others = instances.filter((instance) => instance.key !== key)
-		const heldSkills: DisabledSkill[] = [
+		const skillsOutsideFeats: DisabledSkill[] = [
 			...(character.classSkills ?? []).map((skill) => ({ skill, source: 'class' })),
 			...(character.speciesSkills ?? []).map((skill) => ({ skill, source: 'species' })),
 			...(character.background?.skillProficiencies ?? []).map((skill) => ({ skill, source: 'background' })),
 			...(character.subclassSkills ?? []).map((entry) => ({ skill: entry.name, source: entry.grantedBy })),
 			...multiclassSkillSources(character.multiclassPicks),
 			...ALL_SKILLS.flatMap((skill) => subclassSkillSourceNames(skill, character).map((source) => ({ skill, source }))),
-			...others.flatMap((instance) => (instance.proficiencies?.skills ?? []).map((skill) => ({ skill, source: instance.name }))),
 		]
-		const heldExpertise = [...choiceNames(character.expertiseSkills), ...others.flatMap((instance) => instance.proficiencies?.expertise ?? [])]
+		const heldSkills = [...skillsOutsideFeats, ...others.flatMap((instance) => (instance.proficiencies?.skills ?? []).map((skill) => ({ skill, source: instance.name })))]
+		const heldExpertise = [
+			...choiceNames(character.expertiseSkills),
+			...subclassExpertiseSkills(character.classes, character.subclassSkills),
+			...others.flatMap((instance) => instance.proficiencies?.expertise ?? []),
+			...upgradedExpertise(others, skillsOutsideFeats, {}),
+		]
 		const proficiencies = loaded ? computeProficiencies(character, loaded.rawClasses, others, loaded.featProficiencyEntries) : null
 		return {
 			heldSkills,
@@ -284,9 +300,17 @@ export function ManageFeatsPanel({
 			knownLanguages: proficiencies ? proficiencies.languages.filter((item) => !item.pending).map((item) => item.label) : [],
 			magicInitiateLists: magicInitiateListsOf(others),
 			mastery: { character, chosen: [...choiceNames(character.masteries), ...featMasteryWeapons(others)] },
+			options: [
+				...(character.optionalFeatureChoices ?? []).flatMap((entry) => choiceNames(entry.choices)),
+				...(character.fightingStyles ?? []).map((style) => style.name),
+				...itemInvocationGrants(character.inventory).map((grant) => grant.name),
+				...others.flatMap((instance) => [instance.name, ...(instance.options ?? []).map((option) => option.name)]),
+			],
+			damageTypes: others.flatMap((instance) => instance.damageType ?? []),
 		}
 	}
 
+	const abilityLimits = loaded ? featAbilityLimits(character, loaded.rawClasses, loaded.feats, instances) : NO_ABILITY_LIMITS
 	const invocationInstances = instances.filter((instance) => instance.origin === 'invocation')
 
 	/** D377: the n-th Lessons of the First Ones feat, from its featProgression categories; taken feats are left out and unmet prerequisites disabled, as in Add Feats. */
@@ -387,10 +411,11 @@ export function ManageFeatsPanel({
 									{abilityOptions.map((ability) => {
 										// D449: a score already at the feat's cap gains nothing, so it is not offered.
 										const atCap = ability !== instance.chosenAbility && (abilityScores[ability] ?? 0) >= featAbilityCap(entry!)
+										const reason = featAbilityBlocked(instance, ability, abilityLimits) ?? (atCap ? `already ${abilityScores[ability]}` : null)
 										return (
-											<option key={ability} value={ability} disabled={atCap}>
+											<option key={ability} value={ability} disabled={reason !== null}>
 												{titleCase(ability)}
-												{atCap ? ` (already ${abilityScores[ability]})` : ''}
+												{reason ? ` (${reason})` : ''}
 											</option>
 										)
 									})}

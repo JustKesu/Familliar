@@ -36,7 +36,8 @@ import {
 	type FeatOffer,
 } from './featAsiData'
 import { featAsiCardTitle, featAsiMissing, FeatAsiLevelCard, featOptionLabel } from './FeatAsiLevelCard'
-import { featAsiChoiceProblem, featAsiLevelOffers, featAsiLevels, grantedFeatsOf, type FeatAsiLevels, type FeatAsiStepLoad } from './featAsiLevels'
+import { featAsiChoiceProblem, featAbilityLimitsAt, featAsiLevelOffers, featAsiLevels, grantedFeatsOf, type FeatAsiLevels, type FeatAsiStepLoad } from './featAsiLevels'
+import { featAbilityBlocked } from './featAbilityLimits'
 import type { FeatInstanceKey, FeatRef } from './featInstances'
 import { FeatSubChoicePicker, type FeatChoiceHeld } from './FeatSubChoicePicker'
 
@@ -189,6 +190,7 @@ export function FeatAsiPicker({
 								options={abilityOptions}
 								currentScores={levels.scoresBelow(grant.level)}
 								cap={featAbilityCap(selectedFeat!)}
+								blocked={(ability) => featAbilityBlocked(selectedFeat!, ability, featAbilityLimitsAt(levels, grant.level))}
 								value={current.chosenAbility}
 								onChange={(ability) => setChoiceAt(index, { ...current, chosenAbility: ability })}
 							/>
@@ -426,6 +428,7 @@ function HalfFeatAbilitySelect({
 	options,
 	currentScores,
 	cap,
+	blocked,
 	value,
 	onChange,
 }: {
@@ -433,6 +436,8 @@ function HalfFeatAbilitySelect({
 	options: Ability[]
 	currentScores: Partial<Record<Ability, number>>
 	cap: number
+	/** D501: why the feat's own text rules an ability out. */
+	blocked: (ability: Ability) => string | null
 	value: Ability | undefined
 	onChange: (ability: Ability) => void
 }): ReactNode {
@@ -445,10 +450,11 @@ function HalfFeatAbilitySelect({
 				</option>
 				{options.map((ability) => {
 					const over = exceedsAbilityScoreCap(currentScores, { [ability]: 1 }, cap)
+					const reason = blocked(ability) ?? (over ? `would exceed ${cap}` : null)
 					return (
-						<option key={ability} value={ability} disabled={over}>
+						<option key={ability} value={ability} disabled={reason !== null}>
 							{ABILITY_LABEL[ability]}
-							{over ? ` (would exceed ${cap})` : ''}
+							{reason ? ` (${reason})` : ''}
 						</option>
 					)
 				})}

@@ -37,9 +37,10 @@
  */
 
 import { loadDataFile } from '../dataLoader/dataLoader'
-import { itemInvocationGrants, type ItemInvocationGrant } from '../inventory/customItemGrants'
+import { grantedInvocations, type FeatHolder } from '../featAsi/featOptionChoices'
+import type { ItemInvocationGrant } from '../inventory/customItemGrants'
 import { ITEM_INVOCATION_FEATURE_TYPE } from '../optionalFeatures/optionalFeatureData'
-import { choiceNames, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { choiceNames, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { findPicked } from '../storage/choiceMatch'
 import { chosenSpellUsageFor } from './chosenSpellUsage'
 import {
@@ -255,10 +256,9 @@ export function extractOptionalFeatureChosenSpells(parsedSpells: unknown, select
  */
 export async function loadOptionalFeatureGrantedSpells(character: {
 	optionalFeatureChoices?: CharacterOptionalFeatureChoice[]
-	inventory?: CharacterInventoryItem[]
-}): Promise<OptionalFeatureGrantedSpell[]> {
+} & FeatHolder): Promise<OptionalFeatureGrantedSpell[]> {
 	const selection = character.optionalFeatureChoices ?? []
-	const itemGrants = itemOnlyInvocationGrants(selection, character.inventory)
+	const itemGrants = itemOnlyInvocationGrants(selection, character)
 	if (selection.length === 0 && itemGrants.length === 0) return []
 	const [optionalFeatures, spells] = await Promise.all([loadDataFile('data/optional-features.json'), loadDataFile('data/spells.json')])
 	return [
@@ -269,9 +269,9 @@ export async function loadOptionalFeatureGrantedSpells(character: {
 }
 
 /** D454 (as the sheet's itemOnlyInvocations, D218): an invocation both picked and granted by an item is one grant, under the pick. */
-export function itemOnlyInvocationGrants(selection: readonly CharacterOptionalFeatureChoice[], inventory: CharacterInventoryItem[] | undefined): ItemInvocationGrant[] {
+export function itemOnlyInvocationGrants(selection: readonly CharacterOptionalFeatureChoice[], holder: FeatHolder): ItemInvocationGrant[] {
 	const picked = new Set(selection.flatMap((stored) => choiceNames(stored.choices).map((name) => name.toLowerCase())))
-	return itemInvocationGrants(inventory).filter((grant) => !picked.has(grant.name.toLowerCase()))
+	return grantedInvocations(holder).filter((grant) => !picked.has(grant.name.toLowerCase()))
 }
 
 /** R14c1: an item's invocation grants its fixed spells as a Warlock pick would; it has no stored spell picks (Pact of the Tome's stay empty). */

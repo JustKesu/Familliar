@@ -107,6 +107,19 @@ describe('buildNpc', () => {
 		expect([weapon, ...mastered]).toContain('Whip')
 	})
 
+	it('makes the choices of Elemental Adept, Metamagic Adept and Eldritch Adept, never an option held already (D502)', async () => {
+		const { input } = await buildNpc(plan({ level: 12, subclass: await subclassOf('Sorcerer', 'XPHB', 'Draconic Sorcery'), wanted: ['Metamagic Adept', 'Eldritch Adept', 'Elemental Adept', 'Cold'] }))
+		const feat = (name: string) => input.featAsiChoices!.flatMap((choice) => (choice.kind === 'feat' && choice.name === name ? [choice] : []))[0]
+		expect(feat('Elemental Adept')?.damageType).toBe('Cold')
+		const metamagic = feat('Metamagic Adept')!.options!.map((option) => option.name)
+		expect(metamagic).toHaveLength(2)
+		const own = input.optionalFeatureChoices!.flatMap((entry) => entry.choices.map((choice) => choice.name))
+		expect(own.filter((name) => metamagic.includes(name))).toEqual([])
+		// A Sorcerer may only take an invocation without a prerequisite.
+		expect(['Armor of Shadows', 'Eldritch Mind', 'Pact of the Blade', 'Pact of the Chain', 'Pact of the Tome']).toContain(feat('Eldritch Adept')?.options?.[0]?.name)
+		expect(feat('Eldritch Adept')?.chosenAbility).toBe('charisma')
+	})
+
 	it('picks the damage type or god of its subclass and a land, the wanted one first (D473)', async () => {
 		const play = async (className: string, name: string, level: number, wanted: string[] = []) =>
 			(await buildNpc(plan({ className, level, wanted, subclass: await subclassOf(className, 'XPHB', name) }))).input.play

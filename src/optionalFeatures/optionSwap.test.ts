@@ -105,13 +105,15 @@ describe('D345 option swap', () => {
 		const imp = { name: 'Imp', source: 'XMM' }
 		const chain: CharacterOptionalFeatureChoice[] = [{ featureType: 'EI', choices: [{ name: 'Pact of the Chain' }, { name: 'Armor of Shadows', level: 2 }] }]
 		const swapped = swapOut(chain, 'EI', 'Pact of the Chain')
-		expect(familiarAfterOptionChange(imp, chain, swapped, undefined)).toBeUndefined()
-		expect(familiarAfterOptionChange(imp, chain, undoSwap(swapped, chain, 'EI', 2), undefined)).toEqual(imp)
+		expect(familiarAfterOptionChange(imp, chain, swapped, {})).toBeUndefined()
+		expect(familiarAfterOptionChange(imp, chain, undoSwap(swapped, chain, 'EI', 2), {})).toEqual(imp)
 		const item: CharacterInventoryItem[] = [
 			{ name: 'Chain Ring', source: 'custom', quantity: 1, custom: { name: 'Chain Ring', kind: 'worn', invocations: [{ name: 'Pact of the Chain', source: 'XPHB' }] } },
 		]
-		expect(familiarAfterOptionChange(imp, chain, swapped, item)).toEqual(imp)
-		expect(familiarAfterOptionChange(imp, swapped, swapped, undefined)).toEqual(imp)
+		expect(familiarAfterOptionChange(imp, chain, swapped, { inventory: item })).toEqual(imp)
+		// D502: Eldritch Adept keeps it as an item does.
+		expect(familiarAfterOptionChange(imp, chain, swapped, { grantedFeats: [{ origin: 'manual', name: 'Eldritch Adept', source: 'TCE', options: [{ name: 'Pact of the Chain', source: 'XPHB' }] }] })).toEqual(imp)
+		expect(familiarAfterOptionChange(imp, swapped, swapped, {})).toEqual(imp)
 	})
 
 	it('F-22 item 6 (D346 rule 3): only a style tagged Fighter is swappable, never the untagged pre-58 one', () => {

@@ -22,6 +22,11 @@ import { loadSubclassLevelFor } from '../subclass/subclassData'
  * project's data/ is never read into context or loaded in tests directly.
  */
 
+vi.mock('../dataLoader/dataLoader', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../dataLoader/dataLoader')>()
+	return { ...actual, loadDataFile: vi.fn(async (path: string) => (path === 'data/classes.json' ? [] : actual.loadDataFile(path))) }
+})
+
 vi.mock('../classes/classData', () => ({
 	loadBaseClasses: vi.fn(async () => [
 		{ name: 'Fighter', source: 'XPHB', hd: { number: 1, faces: 10 } },

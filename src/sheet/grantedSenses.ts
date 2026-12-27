@@ -54,7 +54,8 @@ import { isRecord } from '../spells/subclassPreparedSpells'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { hasSubclassBySource } from '../calculation/featureGrants'
 import { heldFightingStyles } from '../calculation/fightingStyles'
-import { itemInvocationGrants, type ItemInvocationGrant } from '../inventory/customItemGrants'
+import { grantedInvocations } from '../featAsi/featOptionChoices'
+import type { ItemInvocationGrant } from '../inventory/customItemGrants'
 import { ITEM_INVOCATION_FEATURE_TYPE } from '../optionalFeatures/optionalFeatureData'
 
 export interface GrantedSense {
@@ -176,10 +177,11 @@ export function extractOptionalFeatureGrantedSenses(parsedOptionalFeatures: unkn
 }
 
 /** R14c1: an item's invocation grants its sense as a Warlock pick would, labelled "Invocation — Item". */
-export function extractItemInvocationSenses(parsedOptionalFeatures: unknown, grants: readonly ItemInvocationGrant[]): GrantedSense[] {
+export function extractItemInvocationSenses(parsedOptionalFeatures: unknown, grants: readonly (ItemInvocationGrant & { fromFeat?: true })[]): GrantedSense[] {
 	return grants.flatMap((grant) =>
 		extractOptionalFeatureGrantedSenses(parsedOptionalFeatures, [{ featureType: ITEM_INVOCATION_FEATURE_TYPE, choices: [{ name: grant.name, source: grant.source }] }]).map((sense) => ({
 			...sense,
+			...(grant.fromFeat ? { origin: 'feat' as const } : {}),
 			name: `${sense.name} — ${grant.itemName}`,
 		})),
 	)
@@ -225,7 +227,7 @@ export async function loadGrantedSenses(character: Character): Promise<GrantedSe
 	])
 	return [
 		...extractOptionalFeatureGrantedSenses(optionalFeatures, selection),
-		...extractItemInvocationSenses(optionalFeatures, itemInvocationGrants(character.inventory)),
+		...extractItemInvocationSenses(optionalFeatures, grantedInvocations(character)),
 		...extractFeatGrantedSenses(feats, character, backgroundOriginFeat),
 		...extractFightingStyleSenses(feats, character),
 		...extractClassFeatureGrantedSenses(character, classes),

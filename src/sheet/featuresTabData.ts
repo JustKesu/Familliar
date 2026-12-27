@@ -69,6 +69,8 @@ export interface FeaturesTabInput {
 	chosenOptions: readonly OptionalFeatureOption[]
 	/** R14c1 (D218): invocations custom items grant right now — their own "From items" group. */
 	itemOptions?: readonly ItemInvocationOption[]
+	/** D502: the options the feats teach, shown with their text under the feat. */
+	featOptions?: readonly OptionalFeatureOption[]
 	/** Where an option no feature could be linked to came from, as its own row labels it (the Actions tab's optionOrigin). */
 	optionOrigin: (option: OptionalFeatureOption) => string | null
 	/** With several classes: the class an unlinked option belongs to, so its row lands in that class's group (F-10). */
@@ -148,8 +150,8 @@ export function asiIncreasesLabel(increases: Partial<Record<Ability, number>>): 
 		.join(', ')
 }
 
-/** The sub-choices stored on a feat, one line each; none of them carries text of its own. */
-function featSubChoiceItems(instance: FeatInstance): FeatureTabOption[] {
+/** The sub-choices stored on a feat, one line each; only an option it teaches carries text of its own. */
+function featSubChoiceItems(instance: FeatInstance, featOptions: readonly OptionalFeatureOption[]): FeatureTabOption[] {
 	const names = (list: readonly { name: string }[]) => list.map((entry) => entry.name).join(', ')
 	const lines: [string, string][] = []
 	if (instance.chosenAbility) lines.push(['ability', `Ability: ${titleCase(instance.chosenAbility)}`])
@@ -160,12 +162,16 @@ function featSubChoiceItems(instance: FeatInstance): FeatureTabOption[] {
 	}
 	if (instance.filterChoiceSpells) lines.push(['filter-spells', `Spells: ${names([...instance.filterChoiceSpells.cantrips, ...instance.filterChoiceSpells.spells])}`])
 	if (instance.masteryWeapon) lines.push(['mastery', `Weapon mastery: ${instance.masteryWeapon}`])
+	if (instance.damageType) lines.push(['damage-type', `Damage type: ${instance.damageType}`])
 	const proficiencies = instance.proficiencies
 	if (proficiencies?.skills?.length) lines.push(['skills', `Skills: ${proficiencies.skills.map(skillLabel).join(', ')}`])
 	if (proficiencies?.tools?.length) lines.push(['tools', `Tools: ${proficiencies.tools.map(titleCase).join(', ')}`])
 	if (proficiencies?.languages?.length) lines.push(['languages', `Languages: ${names(proficiencies.languages)}`])
 	if (proficiencies?.expertise?.length) lines.push(['expertise', `Expertise: ${proficiencies.expertise.map(skillLabel).join(', ')}`])
-	return lines.filter(([, text]) => !text.endsWith(': ')).map(([key, name]) => ({ key, name, entries: null }))
+	return [
+		...lines.filter(([, text]) => !text.endsWith(': ')).map(([key, name]) => ({ key, name, entries: null })),
+		...(instance.options ?? []).map((picked) => ({ key: `option|${picked.name}|${picked.source}`, name: picked.name, entries: featOptions.find((option) => option.name === picked.name && option.source === picked.source)?.entries ?? null })),
+	]
 }
 
 export function isRefWrapper(entries: readonly unknown[]): boolean {
@@ -183,7 +189,7 @@ function featRowsWithAsi(input: FeaturesTabInput): FeatureTabRow[] {
 			source: featSource(instance, input.classes, input.levelOrder),
 			entries: text?.entries ?? null,
 			resourceName: text ? resourceCandidateName(text) : null,
-			options: featSubChoiceItems(instance),
+			options: featSubChoiceItems(instance, input.featOptions ?? []),
 			...(pending.length > 0 ? { pending, pendingEditableInManageFeats: featEditableInManageFeats(instance) } : {}),
 		},
 	}))
@@ -341,7 +347,7 @@ export function featuresTabGroups(input: FeaturesTabInput): FeatureTabGroup[] {
 		})),
 	})
 
-	const lessons = [...input.chosenOptions, ...(input.itemOptions ?? []).map((item) => item.option)].find((option) => option.name === LESSONS_OF_THE_FIRST_ONES.name)
+	const lessons = [...input.chosenOptions, ...(input.itemOptions ?? []).map((item) => item.option), ...(input.featOptions ?? [])].find((option) => option.name === LESSONS_OF_THE_FIRST_ONES.name)
 	groups.push({
 		key: 'feats',
 		kind: 'feats',

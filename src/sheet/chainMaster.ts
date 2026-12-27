@@ -9,7 +9,7 @@ import type { Character, ChainMasterDamage, ChainMasterForm, CharacterFamiliar }
 
 export const INVESTMENT_OF_THE_CHAIN_MASTER = { name: 'Investment of the Chain Master', source: 'XPHB' }
 
-export function holdsChainMaster(character: Pick<Character, 'optionalFeatureChoices' | 'inventory'>): boolean {
+export function holdsChainMaster(character: Pick<Character, 'optionalFeatureChoices' | 'inventory' | 'featAsiChoices' | 'grantedFeats'>): boolean {
 	return heldInvocations(character).some((invocation) => invocation.name === INVESTMENT_OF_THE_CHAIN_MASTER.name && (invocation.source ?? 'XPHB') === INVESTMENT_OF_THE_CHAIN_MASTER.source)
 }
 

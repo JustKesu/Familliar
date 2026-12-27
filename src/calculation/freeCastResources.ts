@@ -26,6 +26,7 @@ export interface FreeCastSpell {
  */
 const SHARED_OWNERS: Record<string, Record<string, string>> = {
 	'Gnome; Forest Gnome Lineage': { 'speak with animals': 'Gnomish Lineage (Forest Gnome)' },
+	Aarakocra: { 'gust of wind': 'Wind Caller' },
 	'Yuan-Ti': { suggestion: 'Serpentine Spellcasting' },
 	// EFA Chemical Mastery: "Once you use this feature, you can't use it again until you finish a Long Rest." sits inside its Conjured Cauldron benefit.
 	Alchemist: { "tasha's bubbling cauldron": 'Chemical Mastery', 'lesser restoration': 'Restorative Reagents' },

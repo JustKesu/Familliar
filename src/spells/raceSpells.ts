@@ -123,6 +123,18 @@ function isChoiceAbility(value: unknown): boolean {
 
 export const SPECIES_CANTRIP_NOT_CHOSEN = 'Cantrip not chosen yet — choose it in Edit Character.'
 
+/**
+ * D500: grants species.json writes as a bare name, although the trait's text limits (or frees) the cast. Wind Caller, Firbolg Magic,
+ * Merge with Stone: "Once you cast … with this trait, you can't … again until you finish a long rest."
+ * Serpentine Spellcasting: "an unlimited number of times with this trait, but you can target only snakes with it."
+ */
+const USAGE_FROM_TEXT: Record<string, Record<string, SpellUsage>> = {
+	'Aarakocra|MPMM': { 'gust of wind': { kind: 'onceFreePerLongRest' } },
+	'Firbolg|MPMM': { 'detect magic': { kind: 'onceFreePerLongRest' }, 'disguise self': { kind: 'onceFreePerLongRest' } },
+	'Earth|MPMM': { 'pass without trace': { kind: 'onceFreePerLongRest' } },
+	'Yuan-Ti|MPMM': { 'animal friendship': { kind: 'atWill', slotless: true } },
+}
+
 interface RawSpeciesEntry {
 	name: string
 	source: string
@@ -235,7 +247,7 @@ export function raceSpellsFor(character: Character, parsedSpecies: unknown, pars
 						speciesName: species.name,
 						grantedAtLevel,
 						...(ability ? { ability } : { unresolvedAbilityReason: UNRESOLVED_ABILITY_REASON }),
-						usage,
+						usage: usage ?? USAGE_FROM_TEXT[`${species.name}|${species.source}`]?.[spell.name.toLowerCase()] ?? null,
 					})
 				}
 			}

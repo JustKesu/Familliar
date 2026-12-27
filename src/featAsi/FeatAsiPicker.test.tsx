@@ -18,6 +18,8 @@ import { useMemo, useState, type ComponentProps } from 'react'
  * data/ is never read into context or loaded in tests directly.
  */
 
+vi.mock('../dataLoader/dataLoader', async (importOriginal) => ({ ...(await importOriginal<object>()), loadDataFile: vi.fn(async () => []) }))
+
 vi.mock('./featAsiData', async () => {
 	const actual = await vi.importActual<typeof import('./featAsiData')>('./featAsiData')
 	return {

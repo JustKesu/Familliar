@@ -59,7 +59,7 @@ function isPlainClassGrant(grant: SpellGrant): boolean {
 }
 
 function isSlotless(grant: SpellGrant): boolean {
-	return grant.usage?.kind === 'onceFreePerLongRest' && grant.usage.slotless === true
+	return (grant.usage?.kind === 'onceFreePerLongRest' || grant.usage?.kind === 'atWill') && grant.usage.slotless === true
 }
 
 function keyOf(entry: SheetSpellEntry): string {

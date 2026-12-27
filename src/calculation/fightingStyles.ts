@@ -1,3 +1,4 @@
+import { featOptionGrants } from '../featAsi/featOptionChoices'
 import type { Character } from '../storage/character'
 import { findPicked } from '../storage/choiceMatch'
 import { characterFeats, type FeatEffectEntry } from './featEffects'
@@ -5,7 +6,9 @@ import { characterFeats, type FeatEffectEntry } from './featEffects'
 /** Every style picked with a class (D318) or a subclass (D463: Champion 7, College of Swords, stored with the subclass options). */
 export function heldFightingStyles(character: Character): { name: string; source?: string }[] {
 	const subclassStyles = (character.optionalFeatureChoices ?? []).filter((entry) => entry.featureType.startsWith('FS:')).flatMap((entry) => entry.choices)
-	return [...(character.fightingStyles ?? []), ...subclassStyles]
+	// D502: Fighting Initiate's style.
+	const featStyles = featOptionGrants(character).flatMap(({ name, source, featureType }) => (featureType === 'FS' ? [{ name, source }] : []))
+	return [...(character.fightingStyles ?? []), ...subclassStyles, ...featStyles]
 }
 
 /** A2: a class feature's pick (Character.fightingStyles, D318) or a Fighting Style feat taken as a feat. */

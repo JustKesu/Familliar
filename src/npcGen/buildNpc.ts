@@ -57,6 +57,8 @@ import { hasElegantCourtier, loadKenseiWeaponOptions } from '../kensei/kensei'
 import { classFeatureLanguageGrantsFor, FEATURE_LANGUAGE_TYPES, featureLanguageOptions, featureLanguageSlotCount } from '../languages/classFeatureLanguages'
 import { AUTOMATIC_LANGUAGE, CHOSEN_LANGUAGE_COUNT, loadLanguages } from '../languages/languageData'
 import { loadMasteryCountFor, loadMasteryWeaponsFor } from '../masteries/masteryData'
+import { ELEMENTAL_ADEPT_TYPES, featOptionChoice, isElementalAdept } from '../featAsi/featOptionChoices'
+import { loadFeatOptionPool } from '../featAsi/featOptionPool'
 import { isWeaponMasterFeat } from '../masteries/weaponMaster'
 import { loadWeaponMasterPool } from '../masteries/weaponMasterPool'
 import {
@@ -87,7 +89,7 @@ import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, isSubclassSpellChoice, loadSubclassSpellChoiceOffers } from '../spells/subclassSpellChoiceData'
 import { bookPickKindFor, isBookPick, SPELL_MASTERY_LEVEL, withClassBookPicks, type BookPickKind, type BookPicks } from '../spells/wizardBookPicks'
-import { ARMOR_MODELS, CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { ARMOR_MODELS, choiceNames, CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import { loadSubclassLevelFor } from '../subclass/subclassData'
 import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
@@ -533,6 +535,23 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 			}
 			holdSpells(await loadOptionalFeatureGrantedSpells({ optionalFeatureChoices: [entry] }))
 		}
+	}
+
+	// D502: last, so a Warlock's own invocations and styles are known.
+	for (const feat of [...data.featAsiChoices, ...data.grantedFeats]) {
+		if ('kind' in feat && feat.kind === 'asi') continue
+		if (isElementalAdept(feat)) {
+			const taken = data.featAsiChoices.flatMap((choice) => (choice.kind === 'feat' ? (choice.damageType ?? []) : []))
+			const [type] = picker.pick(`Damage type from ${feat.name}`, ELEMENTAL_ADEPT_TYPES.filter((candidate) => !taken.includes(candidate)), 1, ['Fire'])
+			if (type) feat.damageType = type
+		}
+		const optionChoice = featOptionChoice(feat)
+		if (!optionChoice) continue
+		const taken = [data.fightingStyle, ...data.optionalFeatureChoices, ...data.classOptionalFeatureChoices.flatMap((entry) => choiceNames(entry.choices)), ...data.featAsiChoices.flatMap((choice) => (choice.kind === 'feat' ? [choice.name, ...(choice.options ?? []).map((option) => option.name)] : []))]
+		const legal = (await loadFeatOptionPool(optionChoice, draft(), data.spellChoices)).flatMap(({ option, reason }) => (reason === null && !taken.includes(option.name) && option.name !== 'Lessons of the First Ones' ? [option] : []))
+		const picked = picker.pick(`${optionChoice.label} from ${feat.name}`, legal, optionChoice.count, [...STYLE_DEFAULTS, ...OPTION_DEFAULTS])
+		if (picked.length > 0) feat.options = picked.map(({ name, source }) => ({ name, source }))
+		holdSpells(await loadOptionalFeatureGrantedSpells({ featAsiChoices: data.featAsiChoices, grantedFeats: data.grantedFeats }))
 	}
 
 	const formLimits = wildShapeLimits(className, level, cls.subclass)

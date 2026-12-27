@@ -180,8 +180,8 @@ import { subclassLevelFor } from '../subclass/subclassData'
  *   own — a caller opts in via its `bareUsage` argument.
  */
 export type SpellUsage =
-	| { kind: 'atWill' }
-	/** `slotless`: never castable with a slot, whatever its source allows for other spells (Mystic Arcanum, D463). */
+	/** `slotless`: never castable with a slot, whatever its source allows for other spells (Mystic Arcanum, D463; Yuan-Ti Animal Friendship, D500). */
+	| { kind: 'atWill'; slotless?: true }
 	| { kind: 'onceFreePerLongRest'; slotless?: true }
 	| { kind: 'onceFreePerShortOrLongRest' }
 	| { kind: 'freePerLongRestByAbility'; ability: AbilityAbbreviation }

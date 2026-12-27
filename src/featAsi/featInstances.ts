@@ -1,7 +1,8 @@
 import { parseOriginFeat } from '../backgrounds/backgroundData'
 import { loadDataFile } from '../dataLoader/dataLoader'
-import { itemFeatGrants, itemInvocationGrants } from '../inventory/customItemGrants'
+import { itemFeatGrants } from '../inventory/customItemGrants'
 import type { Character, CharacterBackground, CharacterGrantedFeat, FeatChoiceDetails, GrantedFeatOrigin } from '../storage/character'
+import { grantedInvocations, type FeatHolder } from './featOptionChoices'
 
 export interface FeatRef {
 	name: string
@@ -18,21 +19,21 @@ export function manualFeatKey(entry: Pick<CharacterGrantedFeat, 'id'>, n: number
 
 export const LESSONS_OF_THE_FIRST_ONES: FeatRef = { name: 'Lessons of the First Ones', source: 'XPHB' }
 
-/** D379: the one collection of invocations the character holds now — Warlock picks plus custom-item grants; B-1, B-2, attacks per action and the Lessons slots all read it. */
-export function heldInvocations(character: Pick<Character, 'optionalFeatureChoices' | 'inventory'>): { name: string; source?: string | undefined }[] {
+/** D379: the one collection of invocations the character holds now — Warlock picks plus custom-item and Eldritch Adept grants; B-1, B-2, attacks per action and the Lessons slots all read it. */
+export function heldInvocations(character: Pick<Character, 'optionalFeatureChoices'> & FeatHolder): { name: string; source?: string | undefined }[] {
 	return [
 		...(character.optionalFeatureChoices ?? []).filter((entry) => entry.featureType === 'EI').flatMap((entry) => entry.choices),
-		...itemInvocationGrants(character.inventory),
+		...grantedInvocations(character),
 	]
 }
 
 /** D376: how many Lessons of the First Ones the character holds now — Warlock picks plus custom-item grants. */
-export function invocationFeatSlots(character: Pick<Character, 'optionalFeatureChoices' | 'inventory'>): number {
+export function invocationFeatSlots(character: Pick<Character, 'optionalFeatureChoices'> & FeatHolder): number {
 	return heldInvocations(character).filter((invocation) => invocation.name === LESSONS_OF_THE_FIRST_ONES.name && (invocation.source ?? 'XPHB') === LESSONS_OF_THE_FIRST_ONES.source).length
 }
 
 /** D377: Lessons held now with no stored feat yet — each one a pending choice in Manage Feats. */
-export function pendingInvocationFeats(character: Pick<Character, 'optionalFeatureChoices' | 'inventory' | 'grantedFeats'>): number {
+export function pendingInvocationFeats(character: Pick<Character, 'optionalFeatureChoices'> & FeatHolder): number {
 	const stored = (character.grantedFeats ?? []).filter((entry) => entry.origin === 'invocation').length
 	return Math.max(0, invocationFeatSlots(character) - stored)
 }
@@ -84,6 +85,8 @@ function choiceDetails(details: FeatChoiceDetails): FeatChoiceDetails {
 		...(details.blockName !== undefined ? { blockName: details.blockName } : {}),
 		...(details.proficiencies !== undefined ? { proficiencies: details.proficiencies } : {}),
 		...(details.masteryWeapon !== undefined ? { masteryWeapon: details.masteryWeapon } : {}),
+		...(details.damageType !== undefined ? { damageType: details.damageType } : {}),
+		...(details.options !== undefined ? { options: details.options } : {}),
 	}
 }
 

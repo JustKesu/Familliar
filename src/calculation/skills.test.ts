@@ -176,19 +176,21 @@ describe('computeSkill', () => {
 })
 
 describe('stored feat proficiency picks (task A2)', () => {
-	it('Keen Mind: a stored skill pick applies as proficiency, sourced "feat (Keen Mind)", and clears the awaiting note', () => {
+	it('Keen Mind: a stored skill pick applies as proficiency, or as Expertise in a skill held already (D501), and clears the awaiting note', () => {
 		const keenMind: FeatEffectEntry = {
 			name: 'Keen Mind',
 			source: 'XPHB',
 			skillProficiencies: [{ choose: { from: ['arcana', 'history', 'investigation', 'nature', 'religion'] } }],
 		}
 		const character: Character = { ...fighter5, featAsiChoices: [{ level: 4, kind: 'feat', name: 'Keen Mind', source: 'XPHB', proficiencies: { skills: ['history'] } }] }
+		const elsewhere: Character = { ...character, background: { ...character.background!, skillProficiencies: ['persuasion', 'insight'] } }
+		expect(computeSkill('history', elsewhere, [keenMind])).toMatchObject({ value: { status: 'proficient', modifier: 3 } })
 		expect(computeSkill('history', character, [keenMind])).toEqual({
 			status: 'known',
-			value: { status: 'proficient', modifier: 3 },
+			value: { status: 'expertise', modifier: 6 },
 			breakdown: [
 				{ source: 'intelligence modifier', amount: 0 },
-				{ source: 'proficiency (background, feat (Keen Mind))', amount: 3 },
+				{ source: 'expertise (background, feat (Keen Mind))', amount: 6 },
 			],
 		})
 	})

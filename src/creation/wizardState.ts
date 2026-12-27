@@ -2050,7 +2050,7 @@ export function saveCharacter(
 		 * D111: the store keeps the death saves only while the resulting current is 0, so a level up that raises it clears them by itself.
 		 */
 		play: levelUpTo !== undefined && levelUpResourceUses !== undefined ? playWithResourceUses(existing?.play, levelUpResourceUses) : existing?.play,
-		familiar: familiarAfterOptionChange(existing?.familiar, existing?.optionalFeatureChoices, perClass.optionalFeatureChoices, existing?.inventory),
+		familiar: familiarAfterOptionChange(existing?.familiar, existing?.optionalFeatureChoices, perClass.optionalFeatureChoices, existing ?? {}),
 		// Slice 8e: set by the creation run only. An edit or a level up keeps what the character had, including "not known".
 		createdAtLevel: existing ? existing.createdAtLevel : data.classChoice?.level,
 		// D317: create and Edit (single-class since M0, may change the class) rebuild it; a level up appends, and keeps "not known" as it is.

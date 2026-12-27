@@ -58,8 +58,19 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 	// "You can also cast these spells using any spell slots you have of the appropriate level." / "…using spell slots you have…"
 	Duergar: true,
 	Triton: true,
+	// D500, MPMM. "You can also cast either of those spells / these … using any spell slots you have of the appropriate level."
+	'Deep Gnome': true,
+	Fairy: true,
+	Firbolg: true,
+	Githyanki: true,
+	Githzerai: true,
+	Air: true,
+	Fire: true,
+	Water: true,
 	// "You can also cast it using any spell slots you have of 2nd level or higher."
 	'Yuan-Ti': true,
+	Aarakocra: true,
+	Earth: true,
 	// "You also always have the Speak with Animals spell prepared." — prepared, so slot-castable (accepted by Daniel).
 	'Gnome; Forest Gnome Lineage': true,
 	// Misty Step is also an ordinary Archfey Spells grant (prepared["3"]) — "always prepared".
@@ -90,14 +101,6 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 	'Fey Teleportation': false,
 	// "… each of which you can cast once without expending a spell slot."
 	'Wood Elf Magic': false,
-	// "you can cast the … spell with this trait" — nothing about slots (MPMM).
-	'Deep Gnome': false,
-	Fairy: false,
-	Githyanki: false,
-	Githzerai: false,
-	Air: false,
-	Fire: false,
-	Water: false,
 	// "… once without expending a spell slot."
 	'Gift of the Depths': false,
 	"Trickster's Escape": false,

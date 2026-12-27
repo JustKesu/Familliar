@@ -24,10 +24,12 @@ import { computeAbilityScore } from './abilityScores'
 import { multiclassSkillNames } from '../multiclass/multiclassPicks'
 import { isSubclassSkillChoiceMade, subclassExpertiseSkills, subclassSkillGrantSource, subclassSkillGrantsFor, subclassSkillGrantsGiving } from '../classSkills/subclassSkillGrants'
 import {
+	characterFeats,
 	featFixedExpertiseNames,
 	featFixedSkillProficiencyNames,
 	featSkillChoiceAwaitingNotes,
 	featStoredExpertiseSkillNames,
+	upgradesHeldSkill,
 	featStoredSkillProficiencyNames,
 	skillChoiceAwaitingNote,
 	type FeatEffectEntry,
@@ -153,10 +155,13 @@ export function computeSkill(
 	if (abilityResult.status === 'unknown') return unknown(abilityResult.reason)
 
 	const fromItems = itemSkillProficiency(itemProficiencies, skill)
-	const sources = [...proficiencySources(skill, character, feats), ...fromItems.sources]
+	const ownSources = proficiencySources(skill, character, feats)
+	const sources = [...ownSources, ...fromItems.sources]
+	// D501: an item's proficiency does not count; it can be put away again.
+	const upgraded = ownSources.length > 1 && characterFeats(character, feats).some((feat) => upgradesHeldSkill(feat) && feat.proficiencies?.skills?.includes(skill))
 	const isProficient = sources.length > 0
 	const hasExpertise =
-		fromItems.expertise || choiceNames(character.expertiseSkills).includes(skill) || featStoredExpertiseSkillNames(skill, character, feats).length > 0 || featFixedExpertiseNames(skill, character, feats).length > 0 || subclassExpertiseSkills(character.classes, character.subclassSkills).includes(skill)
+		fromItems.expertise || upgraded || choiceNames(character.expertiseSkills).includes(skill) || featStoredExpertiseSkillNames(skill, character, feats).length > 0 || featFixedExpertiseNames(skill, character, feats).length > 0 || subclassExpertiseSkills(character.classes, character.subclassSkills).includes(skill)
 	const status: SkillProficiencyStatus =
 		isProficient
 			? hasExpertise

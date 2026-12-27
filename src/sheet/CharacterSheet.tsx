@@ -67,7 +67,7 @@ import { loadResolverData, ResolvedEntries, type ResolverData } from '../feature
 import {
 	loadChosenClassOptionalFeatures,
 	loadChosenOptionalFeatureOptions,
-	loadItemInvocationOptions,
+	loadGrantedOptions,
 	type ChosenClassOptionalFeatureGroup,
 	type ItemInvocationOption,
 	type OptionalFeatureOption,
@@ -2227,7 +2227,7 @@ function CharacterSheetBody({
 		let cancelled = false
 		// D43: an empty result on failure, same as the granted-feature source the
 		// actions table already has — a missing row never claims the feature is passive.
-		Promise.all([loadChosenOptionalFeatureOptions(character.optionalFeatureChoices ?? [], character.fightingStyles), loadItemInvocationOptions(character.inventory)])
+		Promise.all([loadChosenOptionalFeatureOptions(character.optionalFeatureChoices ?? [], character.fightingStyles), loadGrantedOptions(character)])
 			.then(([options, fromItems]) => {
 				if (cancelled) return
 				setChosenOptionalFeatures(options)
@@ -2677,7 +2677,7 @@ function CharacterSheetBody({
 	const actionOptions = [...chosenOptionalFeatures, ...itemOnlyInvocations.map(({ option }) => option)]
 	function optionOrigin(option: OptionalFeatureOption): string | null {
 		const fromItems = itemOnlyInvocations.find((entry) => entry.option.name === option.name)
-		if (fromItems) return fromItems.itemNames.join(', ')
+		if (fromItems) return [...fromItems.itemNames, ...(fromItems.featNames ?? [])].join(', ')
 		if (classOptionalFeaturesError) return null
 		if (!singleClass) return multiclassOptionOwner(option, character.fightingStyles ?? [], optionOwners)?.label ?? null
 		const name = option.name.toLowerCase()
@@ -2886,7 +2886,8 @@ function CharacterSheetBody({
 		granted: grantedFeatures,
 		classFeatureChoices,
 		chosenOptions: chosenOptionalFeatures,
-		itemOptions: itemInvocations,
+		itemOptions: itemInvocations.filter((entry) => entry.itemNames.length > 0),
+		featOptions: itemInvocations.flatMap((entry) => (entry.featNames ? [entry.option] : [])),
 		optionOrigin,
 		optionClassName: (option) => (singleClass ? null : (multiclassOptionOwner(option, character.fightingStyles ?? [], optionOwners)?.className ?? null)),
 		speciesTraits,

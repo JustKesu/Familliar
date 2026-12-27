@@ -503,7 +503,7 @@ function buildCharacter(id: string, input: CharacterCreateInput): Character {
 		play && { ...play, circleLand: hasLand(classes) ? play.circleLand : undefined, armorModel: hasArmorModel(classes) ? play.armorModel : undefined, damageTypeChoices: damageTypeChoicesWithin(play.damageTypeChoices, classes), portentDice: portentDiceWithin(play.portentDice, classes) },
 	)
 	// D408: a mark left behind by a lost Pact of the Blade would silently return with the invocation.
-	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
+	const storedInventory = inventory && !pactWeaponInvocations({ optionalFeatureChoices, inventory, featAsiChoices, grantedFeats }).pactOfTheBlade ? withoutPactWeapon(inventory) : inventory
 
 	return {
 		id,

@@ -1892,15 +1892,22 @@ wrapper sits on sources that say yes and on ones that say nothing, so it is a
 hand table (`src/spells/alsoCastableWithSlot.ts`). Stated yes: the 12 Marks
 ("You can also cast it/these spells using any spell slots you have"), Magic
 Initiate, Artificer Initiate, Fey-/Shadow-Touched, XPHB Tiefling legacies and
-Elf lineages, Duergar, Triton, Yuan-Ti ("…of 2nd level or higher"). Implicit
+Elf lineages, Duergar, Triton, Yuan-Ti ("…of 2nd level or higher"), and (D500,
+read wrongly before) MPMM Deep Gnome, Fairy, Githyanki, Githzerai, Firbolg,
+Aarakocra and all four Genasi (records named Air/Earth/Fire/Water). Implicit
 yes ("always prepared" / "learn"): Forest Gnome, Archfey Patron (Misty Step is
 also in `prepared["3"]`), The Fathomless, Psi Warrior, College of Spirits (RHW);
 Hexblood (RHW) says both. No: Shadow Sorcery (RHW, "3 Sorcery Points … without
 expending a spell slot, without preparing the spell"), Alchemist (only
 "without expending a spell slot"), Drow High Magic, Fey Teleportation, Wood Elf
-Magic (XGE), MPMM Deep Gnome/Fairy/Githyanki/Githzerai/Genasi (records named
-Air/Fire/Water), the 3 limited and 12 bare invocations, Wild Heart (ritual only),
+Magic (XGE), the 3 limited and 12 bare invocations, Wild Heart (ritual only),
 Pact of the Chain, Monk resource spells.
+
+**Bare species grants with a limit in the text (D500).** Aarakocra Gust of Wind, Firbolg
+Detect Magic and Disguise Self, Earth Genasi Pass without Trace are bare names, the text
+says once per Long Rest; Yuan-Ti Animal Friendship is bare, the text says unlimited.
+Hand table `USAGE_FROM_TEXT` in `raceSpells.ts`. Merge with Stone (Earth Genasi) states
+two limits: the spell's, and PB per Long Rest for Blade Ward as a Bonus Action.
 
 **Counters are per spell.** "either spell … that spell" (Fey-/Shadow-Touched,
 Deep Gnome), "any of these spells … that spell" (Triton), "each of which" (Wood
@@ -2534,6 +2541,16 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
 - Blowgun is the only plain weapon whose `dmg1` is not dice: `"1"`.
 - Only two species have `speed.fly`: Aarakocra and Fairy (MPMM). Both texts forbid flying in medium or heavy armour, no field does.
 - Weapon Master (XPHB feat) gives one mastery property of a chosen weapon, in prose only (`feats.json` has just the ability choice); stored as `masteryWeapon` (D495).
+
+## Feat choices and conditions that stand only in the text (D501, D502)
+
+- `ability.choose` has a free-text `entry` that can narrow its `from`: Resilient ("in which you lack saving throw proficiency") and Potent
+  Dragonmark ("the spellcasting ability score used by your Dragonmark feat"; Aberrant Dragonmark's is a fixed `con`).
+- Keen Mind and Observant carry a plain `skillProficiencies.choose`; "if you already have proficiency in it, you gain Expertise" is prose.
+- Elemental Adept has no field for its damage type. Fighting Initiate, Metamagic Adept and Eldritch Adept (TCE) have
+  `optionalfeatureProgression`, but Fighting Initiate's points at the 2014 `FS:F` options, which are feats of category FS here.
+- Five invocations have no prerequisite: Armor of Shadows, Eldritch Mind, Pact of the Blade, Chain and Tome.
+- Background text and data agree on abilities, feat, skills and tool for all 37 backgrounds.
 
 ## Companions and summoned creatures (D496)
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Ability } from '../abilities/abilityScores'
+import { upgradesHeldSkill } from '../calculation/featEffects'
 import { skillLabel } from '../calculation/skills'
 import { ALL_SKILLS } from '../classSkills/classSkillData'
 import type { DisabledSkill } from '../classSkills/ClassSkillPicker'
@@ -8,7 +9,10 @@ import { loadClassSpellList, type ClassSpellListSpell } from '../spells/classSpe
 import { featSpellPickerKey, knownSpellNote, knownSpellReason, type KnownSpell } from '../spells/knownSpells'
 import { isWeaponMasterFeat } from '../masteries/weaponMaster'
 import { loadWeaponMasterPool, type WeaponMasterPool } from '../masteries/weaponMasterPool'
+import { compareText } from '../text/compareText'
 import type { Character, FeatChoiceDetails, FeatChoiceProficiencies, MagicInitiateChoice } from '../storage/character'
+import { ELEMENTAL_ADEPT_TYPES, featOptionChoice, isElementalAdept, type FeatOptionChoice } from './featOptionChoices'
+import { loadFeatOptionPool, type FeatOptionCandidate } from './featOptionPool'
 import { featOriginLabel, type FeatInstance } from './featInstances'
 import { toolChoiceOptions } from '../toolProficiencies/classToolChoices'
 import {
@@ -41,6 +45,9 @@ export interface FeatChoiceHeld {
 	magicInitiateLists?: readonly { className: string; origin: string }[]
 	/** D495, Weapon Master: whose proficiencies decide the pool, and the weapon kinds mastered elsewhere. */
 	mastery?: { character: Character; chosen: readonly string[] }
+	/** D502: the Fighting Styles, Metamagic options and invocations held elsewhere, and the types of other Elemental Adept feats. */
+	options?: readonly string[]
+	damageTypes?: readonly string[]
 }
 
 const NOTHING_HELD: FeatChoiceHeld = { heldSkills: [], heldExpertise: [], heldTools: [], knownLanguages: [] }
@@ -117,9 +124,11 @@ export function FeatSubChoicePicker({
 	const magicInitiate = isMagicInitiateFamily(feat)
 	const spellAbilityOptions = choice?.spellcastingAbilityOptions ?? null
 	const weaponMaster = isWeaponMasterFeat(feat)
-	if (!magicInitiate && !weaponMaster && !hasProficiencyChoice && !spellAbilityOptions && loadError === null) return null
+	const elementalAdept = isElementalAdept(feat)
+	const optionChoice = featOptionChoice(feat)
+	if (!magicInitiate && !weaponMaster && !elementalAdept && !optionChoice && !hasProficiencyChoice && !spellAbilityOptions && loadError === null) return null
 
-	const showNote = laterNote && (hasProficiencyChoice || weaponMaster || (magicInitiate && !magicInitiateRequired))
+	const showNote = laterNote && (hasProficiencyChoice || weaponMaster || elementalAdept || optionChoice !== null || (magicInitiate && !magicInitiateRequired))
 
 	return (
 		<fieldset className="feat-sub-choices">
@@ -154,8 +163,10 @@ export function FeatSubChoicePicker({
 				</label>
 			)}
 			{loadError !== null && <p className="error">Could not load this feat&rsquo;s choices: {loadError}</p>}
-			{choice && hasProficiencyChoice && <ProficiencySlots featName={feat.name} choice={choice} value={value} onChange={onChange} held={held} />}
+			{choice && hasProficiencyChoice && <ProficiencySlots feat={feat} choice={choice} value={value} onChange={onChange} held={held} />}
 			{weaponMaster && <WeaponMasterSelect value={value} onChange={onChange} mastery={held.mastery} />}
+			{elementalAdept && <DamageTypeSelect value={value} onChange={onChange} taken={held.damageTypes ?? []} />}
+			{optionChoice && <FeatOptionSelects choice={optionChoice} value={value} onChange={onChange} held={held} alreadyKnown={alreadyKnown} />}
 		</fieldset>
 	)
 }
@@ -211,14 +222,111 @@ function WeaponMasterSelect({ value, onChange, mastery }: { value: FeatChoiceDet
 	)
 }
 
+function DamageTypeSelect({ value, onChange, taken }: { value: FeatChoiceDetails; onChange: (details: FeatChoiceDetails) => void; taken: readonly string[] }): ReactNode {
+	return (
+		<label className="feat-asi-picker__feat-ability">
+			Damage type
+			<select
+				value={value.damageType ?? ''}
+				onChange={(event) => {
+					const { damageType: _previous, ...rest } = value
+					onChange(event.target.value ? { ...rest, damageType: event.target.value } : rest)
+				}}
+			>
+				<option value="">— damage type not chosen —</option>
+				{ELEMENTAL_ADEPT_TYPES.map((type) => {
+					const held = type !== value.damageType && taken.includes(type)
+					return (
+						<option key={type} value={type} disabled={held}>
+							{type}
+							{held ? ' (already chosen)' : ''}
+						</option>
+					)
+				})}
+			</select>
+		</label>
+	)
+}
+
+/** D502: the Fighting Style, the two Metamagic options or the invocation a TCE feat teaches. */
+function FeatOptionSelects({
+	choice,
+	value,
+	onChange,
+	held,
+	alreadyKnown,
+}: {
+	choice: FeatOptionChoice
+	value: FeatChoiceDetails
+	onChange: (details: FeatChoiceDetails) => void
+	held: FeatChoiceHeld
+	alreadyKnown: readonly KnownSpell[]
+}): ReactNode {
+	const [loaded, setLoaded] = useState<{ pool: FeatOptionCandidate[] } | { error: string } | null>(null)
+	const character = held.mastery?.character
+	// The draft is rebuilt on every render; only these parts decide which invocations are open.
+	const poolKey = JSON.stringify([choice.featureType, character?.classes, character?.optionalFeatureChoices, alreadyKnown.map((spell) => spell.name)])
+	useEffect(() => {
+		let cancelled = false
+		loadFeatOptionPool(choice, character, alreadyKnown)
+			.then((pool) => {
+				if (!cancelled) setLoaded({ pool })
+			})
+			.catch((error: unknown) => {
+				if (!cancelled) setLoaded({ error: error instanceof Error ? error.message : String(error) })
+			})
+		return () => {
+			cancelled = true
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- read through poolKey.
+	}, [poolKey])
+
+	if (loaded && 'error' in loaded) return <p className="error">Could not load the options: {loaded.error}</p>
+	const chosen = value.options ?? []
+	const pool = [...(loaded?.pool ?? [])].sort((a, b) => compareText(a.option.name, b.option.name))
+	const keyOf = (option: { name: string; source: string }) => `${option.name}|${option.source}`
+	const title = choice.label.charAt(0).toUpperCase() + choice.label.slice(1)
+	return Array.from({ length: choice.count }, (_, index) => {
+		const own = chosen[index]
+		return (
+			<label key={index} className="feat-asi-picker__feat-ability">
+				{choice.count > 1 ? `${title} ${index + 1}` : title}
+				<select
+					value={own ? keyOf(own) : ''}
+					onChange={(event) => {
+						const picked = pool.find(({ option }) => keyOf(option) === event.target.value)?.option
+						const options = setAt(chosen, index, picked ? { name: picked.name, source: picked.source } : null)
+						const { options: _previous, ...rest } = value
+						onChange(options.length > 0 ? { ...rest, options } : rest)
+					}}
+				>
+					<option value="">— {choice.label} not chosen —</option>
+					{own && !pool.some(({ option }) => keyOf(option) === keyOf(own)) && <option value={keyOf(own)}>{own.name}</option>}
+					{pool.map(({ option, reason }) => {
+						const isOwn = own !== undefined && keyOf(own) === keyOf(option)
+						const taken = !isOwn && (chosen.some((other) => other.name === option.name) || (held.options ?? []).includes(option.name))
+						const note = taken ? 'already chosen' : reason
+						return (
+							<option key={keyOf(option)} value={keyOf(option)} disabled={!isOwn && note !== null}>
+								{option.name}
+								{note ? ` (${note})` : ''}
+							</option>
+						)
+					})}
+				</select>
+			</label>
+		)
+	})
+}
+
 function ProficiencySlots({
-	featName,
+	feat,
 	choice,
 	value,
 	onChange,
 	held,
 }: {
-	featName: string
+	feat: { name: string; source: string }
 	choice: FeatProficiencyChoice
 	value: FeatChoiceDetails
 	onChange: (details: FeatChoiceDetails) => void
@@ -249,16 +357,18 @@ function ProficiencySlots({
 	function skillOptions(from: readonly string[], own: string | undefined): ReactNode {
 		return from.map((skill) => {
 			const source = heldSkill(skill)
+			// D501: Keen Mind and Observant turn a held skill into Expertise; one that already has it gains nothing.
+			const upgrade = upgradesHeldSkill(feat) && source !== undefined && !heldExpertise.includes(skill)
 			return (
-				<option key={skill} value={skill} disabled={skill !== own && (source !== undefined || skills.includes(skill))}>
+				<option key={skill} value={skill} disabled={skill !== own && ((source !== undefined && !upgrade) || skills.includes(skill))}>
 					{skillLabel(skill)}
-					{source ? ` (from ${source.source})` : ''}
+					{source ? ` (from ${source.source}${upgrade ? ', gives Expertise' : ''})` : ''}
 				</option>
 			)
 		})
 	}
 
-	const slot = (label: string, count: number, index: number) => `${featName} ${label}${count > 1 ? ` ${index + 1}` : ''}`
+	const slot = (label: string, count: number, index: number) => `${feat.name} ${label}${count > 1 ? ` ${index + 1}` : ''}`
 	const range = (count: number) => Array.from({ length: count }, (_, index) => index)
 
 	const mixed = [...skills.map((skill) => `skill:${skill}`), ...tools.map((tool) => `tool:${tool}`)]

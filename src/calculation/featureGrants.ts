@@ -131,6 +131,17 @@ export const FEATURE_GRANTS: FeatureGrant[] = [
 	subclassGrant('Artificer', 'Reanimator', 'RHW', { tools: ARTIFICER_SUBCLASS_TOOLS['Reanimator'] }, 'EFA'),
 ]
 
+/** D501: what class and subclass features add for a feat prerequisite: whole categories only, so Artillerist's ranged half of the martial weapons does not count. */
+export function featurePrerequisites(character: Character, parsedClasses: unknown): { armor: string[]; weapons: string[]; fightingStyle: boolean } {
+	const held = FEATURE_GRANTS.filter((grant) => grant.applies(character, parsedClasses))
+	return {
+		armor: held.flatMap((grant) => grant.armor),
+		weapons: held.flatMap((grant) => grant.weapons.flatMap((weapon) => (weapon.kind === 'category' && !weapon.anyOfProperties && !weapon.noneOfProperties && !weapon.ranged && !weapon.melee ? [weapon.category] : []))),
+		// The College of Swords feature is itself called "Fighting Style".
+		fightingStyle: hasSubclassBySource(character, parsedClasses, 'Bard', 'College of Swords', 'XGE'),
+	}
+}
+
 /** The weapon grants of every feature the character currently has (D178). */
 export function featureWeaponGrantsFor(character: Character, parsedClasses: unknown): WeaponProficiencyGrant[] {
 	return FEATURE_GRANTS.filter((grant) => grant.applies(character, parsedClasses)).flatMap((grant) => [...grant.weapons, ...chosenWeaponGrants(grant, character)])

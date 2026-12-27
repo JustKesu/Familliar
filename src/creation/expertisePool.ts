@@ -1,3 +1,4 @@
+import { upgradesHeldSkill } from '../calculation/featEffects'
 import type { FeatInstance } from '../featAsi/featInstances'
 
 export interface SkillSource {
@@ -14,6 +15,19 @@ export function featSkillSources(instances: readonly SkillFeat[], fixedSkills: R
 	return instances
 		.filter((instance) => instance.origin !== 'item')
 		.flatMap((instance) => [...(fixedSkills[`${instance.name}|${instance.source}`] ?? []), ...(instance.proficiencies?.skills ?? [])].map((skill) => ({ skill, source: instance.name })))
+}
+
+/** D501: the Keen Mind and Observant skills that something else gives too, so the feat gives Expertise. */
+export function upgradedExpertise(instances: readonly SkillFeat[], outsideFeats: readonly { skill: string }[], fixedSkills: Readonly<Record<string, string[]>>): string[] {
+	const sources = [...outsideFeats, ...featSkillSources(instances, fixedSkills)].map((entry) => entry.skill)
+	return [
+		...new Set(
+			instances
+				.filter((instance) => instance.origin !== 'item' && upgradesHeldSkill(instance))
+				.flatMap((instance) => instance.proficiencies?.skills ?? [])
+				.filter((skill) => sources.filter((source) => source === skill).length > 1),
+		),
+	]
 }
 
 /**

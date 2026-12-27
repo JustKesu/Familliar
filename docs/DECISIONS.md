@@ -6775,3 +6775,32 @@ předmět. Dřív jen po Long Restu.
 a Clairvoyance bez slotu s jedním společným použitím (Consult the Spirits), taky po Short Restu.
 (e) Walker in Dreams (Long Rest) a Boon of Fate (Short Rest) mají políčko použití. Obnovu Boon of Fate při hodu na iniciativu odklikne
 hráč, jako u Second Chance (D458). Schéma beze změny.
+
+## D500 — Kouzla druhů podle textu
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Opravuje tabulku z D190.
+(a) Aarakocra (Gust of Wind), Firbolg (Detect Magic, Disguise Self) a Earth Genasi (Pass without Trace) mají jedno seslání zdarma za
+Long Rest. Yuan-Ti sesílá Animal Friendship bez omezení (jen na hady).
+(b) Kouzla od Deep Gnome, Fairy, Githyanki, Githzerai, Firbolg, Aarakocra a všech čtyř Genasi jdou seslat i za slot. Text to říká,
+appka to dřív u většiny z nich nedovolila.
+(c) Merge with Stone má políčka na Blade Ward jako Bonus Action (Proficiency Bonus za Long Rest).
+
+## D501 — Podmínky featů a volba vlastnosti
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D321, D254 a D160.
+(a) Podmínka „umíš zbroj / zbraně“ počítá i to, co dal feat z nižší úrovně (Lightly Armored otevře Moderately Armored) a rys třídy
+nebo podtřídy (Protector, Warden, College of Valor, Hexblade…). Bard College of Swords má rys Fighting Style.
+(b) Keen Mind a Observant smí zvolit dovednost, kterou postava už umí, a dají v ní Expertise. Zdatnost z předmětu se nepočítá.
+(c) Resilient nenabídne záchranu, kterou dává první třída. Potent Dragonmark zvedne jen vlastnost, kterou používá postavin Dragonmark.
+Dřív uložená neplatná volba se na sheetu nemění, wizard ji při úpravě ohlásí a chce jinou.
+
+## D502 — Chybějící volby čtyř featů
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Schéma postav 83. Volby jsou ve wizardu i v Manage Feats, můžou počkat (D179)
+a dělají je i vygenerované postavy.
+(a) Elemental Adept: typ zranění, při dalším vzetí featu jiný. Efekt na kostky a odolnosti appka jen píše v textu.
+(b) Fighting Initiate: jeden Fighting Style z těch, které jsou společné třídám. Počítá se stejně jako styl z třídy.
+(c) Metamagic Adept: dvě Metamagic a vlastní počítadlo dvou sorcery pointů za Long Rest. Se Sorcererovými se nesčítají, jdou jen na
+Metamagic.
+(d) Eldritch Adept: jedna invokace a vlastnost pro její kouzla. Invokaci s podmínkou nabídne jen Warlockovi, který ji splňuje. Pact of
+the Tome z featu nemá výběr kouzel, stejně jako z předmětu.

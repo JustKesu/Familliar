@@ -7,7 +7,7 @@ Starý STATUS: `git show 17bac40:docs/STATUS.md`.
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
   soubojů jsou hotové
-- Schémata uložených dat: postavy 82 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
+- Schémata uložených dat: postavy 83 (`src/storage/character.ts`), souboje 9 (`src/encounters/encounterStore.ts`),
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
@@ -166,7 +166,8 @@ v Actions (`isTableCounted`). Násobek úrovně třídy: `MULTIPLE_OF_CLASS_LEVE
 Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, 38 řádků: Arcane Shot 2, Fighting Spirit 3, runy 1/2, ostatní 1). Skupina akce bez značky:
 `UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, D458, 10 řádků). Smysl z textu:
 `OPTIONAL_FEATURE_TEXT_SENSES` v `grantedSenses.ts` (D420, Devil's Sight). Nový rys tohoto typu = řádek v tabulce.
-Předpoklad „spellcasting“ u featů: `classPrereqInfoFor` s podtřídou (D413).
+Předpoklady featů: `classPrereqInfoFor` (D413), zdatnosti z rysů a featů `featurePrerequisites`, `chosenFeatRefs`; volba vlastnosti `featAbilityLimits.ts` (D501).
+Co featy učí (styl, Metamagic, invokace): `featOptionChoices.ts`, nabídka `featOptionPool.ts` (D502).
 Utracené nad maximem se kreslí min(spent, max), uložené zůstává (D416).
 
 ### Pooly zdrojů

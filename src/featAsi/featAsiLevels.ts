@@ -25,7 +25,9 @@ import {
 	type FeatOffer,
 	type PrerequisiteContext,
 } from './featAsiData'
-import type { FeatRef } from './featInstances'
+import { featInstances, type FeatRef } from './featInstances'
+import { featAbilityBlocked, featAbilityLimits, type FeatAbilityLimits } from './featAbilityLimits'
+import { featurePrerequisites } from '../calculation/featureGrants'
 import { featAsiCharacterLevels } from './featAsiCharacterLevels'
 import { prerequisiteClassProficiencies } from '../calculation/classProficiencies'
 import { loadDataFile } from '../dataLoader/dataLoader'
@@ -36,6 +38,8 @@ export interface FeatAsiStepData {
 	feats: FeatEntry[]
 	featsRequiringAbilityChoice: Set<string>
 	ctx: Omit<PrerequisiteContext, 'chosenFeats' | 'abilityScores' | 'characterLevel'>
+	/** classes.json, for what the draft's subclass and class feature choices add to `ctx` (D501). */
+	rawClasses?: unknown
 }
 
 export type FeatAsiStepLoad = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: FeatAsiStepData }
@@ -53,14 +57,16 @@ export async function loadFeatAsiStepData(
 	subclass: string | null = null,
 ): Promise<FeatAsiStepData> {
 	if (multiclass && multiclass.classes.length > 1) return loadMulticlassFeatAsiStepData(multiclass, speciesName, speciesSource, chosenSpeciesSize)
-	const [grants, feats, classInfo, hasFightingStyleFeature, speciesInfo] = await Promise.all([
+	const [grants, feats, classInfo, hasFightingStyleFeature, speciesInfo, rawClasses] = await Promise.all([
 		loadFeatAsiGrants(className, classSource, level),
 		loadFeats(),
 		loadClassPrereqInfo(className, classSource, subclass),
 		loadHasFightingStyleFeature(className, classSource, level),
 		speciesName && speciesSource ? loadSpeciesPrereqInfo(speciesName, speciesSource) : Promise.resolve(null),
+		loadDataFile('data/classes.json'),
 	])
 	return {
+		rawClasses,
 		grants,
 		feats,
 		featsRequiringAbilityChoice: featsRequiringAbilityChoice(feats),
@@ -102,6 +108,7 @@ async function loadMulticlassFeatAsiStepData(
 	const placed = featAsiCharacterLevels(character, classFeatures)
 	if (placed.status !== 'known') throw new Error(placed.reason)
 	return {
+		rawClasses,
 		grants: placed.value.map((grant) => ({ level: grant.characterLevel, kind: grant.kind })),
 		feats,
 		featsRequiringAbilityChoice: featsRequiringAbilityChoice(feats),
@@ -216,7 +223,23 @@ export const pickedFeats = (choices: readonly FeatAsiChoice[], include: (level: 
 
 function contextAt(levels: FeatAsiLevels, level: number): Omit<PrerequisiteContext, 'chosenFeats'> {
 	// D257: a level prerequisite is read against the card's level, not the character's total level.
-	return { ...levels.data.ctx, characterLevel: level, abilityScores: levels.scoresBelow(level) }
+	const { ctx, rawClasses } = levels.data
+	const features = featurePrerequisites(levels.draft, rawClasses)
+	return {
+		...ctx,
+		armorProficiencies: [...ctx.armorProficiencies, ...features.armor],
+		weaponProficiencies: [...ctx.weaponProficiencies, ...features.weapons],
+		hasFightingStyleFeature: ctx.hasFightingStyleFeature || features.fightingStyle,
+		characterLevel: level,
+		abilityScores: levels.scoresBelow(level),
+	}
+}
+
+/** D501: read below `level`, like the prerequisites — a mark taken higher up does not bind this feat. */
+export function featAbilityLimitsAt(levels: FeatAsiLevels, level: number): FeatAbilityLimits {
+	const backgroundFeat = levels.granted.find((feat) => feat.origin === 'Background') ?? null
+	const below = featInstances(levels.draft, backgroundFeat).filter((instance) => instance.level === undefined || instance.level < level)
+	return featAbilityLimits(levels.draft, levels.data.rawClasses, levels.data.feats, below)
 }
 
 /** W18: what the card at `level` offers — a non-repeatable feat held anywhere else is taken; prerequisites read only what lies below `level`. */
@@ -267,6 +290,8 @@ function choiceProblem(levels: FeatAsiLevels, choice: FeatAsiChoice | undefined)
 	if (blocker) return { text: `${feat.name} is already taken (${blocker.origin}) — choose another feat.`, blocking: true }
 	const result = evaluateFeatPrerequisites(feat, { ...contextAt(levels, choice.level), chosenFeats: chosenFeatRefs(levels.data.feats, lower) })
 	if (!result.eligible) return { text: `${feat.name} no longer meets its prerequisite (${unmetPrerequisiteText(result)}) — choose another feat.`, blocking: true }
+	const abilityLimit = choice.chosenAbility ? featAbilityBlocked(feat, choice.chosenAbility, featAbilityLimitsAt(levels, choice.level)) : null
+	if (abilityLimit) return { text: `${feat.name} cannot raise ${ABILITY_LABEL[choice.chosenAbility!]} (${abilityLimit}) — choose another ability.`, blocking: true }
 	const capProblem = cap(feat)
 	if (capProblem) return capProblem
 	const item = takers[0]

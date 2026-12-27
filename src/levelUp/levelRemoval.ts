@@ -219,7 +219,7 @@ export function levelRemovalCore(
 		dropped.push(...lost.spells.map((spell) => `${lost.name} spell: ${spell}`))
 	}
 	// D348: the familiar goes with Pact of the Chain.
-	const familiar = familiarAfterOptionChange(character.familiar, character.optionalFeatureChoices, optionalFeatureChoices, character.inventory)
+	const familiar = familiarAfterOptionChange(character.familiar, character.optionalFeatureChoices, optionalFeatureChoices, character)
 	if (character.familiar && !familiar) dropped.push(`Familiar: ${character.familiar.name}`)
 
 	const featAsiChoices = (character.featAsiChoices ?? []).filter((choice) => {

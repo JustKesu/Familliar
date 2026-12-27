@@ -632,8 +632,8 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 	// D420: +1 Hexblade's Curse (untagged XGE recharge, Short Rest).
 	// D458: +35 single uses (29 untagged XGE/TCE/RHW features, feats and invocations, 6 runes), Arcane Shot and Fighting Spirit.
 	// D499: +3 single uses (Consult the Spirits, Walker in Dreams, Boon of Fate).
-	it("holds 150 known maxima: 118 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot and Fighting Spirit", () => {
-		expect(singleUse).toHaveLength(150)
+	it("holds 151 known maxima: 118 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot, Fighting Spirit and Metamagic Adept", () => {
+		expect(singleUse).toHaveLength(151)
 		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(118)
 	})
 
@@ -641,6 +641,7 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 		expect(Object.keys(UNTAGGED_USES).filter((name) => byName.get(name)?.max.status !== 'known')).toEqual([])
 		expect(byName.get('Arcane Shot')?.max).toMatchObject({ value: 2 })
 		expect(byName.get('Fighting Spirit')).toMatchObject({ max: { value: 3 }, shortRest: null })
+		expect(byName.get('Metamagic Adept')).toMatchObject({ max: { value: 2 }, shortRest: null })
 	})
 
 	it.each([[3, 1], [14, 1], [15, 2], [20, 2]])('D458: a rune at Rune Knight %i has %i use(s), back on a Short Rest', (level, uses) => {
@@ -696,13 +697,18 @@ describe('species trait uses (D186)', () => {
 		expect(speciesTraitUses(trait)).toEqual(uses)
 	})
 
+	it('Merge with Stone counts its Blade Ward casts; its Pass without Trace has its own counter (D500)', () => {
+		const entries = ["You can cast it a number of times equal to your proficiency bonus, regaining all expended uses when you finish a long rest. Once you cast that spell, you can't do so again until you finish a long rest."]
+		expect(speciesTraitUses({ name: 'Merge with Stone', entries })).toEqual({ max: 'proficiencyBonus', shortRest: false })
+	})
+
 	it.each([
 		['a bare rest mention', { name: 'Trance', entries: ['You finish a {@variantrule Long Rest|XPHB} in 4 hours.'] }],
 		['a spell regained in another way', { name: 'Fiendish Legacy', entries: ['You can cast it once without a spell slot, and you regain the ability to cast it that way when you finish a Long Rest.'] }],
 		[
 			'both limits in one trait',
 			{
-				name: 'Merge with Stone',
+				name: 'Two Limits',
 				entries: ["You can cast it a number of times equal to your proficiency bonus, regaining all expended uses when you finish a long rest. Once you cast it, you can't do so again until you finish a long rest."],
 			},
 		],

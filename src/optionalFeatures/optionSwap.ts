@@ -4,13 +4,12 @@ import {
 	type ClassOptionalFeatureGroup,
 } from './optionalFeatureData'
 import { hasPactOfTheChain } from '../beasts/beastData'
-import { itemInvocationGrants } from '../inventory/customItemGrants'
+import { grantedInvocations, type FeatHolder } from '../featAsi/featOptionChoices'
 import { compareText } from '../text/compareText'
 import {
 	choiceNames,
 	type CharacterFamiliar,
 	type CharacterFightingStyle,
-	type CharacterInventoryItem,
 	type CharacterOptionalFeatureChoice,
 	type CharacterOptionalFeaturePick,
 } from '../storage/character'
@@ -172,10 +171,10 @@ export function familiarAfterOptionChange(
 	familiar: CharacterFamiliar | undefined,
 	before: readonly CharacterOptionalFeatureChoice[] | undefined,
 	after: readonly CharacterOptionalFeatureChoice[] | undefined,
-	inventory: readonly CharacterInventoryItem[] | undefined,
+	holder: FeatHolder,
 ): CharacterFamiliar | undefined {
 	if (!familiar || !hasPactOfTheChain([...(before ?? [])])) return familiar
-	return hasPactOfTheChain([...(after ?? []), { choices: itemInvocationGrants(inventory) }]) ? familiar : undefined
+	return hasPactOfTheChain([...(after ?? []), { choices: grantedInvocations(holder) }]) ? familiar : undefined
 }
 
 /**

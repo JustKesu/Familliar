@@ -70,10 +70,10 @@ describe('item invocations (R14c1)', () => {
 	it('D454: an invocation also picked loses its item grant, so its spell has one grant and one counter', () => {
 		const inventory = [ring([{ name: 'Mire the Mind', source: 'XPHB' }, { name: 'Witch Sight', source: 'XPHB' }])]
 		const selection = [{ featureType: 'EI', choices: [{ name: 'mire the mind' }] }]
-		expect(itemOnlyInvocationGrants(selection, inventory)).toEqual([{ name: 'Witch Sight', source: 'XPHB', itemName: 'Ring of Eyes' }])
+		expect(itemOnlyInvocationGrants(selection, { inventory })).toEqual([{ name: 'Witch Sight', source: 'XPHB', itemName: 'Ring of Eyes' }])
 		const [entry] = combineSpellEntries([], [], [], [
 			...extractOptionalFeatureGrantedSpells(optionalFeatures, spells, selection),
-			...extractItemInvocationSpells(optionalFeatures, spells, itemOnlyInvocationGrants(selection, inventory)),
+			...extractItemInvocationSpells(optionalFeatures, spells, itemOnlyInvocationGrants(selection, { inventory })),
 		])
 		expect(entry.grants).toHaveLength(1)
 	})

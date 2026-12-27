@@ -145,10 +145,10 @@ describe('featSpellcastingAbilityOptions — against the generated data (D204)',
 	const selectable = extractSelectableFeats(JSON.parse(readFileSync('data/feats.json', 'utf8')))
 	const asking = selectable.filter((feat) => featSpellcastingAbilityOptions(feat) !== null)
 
-	it('is exactly the 5 Dark Gifts and the 12 marks', () => {
+	it('is exactly the 5 Dark Gifts, the 12 marks and Eldritch Adept (D502)', () => {
 		const marks = ['Detection', 'Finding', 'Handling', 'Healing', 'Hospitality', 'Making', 'Passage', 'Scribing', 'Sentinel', 'Shadow', 'Storm', 'Warding'].map((mark) => `Mark of ${mark}|EFA`)
 		const darkGifts = ['Gathered Whispers', 'Living Shadow', 'Second Skin', 'Touch of Death', 'Watchers'].map((name) => `${name}|RHW`)
-		expect(asking.map((feat) => `${feat.name}|${feat.source}`).sort()).toEqual([...darkGifts, ...marks].sort())
+		expect(asking.map((feat) => `${feat.name}|${feat.source}`).sort()).toEqual([...darkGifts, ...marks, 'Eldritch Adept|TCE'].sort())
 	})
 
 	it('offers Intelligence/Wisdom/Charisma, and every one is in featsRequiringAbilityChoice', () => {

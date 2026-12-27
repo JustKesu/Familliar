@@ -51,7 +51,7 @@ import { spellIdentityKey } from '../spells/subclassPreparedSpells'
 import { spellbookRunStatus, type SpellbookRunMode, type WizardSpellbookEntry } from './wizardSpellbook'
 import { loadOptionalFeatureSpellChoiceShape, offersSpellChoice, requiredSpellChoiceCounts } from '../spells/optionalFeatureSpellChoiceData'
 import { ExpertisePicker } from '../expertise/ExpertisePicker'
-import { expertisePoolOf, featSkillSources } from './expertisePool'
+import { expertisePoolOf, featSkillSources, upgradedExpertise } from './expertisePool'
 import { loadExpertiseEligibility, type ExpertiseEligibility } from '../expertise/expertiseData'
 import { loadBackgrounds, type BackgroundEntry } from '../backgrounds/backgroundData'
 import { CUSTOM_BACKGROUND_EQUIPMENT, resolveBackgroundEntry } from '../backgrounds/customBackground'
@@ -1339,22 +1339,29 @@ export function CharacterWizard({
 	 */
 	// D177: a skill a subclass already gives expertise in (Scout) is never offered again.
 	const featFixedExpertise = (instances: readonly FeatRef[]): string[] => instances.flatMap((instance) => proficiencyData.fixedExpertise[`${instance.name}|${instance.source}`] ?? [])
-	const fixedExpertise = [...(wizardClassChoice ? subclassExpertiseSkills(multiclassLevelUp || multiclassEdit ? draftClasses : [wizardClassChoice], state.data.subclassSkills) : []), ...featFixedExpertise(draftFeatInstances)]
+	const classFixedExpertise = [...(wizardClassChoice ? subclassExpertiseSkills(multiclassLevelUp || multiclassEdit ? draftClasses : [wizardClassChoice], state.data.subclassSkills) : []), ...featFixedExpertise(draftFeatInstances)]
 	// A pick's own grant names its subclass; state.data.subclass is empty while a multiclass edit holds the subclass in the drafted classes.
 	const subclassPickSource = (pick: { grantedBy: string }): string => {
 		const grant = heldSubclassGrants.find((candidate) => candidate.choice?.grantedBy === pick.grantedBy)
 		return grant ? subclassSkillGrantOwner(grant) : (state.data.subclass?.name ?? '')
 	}
 	/** E-1: Expertise draws on every skill proficiency, not only class/background/species; kept apart from proficientSkills, which heldForFeat reads as "held outside the feat being edited". */
-	const expertiseSourceSkills: DisabledSkill[] = [
+	const skillsOutsideFeats: DisabledSkill[] = [
 		...proficientSkills,
 		...(state.data.speciesExtraSkill && state.data.speciesChoice ? [{ skill: state.data.speciesExtraSkill, source: state.data.speciesChoice.name }] : []),
 		...state.data.subclassSkills.map((pick) => ({ skill: pick.name, source: subclassPickSource(pick) })),
 		...heldSubclassGrants.flatMap((grant) => (grant.fixed ?? []).map((skill) => ({ skill, source: subclassSkillGrantOwner(grant) }))),
-		...featSkillSources(draftFeatInstances, proficiencyData.fixedSkills),
-	].filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)
+	]
+	const fixedExpertise = [...classFixedExpertise, ...upgradedExpertise(draftFeatInstances, skillsOutsideFeats, proficiencyData.fixedSkills)]
+	const expertiseSourceSkills = [...skillsOutsideFeats, ...featSkillSources(draftFeatInstances, proficiencyData.fixedSkills)].filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)
 	/** Skills the feats already give: never offered in a class, subclass or species slot, like the feat tools beside them. */
 	const heldFeatSkills = featSkillSources(draftFeatInstances, proficiencyData.fixedSkills).map((entry) => entry.skill)
+	/** D502: every class's own style, for the styles Fighting Initiate may still teach. */
+	const heldFightingStyleNames = [
+		...(state.data.fightingStyle !== null ? [state.data.fightingStyle] : []),
+		...(state.data.otherClasses ?? []).flatMap((stash) => (stash.fightingStyle ? [stash.fightingStyle] : [])),
+		...(multiclassLevelUp ? (character.fightingStyles ?? []).map((style) => style.name) : []),
+	]
 	/** A Fighting Style is a feat without "repeatable": the other classes' styles and the ones taken as feats are not offered again. */
 	const takenFightingStyles = [
 		...(multiclassEdit
@@ -1372,7 +1379,7 @@ export function CharacterWizard({
 							.flatMap((entry) => choiceNames(entry.choices).map((name) => ({ name, from: 'another class' }))),
 					]
 				: []),
-		...draftFeatInstances.map((instance) => ({ name: instance.name, from: 'a feat' })),
+		...draftFeatInstances.flatMap((instance) => [instance, ...(instance.options ?? [])].map(({ name }) => ({ name, from: 'a feat' }))),
 	]
 	/** D335: one class's Expertise pool leaves out the skills another held class already took. */
 	const classExpertisePool = (restrictedTo: readonly string[] | null | undefined, own: readonly string[], others: readonly string[]) =>
@@ -1457,13 +1464,19 @@ export function CharacterWizard({
 	}
 
 	/** W16: the ASI / Feat step's table counts ASI and feats only, as the Ability scores step's does — no item bonuses. D253: also the base of each card's prerequisite scores; memoised so the step's evaluation is too (D116). */
+	// Divine Order, Primal Order and the Kensei weapons grant proficiencies; the wizard holds one class's choices at a time.
+	const draftClassFeatureChoices = [
+		...state.data.classFeatureChoices,
+		...(state.data.otherClasses ?? []).flatMap((stash) => stash.classFeatureChoices),
+		...(multiclassLevelUp ? (character.classFeatureChoices ?? []).filter((choice) => !isClass(choice, levelUp)) : []),
+	]
 	const abilityTableDraft = useMemo<Character>(
 		() => {
 			const { inventory: _inventory, ...draft } = draftCharacterForHitPoints
-			return draft
+			return { ...draft, classFeatureChoices: draftClassFeatureChoices }
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- draftCharacterForHitPoints is rebuilt every render; only these parts of it reach a score (the name and hit points do not; the classes do through the level 20 capstones, D449).
-		[state.data.abilityScores, state.data.backgroundChoice, state.data.grantedFeats, state.data.featAsiChoices, draftBackground?.name, draftBackground?.source, backgroundFeatOverride, draftOptionalFeatureChoices, JSON.stringify(draftClasses)],
+		[state.data.abilityScores, state.data.backgroundChoice, state.data.grantedFeats, state.data.featAsiChoices, draftBackground?.name, draftBackground?.source, backgroundFeatOverride, draftOptionalFeatureChoices, JSON.stringify(draftClasses), JSON.stringify(draftClassFeatureChoices)],
 	)
 	// D379: a Lessons of the First Ones feat that is awake blocks a repeat like a manual one, under its own label.
 	const featAsiManualFeats = useMemo(
@@ -1513,12 +1526,7 @@ export function CharacterWizard({
 	const draftCharacterForProficiencies: Character = {
 		...draftCharacterForHitPoints,
 		toolChoices: state.data.toolChoices,
-		// Divine Order, Primal Order and the Kensei weapons grant proficiencies; the wizard holds one class's choices at a time.
-		classFeatureChoices: [
-			...state.data.classFeatureChoices,
-			...(state.data.otherClasses ?? []).flatMap((stash) => stash.classFeatureChoices),
-			...(multiclassLevelUp ? (character.classFeatureChoices ?? []).filter((choice) => !isClass(choice, levelUp)) : []),
-		],
+		classFeatureChoices: draftClassFeatureChoices,
 		kenseiWeapons: heldKenseiWeapons(draftClasses, state.data.kenseiWeapons),
 		...(state.data.multiclassPicks ? { multiclassPicks: state.data.multiclassPicks } : {}),
 		languages: [
@@ -1581,6 +1589,12 @@ export function CharacterWizard({
 			knownLanguages: proficiencies.languages.filter((item) => !item.pending).map((item) => item.label),
 			magicInitiateLists: magicInitiateListsOf(others),
 			mastery: { character: draftCharacterForProficiencies, chosen: [...state.data.masteries, ...featMasteryWeapons(others)] },
+			options: [
+				...draftOptionalFeatureChoices.flatMap((entry) => choiceNames(entry.choices)),
+				...heldFightingStyleNames,
+				...others.flatMap((instance) => [instance.name, ...(instance.options ?? []).map((option) => option.name)]),
+			],
+			damageTypes: others.flatMap((instance) => instance.damageType ?? []),
 		}
 	}
 	/** D179: creation and level-up say a feat's own picks can wait; Edit Character is where they are made. */

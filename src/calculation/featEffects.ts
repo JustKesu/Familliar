@@ -298,6 +298,11 @@ export function featStoredSkillProficiencyNames(skill: Skill, character: Charact
 	return names
 }
 
+/** D501: Keen Mind and Observant: "if you already have proficiency in it, you gain Expertise in it". The condition is only in the text. */
+export function upgradesHeldSkill(feat: { name: string; source: string }): boolean {
+	return feat.source === 'XPHB' && (feat.name === 'Keen Mind' || feat.name === 'Observant')
+}
+
 /** Feats granting expertise in `skill` via a STORED player pick (task A2, D159: may target a skill the same feat instance granted). */
 export function featStoredExpertiseSkillNames(skill: Skill, character: Character, feats: FeatEffectEntry[]): string[] {
 	const names: string[] = []

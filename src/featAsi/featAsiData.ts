@@ -184,6 +184,9 @@ export interface FeatEntry {
 	additionalSpells?: unknown
 	/** The feat's rule text, as feats.json has it. */
 	entries?: unknown[]
+	/** `[{"light": true, "shield": true}]` — read for a later feat's proficiency prerequisite (D501). */
+	armorProficiencies?: Record<string, boolean>[]
+	weaponProficiencies?: Record<string, boolean>[]
 }
 
 function isRawFeatEntry(value: unknown): value is FeatEntry {
@@ -316,6 +319,8 @@ export function featAbilityChoiceOptions(feat: FeatEntry): Ability[] | null {
  */
 export function featSpellcastingAbilityOptions(feat: { name: string; source: string; ability?: unknown; additionalSpells?: unknown }): Ability[] | null {
 	if (HIDDEN_FEAT_KEYS.has(`${feat.name}|${feat.source}`) || isMagicInitiateFamily(feat) || isNamedBlockFeat(feat)) return null
+	// D502: "Your spellcasting ability for the invocation is Intelligence, Wisdom, or Charisma" stands only in the text.
+	if (feat.name === 'Eldritch Adept' && feat.source === 'TCE') return [...MAGIC_INITIATE_ABILITY_OPTIONS]
 	if (Array.isArray(feat.ability) && feat.ability.some((entry) => isRecord(entry) && 'choose' in entry)) return null
 	if (!Array.isArray(feat.additionalSpells)) return null
 	for (const entry of feat.additionalSpells) {
@@ -457,6 +462,9 @@ export interface ChosenFeatRef {
 	name: string
 	source: string
 	category: string
+	/** D501: Lightly Armored's armor opens Moderately Armored, Martial Weapon Training opens Fighting Initiate. */
+	armorProficiencies?: string[]
+	weaponProficiencies?: string[]
 }
 
 /** Everything a prerequisite entry might need to check, already resolved by the caller (D38-style: pure function, data passed in). */
@@ -556,9 +564,11 @@ function evaluateEntry(entry: RawFeatPrerequisiteEntry, ctx: PrerequisiteContext
 		failures.push('a spellcasting class')
 	}
 	if (entry.proficiency) {
+		const weapons = [...ctx.weaponProficiencies, ...ctx.chosenFeats.flatMap((feat) => feat.weaponProficiencies ?? [])]
+		const armor = [...ctx.armorProficiencies, ...ctx.chosenFeats.flatMap((feat) => feat.armorProficiencies ?? [])]
 		for (const p of entry.proficiency) {
-			if (p.weapon && !ctx.weaponProficiencies.includes(p.weapon)) failures.push(`proficiency with ${p.weapon} weapons`)
-			if (p.armor && !ctx.armorProficiencies.includes(p.armor)) failures.push(`proficiency with ${p.armor} armor`)
+			if (p.weapon && !weapons.includes(p.weapon)) failures.push(`proficiency with ${p.weapon} weapons`)
+			if (p.armor && !armor.includes(p.armor)) failures.push(`proficiency with ${p.armor} armor`)
 		}
 	}
 	if (entry.feat) {
@@ -643,7 +653,17 @@ export const sameFeatName = (a: { name: string }, b: { name: string }): boolean 
 
 /** The categories of `chosen`, looked up in `feats`, as the feat/category prerequisites read them. */
 export function chosenFeatRefs(feats: readonly FeatEntry[], chosen: readonly { name: string; source: string }[]): ChosenFeatRef[] {
-	return chosen.map((feat) => ({ name: feat.name, source: feat.source, category: feats.find((entry) => featRefKey(entry) === featRefKey(feat))?.category ?? '' }))
+	const granted = (rows: Record<string, boolean>[] | undefined) => (rows ?? []).flatMap((row) => Object.keys(row).filter((key) => row[key]))
+	return chosen.map((feat) => {
+		const entry = feats.find((candidate) => featRefKey(candidate) === featRefKey(feat))
+		return {
+			name: feat.name,
+			source: feat.source,
+			category: entry?.category ?? '',
+			armorProficiencies: granted(entry?.armorProficiencies),
+			weaponProficiencies: granted(entry?.weaponProficiencies),
+		}
+	})
 }
 
 /** Every feat with its prerequisite result (Manage Feats and the wizard's ASI / Feat step). `chosen` feeds the feat/category prerequisites; it defaults to `held`. */

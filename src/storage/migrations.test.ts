@@ -1049,11 +1049,19 @@ describe('the migration chain (D69)', () => {
 	describe('version 81 to 82', () => {
 		it('only tags', () => {
 			const before = { schemaVersion: 81, id: '1', name: 'Aria', classes: [{ className: 'Monk', classSource: 'XPHB', subclass: null, level: 4 }], featAsiChoices: [{ level: 4, kind: 'feat', name: 'Weapon Master', source: 'XPHB', chosenAbility: 'dexterity' }] }
-			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 82 })
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: CURRENT_SCHEMA_VERSION })
+		})
+	})
+
+	/* D502: a version-82 Elemental Adept has no damage type chosen. */
+	describe('version 82 to 83', () => {
+		it('only tags', () => {
+			const before = { schemaVersion: 82, id: '1', name: 'Aria', classes: [{ className: 'Wizard', classSource: 'XPHB', subclass: null, level: 4 }], featAsiChoices: [{ level: 4, kind: 'feat', name: 'Elemental Adept', source: 'XPHB', chosenAbility: 'intelligence' }] }
+			expect(migrateToCurrent(structuredClone(before))).toEqual({ ...before, schemaVersion: 83 })
 		})
 
 		it('is the last step', () => {
-			expect(CURRENT_SCHEMA_VERSION).toBe(82)
+			expect(CURRENT_SCHEMA_VERSION).toBe(83)
 		})
 	})
 

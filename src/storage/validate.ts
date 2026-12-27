@@ -599,6 +599,11 @@ export function describeFeatChoiceDetailsError(entry: Record<string, unknown>): 
 	if (filterChoiceSpellsError) return filterChoiceSpellsError
 	if (entry['blockName'] !== undefined && !isNonEmptyString(entry['blockName'])) return `blockName must be a non-empty string`
 	if (entry['masteryWeapon'] !== undefined && !isNonEmptyString(entry['masteryWeapon'])) return `masteryWeapon must be a non-empty string`
+	if (entry['damageType'] !== undefined && !isNonEmptyString(entry['damageType'])) return `damageType must be a non-empty string`
+	const options = entry['options']
+	if (options !== undefined && !(Array.isArray(options) && options.every((option) => isRecord(option) && isNonEmptyString(option['name']) && isNonEmptyString(option['source'])))) {
+		return `options must be a list of names with a source`
+	}
 	return describeFeatProficienciesError(entry['proficiencies'])
 }
 
@@ -1396,6 +1401,8 @@ function toFeatChoiceDetails(record: Record<string, unknown>): FeatChoiceDetails
 		...(isRecord(filterChoiceSpells) ? { filterChoiceSpells: toFilterChoiceSpellsChoice(filterChoiceSpells) } : {}),
 		...(typeof record['blockName'] === 'string' ? { blockName: record['blockName'] } : {}),
 		...(typeof record['masteryWeapon'] === 'string' ? { masteryWeapon: record['masteryWeapon'] } : {}),
+		...(typeof record['damageType'] === 'string' ? { damageType: record['damageType'] } : {}),
+		...(Array.isArray(record['options']) ? { options: (record['options'] as { name: string; source: string }[]).map(({ name, source }) => ({ name, source })) } : {}),
 		...(isRecord(proficiencies) ? { proficiencies: toFeatProficiencies(proficiencies) } : {}),
 	}
 }
