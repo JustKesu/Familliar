@@ -145,6 +145,7 @@ export function featureActionRows(
 ): FeatureActionData[] {
 	const rows: FeatureActionData[] = []
 	const seen = new Set<string>()
+	const firstByName = new Map<string, { className: string | null; actionType: FeatureActionData['actionType'] }>()
 
 	// D182: D86's set, plus any feature R-phrase places in Action/Bonus Action/Reaction (Cunning Action, Uncanny Dodge).
 	function add(kind: 'feature' | 'feat' | 'option' | 'species',name: string, record: { name: string; consumes?: unknown; entries: unknown[] }, origin: string | null, className: string | null = null, value: FeatureValue | null = null): void {
@@ -159,9 +160,13 @@ export function featureActionRows(
 		const candidate = (kind === 'feature' && consumedResourceName(record) === null ? POOL_GRANTING_FEATURES[name] : undefined) ?? resourceCandidateName(record)
 		const resourceName = resourceKey(candidate, className, record)
 		// D336: two classes' Channel Divinity are two rows, one per pool.
-		const key = resourceName === candidate ? name.toLowerCase() : `${name.toLowerCase()}|${className?.toLowerCase()}`
+		// Two classes' features that share a name but not an action group are different features (Psychic Blades: College of Whispers and Soulknife).
+		const first = firstByName.get(name.toLowerCase())
+		const sameNameOnly = kind === 'feature' && first !== undefined && first.className !== className && first.actionType !== actionType
+		const key = resourceName === candidate && !sameNameOnly ? name.toLowerCase() : `${name.toLowerCase()}|${className?.toLowerCase()}`
 		if (seen.has(key)) return
 		seen.add(key)
+		if (kind === 'feature' && first === undefined) firstByName.set(name.toLowerCase(), { className, actionType })
 		rows.push({ key: `${kind}|${key}`, name: kind === 'feat' ? featDisplayName(name) : name, resourceName, origin, actionType, entries: record.entries, ...(value ? { value } : {}) })
 	}
 

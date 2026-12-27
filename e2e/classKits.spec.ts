@@ -111,3 +111,14 @@ for (const width of [1366, 390]) {
     expect(await overflow(page)).toEqual([])
   })
 }
+
+for (const width of [1366, 390]) {
+  test(`f: College of Whispers and Soulknife each keep their own Psychic Blades at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openTab(page, seeded('kit-f', [{ className: 'Bard', subclass: 'College of Whispers', level: 5 }, { className: 'Rogue', subclass: 'Soulknife', level: 3 }]), 'Actions')
+    await expect(feature(page, 'Psychic Blades')).toHaveCount(2)
+    await expect(feature(page, 'Psychic Blades').filter({ hasText: 'Whispers' })).toContainText('3d6')
+    await expect(feature(page, 'Psychic Blades').filter({ hasText: 'Soulknife' })).toHaveCount(1)
+    expect(await overflow(page)).toEqual([])
+  })
+}

@@ -1,26 +1,33 @@
-# Report: small delays at the table removed (27. 12. 2026)
+# Report: multiclass review, two display bugs fixed (27. 12. 2026)
 
-Source: the "Slow at the table" list of the game evening (commit 6542978). Its first three items wait on the user and were left alone.
+Reviewed: spell slots (combined table, Pact Magic, third casters), spells per class, multiclass proficiencies and prerequisites, Extra Attack,
+Unarmored Defense, Channel Divinity, Hit Dice, pools and rests, slot refresh buttons (D507), level up into a second class.
+How: read the code against D322 to D342, and ran a throwaway comparison of subclass pairs (all 116 offered subclasses) against the two single
+classes: granted features, pool sizes, feature values, combined spells and Actions rows. Pools and values covered a third of the pairs at
+10+10 plus 17+3 and 3+17; combined spells a fifth of the pairs at 10+10; Actions rows every pair sharing a row name.
 
-Changed (D508, no schema change):
-- At 0 HP the sheet offers Relentless Endurance, Undying Sentinel, Boon of Recovery or Gift of the Protectors under the header
-  (`src/hitPoints/survivalTraits.ts`, `SurvivalReminder.tsx`). One click sets HP, spends the use and restores the Concentration that hit ended.
-- Magical Cunning's row has "Regain N Pact slots", which gives the slots and ticks the use (`magicalCunningSlots`).
-- Great Weapon Master is named in the notes of Heavy weapons, beside Rage and Frenzy. The number is unchanged (D76).
-- The roll bubble on a phone is two lines high instead of three, and a tap anywhere on it closes it. The 6 s stay (D165).
+Changed (no schema change):
+- Actions: a Bard (College of Whispers) / Rogue (Soulknife) lost one of the two different "Psychic Blades" features, because rows are one per
+  name. Same-named features of two classes now keep a row each when they stand in different action groups (`featureActionRows`).
+- The Spell Slots drawer named a multiclass Paladin, Ranger or Artificer "artificer caster" and an Eldritch Knight "1/3 caster". It now says
+  full caster / half caster, rounded up / third caster, rounded down (`CASTER_LABEL` in `spellSlots.ts`). The numbers were right.
 
-Verified: typecheck, 4400 unit tests, validate-data, full e2e 1190 of 1190 (7.5 min in the cloud, 4 workers). New `e2e/tableDelays.spec.ts` (7 scenarios at 1366, 390 and 360 px). Screenshots at 1366, 390 and 360 px looked at.
+Found right, no change: every pool, use count, feature value and spell in that comparison. Manifest Mind differs only because it follows the
+Proficiency Bonus of the whole character. `proficienciesGained` and `primaryAbility` of all 13 classes match the code.
 
-Rozhodnutí v kódu: the offer disappears after the first death save and never shows with an outright death; it takes the place of the
-Concentration reminder; a tap on the bubble closes it and does not reach the list, so nobody spends something unseen.
+Verified: typecheck, 4401 unit tests, validate-data, full e2e 1193 of 1193 (10.8 min in the cloud). New scenarios in `classKits.spec.ts` (f, 1366 and 390 px) and
+`multiclassSlots.spec.ts` (drawer wording).
 
-Not done: Relentless Rage and Strength of the Grave (need a save), the same offer for an NPC inside a DM fight, Arcane Recovery and Natural
-Recovery (the player picks which slots return, still by hand).
+Rozhodnutí v kódu: "Spellcasting" and "Weapon Mastery" of two classes stay one row in Actions, because the row has nothing to spend or roll;
+Features & Traits lists both classes' text.
+
+Not done: a tool a class entered later gives as fixed is not counted when a subclass offers a tool replacement (`heldToolNames` in
+`levelGains.ts`); read in the code, no reachable case confirmed.
 
 For the user to decide: nothing new. Still waiting: proposals from the game evening (fight toolbar, potions, Cast in Actions on a phone); Wish as
 a Mystic Arcanum option for the Genie; Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).
 
 Still open from other tasks: party sheets of different levels in the XP bar, stat blocks for companions and summons, Dueling's +2 (D76), use boxes
-on phones 16 or 26 px (MN-1).
+on phones 16 or 26 px (MN-1), Arcane Recovery and Natural Recovery slots by hand.
 
 Manual browser check for the user: none needed.

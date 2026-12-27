@@ -58,6 +58,15 @@ test('F-9: Wizard 3 / Cleric 3 — the Spell Slots drawer shows the multiclass s
   await expect(drawer.getByText('Cleric', { exact: true })).toHaveCount(0)
 })
 
+test('the Spell Slots drawer calls a Paladin a half caster, not an artificer', async ({ page }) => {
+  await openSpells(page, multiclass('half-caster', [['Wizard', 3], ['Paladin', 5]]))
+  await page.getByRole('button', { name: 'Spell Slots', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Spell Slots' })
+  await expect(drawer.getByText('Multiclass Spellcaster (caster level 6)', { exact: true })).toBeVisible()
+  await expect(drawer).toContainText('Paladin level 5 (half caster, rounded up)')
+  await expect(drawer).not.toContainText('artificer')
+})
+
 test('M3 b: Warlock 6 / Sorcerer 3 — ordinary 1st and 2nd from Sorcerer 3 alone (4 and 2), the pact section unchanged', async ({ page }) => {
   await openSpells(page, multiclass('m3-b', [['Warlock', 6], ['Sorcerer', 3]]))
   await expect(slotBoxes(section(page, '1st Level'))).toHaveCount(4)

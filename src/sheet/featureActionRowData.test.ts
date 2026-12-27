@@ -58,6 +58,22 @@ describe('featureActionRows', () => {
 		])
 	})
 
+	it('keeps two rows for two classes whose same-named features stand in different action groups (Psychic Blades), and one for a repeat inside a class', () => {
+		const whispers = { className: 'Bard', subclassShortName: 'Whispers', kind: 'subclass' as const, entries: ['When you hit with a weapon attack, you can expend a Bardic Inspiration to deal extra damage. Regain it on a {@variantrule Short Rest|XPHB}.'] }
+		const soulknife = { className: 'Rogue', subclassShortName: 'Soulknife', kind: 'subclass' as const, entries: ['You can make an additional attack as a {@variantrule Bonus Action|XPHB}.'] }
+		const rows = featureActionRows(
+			[granted('Psychic Blades', { ...whispers, level: 3 }), granted('Psychic Blades', { ...soulknife, level: 3 }), granted('Psychic Blades', { ...soulknife, level: 9 })],
+			[],
+			[],
+			[],
+		)
+		expect(rows.map((row) => [row.origin, row.actionType])).toEqual([
+			['Whispers, Bard 3', 'other'],
+			['Soulknife, Rogue 3', 'bonus'],
+		])
+		expect(new Set(rows.map((row) => row.key)).size).toBe(2)
+	})
+
 	it('D415: adds an untagged feature, feat or option whose count a hand table gives, in the Other group, and not the same name without the phrase', () => {
 		const pb = 'You can use this feature a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest.'
 		const rows = featureActionRows(

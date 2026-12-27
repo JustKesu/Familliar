@@ -234,6 +234,7 @@ describe('characterSpellSlotMaxima', () => {
 		const value = maxima(multiclass(['Wizard', 1], ['Paladin', 1]))
 		expect(value.casterLevel).toBe(2)
 		expect(value.ordinary).toEqual([3, 0, 0, 0, 0, 0, 0, 0, 0])
+		expect(value.ordinaryBreakdown.map((contribution) => contribution.source)).toEqual(['Wizard level 1 (full caster)', 'Paladin level 1 (half caster, rounded up)'])
 	})
 
 	it('Fighter (Eldritch Knight) 3 / Wizard 1: EK rounds down to 1, caster level 2', () => {

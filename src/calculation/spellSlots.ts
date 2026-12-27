@@ -189,6 +189,9 @@ export interface CharacterSpellSlotMaxima {
 	ordinaryBreakdown: Contribution[]
 }
 
+/** What the Spell Slots drawer calls each progression; 5etools' "artificer" is any half caster that rounds up, the 2024 Paladin and Ranger too. */
+const CASTER_LABEL: Record<CasterProgression, string> = { full: 'full caster', artificer: 'half caster, rounded up', '1/3': 'third caster, rounded down', pact: 'Pact Magic' }
+
 /** D322: a class's contribution to the multiclass caster level. */
 function casterLevelContribution(casterProgression: CasterProgression, level: number): number {
 	if (casterProgression === 'full') return level
@@ -228,7 +231,7 @@ export function characterSpellSlotMaxima(character: Character, classData: ClassS
 	}
 
 	const ordinaryBreakdown: Contribution[] = casters.map(({ characterClass, casterProgression }) => ({
-		source: `${characterClass.className} level ${characterClass.level} (${casterProgression} caster)`,
+		source: `${characterClass.className} level ${characterClass.level} (${CASTER_LABEL[casterProgression]})`,
 		amount: casterLevelContribution(casterProgression, characterClass.level),
 	}))
 	const casterLevel = ordinaryBreakdown.reduce((sum, contribution) => sum + contribution.amount, 0)
