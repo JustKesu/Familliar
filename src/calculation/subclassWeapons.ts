@@ -2,6 +2,7 @@ import type { Ability } from '../abilities/abilityScores'
 import type { Character } from '../storage/character'
 import type { FeatEffectEntry } from './featEffects'
 import { hasSubclass } from './featureGrants'
+import { riderNotesFor, spellAttackTraits, type AttackRider } from './featureValues'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import { noMagicBonus } from './magicBonus'
 import { computeAbilitySpellcasting } from './spellcasting'
@@ -82,6 +83,7 @@ interface SubclassSpellAttack {
 	className: string
 	subclass: string
 	ability: Ability
+	melee: boolean
 	range: string
 	/** By the level in this class; `die` is the Martial Arts die of the Monk table. */
 	dice: (level: number, die: string | null) => string | null
@@ -100,6 +102,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		className: 'Monk',
 		subclass: 'Way of the Sun Soul',
 		ability: 'dexterity',
+		melee: false,
 		range: '30',
 		dice: (_level, die) => die,
 		addsModifier: true,
@@ -112,6 +115,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		className: 'Monk',
 		subclass: 'Way of the Aether',
 		ability: 'wisdom',
+		melee: true,
 		range: '30',
 		dice: (_level, die) => die,
 		addsModifier: true,
@@ -124,6 +128,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		className: 'Bard',
 		subclass: 'College of Mercantile',
 		ability: 'charisma',
+		melee: false,
 		range: '60',
 		dice: (level) => (level >= 14 ? '3d12' : level >= 6 ? '2d12' : '1d12'),
 		addsModifier: false,
@@ -137,6 +142,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		className: 'Druid',
 		subclass: 'Circle of the Stars',
 		ability: 'wisdom',
+		melee: false,
 		range: '60',
 		dice: (level) => (level >= 10 ? '2d8' : '1d8'),
 		addsModifier: true,
@@ -149,6 +155,7 @@ export const SUBCLASS_SPELL_ATTACKS: readonly SubclassSpellAttack[] = [
 		className: 'Warlock',
 		subclass: 'The Fathomless',
 		ability: 'charisma',
+		melee: true,
 		range: '60',
 		dice: (level) => (level >= 10 ? '2d8' : '1d8'),
 		addsModifier: false,
@@ -170,13 +177,15 @@ export function subclassSpellAttacks(
 	feats: FeatEffectEntry[] = [],
 	itemBonuses: Contribution[] = [],
 	itemAbilityGrants: readonly ItemAbilityGrant[] = [],
+	/** D525: spells that would strengthen these attacks. */
+	riders: readonly AttackRider[] = [],
 ): WeaponAttack[] {
 	return SUBCLASS_SPELL_ATTACKS.filter(({ className, subclass }) => hasSubclass(character, className, subclass, 3)).flatMap((row): WeaponAttack[] => {
 		const level = character.classes.find((cls) => cls.className === row.className)!.level
 		const dice = row.dice(level, martialArtsDie)
 		// The Monk table is still loading.
 		if (dice === null) return []
-		const base = { key: spellAttackKey(row.name), name: row.name, kind: 'spell' as const, range: row.range, notes: [...row.notes], abilityChoice: null }
+		const base = { key: spellAttackKey(row.name), name: row.name, kind: 'spell' as const, range: row.range, notes: [...row.notes, ...riderNotesFor(spellAttackTraits(row.melee, row.ability, false), riders)], abilityChoice: null }
 		const numbers = computeAbilitySpellcasting(character, row.ability, feats, itemBonuses, [], itemAbilityGrants, row.className)
 		if (numbers.status === 'unknown') return [{ ...base, toHit: numbers, damage: numbers }]
 		const { spellAttackBonus, spellAttackBreakdown } = numbers.value

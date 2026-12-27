@@ -53,7 +53,7 @@ test('B-1 a: Warlock 5 with Agonizing Blast, CHA 16 — 1d10 + 3, 2 beams', asyn
   expect(spells.effect).toContain('1d10 + 3')
   expect(actions.damage).toContain('1d10 + 3')
   expect(spells.notes).toContain('2 beams')
-  expect(actions.notes).toBe('2 beams')
+  expect(actions.notes).toBe('2 beams · If cast (not included): Hex +1d6 necrotic against the cursed target')
 })
 
 test('B-1 b: Warlock 5 without Agonizing Blast — 1d10, 2 beams', async ({ page }) => {
@@ -63,7 +63,7 @@ test('B-1 b: Warlock 5 without Agonizing Blast — 1d10, 2 beams', async ({ page
   expect(spells.effect).not.toContain('+')
   expect(actions.damage).not.toContain('+')
   expect(spells.notes).toContain('2 beams')
-  expect(actions.notes).toBe('2 beams')
+  expect(actions.notes).toBe('2 beams · If cast (not included): Hex +1d6 necrotic against the cursed target')
 })
 
 test('B-1 c: Warlock 1 — no beam note', async ({ page }) => {

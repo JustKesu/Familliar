@@ -53,6 +53,8 @@ export interface SpellActionData {
 	concentration: boolean
 	range: string
 	attack: SpellActionAttack | null
+	/** D525: set when the spell rolls a spell attack, also when its bonus is unresolved. */
+	spellAttack?: { melee: boolean; ability?: Ability }
 	save: SpellActionSave | null
 	/** Cantrip: dice + type per `scalingLevelDice` entry at the character's level. Leveled: leveledSpellDice at the spell's own level (D206). */
 	damage: string[]
@@ -457,6 +459,7 @@ export function spellActionData(
 		concentration: detail.concentration,
 		range: spellRange(detail, characterLevel),
 		attack: hasAttack && resolved ? resolved.attack : null,
+		...(hasAttack ? { spellAttack: { melee: detail.spellAttack?.includes('M') === true, ...(resolved?.ability ? { ability: resolved.ability } : {}) } } : {}),
 		save: saveAbilities.length > 0 && resolved ? { ...resolved.save, abilities: saveAbilities } : null,
 		damage: detail.level === 0 ? cantripDamage(detail, characterLevel, resolved?.abilityModifier ?? null, cantripAddsModifier(caster, detail, agonizingBlast)) : leveledSpellDice(detail, castLevel, resolved?.abilityModifier ?? null),
 		unresolved: 'reason' in caster ? caster.reason : null,

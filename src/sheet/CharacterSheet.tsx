@@ -220,7 +220,7 @@ import { prunedBookPicks, withClassBookPicks } from '../spells/wizardBookPicks'
 import { SHILLELAGH, shillelaghWeapons } from './shillelagh'
 import { DamageHealingColumn, HitPointsCard, HitPointsPanel, type HitPointProps } from './HitPoints'
 import { loadSpeciesTraits, speciesTraitsAtLevel, type SpeciesTrait } from './speciesTraitNames'
-import { weaponSpellRiders } from './weaponSpellRiders'
+import { weaponSpellRiders, withSpellRiders } from './weaponSpellRiders'
 import { TRUE_STRIKE, trueStrikeWeapons, type WeaponSpellSource } from './trueStrike'
 import { featuresTabGroups, type FeatureTabGroup, type FeatureTabGroupKind, type FeatureTabOption } from './featuresTabData'
 
@@ -2714,6 +2714,7 @@ function CharacterSheetBody({
 	const saveAdvantageList = saveAdvantagesOf(character, itemRefs ?? [], feats)
 	const saveAdvantages = saveAdvantageList.map(({ line }) => line)
 	/* Sheet rebuild slice 4: the SAME combined spell list the Kouzla tab shows, filtered to the spells that carry an attack roll or a save — never re-derived from the grants. */
+	const castRiders = weaponSpellRiders([...combinedSpells, ...itemSpells.map((spell) => spell.entry)].map((entry) => entry.name), riders.foeSlayer)
 	const spellActions = spellActionRows(
 		combinedSpells,
 		spellDetails,
@@ -2726,7 +2727,7 @@ function CharacterSheetBody({
 		agonizingBlast,
 		(entry, detail) => [...riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null), ...actionRange(entry, detail).notes],
 		(entry, detail) => actionRange(entry, detail).range,
-	)
+	).map((row) => withSpellRiders(row, castRiders))
 	const weaponSpellSources: WeaponSpellSource[] = [
 		...combinedSpells.flatMap((entry) => {
 			const detail = entry.name === TRUE_STRIKE || entry.name === SHILLELAGH ? findSpellDetail(spellDetails, entry.name, entry.source) : undefined
@@ -2741,8 +2742,8 @@ function CharacterSheetBody({
 		damage: itemFlatBonuses.weaponDamage,
 	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, [
 		...attackRiders(character, grantedFeatures, featureValueInputs),
-		...weaponSpellRiders([...combinedSpells, ...itemSpells.map((spell) => spell.entry)].map((entry) => entry.name), riders.foeSlayer),
-	]), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
+		...castRiders,
+	]), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants, castRiders)]
 		// An attack that could not be worked out only says why.
 		.map((attack) => (attack.kind === null ? attack : { ...attack, notes: [...attack.notes, ...itemAttackNotes] }))
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */

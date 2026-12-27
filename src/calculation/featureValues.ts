@@ -147,6 +147,8 @@ export interface AttackTraits {
 	magic?: boolean
 	/** The item key of the ammunition it fires. */
 	ammunition?: string
+	/** D525: a spell attack, made with no weapon; `concentration` when the spell that makes it needs Concentration itself. */
+	spell?: { concentration: boolean }
 }
 
 export interface AttackRider {
@@ -154,6 +156,10 @@ export interface AttackRider {
 	/** D524: riders of one group share one note that starts with these words. */
 	group?: string
 	applies: (attack: AttackTraits) => boolean
+}
+
+export function spellAttackTraits(melee: boolean, ability: Ability | undefined, concentration: boolean): AttackTraits {
+	return { unarmed: false, melee, ranged: !melee, finesse: false, strength: false, ...(ability ? { ability } : {}), spell: { concentration } }
 }
 
 const any = (): boolean => true

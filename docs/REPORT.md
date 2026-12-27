@@ -17,6 +17,7 @@ No number, roll, CR estimate or saved data changed.
 
 Verified: typecheck, validate-data, unit tests, full e2e. New scenarios: c5 in `e2e/itemTextEffects.spec.ts` (1280 and 390 px) and one
 in `e2e/dmNpcSheetEffects.spec.ts` (1366, 390 and 360 px); screenshots looked at.
+After merging the parallel D525: typecheck, validate-data, unit tests and the e2e files both changes touch.
 
 Rozhodnutí v kódu:
 - All of D526 was chosen by Claude. The AC card itself has no flag, only the drawer: most of the items hold against some attackers only.
@@ -24,6 +25,7 @@ Rozhodnutí v kódu:
 
 For the user to decide: nothing new. Still the Passive Perception +5 with steady Advantage from D521.
 
-Found, not done: features and conditions that hamper attackers (Dodge, Blur and the like) are not named at Armour Class.
+Found, not done: features and conditions that hamper attackers (Dodge, Blur and the like) are not named at Armour Class. Attacks of a Wild
+Shape form carry neither the ring's note (D523) nor the spell reminder (D524, D525).
 
 Manual browser check for the user: none needed.
