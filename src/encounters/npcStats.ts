@@ -12,7 +12,7 @@ import { buildEquippedGear, hasMageArmor, loadAcFormulaKeys } from '../sheet/arm
 import { loadCombinedSpells } from '../sheet/combinedSpells'
 import { buildItemAbilityGrants } from '../sheet/itemAbilityScoreData'
 import { buildItemFlatBonusGrants } from '../sheet/itemFlatBonusData'
-import { buildItemProficiencyGrants } from '../sheet/itemProficiencyData'
+import { buildItemProficiencyGrants, itemAttackersDisadvantageLines } from '../sheet/itemProficiencyData'
 import { characterConditionImmunities, concentrationReminderLines, saveAdvantages, saveAdvantagesFor } from '../sheet/saveAdvantages'
 import type { SaveAdvantage } from '../sheet/saveAdvantageTypes'
 import { loadGrantedClassFeatures } from '../sheet/grantedClassFeatures'
@@ -41,6 +41,8 @@ export interface NpcStats {
 	/** The lines of the sheet's Concentration reminder. */
 	concentrationLines: string[]
 	conditionImmunities: string[]
+	/** What the sheet lists under Armour Class (D526). */
+	attackersDisadvantage: string[]
 	/** Evasion from Monk 7 or Rogue 7. */
 	evasion: boolean
 }
@@ -89,6 +91,7 @@ export async function loadNpcStats(character: Character): Promise<NpcStats> {
 		saveAdvantages: advantages,
 		concentrationLines: concentrationReminderLines(character, advantages),
 		conditionImmunities: characterConditionImmunities(character, itemRefs, feats, weaponData.featureNames).map(({ condition }) => condition),
+		attackersDisadvantage: itemAttackersDisadvantageLines(inventory, itemRefs, 'this NPC'),
 		evasion: features.some((feature) => feature.name === 'Evasion'),
 	}
 }

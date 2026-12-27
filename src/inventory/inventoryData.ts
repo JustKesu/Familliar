@@ -22,7 +22,7 @@ import { CONDITION_NAMES, EXHAUSTION } from '../conditions/conditions'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { compareText } from '../text/compareText'
 import { describeFeatChoiceDetailsError } from '../storage/validate'
-import { ITEM_TEXT_EFFECTS, type ItemBaseArmourClass, type ItemNote } from './itemTextEffects'
+import { ITEM_TEXT_EFFECTS, type ItemAttackersDisadvantage, type ItemBaseArmourClass, type ItemNote } from './itemTextEffects'
 import type {
 	CharacterInventoryItem,
 	CustomArmourCategory,
@@ -226,6 +226,7 @@ export interface ItemRef {
 	saveAdvantage?: string
 	/** D523: the creatures the item gives Advantage on every attack roll against: "Elementals". */
 	attackAdvantage?: string
+	attackersDisadvantage?: ItemAttackersDisadvantage
 	/** R14b (items.json has no `vulnerable`, and its one `conditionImmune` item works only while its charge lasts, so that field is not read). */
 	vulnerable?: string[]
 	conditionImmune?: string[]

@@ -100,7 +100,7 @@ import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFea
 import { chosenDamageType, damageTypeChoicesFor, ENERGY_BOON, ENERGY_BOON_COUNT, isEnergyBoon } from '../damageResponses/damageTypeChoices'
 import { DamageTypeChoiceSelects, EnergyBoonSelects } from '../damageResponses/DamageTypeChoiceSelects'
 import { buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
-import { buildItemProficiencyGrants, itemAttackAdvantageNotes, type ItemConditionGrant } from './itemProficiencyData'
+import { buildItemProficiencyGrants, itemAttackAdvantageNotes, itemAttackersDisadvantageLines, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
 import { characterConditionImmunities, concentrationReminderLines, saveAdvantages as saveAdvantagesOf } from './saveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
@@ -4470,7 +4470,7 @@ function CharacterSheetBody({
 						<>
 							<p className="drawer__value">{armourClass.value.value}</p>
 							<ValueBreakdown breakdown={armourClass.breakdown} open />
-							<ArmourClassNotes armourClass={armourClass.value} formulaError={acFormulaKeysError} />
+							<ArmourClassNotes armourClass={armourClass.value} attackersDisadvantage={itemAttackersDisadvantageLines(character.inventory ?? [], itemRefs ?? [], 'you')} formulaError={acFormulaKeysError} />
 						</>
 					)}
 				</Drawer>

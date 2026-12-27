@@ -121,6 +121,19 @@ for (const width of [1280, 390]) {
   })
 }
 
+for (const width of [1280, 390]) {
+  test(`c5: at ${width} px Armour Class names the items that give attackers Disadvantage (D526)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await open(page, [attuned('Cloak of Displacement'), attuned('Ring of Elemental Command (Fire)'), attuned('Spellguard Shield')])
+    const armour = await breakdown(page, 'Armour Class breakdown')
+    await expect(armour).toContainText('Disadvantage on attack rolls against you (Cloak of Displacement), except at Speed 0')
+    await expect(armour).toContainText('Disadvantage on attack rolls by Elementals against you (Ring of Elemental Command).')
+    await expect(armour).not.toContainText('Spellguard Shield')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/z/ac-${width}.png` })
+  })
+}
+
 test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {

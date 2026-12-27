@@ -13,6 +13,12 @@ export interface ItemBaseArmourClass {
 	dexCap: number | null
 }
 
+/** D526: attack rolls against the bearer that have Disadvantage. `limit` holds no "you", since the DM's fight shows the line too. */
+export interface ItemAttackersDisadvantage {
+	rolls: string
+	limit?: string
+}
+
 const INITIATIVE_ADVANTAGE: ItemNote = { target: 'initiative', note: 'Advantage on Initiative rolls' }
 const PERCEPTION_ADVANTAGE: ItemNote = { target: 'skill:perception', note: 'Advantage on Wisdom (Perception) checks' }
 const SIGHT_ADVANTAGE: ItemNote = { target: 'skill:perception', note: 'Advantage on Wisdom (Perception) checks that rely on sight' }
@@ -26,6 +32,7 @@ const SPELLS = 'spells'
 const SPELLS_AND_MAGIC = 'spells and other magical effects'
 const DRAGON_BREATH = 'the breath weapons of Dragons'
 const DRAGON_SCALE_COLOURS = ['Black', 'Blue', 'Brass', 'Bronze', 'Copper', 'Gold', 'Green', 'Red', 'Silver', 'White']
+const BY_ELEMENTALS: ItemAttackersDisadvantage = { rolls: 'attack rolls by Elementals' }
 const CON_BY_2 = { ability: 'constitution' as const, effect: { kind: 'add' as const, amount: 2, max: 20 } }
 
 /**
@@ -57,11 +64,12 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 	// The last three hold for anyone but a dwarf, and a dwarf has all of them from the species already.
 	'Belt of Dwarvenkind': { customProficiencies: [{ kind: 'language', language: 'Dwarvish' }], darkvision: 60, conditionAdvantage: ['Poisoned'], itemNotes: notesFor(['persuasion'], 'Advantage on Charisma (Persuasion) checks to interact with dwarves and duergar') },
 	Blackrazor: { conditionImmune: ['Charmed', 'Frightened'], blindsight: 30 },
-	'Book of Exalted Deeds': { conditionImmune: ['Charmed', 'Frightened'], resist: ['psychic'], itemNotes: notesFor(['persuasion'], 'Advantage on Charisma (Persuasion) checks while the halo is present') },
+	'Book of Exalted Deeds': { conditionImmune: ['Charmed', 'Frightened'], resist: ['psychic'], attackersDisadvantage: { rolls: 'attack rolls by Fiends and Undead within 10 feet', limit: 'while the halo is present' }, itemNotes: notesFor(['persuasion'], 'Advantage on Charisma (Persuasion) checks while the halo is present') },
 	'Book of Vile Darkness': { conditionImmune: ['Exhaustion'], itemNotes: notesFor(LORE_SKILLS, 'Advantage on Intelligence checks to recall information about some aspect of evil') },
 	'Boots of Elvenkind': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Boots of Striding and Springing': { minimumSpeed: 30, ignoresArmourSpeedPenalty: true },
 	'Cloak of Arachnida': { speedEqualToWalk: ['climb'] },
+	'Cloak of Displacement': { attackersDisadvantage: { rolls: 'attack rolls', limit: 'except at Speed 0 and after taking damage until the next turn starts' } },
 	'Cloak of Elvenkind': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Cloak of the Bat': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Cloak of the Manta Ray': { swimSpeed: 60 },
@@ -91,10 +99,10 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 		bonusConditions: { armourClass: 'only as a Reaction, against one attack that hit you' },
 		itemNotes: [{ target: 'skill:acrobatics', note: 'Advantage on Dexterity (Acrobatics) checks (Quarterstaff and 10-foot pole forms)' }],
 	},
-	'Ring of Elemental Command (Air)': { attackAdvantage: 'Elementals', customProficiencies: [{ kind: 'language', language: 'Auran' }], speedEqualToWalk: ['fly'] },
-	'Ring of Elemental Command (Earth)': { attackAdvantage: 'Elementals', customProficiencies: [{ kind: 'language', language: 'Terran' }] },
-	'Ring of Elemental Command (Fire)': { attackAdvantage: 'Elementals', customProficiencies: [{ kind: 'language', language: 'Ignan' }] },
-	'Ring of Elemental Command (Water)': { attackAdvantage: 'Elementals', customProficiencies: [{ kind: 'language', language: 'Aquan' }], swimSpeed: 60 },
+	'Ring of Elemental Command (Air)': { attackAdvantage: 'Elementals', attackersDisadvantage: BY_ELEMENTALS, customProficiencies: [{ kind: 'language', language: 'Auran' }], speedEqualToWalk: ['fly'] },
+	'Ring of Elemental Command (Earth)': { attackAdvantage: 'Elementals', attackersDisadvantage: BY_ELEMENTALS, customProficiencies: [{ kind: 'language', language: 'Terran' }] },
+	'Ring of Elemental Command (Fire)': { attackAdvantage: 'Elementals', attackersDisadvantage: BY_ELEMENTALS, customProficiencies: [{ kind: 'language', language: 'Ignan' }] },
+	'Ring of Elemental Command (Water)': { attackAdvantage: 'Elementals', attackersDisadvantage: BY_ELEMENTALS, customProficiencies: [{ kind: 'language', language: 'Aquan' }], swimSpeed: 60 },
 	'Ring of Spell Turning': { saveAdvantage: SPELLS },
 	'Ring of Swimming': { swimSpeed: 40 },
 	// The data says Resistance to Cold; the 2024 text takes 2d8 off the damage instead.
@@ -109,7 +117,7 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 	'Sentinel Shield': { itemNotes: [INITIATIVE_ADVANTAGE, PERCEPTION_ADVANTAGE] },
 	'Shadowfell Brand Tattoo': { darkvision: 60, itemNotes: [STEALTH_ADVANTAGE] },
 	'Slippers of Spider Climbing': { speedEqualToWalk: ['climb'] },
-	'Spellguard Shield': { saveAdvantage: SPELLS_AND_MAGIC },
+	'Spellguard Shield': { saveAdvantage: SPELLS_AND_MAGIC, attackersDisadvantage: { rolls: 'spell attack rolls' } },
 	'Staff of the Magi': { saveAdvantage: SPELLS },
 	'Sword of Kas': { resist: ['necrotic'], itemNotes: [{ target: 'initiative', note: '+1d10 to Initiative rolls — roll it separately' }] },
 	'Talisman of the Sphere': { itemNotes: notesFor(['arcana'], 'Advantage on Intelligence (Arcana) checks to control a Sphere of Annihilation') },

@@ -26,6 +26,7 @@ const NPCS = [
   npc('n-elf', 'Elf', 'Fighter', 3, { species: { name: 'Elf', source: 'XPHB' }, currentHp: 20 }),
   npc('n-dru', 'Dru', 'Druid', 10, { classes: [{ className: 'Druid', classSource: 'XPHB', subclass: 'Circle of the Land', level: 10 }] }),
   npc('n-mail', 'Mail', 'Fighter', 3, { currentHp: 20, inventory: [{ name: 'Red Dragon Scale Mail', source: 'XDMG', quantity: 1, attuned: true, equipped: 'worn' }] }),
+  npc('n-cloak', 'Cloak', 'Fighter', 3, { currentHp: 20, inventory: [{ name: 'Cloak of Displacement', source: 'XDMG', quantity: 1, attuned: true }] }),
   npc('n-low', 'Low', 'Fighter', 3, { currentHp: 0 }),
 ]
 
@@ -122,6 +123,17 @@ for (const width of [1366, 390, 360]) {
       await expect(row(page, 'Mail')).toContainText('against the breath weapons of Dragons (Red Dragon Scale Mail)')
       await page.getByRole('button', { name: 'Advantage applies for Mail: roll the second d20' }).click()
       await expect(chip(page, 'Mail')).toContainText('✓')
+    })
+
+    test('an NPC names the item that gives attackers Disadvantage (D526)', async ({ page }) => {
+      await open(page)
+      await expect(row(page, 'Cloak')).toContainText('Disadvantage on attack rolls against this NPC (Cloak of Displacement), except at Speed 0')
+      await expect(row(page, 'Mail')).not.toContainText('Disadvantage on attack rolls')
+      await fits(page)
+      if (process.env.SHOTS) {
+        await row(page, 'Cloak').scrollIntoViewIfNeeded()
+        await page.screenshot({ path: `/tmp/z/fight-${width}.png` })
+      }
     })
 
     test('Concentration, condition immunity and death saves match the sheet', async ({ page }) => {

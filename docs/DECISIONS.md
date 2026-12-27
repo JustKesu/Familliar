@@ -7046,6 +7046,18 @@ Unarmed Strike.
 naráz běžet nemůžou. Zůstává Absorb Elements a Bestow Curse seslaná ze slotu 5.
 (d) Řádky jen se záchranou a záložka Spells připomínku nemají.
 
+## D526 — Předměty, kvůli kterým mají útočníci nevýhodu
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482, D517, D518, D521 a D523. Čísla ani hody se nemění, nevýhoda se jen píše.
+(a) Stálou nevýhodu útočníků dává v datech sedm předmětů: Cloak of Displacement (ne při Speed 0 a ne po zranění do začátku dalšího tahu),
+čtyři Ring of Elemental Command (jen elementálové), Book of Exalted Deeds (Fiends a Undead do 10 stop, dokud svítí halo) a Spellguard
+Shield (jen útoky kouzlem).
+(b) Sheet to píše v rozpisu Armour Class, i s podmínkou. Platí jen s naladěním a štít jen v ruce. Dva prsteny se píšou jednou.
+Na kartičce AC nic nepřibylo, většina předmětů platí jen proti něčemu.
+(c) V souboji má stejnou větu řádek NPC, protože útoky hráčů na NPC hlídá DM (D517).
+(d) Bez řádku zůstává, co se musí zapnout nebo stojí charge (Boots of Speed, Robe of Scintillating Colors), a Saddle of the Cavalier,
+který chrání jen zvíře pod jezdcem.
+
 ## D527 — Odhad CR počítá cantrip místo jednoho útoku
 
 Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D439, D519, D520 a D522.
