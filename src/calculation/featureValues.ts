@@ -149,6 +149,8 @@ export interface AttackTraits {
 	ammunition?: string
 	/** D525: a spell attack, made with no weapon; `concentration` when the spell that makes it needs Concentration itself. */
 	spell?: { concentration: boolean }
+	/** D528: a Beast form's attack in Wild Shape, which is neither a weapon nor an Unarmed Strike; Primal Strike (XPHB) names it beside weapons. */
+	form?: boolean
 }
 
 export interface AttackRider {
@@ -162,8 +164,12 @@ export function spellAttackTraits(melee: boolean, ability: Ability | undefined, 
 	return { unarmed: false, melee, ranged: !melee, finesse: false, strength: false, ...(ability ? { ability } : {}), spell: { concentration } }
 }
 
+/** Which ability the form attacks with is prose only, so `strength` and `ability` stay unset (D43). Only the Ape has a ranged attack too. */
+export const FORM_ATTACK: AttackTraits = { unarmed: false, melee: true, ranged: false, finesse: false, strength: false, form: true }
+
 const any = (): boolean => true
-const weapon = (attack: AttackTraits): boolean => !attack.unarmed
+const weapon = (attack: AttackTraits): boolean => !attack.unarmed && !attack.form
+const weaponOrUnarmed = (attack: AttackTraits): boolean => !attack.form
 const strength = (attack: AttackTraits): boolean => attack.strength
 
 /** D505: named beside the attack, never in its number, because each has a condition the app does not track (D76). */
@@ -171,14 +177,14 @@ const RIDER_FEATURES: Record<string, { applies: AttackRider['applies']; when: st
 	'Sneak Attack': { applies: (attack) => weapon(attack) && (attack.finesse || attack.ranged), when: 'once per turn' },
 	Rage: { applies: strength, when: 'while raging' },
 	Frenzy: { applies: strength, when: 'first hit on your turn, raging with Reckless Attack' },
-	'Divine Fury': { applies: any, when: 'first hit on each of your turns while raging' },
-	'Hellfire Claw': { applies: any, when: 'first hit with the claw hand on each of your turns while raging' },
-	'Radiant Strikes': { applies: (attack) => attack.unarmed || attack.melee, when: 'on every hit' },
+	'Divine Fury': { applies: weaponOrUnarmed, when: 'first hit on each of your turns while raging' },
+	'Hellfire Claw': { applies: weaponOrUnarmed, when: 'first hit with the claw hand on each of your turns while raging' },
+	'Radiant Strikes': { applies: (attack) => attack.unarmed || (weapon(attack) && attack.melee), when: 'on every hit' },
 	'Dreadful Strikes': { applies: weapon, when: 'once per turn per target' },
 	'Frigid Explorer': { applies: weapon, when: 'once per turn per target' },
 	'Gathered Swarm': { applies: any, when: 'one of its options, once per turn' },
 	'Guiding Wind': { applies: weapon, when: 'one of its options, once per turn' },
-	"Giant's Might": { applies: any, when: 'once per turn while enlarged' },
+	"Giant's Might": { applies: weaponOrUnarmed, when: 'once per turn while enlarged' },
 }
 
 /** The notes of the riders that apply to one attack, a group joined into a single one. */
@@ -204,7 +210,7 @@ export function attackRiders(character: Character, features: readonly ValuedFeat
 		riders.push({ applies: weapon, note: `Divine Strike: +${levelIn('Cleric') >= 14 ? '2d8' : '1d8'} necrotic or radiant ${when('once on your turn')}` })
 	}
 	if (levelIn('Druid') >= 7 && hasClassFeatureChoice(character, 'Druid', 'Elemental Fury', 'Primal Strike')) {
-		riders.push({ applies: weapon, note: `Primal Strike: +${levelIn('Druid') >= 15 ? '2d8' : '1d8'} cold, fire, lightning or thunder ${when('once on your turn')}` })
+		riders.push({ applies: (attack) => weapon(attack) || attack.form === true, note: `Primal Strike: +${levelIn('Druid') >= 15 ? '2d8' : '1d8'} cold, fire, lightning or thunder ${when('once on your turn')}` })
 	}
 	return riders
 }

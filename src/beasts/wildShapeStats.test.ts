@@ -4,7 +4,10 @@ import { abilityModifier } from '../calculation/abilityScores'
 import { SKILL_ABILITIES, SKILLS } from '../calculation/skills'
 import { known, unknown } from '../calculation/types'
 import type { Beast } from './beastData'
-import { wildShapeFormNotes, wildShapeStats, type WildShapeSelf } from './wildShapeStats'
+import { attackRiders, type FeatureValueInputs } from '../calculation/featureValues'
+import { WEAPON_SPELL_RIDERS, weaponSpellRiders } from '../sheet/weaponSpellRiders'
+import type { Character } from '../storage/character'
+import { wildShapeAttackNotes, wildShapeFormNotes, wildShapeStats, type WildShapeSelf } from './wildShapeStats'
 
 // XMM Wolf.
 const WOLF: Beast = { name: 'Wolf', source: 'XMM', size: ['M'], type: 'beast', cr: '1/4', crNumber: 0.25, ac: [12], hp: { average: 11 }, speed: { walk: 40 }, str: 14, dex: 15, con: 12, int: 3, wis: 12, cha: 6, skill: { perception: '+5', stealth: '+4' }, passive: 15, action: [] }
@@ -63,5 +66,29 @@ describe('wildShapeStats (D496)', () => {
 		expect(wildShapeFormNotes(new Set())[1]).toBe("You can't cast spells in this form, but you keep your Concentration.")
 		expect(wildShapeFormNotes(new Set(['Circle of the Moon Spells', 'Improved Circle Forms', 'Lunar Form']))).toHaveLength(4)
 		expect(wildShapeFormNotes(new Set(['Circle of the Moon Spells', 'Beast Spells']))[1]).toContain('You can cast spells in this form')
+	})
+})
+
+describe('wildShapeAttackNotes (D528)', () => {
+	const biting: Beast = { ...WOLF, action: [{ name: 'Bite', entries: ['{@atkr m} {@hit 4}, reach 5 ft.'] }] }
+	const RING = 'Advantage against Elementals (Ring of Elemental Command)'
+
+	it('names only the spells that work on any attack or a melee one, never those that ask for a weapon or an Unarmed Strike', () => {
+		const named = WEAPON_SPELL_RIDERS.filter((name) => wildShapeAttackNotes(biting, weaponSpellRiders([name], false), []).length > 0)
+		expect(named).toEqual(['Hex', "Hunter's Mark", 'Bestow Curse', 'Bless', 'Spirit Shroud', 'Conjure Minor Elementals', 'Fount of Moonlight', 'Absorb Elements', 'Guardian of Nature'])
+	})
+
+	it('Primal Strike counts on the form, in the die of the level', () => {
+		const druid = (level: number) =>
+			({ classes: [{ className: 'Druid', classSource: 'XPHB', subclass: null, level }], classFeatureChoices: [{ className: 'Druid', classSource: 'XPHB', featureName: 'Elemental Fury', grantedAtLevel: 7, optionName: 'Primal Strike' }] }) as unknown as Character
+		const notes = (level: number) => wildShapeAttackNotes(biting, attackRiders(druid(level), [], {} as FeatureValueInputs), [])
+		expect(notes(6)).toEqual([])
+		expect(notes(7)[0]).toContain('Primal Strike: +1d8')
+		expect(notes(15)[0]).toContain('Primal Strike: +2d8')
+	})
+
+	it('an item helps only while the form wears it, and a form without an attack says nothing', () => {
+		expect(wildShapeAttackNotes(biting, [], [RING])).toEqual([`${RING}, only while the form wears the item. An item merged into the form has no effect.`])
+		expect(wildShapeAttackNotes(WOLF, weaponSpellRiders(['Hex'], false), [RING])).toEqual([])
 	})
 })

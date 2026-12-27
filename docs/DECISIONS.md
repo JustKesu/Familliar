@@ -7068,3 +7068,17 @@ Blade a True Strike.
 Kouzlo z předmětu se nepočítá a cantrip musí trvat akci.
 (c) Tah má v odhadu jeden útočný bonus nebo DC: platí ten od části, která dává víc zranění.
 (d) Improved War Magic (Eldritch Knight 18, kouzlo úrovně 1 nebo 2 místo dvou útoků) se nepočítá.
+
+## D528 — Otevřená forma Wild Shape připomíná, co posiluje její útoky
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D496, D505, D523, D524 a D525, čísla útoků se nemění (D76).
+(a) Wild Shape (XPHB): ve formě se nesesílá, ale už seslané kouzlo a Concentration běží dál. Vybavení druid nechá spadnout, splynout
+s formou, nebo ho forma nosí; splynulé nemá žádný účinek, o nošení rozhoduje DM.
+(b) Nad statblokem formy proto stojí „If already cast (not included)“ s kouzly, která druid umí a která platí na každý útok nebo na
+útok zblízka: Hex, Hunter's Mark, Bestow Curse, Bless, Spirit Shroud, Conjure Minor Elementals, Fount of Moonlight, Absorb Elements a
+Guardian of Nature (jen Advantage, podle vlastnosti, kterou útok používá).
+(c) Útok formy není útok zbraní ani Unarmed Strike, Primal Strike je jmenuje zvlášť. Divine Favor, Magic Weapon, Crusader's Mantle,
+Enlarge/Reduce, Alter Self a další kouzla pro zbraně tam proto nejsou.
+(d) Primal Strike a Gathered Swarm na útok formy platí a jsou tam taky. Ostatní rysy (Rage, Sneak Attack, Divine Fury) chtějí zbraň nebo
+Unarmed Strike.
+(e) Ring of Elemental Command má dovětek, že platí, jen když ho forma nosí. Forma bez útoku (Seahorse) nepíše nic.

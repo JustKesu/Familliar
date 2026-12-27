@@ -126,3 +126,38 @@ test.describe('phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   })
 })
+
+/* D528: Moon Druid 8 with Primal Strike and an attuned ring. Fount of Moonlight is a Circle of the Moon spell at 7. */
+const moon8 = (id: string) =>
+  druid(id, 8, 'Circle of the Moon', {
+    spellChoices: [{ className: 'Druid', classSource: XPHB, spells: refs(['Druidcraft', 'Guidance', 'Produce Flame', ...DRUID_PICKS, 'Conjure Minor Elementals', 'Enlarge/Reduce']) }],
+    wildShapeForms: forms(['Wolf', 'Brown Bear']),
+    classFeatureChoices: [
+      { className: 'Druid', classSource: XPHB, featureName: 'Primal Order', grantedAtLevel: 1, optionName: 'Warden' },
+      { className: 'Druid', classSource: XPHB, featureName: 'Elemental Fury', grantedAtLevel: 7, optionName: 'Primal Strike' },
+    ],
+    inventory: [{ name: 'Ring of Elemental Command (Fire)', source: 'XDMG', quantity: 1, attuned: true }],
+  })
+
+for (const width of [1280, 390]) {
+  test(`D528 at ${width} px: an opened form names the running spells, Primal Strike and the worn ring that help its attacks`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.addInitScript(({ key, payload }) => localStorage.setItem(key, payload), { key: STORAGE_KEY, payload: JSON.stringify([moon8('d528')]) })
+    await page.goto('/#/character/d528')
+    if (width === 390) {
+      await page.getByRole('tab', { name: 'More' }).click()
+      await page.getByRole('button', { name: 'Extras', exact: true }).click()
+    } else {
+      await page.getByRole('tab', { name: 'Extras' }).click()
+    }
+    await page.getByRole('button', { name: 'Wolf', exact: true }).click()
+    const spells = page.locator('.beast__note', { hasText: 'If already cast (not included)' })
+    await expect(spells).toContainText('Fount of Moonlight +2d6 radiant on a melee hit')
+    await expect(spells).toContainText('Conjure Minor Elementals +2d8')
+    await expect(spells).not.toContainText('Enlarge/Reduce')
+    await expect(page.locator('.beast__note', { hasText: 'Primal Strike: +1d8' })).toBeVisible()
+    await expect(page.locator('.beast__note', { hasText: 'Advantage against Elementals (Ring of Elemental Command), only while the form wears the item' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/z/form-${width}.png` })
+  })
+}
