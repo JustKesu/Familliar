@@ -100,7 +100,7 @@ import { loadGrantedClassFeatures, type GrantedFeature } from './grantedClassFea
 import { chosenDamageType, damageTypeChoicesFor, ENERGY_BOON, ENERGY_BOON_COUNT, isEnergyBoon } from '../damageResponses/damageTypeChoices'
 import { DamageTypeChoiceSelects, EnergyBoonSelects } from '../damageResponses/DamageTypeChoiceSelects'
 import { buildFeatureConditionGrants, buildItemGrants, loadDamageResponseData, type DamageResponseData } from './damageResponseData'
-import { buildItemProficiencyGrants, type ItemConditionGrant } from './itemProficiencyData'
+import { buildItemProficiencyGrants, itemAttackAdvantageNotes, type ItemConditionGrant } from './itemProficiencyData'
 import { formatSpeciesName } from '../species/speciesData'
 import { characterConditionImmunities, concentrationReminderLines, saveAdvantages as saveAdvantagesOf } from './saveAdvantages'
 import { GENIE_KIND_NOT_CHOSEN, hasGenie } from '../genie/genie'
@@ -1105,8 +1105,8 @@ function SpellTabRow({
 		? spellEffect(detail, characterLevel, castLevel, casterAbilityModifier(caster), cantripAddsModifier(caster, detail, agonizingBlast))
 		: null
 	const hitDc = detail ? rowHitDc(detail, caster) : null
-	// D479: an item's spell takes none of the class riders beyond the damage affinity.
-	const rowRiders = row.item ? { ...NO_SPELL_RIDERS, affinity: riders.affinity } : riders
+	// D479: an item's spell takes none of the class riders beyond the damage affinity; what a worn item adds to attack rolls counts (D523).
+	const rowRiders = row.item ? { ...NO_SPELL_RIDERS, affinity: riders.affinity, attackNotes: riders.attackNotes } : riders
 	const reach = detail ? riderRange(entry, detail, caster, rowRiders, characterLevel) : null
 	const extraNotes = detail && reach ? [...riderNotes(entry, detail, rowRiders, action.kind === 'cast' && typeof section.key === 'number' ? section.key : null), ...reach.notes] : []
 	let use: ReactNode = null
@@ -2698,10 +2698,12 @@ function CharacterSheetBody({
 	const affinityType = chosenDamageType('Elemental Affinity', character.play?.damageTypeChoices)
 	const sorcererModifier = spellcastingEntries.find((entry) => entry.className === 'Sorcerer')?.abilityModifier
 	const affinity = affinityType !== null && sorcererModifier !== undefined ? { damageType: affinityType, modifier: sorcererModifier } : null
+	const itemAttackNotes = itemAttackAdvantageNotes(character.inventory ?? [], itemRefs ?? [])
 	const riders = spellRiders(grantedFeatures, spellcastingEntries, affinity, {
 		feats: chosenFeats,
 		invocations,
 		warlockLevel: character.classes.find((c) => c.className === 'Warlock')?.level ?? 0,
+		attackNotes: itemAttackNotes,
 	})
 	const actionRange = (entry: SheetSpellEntry, detail: SpellDetail) =>
 		riderRange(entry, detail, casterFor(entry, spellcastingEntries, featSpellcastingEntries, speciesSpellcastingEntries, null, subclassSpellcastingEntries), riders, totalCharacterLevel(character.classes))
@@ -2717,7 +2719,7 @@ function CharacterSheetBody({
 		spellcastingEntries,
 		featSpellcastingEntries,
 		speciesSpellcastingEntries,
-		itemSpellActionRows(itemSpells, totalCharacterLevel(character.classes), agonizingBlast, affinity),
+		itemSpellActionRows(itemSpells, totalCharacterLevel(character.classes), agonizingBlast, affinity, itemAttackNotes),
 		subclassSpellcastingEntries,
 		agonizingBlast,
 		(entry, detail) => [...riderNotes(entry, detail, riders, detail.level > 0 && (entry.chosen || entry.subclassOrigins.length > 0) ? detail.level : null), ...actionRange(entry, detail).notes],
@@ -2734,6 +2736,8 @@ function CharacterSheetBody({
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
 	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, attackRiders(character, grantedFeatures, featureValueInputs)), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
+		// An attack that could not be worked out only says why.
+		.map((attack) => (attack.kind === null ? attack : { ...attack, notes: [...attack.notes, ...itemAttackNotes] }))
 	/* Sheet rebuild slice 5: the D87 feature list, the character's feats and their chosen optional features, filtered to the ones D86 calls usable — the same records the Features tab shows, never a second resolution. */
 	/*
 	 * An option is the class's when the class's own progression resolved it (Class options) or it is the class-level fighting

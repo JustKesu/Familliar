@@ -2502,6 +2502,8 @@ its test holds every row against the text.
 - Advantage on checks or Initiative and any Disadvantage (D521, `scripts/investigate-item-advantages.mjs`): 37 items give or name the
   first, 26 name the second. No item puts a steady Disadvantage on its bearer's rolls; the usual cursed weapons and armour (Berserker Axe,
   Sword of Vengeance, Demon Armor) are not in `items.json`. Two guards in `itemTextEffects.test.ts` fail when a new item names either
+- Advantage on attack rolls (D523, same script with `attack`): 10 items name it. Only the four Rings of Elemental Command give it all the
+  time, against Elementals. The rest need a charge, a Reaction, a light or a drawn card. A guard in `itemTextEffects.test.ts` covers it
 - `Staff`, `Wooden Staff` (type SCF) and `Wand of Orcus` (WD) carry `dmg1` and `weaponCategory`: weapons without a weapon type code
 - `bonusWeapon` on the Wraps of Unarmed Power and the Eldritch Claw Tattoo is for Unarmed Strikes
 

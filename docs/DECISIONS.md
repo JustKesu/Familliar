@@ -7003,3 +7003,12 @@ Performance, Persuasion (akce Influence), „vybavit si“ = Arcana, History, Na
 a Baba Yaga's Mortar and Pestle (hod na nástroj, ten sheet nemá).
 (d) Žádný předmět v datech nedává svému nositeli stálou nevýhodu na jeho hody. Jediná je Stealth ve zbroji: dřív stála jen u AC,
 teď i v rozpisu Stealth.
+
+## D523 — Předměty s výhodou na útoky
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482, D518 a D521. Čísla ani hod se nemění, výhoda se jen píše.
+(a) Stálou výhodu na útoky dávají v datech jen čtyři Ring of Elemental Command, a to proti elementálům.
+(b) S naladěným prstenem má poznámku „Advantage against Elementals (Ring of Elemental Command)“ každý útok: zbraně, Unarmed Strike, útoky
+podtříd i kouzla s hodem na útok, na záložce Actions i Spells. Dva prsteny ji píšou jednou. Kouzla se savem ji nemají.
+(c) Bez poznámky zůstává, co stojí charge nebo reakci nebo platí jen chvíli: Blood Fury Tattoo, Sword of Answering, Planecaller's Codex,
+Candle of Invocation, Deck of Many Things, Luba's Tarokka of Souls.

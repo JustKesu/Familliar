@@ -1,5 +1,5 @@
 // D521: which items name Advantage or Disadvantage on a check, Initiative, attack or save, in a few words each.
-// Usage: node scripts/investigate-item-advantages.mjs [advantage|disadvantage]
+// Usage: node scripts/investigate-item-advantages.mjs [advantage|disadvantage|attack]
 import { readFileSync } from 'node:fs'
 
 const wanted = process.argv[2] === 'disadvantage' ? /\bdisadvantage\b/i : /\badvantage\b/i
@@ -20,7 +20,9 @@ for (const item of items) {
 	const text = plain(item)
 	for (const hit of text.matchAll(new RegExp(wanted, 'gi'))) {
 		const tail = text.slice(hit.index, hit.index + 110)
-		if (process.argv[2] !== 'disadvantage' && !/check|initiative|d20 test/i.test(tail)) continue
+		// D523: whatever is not plainly a save, a check or Initiative, since an attack is often named only as "the roll".
+		if (process.argv[2] === 'attack' && /^.{0,45}(sav(e|es|ing)\b|check|initiative)/i.test(tail) && !/^.{0,60}attack/i.test(tail)) continue
+		if (!process.argv[2]?.match(/disadvantage|attack/) && !/check|initiative|d20 test/i.test(tail)) continue
 		const words = text.slice(Math.max(0, hit.index - 110), hit.index + 90)
 		groups.set(words, [...(groups.get(words) ?? []), item.name])
 	}

@@ -98,6 +98,29 @@ for (const width of [1280, 390]) {
   })
 }
 
+for (const width of [1280, 390]) {
+  test(`c4: at ${width} px weapon and spell attacks name the Advantage of a Ring of Elemental Command (D523)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const wand = { name: 'Bolt Wand', kind: 'other', spells: [{ name: 'Fire Bolt', source: 'XPHB', uses: { kind: 'atWill' }, caster: { kind: 'fixed', attackBonus: 5 } }] }
+    await open(page, [
+      attuned('Ring of Elemental Command (Fire)'),
+      { name: 'Longsword', source: 'XPHB', quantity: 1, equipped: 'held' },
+      { name: 'Bolt Wand', source: 'custom', quantity: 1, custom: wand },
+    ])
+    const note = 'Advantage against Elementals (Ring of Elemental Command)'
+    await page.getByRole('tab', { name: 'Actions' }).click()
+    const actions = page.getByRole('tabpanel', { name: 'Actions' })
+    for (const name of ['Longsword', 'Unarmed Strike', 'Fire Bolt']) await expect(actions.locator('.sheet__action-row', { hasText: name }).first()).toContainText(note)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    if (process.env.SHOTS) await actions.screenshot({ path: `/tmp/z/attack-${width}.png` })
+    await page.getByRole('tab', { name: 'Spells' }).click()
+    const row = page.getByRole('tabpanel', { name: 'Spells' }).locator('.sheet__spell-row', { hasText: 'Fire Bolt' }).first()
+    await row.getByRole('button').first().click()
+    await expect(page.getByRole('tabpanel', { name: 'Spells' })).toContainText(note)
+    if (process.env.SHOTS) await page.screenshot({ path: `/tmp/z/spells-${width}.png` })
+  })
+}
+
 test('d: at 390 px a death save adds the Cloak of Protection (D484)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {

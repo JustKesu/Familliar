@@ -9,7 +9,7 @@ import { buildEquippedGear } from '../sheet/armourClassData'
 import { buildItemGrants } from '../sheet/damageResponseData'
 import { armourPenaltyAfterItems, buildItemDarkvisionGrants, buildItemSpeedAdjustments, buildItemSpeedMinimums, buildItemSpeedModeGrants } from '../sheet/itemEffectData'
 import { buildDeathSaveBonuses, buildItemFlatBonusGrants, buildUnarmedItemBonus } from '../sheet/itemFlatBonusData'
-import { buildItemConditionGrants, conditionsGranted, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
+import { buildItemConditionGrants, conditionsGranted, itemAttackAdvantageNotes, itemSaveAdvantageLines } from '../sheet/itemProficiencyData'
 import { buildHeldWeapons } from '../sheet/weaponAttackData'
 import type { Character, CharacterInventoryItem } from '../storage/character'
 import { customItemFromRef, customItemRef, describeCustomItemProblem, equipSlotOf, extractItemRefs, handsRequiredOf, isWeapon, type ItemRef } from './inventoryData'
@@ -72,10 +72,10 @@ const PHRASES: Record<string, RegExp[]> = {
 	'Periapt of Health': [/Advantage on saving throws to avoid or end the Poisoned condition/],
 	'Periapt of Proof against Poison': [/Immunity to the Poisoned condition/],
 	'Quarterstaff of the Acrobat': [/take a Reaction to twirl .* \+5 bonus to your Armor Class against the triggering attack/, /Advantage on Dexterity \(Acrobatics\) checks/],
-	'Ring of Elemental Command (Air)': [/You know Auran/, /Fly Speed equal to your Speed/],
-	'Ring of Elemental Command (Earth)': [/You know Terran/],
-	'Ring of Elemental Command (Fire)': [/You know Ignan/],
-	'Ring of Elemental Command (Water)': [/You know Aquan, you gain a Swim Speed of 60 feet/],
+	'Ring of Elemental Command (Air)': [/you have Advantage on attack rolls against Elementals/, /You know Auran/, /Fly Speed equal to your Speed/],
+	'Ring of Elemental Command (Earth)': [/you have Advantage on attack rolls against Elementals/, /You know Terran/],
+	'Ring of Elemental Command (Fire)': [/you have Advantage on attack rolls against Elementals/, /You know Ignan/],
+	'Ring of Elemental Command (Water)': [/you have Advantage on attack rolls against Elementals/, /You know Aquan, you gain a Swim Speed of 60 feet/],
 	'Ring of Spell Turning': [/Advantage on saving throws against spells/],
 	'Ring of Swimming': [/Swim Speed of 40 feet/],
 	'Ring of Warmth': [/reduces the damage you take by 2d8/],
@@ -167,6 +167,17 @@ const NO_CHECK_ADVANTAGE = [
 	'Rope of Climbing',
 ]
 
+/** Items that name Advantage on an attack roll without giving it to every attack of whoever has them (D76, D523). */
+const NO_ATTACK_ADVANTAGE = [
+	'Blood Fury Tattoo', // a charge and a Reaction
+	'Candle of Invocation', // in its light, D20 Tests
+	'Cuddly Strixhaven Mascot', // "on the roll" is a save
+	'Deck of Many Things', // a drawn card
+	"Luba's Tarokka of Souls", // a drawn card
+	"Planecaller's Codex", // a charge, for the summoned creature
+	'Sword of Answering', // its own Reaction only
+]
+
 /** Items that name Disadvantage. None puts it on its bearer's own rolls all the time (D521). */
 const DISADVANTAGE_ELSEWHERE = [
 	// On the rolls of others: against you, your mount or your lock, or to see through you.
@@ -185,6 +196,12 @@ const namesWhere = (test: (sentence: string) => boolean): string[] => items.map(
 it('every item whose text gives Advantage on a check or Initiative is in the table or a known exception (D521)', () => {
 	const covered = refs.filter((ref) => ref.itemNotes?.some(({ note }) => note.startsWith('Advantage'))).map((ref) => ref.name)
 	expect(namesWhere((sentence) => /\badvantage\b.*(\bchecks?\b|\binitiative\b|D20 Test)/i.test(sentence)).sort()).toEqual([...covered, ...NO_CHECK_ADVANTAGE].sort())
+})
+
+it('every item whose text gives Advantage on an attack roll is in the table or a known exception (D523)', () => {
+	const covered = refs.filter((ref) => ref.attackAdvantage).map((ref) => ref.name)
+	const naming = namesWhere((sentence) => /\badvantage\b(?! on (saving|ability|initiative|dexterity|wisdom|intelligence|charisma))[^,]*(\battack|\bthe rolls?\b|D20 Test)/i.test(sentence))
+	expect(naming.sort()).toEqual([...covered, ...NO_ATTACK_ADVANTAGE].sort())
 })
 
 it('every item whose text names Disadvantage is a known exception (D521)', () => {
@@ -266,6 +283,11 @@ describe('defenses, checks and attacks', () => {
 		expect(itemSaveAdvantageLines([attuned('Red Dragon Scale Mail'), row('Red Dragon Scale Mail', { equipped: 'worn' })], refs)).toEqual([])
 		expect(itemSaveAdvantageLines([attuned('Spellguard Shield', { equipped: 'held' })], refs)).toHaveLength(1)
 		expect(itemSaveAdvantageLines([attuned('Spellguard Shield')], refs)).toEqual([])
+	})
+	it('a Ring of Elemental Command helps attack rolls, attuned only, and two rings share one note (D523)', () => {
+		const [air, fire] = ['Ring of Elemental Command (Air)', 'Ring of Elemental Command (Fire)']
+		expect(itemAttackAdvantageNotes([attuned(air), attuned(fire)], refs)).toEqual(['Advantage against Elementals (Ring of Elemental Command)'])
+		expect(itemAttackAdvantageNotes([row(air)], refs)).toEqual([])
 	})
 	it('a bonus to ability checks reaches Initiative', () => {
 		const lines = bonuses([attuned('Stone of Good Luck')])
