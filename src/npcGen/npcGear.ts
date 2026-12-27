@@ -179,6 +179,48 @@ export async function pickNpcMagicItems(
 	return { items: picked.flatMap((pick) => pick.item ?? []), enchantments: picked.flatMap((pick) => pick.enchantment ?? []) }
 }
 
+const itemKey = (row: CharacterInventoryItem): string => `${row.custom ? 'custom' : row.source}|${row.name}`
+
+const rowsByItem = (rows: readonly CharacterInventoryItem[]): Map<string, CharacterInventoryItem[]> => {
+	const byItem = new Map<string, CharacterInventoryItem[]>()
+	for (const row of rows) byItem.set(itemKey(row), [...(byItem.get(itemKey(row)) ?? []), row])
+	return byItem
+}
+
+const count = (rows: readonly CharacterInventoryItem[]): number => rows.reduce((sum, row) => sum + row.quantity, 0)
+
+const useOf = ({ equipped, grip, attuned }: CharacterInventoryItem) => ({ ...(equipped ? { equipped } : {}), ...(grip ? { grip } : {}), ...(attuned ? { attuned } : {}) })
+
+function putAway(row: CharacterInventoryItem): CharacterInventoryItem {
+	const { equipped: _equipped, grip: _grip, attuned: _attuned, ...rest } = row
+	return rest
+}
+
+/**
+ * The stored inventory with only what the change moved. `rebuilt` is the same character built again and `next` the changed one,
+ * so an item both have alike stays exactly as the sheet has it: its count, what was sold, what is worn and the pact weapon.
+ */
+export function mergeInventory(stored: readonly CharacterInventoryItem[], rebuilt: readonly CharacterInventoryItem[], next: readonly CharacterInventoryItem[]): CharacterInventoryItem[] {
+	const [own, before, after] = [rowsByItem(stored), rowsByItem(rebuilt), rowsByItem(next)]
+	const text = (rows: readonly CharacterInventoryItem[], of: (row: CharacterInventoryItem) => object) => JSON.stringify(rows.map(of))
+	const inUse = (byItem: Map<string, CharacterInventoryItem[]>) => JSON.stringify([...byItem].map(([key, rows]) => `${key} ${text(rows, useOf)}`).filter((line) => /"(equipped|attuned)"/.test(line)).sort())
+	const sameUse = inUse(before) === inUse(after)
+	return [...new Set([...own.keys(), ...after.keys()])].flatMap((key) => {
+		const [mine, was, now] = [own.get(key) ?? [], before.get(key) ?? [], after.get(key) ?? []]
+		if (text(was, putAway) === text(now, putAway)) return sameUse ? mine : mine.map((row, index) => ({ ...putAway(row), ...(now[index] ? useOf(now[index]) : {}) }))
+		const { attackAbility, spellUses, pactWeapon } = mine[0] ?? {}
+		const marks = { ...(attackAbility ? { attackAbility } : {}), ...(spellUses ? { spellUses } : {}), ...(pactWeapon ? { pactWeapon } : {}) }
+		let left = Math.max(0, count(now) + count(mine) - count(was))
+		// Bought or found on top goes to the last row, what was used up is missing there first.
+		const rows = now.length > 0 ? now : mine.slice(0, 1).map(putAway)
+		return rows.flatMap((row, index) => {
+			const quantity = index === rows.length - 1 ? left : Math.min(left, row.quantity)
+			left -= quantity
+			return quantity > 0 ? [{ ...row, ...(index === 0 ? marks : {}), quantity }] : []
+		})
+	})
+}
+
 export type HandBonus = Pick<CharacterInventoryItem, 'name' | 'source' | 'quantity' | 'magicBonus'>
 
 const rowKey = (row: { name: string; source: string }): string => `${row.name}|${row.source}`

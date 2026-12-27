@@ -10,6 +10,7 @@ import {
 	MAGIC_INITIATE_CLASS_OPTIONS,
 	type FeatEntry,
 } from '../featAsi/featAsiData'
+import { featOptionChoice } from '../featAsi/featOptionChoices'
 import { featAsiChoiceProblem, featAsiLevelOffers, featAsiLevels, type FeatAsiStepData, type GrantedFeat } from '../featAsi/featAsiLevels'
 import type { FeatRef } from '../featAsi/featInstances'
 import { isCompleteFeatAsiChoice } from '../creation/wizardState'
@@ -24,7 +25,7 @@ import {
 	type SpellChoiceSlot,
 } from '../spells/featSpellChoiceData'
 import type { Character, FeatAsiChoice, FeatChoiceDetails } from '../storage/character'
-import { nameKey, type NamePicker } from './namePicker'
+import { nameKey, WEAPON_MASTER_LABEL, type NamePicker } from './namePicker'
 
 export const CANTRIP_DEFAULTS = ['Fire Bolt', 'Sacred Flame', 'Eldritch Blast', 'Vicious Mockery', 'Produce Flame', 'Guidance', 'Minor Illusion', 'Mage Hand', 'Prestidigitation', 'Light']
 export const SPELL_DEFAULTS = ['Shield', 'Healing Word', 'Cure Wounds', 'Bless', 'Hex', "Hunter's Mark", 'Misty Step', 'Counterspell', 'Fireball', 'Spirit Guardians', 'Banishment', 'Wall of Force']
@@ -56,8 +57,36 @@ async function pickSlotSpells(label: string, slot: SpellChoiceSlot | null, count
 	return picked
 }
 
+const names = (picks: readonly { name: string }[] | undefined): string[] => (picks ?? []).map((pick) => pick.name)
+
+/** A change: what the feat's own choices took before, under the labels `npcFeatDetails` and the build use. */
+export function hadByFeat(picker: NamePicker, feat: FeatRef & FeatChoiceDetails): void {
+	const { magicInitiate, filterChoiceSpells, proficiencies } = feat
+	if (magicInitiate) {
+		picker.had('Magic Initiate spell list', [magicInitiate.className])
+		picker.had(`Cantrips from ${feat.name} (${magicInitiate.className})`, names(magicInitiate.cantrips))
+		picker.had(`Level 1 spell from ${feat.name} (${magicInitiate.className})`, [magicInitiate.spell?.name])
+	}
+	picker.had(`${feat.name} option`, [feat.blockName])
+	picker.had(`Cantrips from ${feat.name}`, names(filterChoiceSpells?.cantrips))
+	picker.had(`Spells from ${feat.name}`, names(filterChoiceSpells?.spells))
+	picker.had(`Skills from ${feat.name}`, proficiencies?.skills)
+	picker.had(`Tools from ${feat.name}`, proficiencies?.tools)
+	picker.had(`Languages from ${feat.name}`, names(proficiencies?.languages))
+	picker.had(`Expertise from ${feat.name}`, proficiencies?.expertise)
+	picker.had(WEAPON_MASTER_LABEL, [feat.masteryWeapon])
+	picker.had(`Damage type from ${feat.name}`, [feat.damageType])
+	const options = featOptionChoice(feat)
+	if (options) picker.had(`${options.label} from ${feat.name}`, names(feat.options))
+}
+
+const sameFeat = (a: FeatRef, b: FeatRef): boolean => a.name === b.name && a.source === b.source
+
+export const previousAbility = (feat: FeatRef, before: readonly (FeatRef & FeatChoiceDetails)[] | undefined): Ability | undefined => before?.find((other) => sameFeat(other, feat))?.chosenAbility
+
 /** Every sub-choice a feat owes, whichever way the NPC got it; `entry` is absent only for the feats the feat list hides. */
-export async function npcFeatDetails(feat: FeatRef, entry: FeatEntry | undefined, level: number, picker: NamePicker, held: NpcHeld): Promise<FeatChoiceDetails> {
+export async function npcFeatDetails(feat: FeatRef, entry: FeatEntry | undefined, level: number, picker: NamePicker, before: NpcHeld, keptAbility?: Ability): Promise<FeatChoiceDetails> {
+	const held = keptAbility ? { ...before, abilityOrder: [keptAbility, ...before.abilityOrder] } : before
 	const details: FeatChoiceDetails = {}
 
 	if (isMagicInitiateFamily(feat)) {
@@ -134,6 +163,59 @@ function abilityIncrease(level: number, scores: Partial<Record<Ability, number>>
 const FEAT_LABEL = 'Feats'
 const BOON_LABEL = 'Epic Boon'
 
+/** `names` without one entry per name in `taken`: a repeatable feat counts as often as it stands there. */
+function without(names: readonly string[], taken: readonly string[]): string[] {
+	const left = taken.map(nameKey)
+	return names.filter((name) => {
+		const at = left.indexOf(nameKey(name))
+		if (at !== -1) left.splice(at, 1)
+		return at === -1
+	})
+}
+
+/**
+ * A change: which feats are tried at each level. A level keeps its own choice; a feat the answer adds goes to a new level first,
+ * then in place of a feat the answer left out, then of an ability score increase.
+ */
+function changePlan(grants: FeatAsiStepData['grants'], before: readonly FeatAsiChoice[], picker: NamePicker) {
+	const labelAt = new Map(grants.map((grant) => [grant.level, grant.kind === 'epicBoon' ? BOON_LABEL : FEAT_LABEL]))
+	const fresh = new Map<string, string[]>()
+	const rank = new Map<number, number>()
+	for (const label of [FEAT_LABEL, BOON_LABEL]) {
+		const levels = grants.map((grant) => grant.level).filter((level) => labelAt.get(level) === label)
+		const own = before.flatMap((choice) => (choice.kind === 'feat' && levels.includes(choice.level) ? [choice.name] : []))
+		const asked = picker.askedAt(label)
+		fresh.set(label, without(asked, own))
+		const repeated = without(own, without(own, asked))
+		for (const level of levels) {
+			const choice = before.find((other) => other.level === level)
+			if (!choice) rank.set(level, 0)
+			else if (choice.kind === 'asi') rank.set(level, 2)
+			else {
+				const at = repeated.findIndex((name) => nameKey(name) === nameKey(choice.name))
+				if (at === -1) rank.set(level, 1)
+				else repeated.splice(at, 1)
+			}
+		}
+	}
+	return {
+		namesAt(level: number): string[] {
+			const label = labelAt.get(level)!
+			const left = fresh.get(label)!
+			const own = before.flatMap((choice) => (choice.level === level && choice.kind === 'feat' ? [choice.name] : []))
+			const mine = rank.get(level)
+			// Higher levels that suit a new feat better than this one keep their claim on it.
+			const better = [...rank].filter(([other, value]) => other > level && labelAt.get(other) === label && mine !== undefined && value < mine).length
+			return mine !== undefined && left.length > better ? [...left, ...own] : own
+		},
+		take(level: number, name: string): void {
+			const label = labelAt.get(level)!
+			const own = before.some((choice) => choice.level === level && choice.kind === 'feat' && nameKey(choice.name) === nameKey(name))
+			if (!own) fresh.set(label, without(fresh.get(label)!, [name]))
+		},
+	}
+}
+
 /**
  * One choice per grant level, lowest first. A wanted feat is taken at the first level it is legal at;
  * a level with none left becomes an ability score increase, a level 19 one an Epic Boon.
@@ -146,9 +228,20 @@ export async function npcFeatAsiChoices(input: {
 	level: number
 	picker: NamePicker
 	held: NpcHeld
+	/** A change: the stored choices; `sameAbilities` = the ability priority stands, so the increases do too. */
+	previous?: { choices: readonly FeatAsiChoice[]; sameAbilities: boolean }
 }): Promise<FeatAsiChoice[]> {
-	const { data, granted, draft, level, picker, held } = input
+	const { data, granted, draft, level, picker, held, previous } = input
 	const choices: FeatAsiChoice[] = []
+	if (previous) {
+		const feats = previous.choices.flatMap((choice) => (choice.kind === 'feat' ? [choice] : []))
+		const isBoon = (level: number) => data.grants.some((grant) => grant.level === level && grant.kind === 'epicBoon')
+		picker.had(FEAT_LABEL, names(feats.filter((feat) => !isBoon(feat.level))))
+		picker.had(BOON_LABEL, names(feats.filter((feat) => isBoon(feat.level))))
+	}
+	const plan = previous && changePlan(data.grants, previous.choices, picker)
+	/** A repeatable feat fills one level per time it was asked for, not every level. */
+	const timesLeft = (feat: FeatEntry) => Math.max(1, [...picker.askedAt(FEAT_LABEL), ...picker.askedAt(BOON_LABEL)].filter((name) => nameKey(name) === nameKey(feat.name)).length) - choices.filter((choice) => choice.kind === 'feat' && sameFeat(choice, feat)).length
 	for (const grant of data.grants) {
 		const levels = featAsiLevels(data, choices, granted, draft)
 		const legal = featAsiLevelOffers(levels, grant.level)
@@ -158,24 +251,33 @@ export async function npcFeatAsiChoices(input: {
 		const boons = legal.filter((feat) => feat.category === 'EB')
 		const general = legal.filter((feat) => feat.category !== 'EB')
 		picker.offer(isBoon ? BOON_LABEL : FEAT_LABEL, isBoon ? boons : general, 1)
-		const candidates = [...picker.ranked(isBoon ? [...boons, ...general] : legal).filter((feat) => picker.wants(feat)), ...(isBoon ? boons : [])]
+		const before = previous?.choices.find((choice) => choice.level === grant.level)
+		const planned = plan?.namesAt(grant.level).flatMap((name) => legal.filter((feat) => nameKey(feat.name) === nameKey(name)).sort((a, b) => Number(isBefore(b)) - Number(isBefore(a))))
+		const wanted = planned ?? picker.ranked(isBoon ? [...boons, ...general] : legal).filter((feat) => picker.wants(feat) && timesLeft(feat) > 0)
+		const candidates = [...wanted, ...(isBoon && before?.kind !== 'asi' ? boons : [])]
 		let taken: FeatAsiChoice | undefined
 		for (const feat of candidates) {
-			const trial = await feasibleFeat(feat, grant.level)
+			const trial = await feasibleFeat(feat, grant.level, isBefore(feat) && before?.kind === 'feat' && previous?.sameAbilities ? before.chosenAbility : undefined)
 			if (!trial) continue
-			const choice: FeatAsiChoice = { level: grant.level, kind: 'feat', name: feat.name, source: feat.source, ...(await npcFeatDetails(feat, feat, level, picker, { ...held, abilityOrder: [trial, ...held.abilityOrder] })) }
+			const choice: FeatAsiChoice = { level: grant.level, kind: 'feat', name: feat.name, source: feat.source, ...(await npcFeatDetails(feat, feat, level, picker, held, trial)) }
 			if (!isCompleteFeatAsiChoice(choice, data.featsRequiringAbilityChoice, level)) continue
 			taken = choice
 			picker.use(feat)
+			plan?.take(grant.level, feat.name)
 			break
 		}
+		if (!taken && before?.kind === 'asi' && previous?.sameAbilities && featAsiChoiceProblem(featAsiLevels(data, [...choices, before], granted, draft), before) === null) taken = before
 		choices.push(taken ?? abilityIncrease(grant.level, levels.scoresBelow(grant.level), held.abilityOrder))
 
+		function isBefore(feat: FeatRef): boolean {
+			return before?.kind === 'feat' && sameFeat(before, feat)
+		}
+
 		/** The ability the feat's own bonus fits under the cap with; the first of the order for a feat without one; null when the feat cannot be taken. */
-		async function feasibleFeat(feat: FeatEntry, at: number): Promise<Ability | null> {
+		async function feasibleFeat(feat: FeatEntry, at: number, kept?: Ability): Promise<Ability | null> {
 			const options = featAbilityChoiceOptions(feat)
 			const preferred = feat.name === 'Resilient' ? held.abilityOrder.filter((ability) => !held.classSaves.includes(ability)) : held.abilityOrder
-			const order = options ? preferred.filter((ability) => options.includes(ability)) : [held.abilityOrder[0]!]
+			const order = options ? [...(kept ? [kept] : []), ...preferred].filter((ability) => options.includes(ability)) : [kept ?? held.abilityOrder[0]!]
 			for (const ability of order) {
 				const choice: FeatAsiChoice = { level: at, kind: 'feat', name: feat.name, source: feat.source, ...(options ? { chosenAbility: ability } : {}) }
 				if (featAsiChoiceProblem(featAsiLevels(data, [...choices, choice], granted, draft), choice) === null) return ability

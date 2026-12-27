@@ -91,6 +91,8 @@ export function geminiProvider(settings: AiSettings, fetchImpl: typeof fetch = (
 	return {
 		async generateJson(prompt, schema) {
 			if (settings.apiKey.trim() === '') return { ok: false, error: aiError('no-key') }
+			// The browser cannot send such a key at all and its own error reads like a lost connection.
+			if (!/^[\x21-\x7e]+$/.test(settings.apiKey.trim())) return { ok: false, error: aiError('invalid-key', 'The key contains a space or a character that no Google key has.') }
 			const first = await call(settings.model, prompt, schema)
 			// D450: only the default model falls back; a model the user typed is kept.
 			if (first.ok || !isLimit(first.error.kind) || settings.model.trim().replace(/^models\//, '') !== DEFAULT_AI_MODEL) return first

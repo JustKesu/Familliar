@@ -89,13 +89,13 @@ import { loadSpellSlotsClassData } from '../spells/spellSlotsClassData'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells } from '../spells/subclassPreparedSpells'
 import { isSavantSubclass, isSubclassSpellChoice, loadSubclassSpellChoiceOffers } from '../spells/subclassSpellChoiceData'
 import { bookPickKindFor, isBookPick, SPELL_MASTERY_LEVEL, withClassBookPicks, type BookPickKind, type BookPicks } from '../spells/wizardBookPicks'
-import { ARMOR_MODELS, choiceNames, CIRCLE_LANDS, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
+import { ARMOR_MODELS, choiceNames, CIRCLE_LANDS, fightingStyleFor, DIVINE_SOUL_AFFINITIES, GENIE_KINDS, type AbilityBonusMap, type Character, type CharacterClass, type CharacterGrantedFeat, type CharacterHitPointLevel, type CharacterInventoryItem, type CharacterOptionalFeatureChoice } from '../storage/character'
 import { CharacterStore, type CharacterCreateInput } from '../storage/characterStore'
 import { loadSubclassLevelFor } from '../subclass/subclassData'
 import { isKhoravar } from '../toolProficiencies/speciesToolChoices'
 import { loadToolCategoryOptions } from '../toolProficiencies/toolProficiencyData'
 import { NamePicker, nameKey, WEAPON_MASTER_LABEL, type NpcOffer } from './namePicker'
-import { CANTRIP_DEFAULTS, npcFeatAsiChoices, npcFeatDetails, SPELL_DEFAULTS, withoutHeld, type NpcHeld } from './npcFeats'
+import { CANTRIP_DEFAULTS, hadByFeat, previousAbility, npcFeatAsiChoices, npcFeatDetails, SPELL_DEFAULTS, withoutHeld, type NpcHeld } from './npcFeats'
 import { enchantGear, equipNpc, npcItemCounts, pickNpcMagicItems, playerItemCounts, startingCopperAtLevel, withHandBonuses, type HandBonus } from './npcGear'
 
 export interface NpcPlan {
@@ -118,6 +118,10 @@ export interface NpcPlan {
 	forPlayer?: boolean
 	/** Every name the NPC should have, whatever kind it is, in order of preference. */
 	wanted: readonly string[]
+	/** The names the AI gave to each choice, by its label. */
+	asked?: ReadonlyMap<string, readonly string[]>
+	/** A change: the character as stored, so each choice keeps what it took. */
+	previous?: Character
 	/** A change: the names in its spellbook, so a Savant's slot does not take one of them. */
 	bookSpells?: readonly string[]
 	/** A change: what the DM added on the sheet by hand and no choice of the build covers. */
@@ -137,6 +141,7 @@ export interface NpcBuild {
 const STYLE_DEFAULTS = ['Defense', 'Archery', 'Dueling']
 const OPTION_DEFAULTS = ['Agonizing Blast', 'Pact of the Tome', 'Devil\'s Sight', 'Quickened Spell', 'Subtle Spell', 'Trip Attack', 'Riposte', 'Precision Attack']
 const MASTERY_DEFAULTS = ['Magic Missile', 'Thunderwave', 'Mirror Image', 'Scorching Ray', 'Invisibility']
+const PREPARED = 'Prepared spells'
 const EXPERTISE_DEFAULTS = ['stealth', 'perception']
 
 /** Spells from the highest level down, one per level at a time, so a plan without enough names still gets a spread; Player's Handbook spells first. */
@@ -168,8 +173,8 @@ const optionText = (option: StartingEquipmentOption): string => option.elements.
 
 /** Runs the wizard's own steps without its screens: every choice is legal for this character, the numbers stay with the calculation layer (D466). */
 export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
-	const { level, className, classSource, species } = plan
-	const picker = new NamePicker(plan.wanted)
+	const { level, className, classSource, species, previous } = plan
+	const picker = new NamePicker(plan.wanted, plan.asked)
 	const data: WizardData = { ...emptyWizardData(), name: plan.name.trim() || className, classChoice: { className, classSource, level }, speciesChoice: { name: species.name, source: species.source } }
 
 	const [baseClasses, subclassLevel, backgrounds, originLinks, feats, featEffects, saveData] = await Promise.all([
@@ -227,11 +232,15 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const speciesSkills = await loadSpeciesSkillProficiencies(species.name, species.source)
 	if (speciesSkills?.kind === 'fixed') speciesSkills.skills.forEach((skill) => held.skills.add(skill))
 	for (const grant of wizardSubclassSkillGrants(data, null)) {
-		const picks = pickSkills(`Skills from ${cls.subclass ?? className}`, grant.choice!.from, subclassSkillChoiceCount(grant))
+		const label = `Skills from ${cls.subclass ?? className}`
+		picker.had(label, previous?.subclassSkills?.filter((pick) => pick.grantedBy === grant.choice!.grantedBy).map((pick) => pick.name))
+		const picks = pickSkills(label, grant.choice!.from, subclassSkillChoiceCount(grant))
 		data.subclassSkills.push(...picks.map((name) => ({ grantedBy: grant.choice!.grantedBy, name })))
 	}
+	picker.had('Skills from the species', previous?.speciesSkills)
 	data.speciesSkills = speciesSkills === null ? [] : speciesSkills.kind === 'fixed' ? speciesSkills.skills : pickSkills('Skills from the species', speciesSkills.options, speciesSkills.count)
 	const classSkills = await loadClassSkillChoice(className, classSource)
+	picker.had('Class skills', previous?.classSkills)
 	data.classSkills = pickSkills('Class skills', classSkills.options, classSkills.count)
 	if (isKhoravar(data.speciesChoice)) data.speciesExtraSkill = pickSkills('Skills from the species', classSkills.options, 1)[0] ?? null
 
@@ -239,15 +248,18 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const sizes = await loadSpeciesSizeOptions(species.name, species.source)
 	if (sizes.length > 1) data.speciesSize = picker.pick('Size (S = Small, M = Medium)', sizes, 1, ['M'])[0]!
 	const speciesAbilities = await loadSpeciesSpellcastingAbilityChoice(species.name, species.source)
-	if (speciesAbilities) data.speciesSpellcastingAbility = abilityOrder.find((ability) => speciesAbilities.includes(ABILITY_ABBREVIATIONS[ability])) ?? null
+	const keptAbility = plan.abilityScores && previous?.speciesSpellcastingAbility
+	if (speciesAbilities) data.speciesSpellcastingAbility = [...(keptAbility ? [keptAbility] : []), ...abilityOrder].find((ability) => speciesAbilities.includes(ABILITY_ABBREVIATIONS[ability])) ?? null
 	const speciesCantrips = await loadSpeciesCantripChoice(species.name, species.source)
 	if (speciesCantrips) {
+		picker.had('Cantrip from the species', previous && [previous.speciesCantrip?.name])
 		const [cantrip] = picker.pick('Cantrip from the species', speciesCantrips.options, 1, CANTRIP_DEFAULTS)
 		if (cantrip) data.speciesCantrip = { name: cantrip.name, source: cantrip.source }
 	}
 
 	// Tools and languages
 	const holdTool = (name: string) => held.tools.add(nameKey(name))
+	picker.had('Tool from the background', previous && [previous.background?.toolProficiency])
 	data.backgroundToolProficiency =
 		background.toolProficiency.kind === 'named'
 			? background.toolProficiency.name
@@ -259,11 +271,13 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		if (!grant) continue
 		grant.fixedTools?.forEach(holdTool)
 		const options = grant.options ?? (await Promise.all(grant.categories.map(loadToolCategoryOptions))).flat()
+		picker.had(`Tools from ${grant.owner}`, previous?.toolChoices?.filter((pick) => pick.grantedBy === grantedBy).map((pick) => pick.name))
 		const tools = picker.pick(`Tools from ${grant.owner}`, withoutHeld(options, held.tools), grant.count)
 		tools.forEach(holdTool)
 		data.toolChoices.push(...tools.map((name) => ({ grantedBy: grant.grantedBy, name })))
 	}
 	const holdLanguages = (languages: readonly { name: string }[]) => languages.forEach((language) => held.languages.add(nameKey(language.name)))
+	picker.had('Languages', previous?.languages?.filter((language) => language.grantedBy === 'creation').map((language) => language.name))
 	data.languageChoice = picker.pick('Languages', await loadLanguages(), CHOSEN_LANGUAGE_COUNT, ['Elvish', 'Dwarvish'])
 	holdLanguages(data.languageChoice)
 	const allLanguages = await loadLanguages(FEATURE_LANGUAGE_TYPES)
@@ -273,6 +287,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		const { from, grantedBy } = grant.choice
 		const known = [AUTOMATIC_LANGUAGE, ...data.languageChoice, ...data.featureLanguages].map((language) => language.name)
 		const options = withoutHeld(featureLanguageOptions(allLanguages, new Set()), held.languages).filter((language) => !from || from.includes(language.name))
+		picker.had(`Languages from ${grant.featureName}`, previous?.languages?.filter((language) => language.grantedBy === grantedBy).map((language) => language.name))
 		const languages = picker.pick(`Languages from ${grant.featureName}`, options, featureLanguageSlotCount(grant, known))
 		holdLanguages(languages)
 		data.featureLanguages.push(...languages.map((language) => ({ name: language.name, source: language.source, grantedBy })))
@@ -281,6 +296,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	// Class picks
 	const featureChoices = await loadClassFeatureChoices(className, classSource, level)
 	for (const choice of featureChoices) {
+		picker.had(choice.featureName, previous?.classFeatureChoices?.filter((pick) => pick.featureName === choice.featureName).map((pick) => pick.optionName))
 		const options = picker.pick(choice.featureName, choice.options.filter((option) => option.found), choice.count, ['Protector', 'Warden', 'Potent Spellcasting', ...SPELL_DEFAULTS])
 		if (choice.spellLevel !== undefined) holdSpells(options)
 		data.classFeatureChoices.push(
@@ -297,11 +313,14 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const styleLevel = await loadFightingStyleGrantLevel(className, classSource)
 	const wantsStyle = styleLevel !== null && level >= styleLevel
 	if (wantsStyle) {
+		const before = fightingStyleFor(previous?.fightingStyles, cls)
+		picker.had('Fighting Style', previous && [before?.name])
 		const [style] = picker.pick('Fighting Style', await fightingStyleOptions(className, classSource), 1, STYLE_DEFAULTS)
 		data.fightingStyle = style?.name ?? null
 		const counts = style ? filterChoiceRequiredCountsByName(style.name, 1) : null
 		if (style && counts) {
 			const { cantripSlot } = await loadFilterChoiceFeatShape(style.name, style.source)
+			if (before?.name === style.name) picker.had(`Cantrips from ${style.name}`, before.filterChoiceSpells?.cantrips.map((spell) => spell.name))
 			const cantrips = cantripSlot ? picker.pick(`Cantrips from ${style.name}`, await loadSlotCandidates(cantripSlot), counts.cantrips, CANTRIP_DEFAULTS) : []
 			holdSpells(cantrips)
 			data.fightingStyleSpells = { cantrips: cantrips.map(({ name, source }) => ({ name, source })), spells: [] }
@@ -311,6 +330,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const ineligible = subclassOptions && data.subclass ? subclassOptions.options.filter((option) => !subclassOptionPrerequisites(option, className, level, data.subclass!.name).eligible).map((option) => option.name) : []
 	if (subclassOptions) {
 		const legal = subclassOptions.options.filter((option) => !ineligible.includes(option.name) && option.name !== data.fightingStyle)
+		picker.had(`Options of ${data.subclass!.name}`, previous?.optionalFeatureChoices?.filter((entry) => entry.featureType === data.subclass!.featureType).flatMap((entry) => choiceNames(entry.choices)))
 		data.optionalFeatureChoices = picker.pick(`Options of ${data.subclass!.name}`, legal, subclassOptions.count, [...STYLE_DEFAULTS, ...OPTION_DEFAULTS]).map((option) => option.name)
 	}
 	if (isGenieClass(cls)) data.genieKind = picker.pick('Genie kind', GENIE_KINDS, 1)[0]!
@@ -333,19 +353,22 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	holdSpells((await loadRaceSpells(speciesDraft)).spells)
 
 	// Feats
+	for (const feat of [...(previous?.grantedFeats ?? []), ...(previous?.featAsiChoices ?? [])]) if (!('kind' in feat) || feat.kind === 'feat') hadByFeat(picker, feat)
 	let backgroundFeat = backgroundOriginFeatFrom(originLinks, background)
 	if (background.originFeat === null) {
+		if (previous?.background?.name === background.name) picker.had(`Dark Gift from ${background.name}`, [previous.background.originFeatOverride?.name])
 		const [gift] = picker.pick(`Dark Gift from ${background.name}`, feats.filter((feat) => feat.category === 'DG'), 1)
 		if (gift) backgroundFeat = data.backgroundOriginFeatOverride = { name: gift.name, source: gift.source }
 	}
 	const entryOf = (feat: FeatRef) => feats.find((entry) => entry.name === feat.name && entry.source === feat.source)
 	const grantFeat = async (origin: 'background' | 'species', feat: FeatRef) => {
-		const details = await npcFeatDetails(feat, entryOf(feat), level, picker, held)
+		const details = await npcFeatDetails(feat, entryOf(feat), level, picker, held, previousAbility(feat, previous?.grantedFeats))
 		const granted: CharacterGrantedFeat = { origin, name: feat.name, source: feat.source, ...details }
 		data.grantedFeats.push(granted)
 	}
 	if (backgroundFeat) await grantFeat('background', backgroundFeat)
 	const speciesFeats = (await loadSpeciesGrantsOriginFeat(data.speciesChoice)) ? originFeatsOf(feats).filter((feat) => feat.repeatable || feat.name !== backgroundFeat?.name) : []
+	picker.had('Origin feat from the species', previous?.grantedFeats?.filter((feat) => feat.origin === 'species').map((feat) => feat.name))
 	const [speciesFeat] = picker.pick('Origin feat from the species', speciesFeats, 1, ['Alert', 'Tough'])
 	if (speciesFeat) await grantFeat('species', speciesFeat)
 
@@ -372,13 +395,13 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	// A Fighting Style is a feat too: the one the class already gave is not a legal feat pick.
 	const styleNames = [data.fightingStyle, ...data.optionalFeatureChoices].flatMap((name) => (name ? [name.toLowerCase()] : []))
 	const featPool = { ...featAsiData, feats: featAsiData.feats.filter((feat) => !styleNames.includes(feat.name.toLowerCase())) }
-	data.featAsiChoices = await npcFeatAsiChoices({ data: featPool, granted, draft: draft(), level, picker, held })
+	data.featAsiChoices = await npcFeatAsiChoices({ data: featPool, granted, draft: draft(), level, picker, held, ...(previous ? { previous: { choices: previous.featAsiChoices ?? [], sameAbilities: plan.abilityScores !== undefined } } : {}) })
 	const featAsiChoicesValid = invalidFeatAsiLevels(featAsiLevels(featAsiData, data.featAsiChoices, granted, draft())).length === 0
 	holdSpells(await loadFeatGrantedSpells(draft()))
 	const instances = featInstances(draft(), backgroundFeat)
 
 	if (hasElegantCourtier([cls]) && instances.some((feat) => feat.name === 'Resilient' && feat.chosenAbility === 'wisdom')) {
-		data.elegantCourtierSave = abilityOrder.find((ability) => ability === 'intelligence' || ability === 'charisma') as 'intelligence' | 'charisma'
+		data.elegantCourtierSave = previous?.elegantCourtierSave ?? (abilityOrder.find((ability) => ability === 'intelligence' || ability === 'charisma') as 'intelligence' | 'charisma')
 	}
 	const kenseiOptions = cls.subclass && wizardKenseiSlots(data, null).length > 0 ? await loadKenseiWeaponOptions() : []
 	for (const slot of kenseiOptions.length > 0 ? wizardKenseiSlots(data, null) : []) {
@@ -402,7 +425,10 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 			if (element.kind !== 'category') return
 			const items = element.categories.flatMap((category) => categoryItems[category])
 			// The tool the character can use, when the package leaves the kind open.
-			const item = picker.ranked(items).find((candidate) => held.tools.has(nameKey(candidate.name))) ?? picker.ranked(items)[0]
+			const usable = (candidate: { name: string }) => held.tools.has(nameKey(candidate.name))
+			const ranked = picker.ranked(items)
+			const carried = items.filter((candidate) => previous?.inventory?.some((row) => row.name === candidate.name && row.source === candidate.source))
+			const item = carried.find(usable) ?? carried[0] ?? ranked.find(usable) ?? ranked[0]
 			if (item) data.startingEquipment.categoryPicks[categoryPickKey(origin, chosen.key, index)] = item
 		})
 		return chosen.key
@@ -414,6 +440,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const masteryCount = (await loadMasteryCountFor(className, classSource, level)) ?? 0
 	if (masteryCount > 0) {
 		const weapons = await loadMasteryWeaponsFor(className, classSource, instances)
+		picker.had('Weapon masteries', previous && choiceNames(previous.masteries))
 		data.masteries = picker.pick('Weapon masteries', weapons, masteryCount, starting.inventory.map((item) => item.name)).map((weapon) => weapon.name)
 	}
 	// D495: after the class picks, so Weapon Master adds a weapon instead of repeating one.
@@ -436,6 +463,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 		.filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)
 	const { pool: expertisePool } = expertisePoolOf({ sourceSkills, fixedExpertise, feats: instances, restrictedTo: eligibility?.restrictedTo, picked: [] })
 	const expertiseRequiredCount = eligibility ? Math.min(eligibility.count, expertisePool.length) : null
+	picker.had('Expertise', previous && choiceNames(previous.expertiseSkills))
 	data.expertiseSkills = picker.pick('Expertise', expertisePool.map((entry) => entry.skill), expertiseRequiredCount ?? 0, EXPERTISE_DEFAULTS)
 
 	// Spells
@@ -448,13 +476,15 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	const spellDetails = await loadSpellDetails()
 	const bookPicks: BookPicks = { mastery: [], signature: [] }
 	const levelOf = (spell: { name: string; source: string }) => spellDetails.find((entry) => entry.name === spell.name && entry.source === spell.source)?.level ?? 1
+	const subclassSpells = `Spells from ${data.subclass?.name}`
+	picker.had(subclassSpells, previous?.subclassSpellChoices?.filter((choice) => choice.subclassName === data.subclass?.name).flatMap((choice) => choice.picks.map((pick) => pick.name)))
 	const subclassSpellOffers = data.subclass && isSubclassSpellChoice(data.subclass) ? await loadSubclassSpellChoiceOffers(data.subclass.name, data.subclass.source, className, classSource, level) : []
 	for (const { slot, candidates } of subclassSpellOffers) {
 		// D479: a spell the stored book already holds stays the book's.
 		const free = withoutHeld(candidates, held.spells)
 			.map((spell) => ({ ...spell, level: levelOf(spell) }))
 			.filter((spell) => !savant || !plan.bookSpells?.includes(spell.name))
-		const [spell] = picker.pick(`Spells from ${data.subclass!.name}`, free.sort((a, b) => b.level - a.level), 1, SPELL_DEFAULTS)
+		const [spell] = picker.pick(subclassSpells, free.sort((a, b) => b.level - a.level), 1, SPELL_DEFAULTS)
 		if (!spell) continue
 		holdSpells([spell])
 		data.subclassSpellChoices.push({ grantedAtLevel: slot.grantedAtLevel, slotIndex: slot.slotIndex, name: spell.name, source: spell.source })
@@ -473,13 +503,21 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 			slotsEntry,
 		)
 		const free = withoutHeld(pool, held.spells)
-		const cantrips = picker.pick('Cantrips', spreadByLevel(free.filter((spell) => spell.level === 0)), countEntry.cantripCount, CANTRIP_DEFAULTS)
+		const freeCantrips = free.filter((spell) => spell.level === 0)
+		// Feats can use up a short list; the class still owes its count, so the rest repeats one the character has.
+		const repeated = pool.filter((spell) => spell.level === 0 && !freeCantrips.includes(spell)).slice(0, Math.max(0, countEntry.cantripCount - freeCantrips.length))
+		const spellsBefore = previous?.spellChoices?.flatMap((choice) => choice.spells.map((spell) => spell.name))
+		picker.had('Cantrips', spellsBefore)
+		const cantrips = picker.pick('Cantrips', spreadByLevel([...freeCantrips, ...repeated]), countEntry.cantripCount, CANTRIP_DEFAULTS)
 		const leveled = spreadByLevel(free.filter((spell) => spell.level > 0))
 		let prepared: { name: string; source: string; level: number }[]
 		if (hasSpellbook(className, classSource)) {
 			const writable = leveled.filter((spell) => spell.level <= wizardMaxSpellLevel(level))
-			picker.offer('Spellbook spells, the ones to prepare first', writable, bookRoom(1, level))
-			const book = pickSpellbook(picker.ranked(writable, level >= SPELL_MASTERY_LEVEL ? [...SPELL_DEFAULTS, ...MASTERY_DEFAULTS] : SPELL_DEFAULTS), level)
+			const label = 'Spellbook spells, the ones to prepare first'
+			if (previous) picker.had(label, [...new Set([...(spellsBefore ?? []), ...(previous.spellbooks ?? []).flatMap((book) => book.spells.map((spell) => spell.name))])])
+			picker.had(PREPARED, picker.reordered(label, writable))
+			picker.offer(label, writable, bookRoom(1, level))
+			const book = pickSpellbook(picker.ranked(writable, level >= SPELL_MASTERY_LEVEL ? [...SPELL_DEFAULTS, ...MASTERY_DEFAULTS] : SPELL_DEFAULTS, label), level)
 			book.forEach((spell) => picker.use(spell))
 			data.spellbook = book.map((spell) => ({ name: spell.name, source: spell.source, level: spell.level, origin: null }))
 			// D425: both features take book spells and keep them prepared, so they leave the prepared count to others.
@@ -492,9 +530,11 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 			bookPick('mastery', 'Spell Mastery, a level 2 spell to cast at will', 2, 1, MASTERY_DEFAULTS)
 			bookPick('signature', 'Signature Spells', 3, 2, SPELL_DEFAULTS)
 			const free = inBook.filter((spell) => !isBookPick(bookPicks, 'mastery', spell) && !isBookPick(bookPicks, 'signature', spell))
-			prepared = picker.ranked(free, SPELL_DEFAULTS).slice(0, countEntry.leveledSpellCount)
+			prepared = picker.ranked(free, SPELL_DEFAULTS, previous ? PREPARED : '').slice(0, countEntry.leveledSpellCount)
 		} else {
-			prepared = picker.pick(`Spells (level 1 to ${Math.max(1, ...leveled.map((spell) => spell.level))})`, leveled, countEntry.leveledSpellCount, SPELL_DEFAULTS)
+			const label = `Spells (level 1 to ${Math.max(1, ...leveled.map((spell) => spell.level))})`
+			picker.had(label, spellsBefore)
+			prepared = picker.pick(label, leveled, countEntry.leveledSpellCount, SPELL_DEFAULTS)
 		}
 		data.spellChoices = [...cantrips, ...prepared].map((spell) => ({ name: spell.name, source: spell.source, level: spell.level }))
 		holdSpells(data.spellChoices)

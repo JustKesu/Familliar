@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CharacterStore } from '../storage/characterStore'
 import { loadNpcLists, notesText, validateConcept, validatePicks, type NpcLists } from './aiNpc'
+import { currentJob } from './npcJobState'
+import { mergeInventory } from './npcGear'
 import { changeNpc, conceptOf, createNpc, itemsAddedByHand, storedNames, undoNpcChange } from './npcJob'
 
 const SETTINGS = { apiKey: 'k', model: 'test-model' }
@@ -60,11 +62,11 @@ describe('validateConcept', () => {
 		expect(good.concept.species.name).toMatch(/Tiefling/)
 
 		const bad = validateConcept({ ...ZARA, subclass: 'Pyromancer', species: 'Balrog', background: 'Arsonist', level: 40 }, lists)!
-		expect(bad.concept.level).toBe(5)
-		expect(bad.levelStated).toBe(false)
+		expect(bad.concept.level).toBe(20)
+		expect(validateConcept({ ...ZARA, level: 'ten' }, lists)).toMatchObject({ levelStated: false, concept: { level: 5 } })
 		expect(bad.concept.species.name).toBe('Human')
 		expect(lists.backgrounds.find((entry) => entry.name === bad.concept.background.name)!.abilities).toContain('charisma')
-		expect(bad.replaced.map((line) => line.split(' ')[0])).toEqual(['Pyromancer', 'Balrog', 'Arsonist'])
+		expect(bad.replaced.map((line) => line.split(' ')[0])).toEqual(['Pyromancer', 'Balrog', 'Arsonist', 'Level'])
 		expect(validateConcept({ ...ZARA, className: 'Pyromancer' }, lists)).toBeNull()
 		expect(validateConcept('Zara', lists)).toBeNull()
 	})
@@ -83,7 +85,8 @@ describe('validatePicks', () => {
 			{ choice: 3, names: ['Staff of Fire (attunement by a wizard)'] },
 			{ choice: 9, names: ['x'] },
 		]
-		expect(validatePicks({ picks }, offers)).toEqual({ wanted: ['stealth', 'arcana', 'Staff of Fire'], invalid: ['cooking'] })
+		expect(validatePicks({ picks }, offers)
+			).toMatchObject({ wanted: ['stealth', 'arcana', 'Staff of Fire'], invalid: ['cooking'] })
 		expect(validatePicks({}, offers)).toBeNull()
 	})
 })
@@ -178,6 +181,93 @@ describe('changing an NPC', () => {
 		expect(after.inventory!.map((row) => row.name).sort()).toEqual(before.inventory!.map((row) => row.name).sort())
 	})
 
+	/** Repeats what the prompt lists as "now", like the model is told to, with `more` in front of one choice. */
+	const repeated = (prompt: string, more: Record<string, string[]> = {}) =>
+		prompt.split('\n').flatMap((line) => {
+			const [, choice, label, count, now] = /^(\d+)\. (.*?), pick (\d+)(?: \(now: (.*?)\))?: /.exec(line) ?? []
+			return label ? [{ choice: Number(choice), names: [...(more[label] ?? []), ...(now?.split(', ') ?? [])].slice(0, Number(count)) }] : []
+		})
+	const answerWith = (concept: unknown, more?: Record<string, string[]>, texts: object = TEXTS) => answers.push(concept, { get picks() { return repeated(prompts.at(-1)!, more) }, ...texts })
+	const featsOf = () => only().featAsiChoices!.map((choice) => (choice.kind === 'feat' ? choice.name : 'increase'))
+
+	it('keeps every choice where it was, a repeatable feat of the background included, and puts a new feat in place of an increase', { timeout: 60_000 }, async () => {
+		const RIN = { ...ZARA, name: 'Rin', level: 12, className: 'Rogue', subclass: 'Thief', species: 'Human', background: 'Charlatan', abilityPriority: ['dexterity', 'charisma', 'constitution', 'wisdom', 'intelligence', 'strength'] }
+		await runWith(() => createNpc('thief', SETTINGS), RIN, { Feats: ['Skilled', 'Crafter'], 'Class skills': ['stealth', 'perception'], Expertise: ['stealth'] })
+		// Skilled can be taken again, but one wish fills one level.
+		expect(featsOf().filter((name) => name === 'Skilled')).toHaveLength(1)
+		const { id } = only()
+		const store = new CharacterStore()
+		const [first, ...others] = only().inventory!.filter((row) => !row.equipped && !row.attuned && !row.magicBonus)
+		store.setInventory(id, only().inventory!.flatMap((row) => (row === others[0] ? [] : row.name === first!.name ? [{ ...row, quantity: row.quantity + 4 }] : [row])))
+		const before = only()
+
+		for (const more of [undefined, {}]) {
+			if (more) answerWith({ ...RIN, levelStated: false }, more)
+			else answers.push({ ...RIN, levelStated: false }, { picks: [], ...TEXTS })
+			expect(await changeNpc(id, 'more gloomy', SETTINGS)).toBe(true)
+			expect({ ...only(), currentHp: 0 }).toEqual({ ...before, currentHp: 0 })
+		}
+
+		const feats = featsOf()
+		answerWith({ ...RIN, levelStated: false }, { Feats: ['Mage Slayer'] })
+		expect(await changeNpc(id, 'give it Mage Slayer', SETTINGS)).toBe(true)
+		const at = featsOf().indexOf('Mage Slayer')
+		expect(feats[at]).toBe('increase')
+		expect(featsOf().filter((_, index) => index !== at)).toEqual(feats.filter((_, index) => index !== at))
+	})
+
+	it('keeps the prepared spells of a spellbook', { timeout: 60_000 }, async () => {
+		const MAGE = { ...ZARA, className: 'Wizard', subclass: 'Evoker', abilityPriority: ['intelligence', 'constitution', 'dexterity', 'wisdom', 'charisma', 'strength'] }
+		await runWith(() => createNpc('mage', SETTINGS), MAGE, { 'Spellbook spells': ['Web', 'Fly', 'Sleep', 'Fear'] })
+		const before = only()
+		answerWith({ ...MAGE, levelStated: false })
+		await changeNpc(before.id, 'more gloomy', SETTINGS)
+		expect(only().spellChoices).toEqual(before.spellChoices)
+	})
+
+	it('keeps what was edited while the AI was answering, and parts of the notes the answer leaves out', { timeout: 60_000 }, async () => {
+		await runWith(() => createNpc('mage', SETTINGS), ZARA, {})
+		const { id, notes } = only()
+		const store = new CharacterStore()
+		answers.push({ ...ZARA, levelStated: false }, { get picks() {
+			store.setInventory(id, [...only().inventory!, { name: 'Greatclub', source: 'XPHB', quantity: 1 }])
+			store.setText(id, 'backstory', 'Typed meanwhile.')
+			return []
+		}, ...TEXTS, tactics: '' })
+		expect(await changeNpc(id, 'more gloomy', SETTINGS)).toBe(true)
+		expect(only().inventory!.map((row) => row.name)).toContain('Greatclub')
+		expect(only()).toMatchObject({ backstory: 'Typed meanwhile.', notes })
+		expect(currentJob().result).toMatchObject({ textsMissing: true })
+
+		answers.push({ ...ZARA, levelStated: false }, { get picks() {
+			const { id: _id, npc: _npc, ...stored } = only()
+			store.update(id, { ...stored, classes: [{ ...stored.classes[0]!, level: 9 }] })
+			return []
+		}, ...TEXTS })
+		expect(await changeNpc(id, 'more gloomy', SETTINGS)).toBe(false)
+		expect(currentJob().error?.message).toContain('changed on the sheet while AI was working')
+		expect(only().classes[0]!.level).toBe(9)
+	})
+
+	it('changes nothing after an unusable answer or a failed call', { timeout: 60_000 }, async () => {
+		await runWith(() => createNpc('mage', SETTINGS), ZARA, {})
+		const before = only()
+		for (const given of [['nonsense'], [{ ...ZARA, className: 'Pyromancer' }], [ZARA, { ...TEXTS }], [ZARA, null], [ZARA, 429], [500]]) {
+			answers.length = 0
+			answers.push(...given)
+			expect(await changeNpc(before.id, 'x', SETTINGS)).toBe(false)
+			expect(only()).toEqual(before)
+		}
+	})
+
+	it('merges the inventory: counts, sold items and marks stay, a new weapon takes the hand', () => {
+		const row = (name: string, quantity = 1, more: object = {}) => ({ name, source: 'XPHB', quantity, ...more })
+		const base = [row('Mace', 1, { equipped: 'held' }), row('Rope'), row('Dart', 10)]
+		const stored = [row('Mace', 1, { equipped: 'held', pactWeapon: true }), row('Dart', 14), row('Torch', 2)]
+		expect(mergeInventory(stored, base, base)).toEqual(stored)
+		expect(mergeInventory(stored, base, [row('Mace'), row('Rope'), row('Dart', 5), row('Whip', 1, { equipped: 'held' })])).toEqual([row('Mace', 1, { pactWeapon: true }), row('Dart', 9), row('Torch', 2), row('Whip', 1, { equipped: 'held' })])
+	})
+
 	it('names why an NPC cannot be changed', () => {
 		const npc = { id: 'x', name: 'X', classes: [{ className: 'Fighter', classSource: 'XPHB', subclass: null, level: 1 }] } as never as Parameters<typeof conceptOf>[0]
 		expect(conceptOf(npc, lists)).toMatch(/not finished/)
@@ -223,7 +313,9 @@ describe('a player character from a sentence (D471)', () => {
 			expect(await createNpc('ohnivá čarodějka', SETTINGS, 'character')).toBe(false)
 		}
 		await failed({ levelFrom: 'missing' })
+		expect(currentJob().error?.message).toContain('names no level')
 		await failed({ levelFrom: 'stated', level: 25 })
+		expect(currentJob().error?.message).toContain('from 1 to 20, not 25')
 		await failed({})
 		// Only the first call is spent.
 		expect(prompts).toHaveLength(3)

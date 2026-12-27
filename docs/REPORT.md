@@ -1,35 +1,33 @@
-# Report: bug hunt in homebrew content and custom items (27. 12. 2026)
+# Report: bug hunt in AI creation (27. 12. 2026)
 
-Reviewed: the 7 subclasses and 2 species of Griffon's Saddlebag (the app has no other homebrew, D365) against their text in the data, and custom
-items: create, edit, copy, bonuses, attunement, attacks, save and load. How: read the code against D216 to D222, D365 to D389, D456, D457, D482,
-and copied all 947 items through the form's own functions, comparing the result with the original. Decided or accepted gaps are not listed.
+Reviewed: player character and NPC from a sentence, "Change it", AI summons, against D448 to D451, D466 to D468, D471, D475, D483, D498. How: canned
+answers (cut-off JSON, unknown names, missing fields, bad levels, 429, 500, lost connection, edits and level change while waiting) and a throwaway
+fuzz: one random character per subclass, created, changed with an empty answer, with a repeated answer, with one new feat and to another level.
 
-Changed (D509, schema 83 to 84, additive, the step only tags):
-- A copied weapon lost Finesse, Light, Heavy, Reach, Thrown, Loading, Ammunition, its range and its ammunition, so a copied Rapier attacked with
-  Strength and a copied bow had no arrow counter. `CustomItemDefinition` got `weaponProperties`, `weaponDistance`, `ammoType` and the form controls.
-- A negative Armour Class or Strength requirement, and a copy of Sling Bullet (fractional price), made the item "cannot be read".
-- A +1 weapon edited into a kind that cannot be equipped kept a +1 nothing could remove.
-- Growing numbers shown as text only: Hellfire Claw (also in the attack notes), Field Surgeon, Transfusion, Hurricane, Absorb Magic (`FEATURE_VALUES`).
-- Nimble Lancer (Steel Hawk 3): the Lance is Versatile, 1d8 / 1d12, and can be held with a shield. `inventory/nimbleLancer.ts`, sheet and NPC CR.
-- Armored Focus (Spelldrinker 15): the Concentration reminder says a Paladin spell needs no save.
+Changed (D510, no schema change):
+- "Change it" reshuffled what nobody asked about: names were ranked in one flat list, so a class skill could move to the species, a feat's tools changed,
+  prepared spells of a Wizard were swapped. `NamePicker.had` now gives every choice what it took before (`NpcPlan.previous`, `asked`).
+- A repeatable feat (Skilled) from the background or asked for once filled every feat level and pushed out other feats. One wish, one level.
+- Sold items came back, counts, worn gear, the pact weapon mark and a swapped Divine Soul spell were lost. `mergeInventory` moves only what the change moved.
+- Edits made on the sheet while the AI was answering were overwritten. They stay; a changed level, class or subclass stops the change.
+- An answer without a part of the notes deleted that part. The old notes stay whole.
+- A Cleric with feats that took many Cleric cantrips could not be finished ("could not be finished: spells") after both AI calls.
+- "Level 25" said "names no level" for a player character and silently became 5 for an NPC.
+- A key with a space or an accent read as a lost internet connection. A portrait list that fails to load no longer stops the creation.
 
-Found right, no change: Spirit Strike, Magic Coin, Launch, Guiding Wind, Steel Grace, Eagle Eye, Predatory Instinct, Windswept, Arcane Conduit,
-Sight Beyond Sight, Medic, Spelldrinker Arcana; Misty Sight and Veil Shift match the once-per-rest pattern (read in code, not run).
+Found right, no change: failed and unusable answers save nothing, wrong names are replaced and listed, a deleted character is reported, AI summons
+(unknown, too strong, wrong count, malformed groups).
 
-Verified: typecheck, 4420 unit tests, validate-data, full e2e 1203 of 1203. New `e2e/homebrewFixes.spec.ts` (form, Hellfire Claw also at 390 px).
-New guard in `itemTextEffects.test.ts`: every item copies into a readable definition and every weapon keeps its fields.
+Verified: typecheck, 4426 unit tests, validate-data, full e2e 1205 of 1205.
+New tests in `npcJob.test.ts`, `buildNpc.test.ts`, `gemini.test.ts` and two in `e2e/characterAi.spec.ts` (errors at 390 px, Change it).
+No real Gemini key was used, so how the real model behaves is not verified.
 
 Rozhodnutí v kódu:
-- A copy of an item priced below one copper piece has no price.
-- Custom weapons copied before this change do not gain the properties by themselves; the stored copy does not say what it was made from. Edit adds them.
-- The app does not track being mounted, so the Lance note names the mounted 1d10.
-- Armored Focus is a line, not a hidden reminder: the class a spell was cast from is not stored.
-- Transfusion at 13 is never shown below 1, although the text drops the minimum.
-
-Not done: a copied firearm loses the firearm flag (only the Gunner feat reads it); the wizard's starting gear still treats the Lance as two-handed;
-Armored Focus is not mentioned for an NPC in the DM combat.
+- A new feat goes to a new level, then replaces a feat the answer left out, then an ability score increase.
+- A class whose cantrip list is used up by feats repeats a cantrip, since the count is owed.
+- The merge follows items by name and source.
 
 For the user to decide: nothing new. Open from earlier tasks: game evening proposals (fight toolbar, potions, Cast in Actions on a phone), Wish as
 a Mystic Arcanum option for the Genie, Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).
 
-Manual browser check for the user: the row of property checkboxes in Create a custom item (kind weapon), whether it reads well on a phone.
+Manual browser check for the user: one "Change it" with the real key, whether the AI's answer does what was asked.

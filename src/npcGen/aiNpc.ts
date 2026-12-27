@@ -131,6 +131,8 @@ export interface ValidConcept {
 	levelStated: boolean
 	/** A player character only: nothing in the text says how strong it is. */
 	levelMissing: boolean
+	/** The stated level when it is outside 1 to 20. */
+	levelRefused: number | null
 	/** Why the AI proposes this level; empty when it did not have to. */
 	levelReason: string
 	/** What the description says about the party. */
@@ -173,7 +175,11 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 	const usedBackground = background ?? current?.background ?? [...lists.backgrounds].sort((a, b) => fit(b) - fit(a))[0]!
 	if (!background) replace(askedBackground, usedBackground.name)
 
-	const legalLevel = isUpTo20(raw.level) ? raw.level : null
+	// "level 25" is a level the text states, not a missing one: an NPC gets the nearest legal level and the screen names it, a player character is not made (D483).
+	const wholeLevel = typeof raw.level === 'number' && Number.isInteger(raw.level) && (raw.levelStated === true || raw.levelFrom === 'stated') ? Math.min(20, Math.max(1, raw.level)) : null
+	const legalLevel = isUpTo20(raw.level) ? raw.level : wholeLevel
+	const levelRefused = legalLevel !== null && legalLevel !== raw.level ? (raw.level as number) : null
+	if (levelRefused !== null) replace(`Level ${levelRefused}`, `level ${legalLevel}`)
 	// D483: the AI proposes a player character's level only from words about its strength.
 	const levelFrom = LEVEL_FROM.includes(raw.levelFrom as string) && legalLevel !== null ? raw.levelFrom : 'missing'
 	const level = forPlayer && levelFrom === 'missing' ? null : legalLevel
@@ -195,6 +201,7 @@ export function validateConcept(raw: unknown, lists: NpcLists, current?: NpcConc
 		},
 		levelStated: level !== null && (forPlayer ? levelFrom === 'stated' : raw.levelStated === true),
 		levelMissing: forPlayer === true && levelFrom === 'missing',
+		levelRefused,
 		levelReason: forPlayer && levelFrom === 'described' ? text(raw.levelReason, 300) : '',
 		party: { ...(isUpTo20(raw.partySize) ? { size: raw.partySize } : {}), ...(isUpTo20(raw.partyLevel) ? { level: raw.partyLevel } : {}) },
 		replaced,
@@ -254,6 +261,10 @@ const conceptLine = (concept: NpcConcept, lists: NpcLists): string =>
 /** What of an offer the NPC has at the moment. */
 export const heldOf = (offer: NpcOffer, held: ReadonlySet<string>): string[] => offer.options.filter((option) => held.has(nameKey(withoutCondition(option))))
 
+/** What the choice took before a change, the prepared spells of a book first; a choice the build cannot tell apart falls back to `heldOf`. */
+const nowOf = (offer: NpcOffer, held: ReadonlySet<string>): string[] =>
+	offer.had ? [...new Set(offer.had.flatMap((name) => offer.options.find((option) => nameKey(option) === nameKey(name)) ?? []))] : heldOf(offer, held)
+
 /** The options list says who may attune; an answer copies that along. */
 const withoutCondition = (name: string): string => name.replace(/\s*\(attunement .*\)$/i, '')
 
@@ -283,7 +294,7 @@ export function picksPrompt(description: string, concept: NpcConcept, lists: Npc
 		'',
 		'Choices:',
 		...offers.map((offer, index) => {
-			const now = change ? heldOf(offer, change.held) : []
+			const now = change ? nowOf(offer, change.held) : []
 			return `${index + 1}. ${offer.label}, pick ${offer.count}${now.length > 0 ? ` (now: ${now.join(', ')})` : ''}: ${offer.options.join('; ')}`
 		}),
 	].join('\n')
@@ -340,8 +351,8 @@ export function notesText({ personality, tactics, remember }: NpcTexts, forPlaye
 		.slice(0, MAX_NOTES)
 }
 
-/** null = no picks at all. `wanted` is what the build may use, `invalid` the names that are on no list. */
-export function validatePicks(raw: unknown, offers: readonly NpcOffer[]): { wanted: string[]; invalid: string[] } | null {
+/** null = no picks at all. `wanted` is what the build may use, `asked` the same by the choice it answers, `invalid` the names that are on no list. */
+export function validatePicks(raw: unknown, offers: readonly NpcOffer[]): { wanted: string[]; asked: Map<string, string[]>; invalid: string[] } | null {
 	if (!isRecord(raw) || !Array.isArray(raw.picks)) return null
 	const known = new Set(offers.flatMap((offer) => offer.options.map((option) => nameKey(withoutCondition(option)))))
 	const invalid: string[] = []
@@ -356,5 +367,7 @@ export function validatePicks(raw: unknown, offers: readonly NpcOffer[]): { want
 	// The build ranks one flat list, so a skill meant for Expertise or a weapon meant for a mastery has to come before the same names elsewhere.
 	const first = (label: string) => label === 'Expertise' || label === 'Weapon masteries' || label === WEAPON_MASTER_LABEL
 	const wanted = [...byOffer.filter(({ offer }) => first(offer.label)), ...byOffer.filter(({ offer }) => !first(offer.label))].flatMap(({ names }) => names)
-	return { wanted: [...new Set(wanted)], invalid: [...new Set(invalid)] }
+	const asked = new Map<string, string[]>()
+	for (const { offer, names } of byOffer) asked.set(offer.label, [...(asked.get(offer.label) ?? []), ...names])
+	return { wanted: [...new Set(wanted)], asked, invalid: [...new Set(invalid)] }
 }

@@ -211,6 +211,12 @@ describe('buildNpc', () => {
 		expect(savant.filter((name) => cantrips.includes(name))).toEqual([])
 	})
 
+	it('finishes a Cleric whose feats took more of the short cantrip list than its class can spare', async () => {
+		const { input } = await buildNpc(plan({ className: 'Cleric', level: 12, subclass: await subclassOf('Cleric', 'XPHB', 'Grave Domain'), background: { name: 'Acolyte', source: 'XPHB' }, wanted: ['Thaumaturge', 'Strixhaven Initiate'] }))
+		expect(input.featAsiChoices).toContainEqual(expect.objectContaining({ name: 'Strixhaven Initiate' }))
+		expect(input.spellChoices![0]!.spells.length).toBeGreaterThanOrEqual(5)
+	})
+
 	it('offers every choice with its count and options', async () => {
 		const { offers } = await buildNpc(plan({ level: 4, subclass: await subclassOf('Sorcerer', 'XPHB', 'Draconic Sorcery') }))
 		const byLabel = new Map(offers.map((offer) => [offer.label, offer]))

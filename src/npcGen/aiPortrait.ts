@@ -19,8 +19,12 @@ const GROUPS: [RegExp, string][] = [
 export async function portraitsFor(species: string): Promise<LibraryPortrait[]> {
 	const group = GROUPS.find(([name]) => name.test(species))?.[1]
 	if (!group) return []
-	const { default: portraits } = await import('../portrait/portraitLibrary.json')
-	return portraits.filter((portrait) => portrait.group === group)
+	try {
+		const { default: portraits } = await import('../portrait/portraitLibrary.json')
+		return portraits.filter((portrait) => portrait.group === group)
+	} catch {
+		return []
+	}
 }
 
 /** A portrait is a bonus: a picture that does not load or a name on no list leaves the character without one, never without a save. */

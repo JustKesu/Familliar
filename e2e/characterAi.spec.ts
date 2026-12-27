@@ -107,3 +107,49 @@ test('D483: a sentence that says nothing about strength makes nothing and asks f
   expect(await stored(page)).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('D510: a broken answer, a lost connection, a mistyped key and an impossible level save nothing and say why', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  await page.getByRole('textbox', { name: 'Describe your character' }).fill('mage, level 25')
+  const fails = async (text: string) => {
+    await page.getByRole('button', { name: 'Create character' }).click()
+    await expect(page.getByRole('alert')).toContainText(text)
+    await expect(page.getByRole('textbox', { name: 'Describe your character' })).toHaveValue('mage, level 25')
+    expect(await stored(page)).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  await page.route(GEMINI, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"name": "Zara", "lev' }] }, finishReason: 'MAX_TOKENS' }] }) }))
+  await fails('The AI answer could not be read.')
+  await page.unroute(GEMINI)
+  await page.route(GEMINI, (route) => route.abort())
+  await fails('Could not reach Google AI.')
+  await mockGemini(page, { concept: { ...ZARA, level: 25, levelFrom: 'stated' }, spells: [] })
+  await fails('A character can have a level from 1 to 20, not 25.')
+
+  await page.getByText('AI settings', { exact: true }).click()
+  await page.getByRole('textbox', { name: 'Gemini API key' }).fill('klíč')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await fails('Google rejected the AI key.')
+})
+
+test('D510: Change it leaves the inventory and choices as they are on the sheet', async ({ page }) => {
+  await mockGemini(page, { concept: { ...ZARA, levelFrom: 'stated' }, spells: ['Burning Hands'] })
+  await open(page)
+  await create(page)
+  await page.evaluate((key) => {
+    const characters = JSON.parse(localStorage.getItem(key)!)
+    const [first, ...others] = characters[0].inventory
+    characters[0].inventory = [{ ...first, quantity: first.quantity + 3 }, ...others.slice(0, -1)]
+    localStorage.setItem(key, JSON.stringify(characters))
+  }, CHARACTERS)
+  const [before] = await stored(page)
+
+  await mockGemini(page, { concept: { ...ZARA, levelFrom: 'missing', levelReason: '' }, spells: [], texts: { ...TEXTS, personality: 'Gloomy.' } })
+  await page.getByRole('textbox', { name: 'What to change' }).fill('more gloomy')
+  await page.getByRole('button', { name: 'Change it' }).click()
+  await expect(page.getByRole('button', { name: 'Undo change' })).toBeVisible({ timeout: 20_000 })
+  const [after] = await stored(page)
+  expect(after.notes).toContain('Gloomy.')
+  expect({ ...after, notes: before.notes }).toEqual(before)
+})

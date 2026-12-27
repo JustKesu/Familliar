@@ -68,6 +68,8 @@ describe('geminiProvider', () => {
 			throw new TypeError('Failed to fetch')
 		}) as typeof fetch
 		expect(await geminiProvider({ apiKey: ' ', model: 'm' }, counting).generateJson('p', SCHEMA)).toMatchObject({ ok: false, error: { kind: 'no-key' } })
+		// A header cannot carry such a key, which would read as a lost connection.
+		expect(await geminiProvider({ apiKey: 'klíč', model: 'm' }, counting).generateJson('p', SCHEMA)).toMatchObject({ ok: false, error: { kind: 'invalid-key' } })
 		expect(calls).toBe(0)
 		expect(await geminiProvider({ apiKey: 'k', model: 'm' }, counting).generateJson('p', SCHEMA)).toMatchObject({ ok: false, error: { kind: 'network', detail: 'Failed to fetch' } })
 	})

@@ -6874,3 +6874,15 @@ uložená kopie neví, z čeho vznikla. Mastery vlastní zbraň dál nemá.
 (e) Nimble Lancer (Steel Hawk 3): Lance je Versatile, 1d8 v jedné a 1d12 ve dvou rukou. Jízdu appka nesleduje, píše ji v poznámce.
 (f) Armored Focus (Spelldrinker 15): připomínka koncentrace píše, že u paladinského kouzla se nehází. Neskrývá se, protože appka
 u kouzla neví, za kterou třídu bylo sesláno.
+
+## D510 — „Change it“ mění opravdu jen to, o co se požádá
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Opravuje provedení D466 e, D471 a D483, pravidla nemění.
+(a) Každá volba (dovednosti, nástroje, jazyky, featy podle úrovně, kouzla, připravená kouzla) si při změně drží to, co měla. Dřív se
+mohla přeházet a feat, který jde vzít víckrát (Skilled), zabral i úrovně jiných featů. Jeden vyžádaný feat zabere jednu úroveň.
+(b) Nový feat jde na novou úroveň, pak místo featu, který AI vynechala, pak místo zvýšení vlastností.
+(c) Inventář zůstává, jak je na sheetu: počty, prodané věci, co je nasazené, pact zbraň. Hýbe se jen to, co změna přidala nebo vzala.
+(d) Co se na sheetu upraví, zatímco AI pracuje, zůstane. Změna úrovně, třídy nebo podtřídy mezitím změnu zruší s hláškou.
+(e) Když AI vynechá část poznámek, zůstanou celé staré.
+(f) Úroveň mimo 1–20: hráčská postava nevznikne a hláška řekne proč, NPC dostane nejbližší povolenou a panel to napíše.
+(g) Klíč s mezerou nebo diakritikou hlásí špatný klíč, ne výpadek internetu.
