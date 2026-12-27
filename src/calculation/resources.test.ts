@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { computeCharacterResources, PROFICIENCY_BONUS_USES, resolveResourceName, resourceUsesWithinMaxima, shortRestRecovery, speciesTraitUses, subLimitKeys, UNTAGGED_USES, type AbilityScores, type CharacterResource, type ResourceFeature } from './resources'
+import { computeCharacterResources, PROFICIENCY_BONUS_USES, resolveResourceName, resourceUsesWithinMaxima, shortRestLowersExhaustion, shortRestRecovery, speciesTraitUses, subLimitKeys, UNTAGGED_USES, type AbilityScores, type CharacterResource, type ResourceFeature } from './resources'
 import { ABILITIES } from '../abilities/abilityScores'
 import { known } from './types'
 import type { Character } from '../storage/character'
@@ -631,9 +631,10 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 	// D367: +5 TGS2 (Improved Launch, Bloodbound, Hurricane on a Short Rest; Sight Beyond Sight, Arcane Conduit on a Long Rest).
 	// D420: +1 Hexblade's Curse (untagged XGE recharge, Short Rest).
 	// D458: +35 single uses (29 untagged XGE/TCE/RHW features, feats and invocations, 6 runes), Arcane Shot and Fighting Spirit.
-	it("holds 147 known maxima: 115 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot and Fighting Spirit", () => {
-		expect(singleUse).toHaveLength(147)
-		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(115)
+	// D499: +3 single uses (Consult the Spirits, Walker in Dreams, Boon of Fate).
+	it("holds 150 known maxima: 118 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot and Fighting Spirit", () => {
+		expect(singleUse).toHaveLength(150)
+		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(118)
 	})
 
 	it('D458: every untagged row matches the real text and is known', () => {
@@ -659,6 +660,7 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 		const onShortRest = singleUse.filter((resource) => resource.shortRest === 'all').map((resource) => resource.name).sort()
 		expect(onShortRest).toEqual(
 			[
+				'Aberrant Dragonmark (benefit)', 'Boon of Fate', 'Consult the Spirits', // D499
 				'Action Surge', 'Clairvoyant Combatant', 'Illusory Self', 'Mage Slayer', 'Psi-Powered Leap', 'Stroke of Luck', 'Telekinetic Movement', 'The Third Eye',
 				'Unbreakable Majesty', 'Divine Reaper', 'Empowered Channeling', 'Necrotic Husk',
 				'Boon of Terror', 'Boon of the Soul Drinker', 'Group Recovery',
@@ -944,5 +946,43 @@ describe('D490 uses of an armor model — against the generated data', () => {
 		expect(uses('Dreadnaught')).toEqual([['Dreadnaught', 4, null]])
 		expect(uses('Guardian')).toEqual([['Perfected Armor (Guardian)', 4, null]])
 		expect(uses('Infiltrator')).toEqual([['Perfected Armor (Infiltrator)', 4, null]])
+	})
+})
+
+describe('D499 a rest rule in another feature — against the generated data', () => {
+	const read = (name: string) => JSON.parse(readFileSync(`data/${name}`, 'utf8')) as (ResourceFeature & { level: number })[]
+	const scores = Object.fromEntries(ABILITIES.map((ability) => [ability, known({ score: 18, modifier: 4 }, [])])) as AbilityScores
+	const artificer = read('class-features.json').filter((feature) => feature.className === 'Artificer')
+	const feats = read('feats.json')
+	const flash = (level: number, attuned: boolean) => {
+		const inventory = [{ name: 'Cloak of Protection', source: 'XDMG', quantity: 1, ...(attuned ? { attuned: true as const } : {}) }]
+		const held = { ...character('Artificer', level), inventory } as unknown as Parameters<typeof computeCharacterResources>[0]
+		return computeCharacterResources(held, CLASSES, artificer.filter((feature) => feature.level <= level), [], scores).find((resource) => resource.name === 'Flash of Genius')?.shortRest
+	}
+
+	it('Flash of Genius: nothing before 14, one use from 14, all at 20 with an attuned item', () => {
+		expect(flash(13, true)).toBeNull()
+		expect(flash(14, true)).toBe('one')
+		expect(flash(20, false)).toBe('one')
+		expect(flash(20, true)).toBe('all')
+	})
+
+	it('Aberrant Fortitude is back on a Short Rest only with Greater Aberrant Mark', () => {
+		const benefit = (...names: string[]) =>
+			computeCharacterResources(character('Fighter', 8), [], feats.filter((feat) => names.includes(feat.name))).find((resource) => resource.name === 'Aberrant Dragonmark (benefit)')?.shortRest
+		expect(benefit('Aberrant Dragonmark')).toBeNull()
+		expect(benefit('Aberrant Dragonmark', 'Greater Aberrant Mark')).toBe('all')
+	})
+
+	it('only Tireless lowers Exhaustion on a Short Rest', () => {
+		const everything = [...read('class-features.json'), ...read('subclass-features.json'), ...feats, ...read('optional-features.json')]
+		expect(shortRestLowersExhaustion(everything.filter((feature) => feature.name === 'Tireless'))).toBe(true)
+		expect(shortRestLowersExhaustion(everything.filter((feature) => feature.name !== 'Tireless'))).toBe(false)
+	})
+
+	it('no other feature says "finish a Short Rest" next to Exhaustion', () => {
+		const everything = [...read('class-features.json'), ...read('subclass-features.json'), ...feats, ...read('optional-features.json')]
+		const text = (feature: ResourceFeature) => JSON.stringify(feature.entries).replace(/\{@\w+ ([^|}]*)[^}]*\}/g, '$1')
+		expect(everything.filter((feature) => /short rest[^.]*exhaustion/i.test(text(feature))).map((feature) => feature.name)).toEqual(['Tireless'])
 	})
 })

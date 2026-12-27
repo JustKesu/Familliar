@@ -48,6 +48,13 @@ describe('a Short Rest (slice 9b5)', () => {
 	})
 })
 
+describe('a Short Rest with Tireless (D499)', () => {
+	it('lowers Exhaustion by one, never below 0', () => {
+		expect(afterShortRest(11, { ...PLAY, exhaustion: 3 }, RESOURCES, null, undefined, true).exhaustion).toBe(2)
+		expect(afterShortRest(11, PLAY, RESOURCES, null, undefined, true).exhaustion).toBe(0)
+	})
+})
+
 describe('a Long Rest (slice 9b5)', () => {
 	it('clears every pool, including resources no Short Rest touches and every spent hit die', () => {
 		const rest = afterLongRest(11, PLAY, 44)

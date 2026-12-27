@@ -52,6 +52,7 @@ export function afterShortRest(
 	resources: readonly RestingResource[],
 	pactRecovery: RestRecovery | null,
 	inventory?: readonly CharacterInventoryItem[],
+	lowersExhaustion = false,
 ): RestFields {
 	const recoveries = new Map(resources.map((resource) => [resource.name, resource.shortRest]))
 	const resourceUses: Record<string, number> = {}
@@ -70,6 +71,8 @@ export function afterShortRest(
 		resourceUses,
 		spentSpellSlots,
 		spentHitDice: play?.spentHitDice,
+		// D499: only for a character whose own feature says so (Ranger 10).
+		...(lowersExhaustion ? { exhaustion: Math.max(0, (play?.exhaustion ?? 0) - 1) } : {}),
 		...inventoryAfterRest(inventory, (spent, spell) => (spell?.uses.kind === 'perShortRest' ? 0 : spent)),
 	}
 }

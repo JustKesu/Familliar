@@ -37,7 +37,7 @@ import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeProficiencyBonus } from '../calculation/proficiencyBonus'
 import { resourceKeyFor, withLegacyPoolUses } from '../calculation/classPools'
 import { canSpendResource, freeCastResources, remainingUses, withFreeCastResources, withLegacyFreeCastUses } from '../calculation/freeCastResources'
-import { computeCharacterResources, shortRestRecovery, subLimitKeys, type ResourceFeature } from '../calculation/resources'
+import { computeCharacterResources, shortRestLowersExhaustion, shortRestRecovery, subLimitKeys, type ResourceFeature } from '../calculation/resources'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
 import { computeSavingThrows, deathSaveMode, deathSaveProficiency, deathSaveRegainsFrom, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
@@ -2747,7 +2747,7 @@ function CharacterSheetBody({
 	 */
 	const pactShortRest = shortRestRecovery(['Pact Magic'], resourceFeatures)
 	function takeShortRest(): void {
-		onRest?.(afterShortRest(character.currentHp, character.play && { ...character.play, resourceUses: storedResourceUses }, characterResources, pactShortRest, character.inventory))
+		onRest?.(afterShortRest(character.currentHp, character.play && { ...character.play, resourceUses: storedResourceUses }, characterResources, pactShortRest, character.inventory, shortRestLowersExhaustion(resourceFeatures)))
 	}
 	/* The data a rest reads (max HP, resource list) is incomplete until these settle (B2-1/B2-2). */
 	const restDataReady = itemRefs !== null && grantedFeaturesSettled && speciesTraitsSettled

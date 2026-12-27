@@ -366,7 +366,7 @@ export interface RestFields {
 	temporaryHitPoints?: 0
 	/** D213: a Long Rest brings the familiar back to full hit points (drops its stored current and temporary). */
 	resetFamiliarHp?: boolean
-	/** D214: a Long Rest lowers Exhaustion by 1; a Short Rest leaves it out, so the stored level rides through. */
+	/** D214: a Long Rest lowers Exhaustion by 1; a Short Rest leaves it out, so the stored level rides through, except with Tireless (D499). */
 	exhaustion?: number
 	/** F-7b: a Long Rest is sleep (Unconscious → Incapacitated), which ends Concentration; null clears it, absent leaves it. */
 	concentratingOn?: null

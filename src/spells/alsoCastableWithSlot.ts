@@ -129,6 +129,10 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 	'Steel Hawk': false,
 	// "You can spend 3 Sorcery Points to cast Summon Beast … without expending a spell slot, without preparing the spell …" (Beasts of Ill Omen, RHW)
 	'Shadow Sorcery': false,
+	// "without using a spell slot or material components" (Consult the Spirits, XGE)
+	'Path of the Ancestral Guardian': false,
+	// "You can cast Speak with Dead once without a spell slot" (Voice of Death, RHW)
+	Phantom: false,
 }
 
 export function alsoCastableWithSlot(sourceName: string): boolean {

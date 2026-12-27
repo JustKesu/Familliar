@@ -51,8 +51,7 @@ Pod 760 px (`src/sheet/useMobileLayout.ts` + `@media (max-width: 760px)`) má sh
 (`.sheet__mobile-header`), spodní lištu `tablist` „Sheet views“ (Stats, Actions, Spells, Inventory, More), More
 s pilulkami; řádky Actions / Spells / Extras jako dvouřádkové bloky; wizard kompaktní řádek
 `[aria-controls="wizard-step-panel"]` (`WizardMobileStepBar` v `WizardShell.tsx`) a „Step navigation“ jako pevná
-spodní lišta. Každá nová vizuální změna sheetu / wizardu / DM musí počítat i s mobilem — do promptu „desktop
-unchanged, check 390x844 too“ a e2e s `test.use({ viewport: { width: 390, height: 844 } })`.
+spodní lišta. E2e mobilu s `test.use({ viewport: { width: 390, height: 844 } })`.
 Tablet (761–1100 px) má desktopový sheet, jen levý sloupec je jeden (280 px, Skills pod Proficiencies); žádná záložka nesmí
 sheet roztáhnout přes okno (`max-width` u `.sheet-view`, e2e `tabletSheet`).
 Nejužší hlídaná šířka je 360 px (e2e `mobileNarrow`): popisky voleb a selecty ve wizardu a v drawerech se tam zalamují a nesmí stránku roztáhnout.
@@ -171,6 +170,7 @@ Předpoklad „spellcasting“ u featů: `classPrereqInfoFor` s podtřídou (D41
 Utracené nad maximem se kreslí min(spent, max), uložené zůstává (D416).
 
 ### Pooly zdrojů
+Pravidlo odpočinku v jiném rysu, než který obnovuje: `shortRestFromOtherFeature`, `shortRestLowersExhaustion` (`resources.ts`, D499), e2e `restRecovery`.
 D336 dělí pool po třídách, když ho počítají tabulky dvou držených tříd (`poolGrantingClasses`, `resources.ts`):
 Channel Divinity a od D398 Psionic Energy Die (alias sloupce Soulknife v `lookupInTableGroups`). Od D449 s jediným
 dárcem max jen z něj. Štítky „(Fighter)“ / „(Rogue)“ jménem třídy, ne podtřídy (D336). Řádky v Actions se slučují

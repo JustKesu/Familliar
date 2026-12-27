@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
 	dedupeAlwaysPreparedSpells,
@@ -747,5 +748,19 @@ describe('extractClassAlwaysPreparedSpells (D192)', () => {
 	it('multiclass: Fighter 5 / Paladin 1 has no Divine Smite, Fighter 1 / Paladin 2 has it (caller passes the Paladin level)', () => {
 		expect(names(1)).toEqual([])
 		expect(names(2)).toEqual(['Divine Smite'])
+	})
+})
+
+describe('D499 free casts back on a Short Rest — against the generated data', () => {
+	const realClasses = JSON.parse(readFileSync('data/classes.json', 'utf8'))
+	const realSpells = JSON.parse(readFileSync('data/spells.json', 'utf8'))
+
+	it.each([
+		['Phantom', 'RHW', 'Rogue', 9, ['Speak with Dead']],
+		['Path of the Ancestral Guardian', 'XGE', 'Barbarian', 10, ['Augury', 'Clairvoyance']],
+	])('%s', (subclass, source, className, level, names) => {
+		const granted = extractSubclassAlwaysPreparedSpells(realClasses, realSpells, subclass, source, className, 'XPHB', level)
+		expect(granted.map((spell) => spell.name).sort()).toEqual(names)
+		for (const spell of granted) expect(spell.usage).toEqual({ kind: 'onceFreePerShortOrLongRest' })
 	})
 })

@@ -140,7 +140,8 @@ import { subclassLevelFor } from '../subclass/subclassData'
  *   sheet lists one row per spell regardless, so both collapse to this one term.
  *   The same term reaches a player-PICKED spell from chosenSpellUsage.ts, whose
  *   sources' texts say exactly the same thing.
- * - `onceFreePerShortOrLongRest`: NOT read from a wrapper. Two feats (Fey
+ * - `onceFreePerShortOrLongRest`: the `rest` key with the count "1" (Phantom's
+ *   Speak with Dead, D499). Otherwise NOT read from a wrapper: two feats (Fey
  *   Teleportation, Boon of Siberys) carry a `daily` key indistinguishable from
  *   the rest but say a SHORT rest also restores the cast — a hand table by feat
  *   name in featSpells.ts, same D21/D70 shape as chosenSpellUsage.ts.
@@ -387,8 +388,7 @@ export interface RefWithUsage {
  * (today's silent "ordinary, cast with a slot" meaning), or `{kind:'noSlot'}`
  * for optionalFeatureSpells.ts's chosen-optional-feature grants (see
  * `SpellUsage`'s `noSlot` doc). A wrapper key this function doesn't
- * recognise (e.g. `rest`, which in the real data only ever wraps a
- * player-choice node with no literal ref inside it) still yields any literal
+ * recognise still yields any literal
  * refs found beneath it, with no usage attached, rather than dropping the
  * spell (D43).
  *
@@ -409,6 +409,10 @@ export function extractRefsWithUsage(value: unknown, resourceName: string | unde
 			for (const [subkey, subvalue] of Object.entries(wrapperValue)) {
 				const usage = parseDailySubkey(subkey, proficiencyBonus)
 				for (const ref of extractRefs(subvalue)) result.push({ ref, usage })
+			}
+		} else if (wrapperKey === 'rest' && isRecord(wrapperValue)) {
+			for (const [subkey, subvalue] of Object.entries(wrapperValue)) {
+				for (const ref of extractRefs(subvalue)) result.push({ ref, usage: subkey === '1' ? { kind: 'onceFreePerShortOrLongRest' } : null })
 			}
 		} else if (wrapperKey === 'ritual') {
 			for (const ref of extractRefs(wrapperValue)) result.push({ ref, usage: { kind: 'ritual' } })
@@ -532,6 +536,11 @@ const SUBCLASS_TEXT_GRANTS: Record<string, Record<string, unknown>> = {
 	'College of Spirits|RHW': { known: { '3': ['guidance|xphb#c'] } },
 }
 
+/** D499: a free cast the data leaves bare. XGE Consult the Spirits: "without using a spell slot … until you finish a short or long rest." */
+const SUBCLASS_BARE_GRANT_USAGE: Record<string, SpellUsage> = {
+	'Path of the Ancestral Guardian|XGE': { kind: 'onceFreePerShortOrLongRest' },
+}
+
 /**
  * Pure filter (D38). Takes ONE subclass identity plus the character's level
  * in that class (D11 — a multiclass caller unions per class, not built
@@ -609,7 +618,8 @@ export function extractSubclassAlwaysPreparedSpells(
 			continue
 		}
 
-		result.push(...collectFixedGrants(entry, spells, classLevel, 'subclass', subclassGrantLevel))
+		const bareUsage = SUBCLASS_BARE_GRANT_USAGE[`${subclassName}|${subclassSource}`] ?? null
+		result.push(...collectFixedGrants(entry, spells, classLevel, 'subclass', subclassGrantLevel).map((spell) => ({ ...spell, usage: spell.usage ?? bareUsage })))
 
 		// Pact-slot-rank-keyed `expanded` grant (Hexblade/Fathomless). A subclass with several entries (The Genie, one per kind)
 		// grants only the entry the character chose (D407); with nothing chosen, none.

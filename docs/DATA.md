@@ -617,7 +617,7 @@ texts are Proficiency Bonus (28) and Renown Score (Favored in House). Only two c
 their feature (D190). Short Rest returns of these counts sit in other features: Font of Inspiration (Bardic
 Inspiration, all), Improved Warding Flare (all), Dread Incarnate (Bloodthirst, one); War Priest says it itself.
 EFA Advanced Artifice / Soul of Artifice phrase it "When you finish a Short Rest, you regain …" — an ordering the
-rest-recovery reader does not match, so Flash of Genius gets nothing back on a Short Rest.
+rest-recovery reader does not match; `shortRestFromOtherFeature` in resources.ts reads them by name since D499.
 
 PB-1 (D414), `scripts/investigate-pb-uses.mjs` (not kept): "times equal to … Proficiency" (markup stripped) hits 0 class
 features, 13 subclass features (all TCE), 12 feats (FRHoF, RHW, EFA) and 3 optional features (TCE Talismans) — all 28 are
@@ -937,6 +937,12 @@ Three traps in reading it:
 TCE's Psionic Power reads as no short-rest recovery, correctly: its short-rest
 sentence is the once-per-rest bonus action, not the pool refill, and it uses
 lowercase "short or long rest" with no variantrule tag.
+
+Rest rules that sit in another feature than the one they restore (`scripts/investigate-rests.mjs`, D499): Font of Inspiration, Improved
+Warding Flare and Dread Incarnate name the pool in a sentence the reader matches; Advanced Artifice and Soul of Artifice (Flash of
+Genius) and Greater Aberrant Mark (Aberrant Fortitude) do not and are a hand rule. Tireless|XPHB (Ranger 10) is the only text that
+lowers Exhaustion on a Short Rest. The `rest` wrapper in `additionalSpells` occurs twice: Aberrant Dragonmark (a choice) and
+Phantom|RHW (Speak with Dead, a literal ref), both "Short or Long Rest". Nothing in the app tracks item charges, so dawn returns nothing.
 
 ### Armour AC — the data won't tell you
 `ac` is the base number. There is NO Dex cap field; the cap is implied by
@@ -2213,7 +2219,8 @@ stat-counted. That 55 is NOT the lost September list of 55, only the same size.
   (XGE), Gift of the Protectors (XPHB).
 - Still without a tracker: one use "unless you expend a spell slot" (Universal Speech, Animating Performance, Performance
   of Creation, Eyes of Night, Mortal Bulwark, Manifest Mind; Reanimated Companion|RHW "or expend a spell slot"); free
-  casts (Consult the Spirits, Walker in Dreams, Contact Patron, Signature Spells, Telekinetic Master); Arcane Ward|XPHB.
+  casts whose feature has no counter of its own (Contact Patron, Signature Spells, Telekinetic Master: the spell counts them);
+  Arcane Ward|XPHB; Tides of Chaos|XPHB. Consult the Spirits, Walker in Dreams and Boon of Fate have one since D499.
 - Not a fixed count: Power Surge|XGE (store up to INT modifier, resets to one), Limited Wish|TCE (1d4 long rests),
   Manifest Mind|TCE (two limits), Greater Divine Intervention|XPHB (2d4 long rests).
 

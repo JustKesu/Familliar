@@ -6763,3 +6763,15 @@ platí dál nejvýš 2 kroky.
 (e) `bestiaryName` opsané i s CR („Mage | 6“) nebo v množném čísle se dohledá.
 (f) Chyby: 400 viní klíč, jen když ho Google v textu jmenuje, jinak „refused“ s důvodem. Limit za minutu má vlastní hlášku („Wait
 a minute“). Když po limitu selže i záložní model z jiného důvodu, ukáže se limit. Volání bez odpovědi končí po 2 minutách.
+
+## D499 — Short Rest vrací i to, co říká jiný rys
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Opravy z porovnání textů odpočinků s appkou. Doplňuje D214, D405, D412, D420 a D458.
+(a) Ranger od úrovně 10 (Tireless) má po Short Restu o 1 nižší Exhaustion. U ostatních Short Rest Exhaustion dál nemění.
+(b) Flash of Genius se od Artificera 14 vrací po Short Restu o jedno použití, od 20 celé, když je postava naladěná aspoň na jeden
+předmět. Dřív jen po Long Restu.
+(c) Aberrant Fortitude (Aberrant Dragonmark) se s featem Greater Aberrant Mark vrací i po Short Restu.
+(d) Phantom 9 sesílá Speak with Dead jednou bez slotu, zpět po Short nebo Long Restu, ne za slot. Ancestral Guardian 10 má Augury
+a Clairvoyance bez slotu s jedním společným použitím (Consult the Spirits), taky po Short Restu.
+(e) Walker in Dreams (Long Rest) a Boon of Fate (Short Rest) mají políčko použití. Obnovu Boon of Fate při hodu na iniciativu odklikne
+hráč, jako u Second Chance (D458). Schéma beze změny.

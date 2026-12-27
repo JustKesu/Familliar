@@ -69,7 +69,7 @@ Když se bod opraví, smaž ho. Nový bod přidávej jen se souhlasem uživatele
   kouzel podtřídy v Actions bez štítku třídy (Bane, Hold Person — Spells tab štítek má); XDMG futuristické zbraně
   (Antimatter Rifle…) v seznamu masteries; Divine Smite / Hellish Rebuke dvakrát v Spells (CAST + USE 1/LR — záměr);
   Skilled z Noble background se volí až v Manage Feats; Persuasion z pozadí i třídy bez náhrady (2024 náhradu nedává).
-- **R-PB (12. 11., nechané):** Flash of Genius Short Rest návrat (EFA) se nečte (fix later); velikost Superiority /
+- **R-PB (12. 11., nechané):** velikost Superiority /
   Psionic Die se neukazuje (fix later); Battle Master ze starší knihy bez maxima (nenastane). (Giant's Might v Bonus
   Action — opraveno F-HL D421.)
 - **Trojka / 11. 11. (nechané):** AU-1 nepřidal Spell-Storing Item, Perfected Armor (EFA), Reanimator's Skill Set (RHW);
@@ -156,7 +156,7 @@ Když se bod opraví, smaž ho. Nový bod přidávej jen se souhlasem uživatele
 - Bard pod 10 bez štítku Magical Secrets; hledání EK/AT „Search Fighter spells“; léčivá kouzla bez `{@scaledice}`
   bez kostek; Actions damage kouzel bez typu.
 - DG feat v ASI i u pozadí (D205); podvolby featu z pozadí Next neblokují (D179).
-- Speak with Dead `rest` obal neověřen; Unfettered Mind jen v draweru záchran; kouzlo bez slotů má prázdný sloupec;
+- Unfettered Mind jen v draweru záchran; kouzlo bez slotů má prázdný sloupec;
   Pact of the Chain Find Familiar „Ritual“; Serpentine Spellcasting (D186); `levelRemoval.ts` nepředává rysy druhu.
 - Two-Weapon Fighting: Dual Wielder, Nick, Thrown mimo rozsah (D187). Martial Adept volby se neukládají (R6).
 - Multiclass gate class kouzel jen unit test (D192); mastery u pojmenovaných magických zbraní se neukáže; sheet

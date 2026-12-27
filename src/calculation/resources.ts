@@ -399,6 +399,10 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	'Tomb of Levistus': ONCE_PER_SHORT_REST,
 	'Wind Soul': ONCE_PER_SHORT_REST,
 	'Words of Terror': ONCE_PER_SHORT_REST,
+	// D499: either spell of the feature spends it, so its free casts share this counter (SHARED_OWNERS).
+	'Consult the Spirits': ONCE_PER_SHORT_REST,
+	// D499, XPHB: also back on Initiative, which the player clears by hand like Second Chance.
+	'Boon of Fate': { sentence: /\bcan't use it again until you roll Initiative or finish a Short Rest or Long Rest\b/i, shortRest: 'all' },
 	'Accursed Specter': ONCE_PER_LONG_REST,
 	'Awakened Spellbook': ONCE_PER_LONG_REST,
 	'Blazing Revival': ONCE_PER_LONG_REST,
@@ -412,6 +416,7 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	'Shadow Lore': ONCE_PER_LONG_REST,
 	'Strength before Death': ONCE_PER_LONG_REST,
 	'Unearthly Recovery': ONCE_PER_LONG_REST,
+	'Walker in Dreams': ONCE_PER_LONG_REST,
 }
 
 function isUntaggedCounted(name: string, text: string): boolean {
@@ -693,6 +698,27 @@ export function shortRestRecovery(names: readonly string[], features: readonly R
 	return found
 }
 
+/**
+ * D499: a rest rule that sits in ANOTHER feature than the one it restores, in wordings the two
+ * orderings above miss. Returns null where nothing held changes the resource's own rule.
+ */
+function shortRestFromOtherFeature(name: string, character: Character, features: readonly ResourceFeature[]): RestRecovery | null {
+	const holds = (featureName: string) => features.some((feature) => feature.name === featureName)
+	// EFA Artificer 20 "all … if you have Attunement to at least one magic item", 14 "one expended use".
+	if (name === 'Flash of Genius') {
+		if (holds('Soul of Artifice') && character.inventory?.some((item) => item.attuned)) return 'all'
+		return holds('Advanced Artifice') ? 'one' : null
+	}
+	// EFA: "You also now regain your use of Aberrant Fortitude whenever you finish a Short Rest or Long Rest."
+	if (name === subLimitKey('Aberrant Dragonmark', 'benefit')) return holds('Greater Aberrant Mark') ? 'all' : null
+	return null
+}
+
+/** XPHB Ranger 10, Tireless: "Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1." */
+export function shortRestLowersExhaustion(features: readonly ResourceFeature[]): boolean {
+	return features.some((feature) => feature.name === 'Tireless' && /finish a Short Rest, your Exhaustion level, if any, decreases by 1/i.test(plainText(feature.entries).join(' ')))
+}
+
 // --- the resource list ---------------------------------------------------
 
 /**
@@ -763,7 +789,7 @@ export function computeCharacterResources(
 				return limits.map(({ label, shortRest, model }) => {
 					const key = subLimitKey(name, label)
 					const max = model === undefined ? known(1, [{ source: `${key}: once per rest`, amount: 1 }]) : (counted ?? unknown(`The number of uses of "${key}" is not in the data.`))
-					return { name: key, dataNames, max, shortRest }
+					return { name: key, dataNames, max, shortRest: shortRestFromOtherFeature(key, character, features) ?? shortRest }
 				})
 			}
 			const granters = pools.has(name) ? poolGrantingClasses(name, character, parsedClasses) : []
@@ -789,6 +815,7 @@ export function computeCharacterResources(
 					// D449: a sole granter's own table, not an earlier class whose column counts zero.
 					max: computeResourceMax(name, granters.length === 1 ? { ...character, classes: granters } : character, parsedClasses, impliedSingleUse, text, abilityScores),
 					shortRest:
+						shortRestFromOtherFeature(name, character, features) ??
 						shortRestRecovery([name, ...dataNames], features) ??
 						(rechargesAsWhole && singleUseRechargesOnShortRest(text) ? 'all' : null) ??
 						(isUntaggedCounted(name, text) ? UNTAGGED_USES[name].shortRest : null),
