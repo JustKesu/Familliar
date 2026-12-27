@@ -14,7 +14,8 @@ Changed (D522):
 
 No saved data changed, schemas stay at 85 and 9.
 
-Verified: typecheck, validate-data, unit tests, full e2e on 4 workers. New scenario in `e2e/spellAtSlot.spec.ts` at 1280 and 390 px;
+Verified: typecheck, validate-data, unit tests, full e2e on 4 workers; after merging the parallel D521 typecheck, unit tests and the e2e
+files both changes touch. New scenario in `e2e/spellAtSlot.spec.ts` at 1280 and 390 px;
 screenshots looked at in 1366, 390 and 360 px. A test compares the club and staff rule with every weapon in items.json.
 
 Rozhodnutí v kódu:
@@ -24,5 +25,9 @@ Rozhodnutí v kódu:
 Left as it is:
 - True Strike cast with a staff under Shillelagh shows the staff's own die; no combined line.
 - A cantrip in place of one attack (Eldritch Knight, Bladesinger, Valor) is not in the estimate.
+
+Still open from D521 (parallel task):
+- For the user to decide: Passive Perception +5 with steady Advantage (Sentinel Shield, Rod of Alertness, Ioun Stone of Awareness).
+- Not surveyed: item Advantage on attack rolls (Rings of Elemental Command against Elementals).
 
 Manual browser check for the user: none needed.

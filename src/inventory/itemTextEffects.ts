@@ -17,6 +17,11 @@ const INITIATIVE_ADVANTAGE: ItemNote = { target: 'initiative', note: 'Advantage 
 const PERCEPTION_ADVANTAGE: ItemNote = { target: 'skill:perception', note: 'Advantage on Wisdom (Perception) checks' }
 const SIGHT_ADVANTAGE: ItemNote = { target: 'skill:perception', note: 'Advantage on Wisdom (Perception) checks that rely on sight' }
 const STEALTH_ADVANTAGE: ItemNote = { target: 'skill:stealth', note: 'Advantage on Dexterity (Stealth) checks' }
+/** The skills an Intelligence check to recall something can use: the creature and lore rows of the Study action. */
+const LORE_SKILLS: readonly Skill[] = ['arcana', 'history', 'nature', 'religion']
+/** The Influence action's Charisma skills; its Animal Handling row is for Beasts and Monstrosities only. */
+const INFLUENCE_SKILLS: readonly Skill[] = ['deception', 'intimidation', 'performance', 'persuasion']
+const notesFor = (skills: readonly Skill[], note: string): ItemNote[] => skills.map((skill) => ({ target: `skill:${skill}`, note }))
 const SPELLS = 'spells'
 const SPELLS_AND_MAGIC = 'spells and other magical effects'
 const DRAGON_BREATH = 'the breath weapons of Dragons'
@@ -50,10 +55,10 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 	'Barrier Tattoo (Medium)': { baseArmourClass: { base: 15, dexCap: 2 } },
 	'Barrier Tattoo (Small)': { baseArmourClass: { base: 12, dexCap: Infinity } },
 	// The last three hold for anyone but a dwarf, and a dwarf has all of them from the species already.
-	'Belt of Dwarvenkind': { customProficiencies: [{ kind: 'language', language: 'Dwarvish' }], darkvision: 60, conditionAdvantage: ['Poisoned'] },
+	'Belt of Dwarvenkind': { customProficiencies: [{ kind: 'language', language: 'Dwarvish' }], darkvision: 60, conditionAdvantage: ['Poisoned'], itemNotes: notesFor(['persuasion'], 'Advantage on Charisma (Persuasion) checks to interact with dwarves and duergar') },
 	Blackrazor: { conditionImmune: ['Charmed', 'Frightened'], blindsight: 30 },
-	'Book of Exalted Deeds': { conditionImmune: ['Charmed', 'Frightened'], resist: ['psychic'] },
-	'Book of Vile Darkness': { conditionImmune: ['Exhaustion'] },
+	'Book of Exalted Deeds': { conditionImmune: ['Charmed', 'Frightened'], resist: ['psychic'], itemNotes: notesFor(['persuasion'], 'Advantage on Charisma (Persuasion) checks while the halo is present') },
+	'Book of Vile Darkness': { conditionImmune: ['Exhaustion'], itemNotes: notesFor(LORE_SKILLS, 'Advantage on Intelligence checks to recall information about some aspect of evil') },
 	'Boots of Elvenkind': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Boots of Striding and Springing': { minimumSpeed: 30, ignoresArmourSpeedPenalty: true },
 	'Cloak of Arachnida': { speedEqualToWalk: ['climb'] },
@@ -61,9 +66,18 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 	'Cloak of the Bat': { itemNotes: [STEALTH_ADVANTAGE] },
 	'Cloak of the Manta Ray': { swimSpeed: 60 },
 	...Object.fromEntries(DRAGON_SCALE_COLOURS.map((colour) => [`${colour} Dragon Scale Mail`, { saveAdvantage: DRAGON_BREATH }])),
+	'Demonomicon of Iggwilv': {
+		itemNotes: [
+			...notesFor(LORE_SKILLS, 'Advantage on Intelligence checks to discern information about demons'),
+			...notesFor(['survival'], 'Advantage on Wisdom (Survival) checks related to the Abyss'),
+		],
+	},
 	Ebonbane: { saveAdvantage: SPELLS_AND_MAGIC },
 	'Eye of Vecna': { truesight: 240 },
+	'Eyes of Minute Seeing': { itemNotes: notesFor(['investigation'], 'Advantage on Intelligence (Investigation) checks to examine something within 1 foot') },
 	'Eyes of the Eagle': { itemNotes: [SIGHT_ADVANTAGE] },
+	'Garb of Light and Shadow': { itemNotes: notesFor(INFLUENCE_SKILLS, "Advantage on ability checks to influence Fey of the garb's Domain of Delight") },
+	'Genie Robe': { itemNotes: notesFor(INFLUENCE_SKILLS, "Advantage on ability checks to influence Elementals of the robe's plane") },
 	'Gloves of Thievery': { customBonuses: [{ target: 'skill', skill: 'sleight of hand', amount: 5 }] },
 	'Goggles of Night': { darkvision: 60, darkvisionAdditive: true },
 	"Harkon's Bite": { bonusAbilityCheck: 1 },
@@ -98,6 +112,8 @@ export const ITEM_TEXT_EFFECTS: Readonly<Record<string, Partial<ItemRef>>> = {
 	'Spellguard Shield': { saveAdvantage: SPELLS_AND_MAGIC },
 	'Staff of the Magi': { saveAdvantage: SPELLS },
 	'Sword of Kas': { resist: ['necrotic'], itemNotes: [{ target: 'initiative', note: '+1d10 to Initiative rolls — roll it separately' }] },
+	'Talisman of the Sphere': { itemNotes: notesFor(['arcana'], 'Advantage on Intelligence (Arcana) checks to control a Sphere of Annihilation') },
 	'Teeth of Dahlver-Nar': { bonusConditions: { armourClass: 'only while the tooth that grants it is implanted' } },
+	'Winter Camouflage': { itemNotes: notesFor(['stealth'], 'Advantage on Dexterity (Stealth) checks in an appropriate environment') },
 	Wave: { itemNotes: [INITIATIVE_ADVANTAGE] },
 }
