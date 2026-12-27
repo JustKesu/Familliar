@@ -50,6 +50,7 @@ import { itemSpellGrants, withItemSpellSpent } from '../inventory/customItemGran
 import { itemSpellAbilityOf, itemSpellActionRows, itemSpells as buildItemSpells } from './itemSpellRows'
 import { characterSpellSlotMaxima, computeSpellSlots, spellSlotMaxima, type ClassSpellSlotsData } from '../calculation/spellSlots'
 import { computeSpellCounts, type ClassSpellCountData } from '../calculation/spellCounts'
+import { preparedSubclassGrants } from '../spells/alsoCastableWithSlot'
 import { loadSpellCountClassData } from '../spells/spellCountClassData'
 import { WILD_SHAPE_CLASS_NAME, wildShapeLimitsFor } from '../beasts/wildShapeData'
 import { wildShapeFormNotes, wildShapeStats } from '../beasts/wildShapeStats'
@@ -3028,7 +3029,7 @@ function CharacterSheetBody({
 			.flatMap((choice) => choice.picks.map((pick) => ({ name: pick.name, source: pick.source })))
 		const savant = savantSpellsOf(character.subclassSpellChoices, c.className, c.classSource, c.subclass)
 		const choiceKeys = new Set(choicePicks.map((pick) => spellIdentityKey(pick.name, pick.source)))
-		const subclassGrants = subclassSpellInfo.find((info) => info.subclassName === c.subclass)?.alwaysPrepared ?? []
+		const subclassGrants = preparedSubclassGrants(subclassSpellInfo.find((info) => info.subclassName === c.subclass)?.alwaysPrepared ?? [], c.subclass ?? '')
 		// subclassSpellInfo merges the fixed grants with the filter-choice picks; the panel shows the two differently.
 		const subclassFixed = subclassGrants.filter((spell) => !choiceKeys.has(spellIdentityKey(spell.name, spell.source)))
 		const classFixed = classGrantInfo.find((info) => info.className === c.className)?.spells ?? []

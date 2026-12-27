@@ -14,6 +14,7 @@ import { ClassSkillPicker, type DisabledSkill } from '../classSkills/ClassSkillP
 import { loadClassSkillChoice } from '../classSkills/classSkillData'
 import { SpeciesSkillPicker } from '../speciesSkills/SpeciesSkillPicker'
 import { loadSpeciesSkillProficiencies, type SpeciesSkillProficiencies } from '../speciesSkills/speciesSkillData'
+import { preparedSubclassGrants } from '../spells/alsoCastableWithSlot'
 import { SpeciesSpellcastingAbilityPicker } from '../spells/SpeciesSpellcastingAbilityPicker'
 import { loadSpeciesSpellcastingAbilityChoice } from '../spells/speciesSpellcastingAbilityData'
 import { SpeciesCantripPicker } from '../spells/SpeciesCantripPicker'
@@ -1048,8 +1049,9 @@ export function CharacterWizard({
 		const chosenEntry =
 			genieEntryFor(chosenClass, state.data.genieKind) ?? landEntryFor(chosenClass, character?.play?.circleLand) ?? affinityEntryFor(chosenClass, state.data.divineSoulAffinity)
 		loadSubclassAlwaysPreparedSpells(subclass.name, subclass.source, classChoice.className, classChoice.classSource, classChoice.level, pactSlotsByLevel, chosenEntry, affinitySwapFor({ ...chosenClass, level: classChoice.level }, state.data.divineSoulAffinity, state.data.divineSoulSpell))
-			.then((spells) => {
+			.then((granted) => {
 				if (cancelled) return
+				const spells = preparedSubclassGrants(granted, subclass.name)
 				setSubclassAlwaysPrepared(spells)
 				setSubclassAlwaysPreparedError(null)
 				dispatch({ type: 'dropAlwaysPreparedPicks', className: classChoice.className, classSource: classChoice.classSource, subclassName: subclass.name, alwaysPrepared: spells })

@@ -25,6 +25,16 @@ describe('loadHeldClassPrepared (D454)', () => {
 		expect(await names('Law')).toEqual(['Bless'])
 		expect(await names(null)).toEqual([])
 	})
+
+	it('leaves out a spell the subclass only casts for free, so it can still be prepared as a pick (D503)', async () => {
+		const names = async (className: string, classSource: string, subclass: string, level: number) => (await loadHeldClassPrepared([{ className, classSource, subclass, level }], null, null))[0]!.spells.map((spell) => spell.name)
+		expect(await names('Druid', 'XPHB', 'Circle of Dreams', 14)).not.toContain('Scrying')
+		expect(await names('Wizard', 'XPHB', 'Diviner', 10)).not.toContain('See Invisibility')
+		const cartographer = await names('Artificer', 'EFA', 'Cartographer', 15)
+		expect(cartographer).toContain('Faerie Fire')
+		expect(cartographer).not.toContain('Find the Path')
+		expect(await names('Druid', 'XPHB', 'Circle of the Stars', 3)).toContain('Guiding Bolt')
+	})
 })
 
 const groups = [

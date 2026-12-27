@@ -2582,6 +2582,9 @@ scripts/investigate-companions.js `<file> <name regex> <phrase regex> [max]` pri
 every spell a feature names beside how the sheet holds it, `investigate-feature-values.mjs` what each subclass shows at a level.
 - Free casts that `additionalSpells` leaves out or files as plain prepared: Fey Wanderer 11 and 15, Draconic Sorcery 18, Illusionist 6,
   Circle of the Stars 3, Cartographer 3 and 15, Reanimator 15, Diviner 10. Circle of Dreams 14 has no `additionalSpells` at all
+- A free cast from a subclass is a prepared spell only when its text says so (the D190 table). Dreams 14 (Dream, Scrying, Teleportation Circle),
+  Diviner 10 (See Invisibility), Cartographer and Alchemist only cast for free, so the player may still prepare the spell. Ask
+  `preparedSubclassGrants`, not "the subclass grants it"
 - Pools in prose only: Warrior of the Gods 4/5/6/7 d12 at 3/6/12/17, Healing Light 1 + Warlock level d6, Balm of the Summer Court Druid level d6
 - Attacks in prose only: Form of the Beast, Radiant Sun Bolt, Arms of the Astral Self, Spirit Strike, Magic Coin, Archer, Tentacle of the Deeps.
   The Psychic Blade is an ordinary record in `items.json`

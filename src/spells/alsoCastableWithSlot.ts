@@ -1,3 +1,5 @@
+import type { SpellUsage } from './subclassPreparedSpells'
+
 /*
  * D190 hand table (D21/D70 style, like chosenSpellUsage.ts): may a spell a
  * source grants as a free cast ALSO be cast with a spell slot? The data has no
@@ -154,6 +156,11 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 
 export function alsoCastableWithSlot(sourceName: string): boolean {
 	return ALSO_CASTABLE_WITH_SLOT[sourceName] === true
+}
+
+/** A subclass's grants that are really prepared. A free cast alone (Circle of Dreams' Scrying, D503) leaves the spell to be prepared as a pick. */
+export function preparedSubclassGrants<T extends { usage?: SpellUsage | null }>(grants: readonly T[], subclassName: string): T[] {
+	return grants.filter(({ usage }) => !usage || (!('slotless' in usage && usage.slotless) && alsoCastableWithSlot(subclassName)))
 }
 
 /** For the coverage test only. */

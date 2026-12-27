@@ -4,6 +4,7 @@ import { landEntryFor } from '../land/land'
 import { affinityEntryFor, affinitySwapFor } from '../divineSoul/divineSoul'
 import { loadSubclassSource } from '../sheet/sheetData'
 import type { CharacterClass, CharacterDivineSoulSpell, CircleLand, DivineSoulAffinity, GenieKind } from '../storage/character'
+import { preparedSubclassGrants } from './alsoCastableWithSlot'
 import { loadClassAlwaysPreparedSpells, loadSubclassAlwaysPreparedSpells, spellIdentityKey, type AlwaysPreparedSpell } from './subclassPreparedSpells'
 
 export interface ClassPreparedSpells {
@@ -44,7 +45,7 @@ export async function loadHeldClassPrepared(
 				const source = held.subclass ? await loadSubclassSource(held.className, held.classSource, held.subclass) : null
 				if (held.subclass && source) {
 					const pactSlotsByLevel = spellSlotsClassData?.find((d) => d.className === held.className && d.classSource === held.classSource)?.pactSlotsByLevel ?? undefined
-					spells.push(...(await loadSubclassAlwaysPreparedSpells(held.subclass, source, held.className, held.classSource, held.level, pactSlotsByLevel, genieEntryFor(held, genieKind) ?? landEntryFor(held, circleLand) ?? affinityEntryFor(held, divineSoulAffinity), affinitySwapFor(held, divineSoulAffinity, divineSoulSpell))))
+					spells.push(...preparedSubclassGrants(await loadSubclassAlwaysPreparedSpells(held.subclass, source, held.className, held.classSource, held.level, pactSlotsByLevel, genieEntryFor(held, genieKind) ?? landEntryFor(held, circleLand) ?? affinityEntryFor(held, divineSoulAffinity), affinitySwapFor(held, divineSoulAffinity, divineSoulSpell)), held.subclass))
 				}
 			} catch {
 				/* Best-effort: the row simply shows no notice. */

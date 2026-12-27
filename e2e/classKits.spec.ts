@@ -122,3 +122,20 @@ for (const width of [1366, 390]) {
     expect(await overflow(page)).toEqual([])
   })
 }
+
+test('D503: a spell the subclass only casts for free can still be prepared in Manage Spells', async ({ page }) => {
+  const spells = ['Guidance', 'Druidcraft', 'Scrying', 'Cure Wounds'].map((name) => ({ name, source: 'XPHB' }))
+  const druid = seeded('kit-dreams', [{ className: 'Druid', subclass: 'Circle of Dreams', level: 14 }], { spellChoices: [{ className: 'Druid', classSource: 'XPHB', spells }] })
+  await openTab(page, druid, 'Spells')
+  const rows = panel(page, 'Spells').locator('.sheet__spell-row--cast', { has: page.locator('.sheet__spell-name', { hasText: /^Scrying$/ }) })
+  await expect(rows.first()).toBeVisible()
+  await page.getByRole('button', { name: 'Manage Spells', exact: true }).click()
+  const manage = page.getByRole('dialog', { name: 'Manage Spells' })
+  await expect(manage.locator('.manage-spells__counter').last()).toHaveText(/^Prepared: 2\//)
+  const add = manage.getByRole('region', { name: 'Add Spells' }).locator('.manage-spells__row', { has: page.locator('.manage-spells__name', { hasText: /^Scrying$/ }) }).getByRole('button').first()
+  await add.click()
+  await expect(manage.locator('.manage-spells__counter').last()).toHaveText(/^Prepared: 1\//)
+  await expect(rows).toHaveCount(0)
+  await add.click()
+  await expect(rows.first()).toBeVisible()
+})

@@ -73,6 +73,7 @@ import { hasSpellbook } from '../sheet/manageSpellsData'
 import { loadFeatEffectEntries, loadSavingThrowClassData } from '../sheet/sheetData'
 import { loadSpeciesSizeOptions } from '../species/speciesSizeData'
 import { loadSpeciesSkillProficiencies } from '../speciesSkills/speciesSkillData'
+import { preparedSubclassGrants } from '../spells/alsoCastableWithSlot'
 import { expandedSpellListClassFor, spellListClassFor, type ClassSpellListSpell } from '../spells/classSpellListData'
 import { loadClassSpellPool } from '../spells/classSpellPool'
 import { filterChoiceRequiredCountsByName, loadFilterChoiceFeatShape, loadSlotCandidates } from '../spells/featSpellChoiceData'
@@ -345,7 +346,7 @@ export async function buildNpc(plan: NpcPlan): Promise<NpcBuild> {
 	if (data.subclass) {
 		const pactSlots = slotData.find((entry) => entry.className === className && entry.classSource === classSource)?.pactSlotsByLevel ?? undefined
 		const chosenEntry = genieEntryFor(cls, data.genieKind) ?? landEntryFor(cls, land) ?? affinityEntryFor(cls, data.divineSoulAffinity)
-		holdSpells(await loadSubclassAlwaysPreparedSpells(data.subclass.name, data.subclass.source, className, classSource, level, pactSlots, chosenEntry))
+		holdSpells(preparedSubclassGrants(await loadSubclassAlwaysPreparedSpells(data.subclass.name, data.subclass.source, className, classSource, level, pactSlots, chosenEntry), data.subclass.name))
 		if (data.divineSoulAffinity) holdSpells([{ name: AFFINITY_SPELLS[data.divineSoulAffinity] }])
 	}
 	if (data.speciesCantrip) holdSpells([data.speciesCantrip])

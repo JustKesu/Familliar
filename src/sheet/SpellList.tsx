@@ -1,3 +1,4 @@
+import { preparedSubclassGrants } from '../spells/alsoCastableWithSlot'
 import type { ReactNode } from 'react'
 import type { ResolverData } from '../featureResolver'
 import { ResolvedEntries } from '../featureResolver'
@@ -98,12 +99,17 @@ export interface SheetSpellEntry {
 	grants: SpellGrant[]
 }
 
+/** False for a spell the subclass only casts for free (Circle of Dreams' Scrying, D503): a pick of it is still a pick. */
+export function isPreparedBySubclass(entry: Pick<SheetSpellEntry, 'grants'>, subclassName: string): boolean {
+	return preparedSubclassGrants(entry.grants.filter((grant) => grant.origin === 'subclass' && grant.originName === subclassName), subclassName).length > 0
+}
+
 /** `multiclass`: the character has 2+ classes, so a pick names its class (D325). */
 export function provenanceLabel(entry: SheetSpellEntry, multiclass = false): string {
 	const parts: string[] = []
 	if (entry.chosen) parts.push(multiclass && entry.chosenBy ? `player pick (${entry.chosenBy.className})` : 'player pick')
 	for (const className of entry.classOrigins) parts.push(`always prepared (${className})`)
-	for (const subclassName of entry.subclassOrigins) parts.push(`always prepared (${subclassName})`)
+	for (const subclassName of entry.subclassOrigins) parts.push(`${isPreparedBySubclass(entry, subclassName) ? 'always prepared' : 'from subclass'} (${subclassName})`)
 	for (const featName of entry.featOrigins) parts.push(`from feat (${featName})`)
 	for (const optionName of [...entry.optionalFeatureOrigins, ...entry.itemInvocationOrigins]) parts.push(`from invocation (${optionName})`)
 	for (const speciesName of entry.speciesOrigins) parts.push(`from species (${formatSpeciesName(speciesName)})`)

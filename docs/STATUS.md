@@ -24,8 +24,7 @@ okno `PortraitLibraryDialog.tsx`, výběr od AI `src/npcGen/aiPortrait.ts`, mons
 ### DM rozhraní (D431–D452)
 Tlačítko DM v `src/app/AppHeader.tsx` (na mobilu skryté jen při otevřeném sheetu). Routy v `src/navigation/route.ts`:
 `#/dm` (Encounters), `#/dm/bestiary`, `#/dm/npcs`, `#/dm/npcs/new`, `#/dm/encounter/new`, `#/dm/encounter/<id>`
-(příprava), `…/run` (boj), `#/dm/generate` (generátor), `#/dm/generate/<id>` (generátor otevřený ze souboru, GB-1;
-od D456 řádek „For encounter: <jméno>“).
+(příprava), `…/run` (boj), `#/dm/generate` (generátor), `#/dm/generate/<id>` (generátor otevřený ze souboru, GB-1).
 Data `data/monsters.json`, `data/legendary-groups.json`,
 `data/encounter-rules.json`, `data/cr-statistics.json` (extraktor `extractMonsters()`, `extractCrStatistics()`, řazení
 `localeCompare('en')`, validace ve `validate-data.js`, DATA.md „Monsters (MON-1)“). Kód: `src/monsters/` (loader,
@@ -35,15 +34,13 @@ Data `data/monsters.json`, `data/legendary-groups.json`,
 generator), `EncounterRun` (lišta „Not in initiative“, `saveWarning`, sbalené DM notes), `NpcList`, `EncounterGenerator`
 (AI, s `encounterId` režim nahrazení)), `src/encounters/` (`encounterStore.ts` klíč `familliar:encounters` schéma 9
 s `npcs[]`, `partySheets?`, `group.cr?`, `group.name?`, `group.libraryId?`, `group.aiTraits`, `notes`, `generator?`
-snímek (`GeneratorSnapshot`, `LENGTHS/DANGERS/SHAPES` přesunuty sem); `encounterDifficulty.ts`, `encounterEdit.ts`,
+snímek (`GeneratorSnapshot`); `encounterDifficulty.ts`, `encounterEdit.ts`,
 `combat.ts`, `trackedUses.ts`, `npcStats.ts`, `npcCharacter.ts`, `npcCr.ts`, `fightEstimate.ts`, `generator.ts`,
 `scaleMonster.ts`, `aiFill.ts`, `aiNotes.ts`), `src/ai/` (`provider.ts`, `gemini.ts`, `aiSettings.ts`
 klíč `familliar:ai`).
 NPC = postava s `npc: true` (schéma 73+) v `familliar:characters`; `CharacterStore.markNpc`, `duplicateAsNpc`. Sdílené
 skládání kouzel sheetu `src/sheet/combinedSpells.ts`. `ConfirmDialog` s volitelným primárním tlačítkem. Theme token
-`--warning`. e2e `dmBestiary`, `dmEncounters`, `dmCombat`, `dmTrackedUses`, `dmRolls`, `dmNpcs`, `dmNpcCombat`,
-`dmNpcCr`, `dmFightEstimate`, `dmGenerator`, `dmScaleCr`, `dmMonsterLibrary`, `dmGeneratorScale`, `dmAiFill`,
-`dmAiNotes`, `dmBackToGenerator` (Gemini vždy mockovaný `page.route`). Statblok zvířat pro Wild Shape / familiary
+`--warning`. e2e `dm*` (Gemini vždy mockovaný `page.route`). Statblok zvířat pro Wild Shape / familiary
 (`src/sheet/BeastStatBlock.tsx`).
 
 ### Mobilní podoba (D428–D430)
@@ -100,7 +97,7 @@ Výměna za klerické kouzlo: `Character.divineSoulSpell`, `affinitySwapFor` / `
 v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.setDivineSoulSpell`.
 
 ### Portent (D459)
-`Character.play.portentDice` , `src/portent/` (`portentDieCount`, `portentDiceWithin`,
+`Character.play.portentDice`, `src/portent/` (`portentDieCount`, `portentDiceWithin`,
 `PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features.
 
 ### Zbroj, štít a zbraně (D494, D495)
@@ -170,7 +167,7 @@ Utracené nad maximem se kreslí min(spent, max), uložené zůstává (D416).
 
 ### Kostky podle úrovně a útoky podtříd (D503–D505)
 `FEATURE_VALUES`, u útoků `attackRiders` (`calculation/featureValues.ts`). Zbraně a útoky podtříd: `calculation/subclassWeapons.ts`, Astral Arms v `weaponAttacks.ts`. Kouzla jen
-z textu: `SUBCLASS_TEXT_GRANTS`. Lance Steel Hawka: `inventory/nimbleLancer.ts` (D509). e2e `classKits`, `homebrewFixes`.
+z textu: `SUBCLASS_TEXT_GRANTS`; co z toho je opravdu připravené, řekne `preparedSubclassGrants` (`alsoCastableWithSlot.ts`). Lance Steel Hawka: `inventory/nimbleLancer.ts` (D509). e2e `classKits`, `homebrewFixes`.
 
 ### Pooly zdrojů
 Pravidlo odpočinku v jiném rysu, než který obnovuje: `shortRestFromOtherFeature`, `shortRestLowersExhaustion` (`resources.ts`, D499), e2e `restRecovery`.

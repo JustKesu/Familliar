@@ -3,7 +3,7 @@ import { computeSpellSlots, type ClassSpellSlotsData } from '../calculation/spel
 import { findSpellDetail, type SpellDetail } from '../spells/spellDetailData'
 import { highestSlotLevel } from '../spells/spellLevelFilter'
 import type { Character } from '../storage/character'
-import type { SheetSpellEntry } from './SpellList'
+import { isPreparedBySubclass, type SheetSpellEntry } from './SpellList'
 
 export interface ClassSpellLimit {
 	className: string
@@ -47,7 +47,8 @@ export function classSpellLimits(
 		// D454: a pick the same class or its subclass also grants is prepared anyway — Manage Spells' alsoGranted (F-7b).
 		const grantedToo = (entry: SheetSpellEntry) =>
 			entry.classOrigins.includes(className) ||
-			(entry.subclassOwners ? entry.subclassOwners.some((owner) => owner.className === className && owner.classSource === classSource) : entry.subclassOrigins.length > 0)
+			(entry.subclassOrigins.some((name) => isPreparedBySubclass(entry, name)) &&
+				(!entry.subclassOwners || entry.subclassOwners.some((owner) => owner.className === className && owner.classSource === classSource)))
 		const levels = chosen
 			.filter((entry) => !grantedToo(entry))
 			.map((entry) => findSpellDetail(details, entry.name, entry.source)?.level).filter((level): level is number => level !== undefined)

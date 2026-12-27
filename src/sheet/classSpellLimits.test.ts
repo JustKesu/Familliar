@@ -3,6 +3,7 @@ import type { SpellcastingEntry } from '../calculation/spellcasting'
 import type { ClassSpellCountData } from '../calculation/spellCounts'
 import type { ClassSpellSlotsData } from '../calculation/spellSlots'
 import type { SpellDetail } from '../spells/spellDetailData'
+import type { AlwaysPreparedSpell } from '../spells/subclassPreparedSpells'
 import type { Character } from '../storage/character'
 import { chosenSpellCap, classSpellLimits } from './classSpellLimits'
 import { casterFor, spellActionRows } from './spellActionRowData'
@@ -39,6 +40,22 @@ const warlock = caster('Warlock', 'charisma', 14)
 const sorcerer = caster('Sorcerer', 'charisma', 14)
 
 const pick = (className: string, ...names: string[]) => ({ className, classSource: 'XPHB', spells: names.map((name) => ({ name, source: 'XPHB' })) })
+
+describe('a spell the subclass only casts for free (D503)', () => {
+	const character = { classes: [{ className: 'Druid', classSource: 'XPHB', subclass: 'Circle of Dreams', level: 14 }] } as Character
+	const stored = (usage: AlwaysPreparedSpell['usage'], subclassName: string) => {
+		const scrying: AlwaysPreparedSpell = { name: 'Scrying', source: 'XPHB', level: 5, grantedAtLevel: 14, ritual: false, concentration: true, origin: 'subclass', usage }
+		const entries = combineSpellEntries([pick('Druid', 'Scrying')], [{ subclassName, className: 'Druid', classSource: 'XPHB', spells: [scrying] }])
+		return { count: classSpellLimits(character, [], [], entries, [detail('Scrying', 5)])[0]!.leveledSpellsStored, label: provenanceLabel(entries[0]!) }
+	}
+
+	it('still counts as the pick it is, a prepared one does not', () => {
+		const free = { kind: 'onceFreePerLongRest' } as const
+		expect(stored(free, 'Circle of Dreams')).toMatchObject({ count: 1, label: expect.stringContaining('from subclass (Circle of Dreams)') })
+		expect(stored(free, 'Circle of the Stars')).toMatchObject({ count: 0, label: expect.stringContaining('always prepared (Circle of the Stars)') })
+		expect(stored(null, 'Circle of Dreams').count).toBe(0)
+	})
+})
 
 describe('chosen spells per class (D325)', () => {
 	it('splits a spell two classes chose into two rows, each casting with its own class', () => {
