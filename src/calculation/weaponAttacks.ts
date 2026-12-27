@@ -89,8 +89,11 @@ export interface HeldWeapon {
 	noAbilityChoice?: true
 	/** D486: lines shown after the weapon's own notes. */
 	notes?: readonly string[]
-	/** D520: a spell cast through the weapon, which sets the ability of both rolls and may add dice. */
-	spell?: { name: string; ability: Ability; extraDice?: string; extraDamageType?: string }
+	/**
+	 * D520: a spell cast through the weapon, which sets the ability of both rolls and may add dice. D522: `enchants` = the spell lasts on
+	 * the weapon instead, so its ability is only an option and the attacks stay ordinary ones.
+	 */
+	spell?: { name: string; ability: Ability; extraDice?: string; extraDamageType?: string; enchants?: true }
 }
 
 /** D479, Battle Smith 3 (Battle Ready): "When you attack with a magic weapon, you can use your Intelligence modifier, instead of your Strength or Dexterity modifier, for the attack and damage rolls." */
@@ -484,8 +487,10 @@ export function computeWeaponAttacks(
 		const usual = abilityFor(weapon, modifiers, row.chosenAbility, monkWeapon, pactWeapon && charisma.status === 'known')
 		// D479: taken only when higher, so there is nothing to choose and nothing to store.
 		const intelligenceReason = row.intelligenceFrom ?? (row.magic === true && arcaneEmpowerment ? ARCANE_EMPOWERMENT_REASON : null)
-		const empowered = !row.spell && intelligenceReason !== null && intelligence.status === 'known' && modifiers.intelligence > modifiers[usual.using]
-		const { using, choice, reason } = row.spell ? { using: row.spell.ability, choice: null, reason: row.spell.name } : empowered ? { using: 'intelligence' as const, choice: null, reason: intelligenceReason } : usual
+		const empowered = intelligenceReason !== null && intelligence.status === 'known' && modifiers.intelligence > modifiers[usual.using]
+		const own = empowered ? { using: 'intelligence' as const, choice: null, reason: intelligenceReason } : usual
+		const spellAbility = row.spell && (!row.spell.enchants || modifiers[row.spell.ability] > modifiers[own.using]) ? { using: row.spell.ability, choice: null, reason: row.spell.name } : null
+		const { using, choice, reason } = spellAbility ?? (row.spell ? { ...own, choice: null } : own)
 		/*
 		 * Every weapon in items.json carries `dmg1`; only a custom one can be a
 		 * weapon with no dice on it (slice e2b). The attack line is still worth
@@ -507,7 +512,7 @@ export function computeWeaponAttacks(
 		const greatWeaponStyle = greatWeaponFighting && weapon.typeCode === MELEE_TYPE_CODE && (hasProperty(weapon, TWO_HANDED) || (hasProperty(weapon, VERSATILE) && row.grip === 'two-handed'))
 		if (greatWeaponStyle) styleDamage.push({ source: 'Great Weapon Fighting (Fighting Style)', amount: 0, note: 'count each 1 or 2 on a damage die as a 3 — not included in the roll' })
 		// D520: casting a spell is not the Attack action.
-		const heavyMaster = greatWeaponMaster && !row.spell && hasProperty(weapon, HEAVY)
+		const heavyMaster = greatWeaponMaster && (!row.spell || row.spell.enchants === true) && hasProperty(weapon, HEAVY)
 		if (heavyMaster && proficiencyBonus.status === 'known') {
 			styleDamage.push({ source: 'Great Weapon Master', amount: 0, note: `considered (+${proficiencyBonus.value}) — not included: only on a hit as part of the Attack action on your turn` })
 		}

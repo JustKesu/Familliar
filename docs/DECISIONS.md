@@ -7004,6 +7004,15 @@ a Baba Yaga's Mortar and Pestle (hod na nástroj, ten sheet nemá).
 (d) Žádný předmět v datech nedává svému nositeli stálou nevýhodu na jeho hody. Jediná je Stealth ve zbroji: dřív stála jen u AC,
 teď i v rozpisu Stealth.
 
+## D522 — Shillelagh má vlastní řádek útoku
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D361 a D520, drží se D76.
+(a) Na záložce Actions je pod holí nebo kyjem v ruce řádek „Shillelagh (zbraň)“ s čísly, která platí, dokud kouzlo trvá: kostka podle
+úrovně postavy a sesílací vlastnost, je-li vyšší než ta obvyklá. Obyčejný řádek zbraně zůstává, appka neví, jestli kouzlo zrovna běží.
+(b) Platí i pro magické hole a hole sloužící jako focus. Kostka je stejná v jedné i ve dvou rukou, Force damage je v poznámce.
+(c) Kouzlo mění jen útoky nablízko, řádek proto nemá dosah hodu.
+(d) Odhad CR a souboje s ním počítá jako s trvale seslaným, i s Extra Attack a s Booming Blade.
+
 ## D523 — Předměty s výhodou na útoky
 
 Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482, D518 a D521. Čísla ani hod se nemění, výhoda se jen píše.

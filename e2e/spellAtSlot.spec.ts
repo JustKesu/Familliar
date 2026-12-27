@@ -98,3 +98,28 @@ test('True Strike without a weapon in hand says what it needs (D520)', async ({ 
   await page.getByRole('tab', { name: 'Actions' }).click()
   await expect(page.locator('.sheet__action-row').filter({ hasText: 'True Strike' })).toContainText('one attack with the weapon you hold')
 })
+
+for (const width of [1280, 390]) {
+  test(`Shillelagh has its own line for a Quarterstaff in hand at ${width} px (D522)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openSpells(page, seeded('Druid', 'Circle of the Moon', 5, [['Shillelagh', 'XPHB']], {
+      inventory: [
+        { name: 'Quarterstaff', source: 'XPHB', quantity: 1, equipped: 'held' },
+        { name: 'Dagger', source: 'XPHB', quantity: 1, equipped: 'held' },
+      ],
+      abilityScores: { method: 'standardArray', scores: { strength: 10, dexterity: 8, constitution: 13, intelligence: 12, wisdom: 15, charisma: 14 } },
+    }))
+    await page.getByRole('tab', { name: 'Actions' }).click()
+    const line = page.locator('tr.sheet__action-row').filter({ hasText: 'Shillelagh' })
+    await expect(line).toHaveCount(1)
+    await expect(line).toContainText('Shillelagh (Quarterstaff)')
+    // Wisdom +2 and proficiency +3; the plain Quarterstaff has Strength 0 and 1d6.
+    await expect(line.getByRole('button', { name: 'Roll Shillelagh (Quarterstaff) to hit' })).toHaveText('+5')
+    await expect(line).toContainText('1d10 + 2')
+    await expect(line).toContainText('Force damage instead of the normal type')
+    await line.getByRole('button', { name: 'Shillelagh (Quarterstaff) breakdown' }).click()
+    await expect(page.getByRole('dialog')).toContainText('wisdom modifier (Shillelagh)')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}

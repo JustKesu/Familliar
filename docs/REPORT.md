@@ -14,15 +14,17 @@ Changed (D523):
 
 No number, roll, CR estimate or saved data changed.
 
-Verified: typecheck, validate-data, unit tests, full e2e. New scenario c4 in `e2e/itemTextEffects.spec.ts` at 1280 and 390 px;
+Verified: typecheck, validate-data, unit tests, full e2e; after merging the parallel D522 (Shillelagh) typecheck, validate-data, unit
+tests and the e2e files both changes touch. New scenario c4 in `e2e/itemTextEffects.spec.ts` at 1280 and 390 px;
 screenshots looked at.
 
 Rozhodnutí v kódu:
 - All of D523 was chosen by Claude. The note leaves out the ring's element to stay short.
 
-For the user to decide: nothing new.
+For the user to decide: still the Passive Perception +5 with steady Advantage from D521.
 
 Found, not done: items that give attackers Disadvantage against their bearer (the same rings, Cloak of Displacement and others in
 `DISADVANTAGE_ELSEWHERE`) are not named at Armour Class. Attacks of a Wild Shape form do not carry the ring's note.
+From D522: a cantrip in place of one attack (Eldritch Knight, Bladesinger, Valor) is not in the CR estimate.
 
 Manual browser check for the user: none needed.
