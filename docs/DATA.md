@@ -2419,7 +2419,7 @@ Counted, in the hand tables of `featureModifierBonuses.ts`, `featureSpeed.ts`, `
 - Truesight 60 ft.: Sight Beyond Sight (Way of the Aether 17)
 - Potent Spellcasting (Cleric 7, Druid 7): +WIS to the damage of that class's cantrips; Magic Stone already carries the modifier
 
-Not counted: bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn).
+Not counted: bonuses tied to an active state or one cast (Bladesong, Improved Circle Forms, Hellborn); Improved Circle Forms is in an opened Wild Shape form (D496).
 
 ## Standing effects, second scan (D477)
 
@@ -2527,3 +2527,15 @@ All 489 spells were compared with their entries. Dice, increments, damage types,
 - Blowgun is the only plain weapon whose `dmg1` is not dice: `"1"`.
 - Only two species have `speed.fly`: Aarakocra and Fairy (MPMM). Both texts forbid flying in medium or heavy armour, no field does.
 - Weapon Master (XPHB feat) gives one mastery property of a chosen weapon, in prose only (`feats.json` has just the ability choice); stored as `masteryWeapon` (D495).
+
+## Companions and summoned creatures (D496)
+
+scripts/investigate-companions.js `<file> <name regex> <phrase regex> [max]` prints matching sentences, markup stripped.
+- No stat block of a creature that a spell or subclass summons is in `data/`: D431 drops monsters without a CR. The source bestiary has them
+  with `summonedBySpell` / `summonedByClass`: 15 from XPHB (9 "Summon …" spirits, Giant Insect, Otherworldly Steed, Animated Object, three
+  Primal Companion beasts), Steel Defender and Homunculus Servant (EFA), Reanimated Companion (RHW), Shadow Spirit, Wildfire Spirit and
+  Dancing Item (TCE). TCE also has superseded copies of the XPHB ones.
+- The Strixhaven mascots are in monsters.json (SCC, CR 1/4), not in beasts.json; their feat stays hidden (D200).
+- Eight spells grow by creatures or CR in prose only (`CREATURES_AT_SLOT` in spellAtSlot.ts); the "Summon …" spells say only
+  "use the spell slot's level for the spell's level in the stat block".
+- beasts.json: `skill` and `save` list only what the creature is proficient in; an unlisted save is the ability modifier.

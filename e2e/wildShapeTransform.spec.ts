@@ -97,3 +97,32 @@ test('F-40 d: Druid 4 with 10 temp HP — Transform keeps 10 and still spends th
   await expect.poll(() => storedUses(page)).toEqual({ 'Wild Shape': 1 })
   await expect(temp(page)).toHaveText('10')
 })
+
+const beastDrawer = (page: Page): Locator => page.locator('.beast__body')
+
+/* D496: Moon Druid 3 has INT 10, WIS 15, CHA 12, Proficiency Bonus +2, Intelligence and Wisdom saves, Nature, Perception, Athletics and Intimidation. */
+test('D496 a: an opened form shows the druid\'s own mental scores, saves, skills and Hit Points', async ({ page }) => {
+  await openExtras(page, moon3('d496-a'))
+  await page.getByRole('tabpanel', { name: 'Extras' }).getByRole('button', { name: 'Wolf', exact: true }).click()
+  const body = beastDrawer(page)
+  await expect(body.locator('.beast__abilities')).toContainText('INT10')
+  await expect(body.locator('.beast__abilities')).toContainText('WIS15')
+  await expect(body.locator('.beast__abilities')).toContainText('STR14')
+  await expect(body.locator('.beast__vitals')).toContainText('HP your own')
+  await expect(body).toContainText('Str +2, Dex +2, Con +1, Int +2, Wis +4, Cha +1')
+  await expect(body).toContainText('Athletics +4')
+  await expect(page.getByText("except your Circle of the Moon Spells")).toBeVisible()
+})
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+  test('D496 b: the opened form fits a phone', async ({ page }) => {
+    await page.addInitScript(({ key, payload }) => localStorage.setItem(key, payload), { key: STORAGE_KEY, payload: JSON.stringify([druid4('d496-b')]) })
+    await page.goto('/#/character/d496-b')
+    await page.getByRole('tab', { name: 'More' }).click()
+    await page.getByRole('button', { name: 'Extras', exact: true }).click()
+    await page.getByRole('button', { name: 'Wolf', exact: true }).click()
+    await expect(beastDrawer(page)).toContainText('HP your own')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+})

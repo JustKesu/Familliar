@@ -129,6 +129,7 @@ async function saveEdit(page: Page, id: string): Promise<void> {
 }
 
 async function openOptionList(page: Page, name: RegExp): Promise<void> {
+  await expect(page.getByRole('button', { name }).first()).toBeVisible()
   const toggle = page.getByRole('button', { name, expanded: false })
   if ((await toggle.count()) > 0) await toggle.first().click()
 }

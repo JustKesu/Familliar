@@ -44,6 +44,7 @@ async function openEdit(page: Page, character: { id: string }): Promise<void> {
 const goToStep = (page: Page, name: RegExp): Promise<void> => stepBar(page).getByRole('button', { name }).click()
 
 async function openOptionList(page: Page, name: RegExp): Promise<void> {
+  await expect(page.getByRole('button', { name }).first()).toBeVisible()
   const toggle = page.getByRole('button', { name, expanded: false })
   if ((await toggle.count()) > 0) await toggle.first().click()
 }

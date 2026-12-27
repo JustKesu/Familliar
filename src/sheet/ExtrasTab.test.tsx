@@ -69,7 +69,7 @@ describe('ExtrasTab', () => {
 		const { container } = tab({ familiar: { name: 'Owl', source: 'XMM' }, wildShapeForms: FORMS('Wolf') })
 		expect(rows(container)).toHaveLength(2)
 		expect(rows(container)[0].textContent).toContain('Owl')
-		expect(rows(container)[0].textContent).toContain('Tiny Beast')
+		expect(rows(container)[0].textContent).toContain('Tiny Celestial, Fey, or Fiend')
 		expect(cells(rows(container)[0])).toEqual(['11', '1 / 1', '5 ft., fly 60 ft.'])
 		expect(rows(container)[0].querySelector('.extras-tab__notes')!.textContent).toBe('CR 0, Darkvision 120 ft.')
 		expect(rows(container)[1].textContent).toContain('Wolf')

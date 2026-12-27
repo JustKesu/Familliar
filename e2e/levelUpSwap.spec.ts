@@ -78,6 +78,7 @@ async function fillSpells(page: Page): Promise<void> {
 }
 
 async function openOptionList(page: Page, legend: string): Promise<void> {
+  await expect(page.getByRole('button', { name: new RegExp(`^${legend}`) }).first()).toBeVisible()
   const toggle = page.getByRole('button', { name: new RegExp(`^${legend}`), expanded: false })
   if ((await toggle.count()) > 0) await toggle.click()
 }

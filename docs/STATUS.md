@@ -1,8 +1,8 @@
 # Status
 
-Co v appce je a kde to v kódu najít. Není to deník: oprav řádek, co přestal platit,
-nepřipisuj úkoly. Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
-Starý dlouhý STATUS: `git show 17bac40:docs/STATUS.md`.
+Co v appce je a kde to v kódu najít. Není to deník: oprav řádek, který přestal platit,
+a nepřipisuj záznam o tasku. Historie je v gitu, důvody v `docs/DECISIONS.md`. Drž soubor pod 20 KB.
+Starý STATUS: `git show 17bac40:docs/STATUS.md`.
 
 - Appka: https://familliar.vercel.app, po pushi na `main` se nasadí sama
 - Build order (kroky 1–10 včetně multiclassu), přestavba sheetu a wizardu, mobilní podoba, DM rozhraní a AI generátor
@@ -11,11 +11,11 @@ Starý dlouhý STATUS: `git show 17bac40:docs/STATUS.md`.
   knihovna monster 1 (`src/monsters/monsterLibrary.ts`)
 - Klíče v localStorage: `familliar:characters`, `familliar:settings`, `familliar:encounters`, `familliar:monsters`,
   `familliar:ai`, `familliar:sync` (jen po přihlášení)
-- Nerozhodnuté otázky: `docs/QUESTIONS.md`. Přijaté mezery: `docs/KNOWN-ACCEPTED.md`. Testy: `docs/TESTING.md`
+- Otázky: `docs/QUESTIONS.md`. Přijaté mezery: `docs/KNOWN-ACCEPTED.md`. Testy: `docs/TESTING.md`
 
 ## Mapa kódu
 
-Načítání (D497): obrazovky jsou `lazyView` (`src/app/lazyView.tsx`), neimportovat je staticky. Cache `vercel.json`. e2e `loading`.
+Obrazovky jsou `src/app/lazyView.tsx` (D497), neimportovat staticky. e2e `loading`.
 
 Review krok wizardu `src/creation/review/ReviewStep.tsx`, pool Expertise `src/creation/expertisePool.ts`, portrét
 s oknem pro ořez (D264). Knihovna portrétů: obrázky, autoři a licence v `public/portraits/`, seznam `src/portrait/portraitLibrary.json`,
@@ -82,7 +82,7 @@ Defenses. Tamtéž `FEATURE_CONDITION_IMMUNITIES`, imunity na conditions ze scho
 
 ### Kouzla podle slotu a dosah (D488)
 `src/spells/spellAtSlot.ts`: ruční tabulky, co vyšší slot mění jen v próze (`detailAtSlot` trvání, Concentration a dosah;
-`diceAtSlot`, `hitsAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
+`diceAtSlot`, `hitsAtSlot`, `creaturesAtSlot`); řádky Spells tabu nesou už upravený `detail`. Dosah z featů a podtříd `riderRange` ve
 `spellRiders.ts`, útok zbraní `rollsSpellAttack` ve `spellActionRowData.ts`. e2e `spellAtSlot`.
 
 ### Volba typu poškození (D473, D474)
@@ -176,7 +176,7 @@ Channel Divinity a od D398 Psionic Energy Die (alias sloupce Soulknife v `lookup
 dárcem max jen z něj. Štítky „(Fighter)“ / „(Rogue)“ jménem třídy, ne podtřídy (D336). Řádky v Actions se slučují
 podle jména, výjimky D409 (`poolKeyFromText`, pool dělený po třídách) a D410 (tabulka dárců poolu). Políčka poolu se
 ukazují na řádcích s `consumes` a od D410 na dárci (Font of Magic, Monk's Focus, Combat Superiority). Divine Sense
-a Vow of Enmity sdílí políčka Channel Divinity (ověřeno 12. 11.). Fond > 10 se kreslí jako čítač [−] [množství] [+]
+a Vow of Enmity sdílí políčka Channel Divinity. Fond > 10 se kreslí jako čítač [−] [množství] [+]
 spent / max (`UseBoxes`, od D427 pole množství, lokální stav, neukládá se; Sorcery Points, Lay on Hands, Focus Points).
 
 ### Level up a podtřída (D411, D415)
@@ -184,14 +184,14 @@ Zisky level upu (`levelGainsFor`) se po volbě podtřídy na kroku Class přepo�
 Review ukazuje třídy s podtřídou.
 
 ### Wild Shape, plamen, Edit
-Wild Shape formy jdou vybírat ve wizardu i v Manage Extras. Vypínač plamene vpravo v hlavičce. Edit Character
+Wild Shape formy jdou vybírat ve wizardu i v Manage Extras; otevřená forma s čísly druida `src/beasts/wildShapeStats.ts` (D496). Vyvolaní tvorové
+statblok nemají. Vypínač plamene vpravo v hlavičce. Edit Character
 u jednotřídní postavy dovolí změnit třídu (úroveň v Editu nikdy — `fixedLevel`). Okno Remove level vypisuje ztracené volby.
 
 ### Multiclass (D316–D342)
 - Model (schéma 57–60): `levelOrder`, `fightingStyles` per třída, `concentratingOn`, `multiclassPicks`;
   `storage/choiceMatch.ts`; `firstClass` (`characterLevel.ts`); F-8 `withRepairedFields`.
-- Sheet: záchrany/proficiency, sloty (`characterSpellSlotMaxima`, jeden společný pool D322 — pact slotem jde seslat
-  i Divine Smite, ověřeno 12. 11.), HP z historie, kouzla per třída (Slot/Pact, `combineSpellEntries`), dva pooly
+- Sheet: záchrany/proficiency, sloty (`characterSpellSlotMaxima`, jeden společný pool D322, i Divine Smite pact slotem), HP z historie, kouzla per třída (Slot/Pact, `combineSpellEntries`), dva pooly
   Channel Divinity (`calculation/classPools.ts`), „From Wizard 4“ v Manage Feats.
 - Level up: okno výběru třídy, „+ New class…“ (s důvody zakázaných tříd). Remove level: `levelUp/levelRemoval.ts`
   (kaskáda D347–D352).
