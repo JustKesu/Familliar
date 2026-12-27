@@ -633,9 +633,10 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 	// D458: +35 single uses (29 untagged XGE/TCE/RHW features, feats and invocations, 6 runes), Arcane Shot and Fighting Spirit.
 	// D499: +3 single uses (Consult the Spirits, Walker in Dreams, Boon of Fate).
 	// D503: +7 single uses (Tides of Chaos, Arcane Ward and five TCE features a spell slot can buy again).
-	it("holds 158 known maxima: 125 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot, Fighting Spirit and Metamagic Adept", () => {
-		expect(singleUse).toHaveLength(158)
-		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(125)
+	// D507: +1 Reanimated Companion, +2 Manifest Mind (one of them the Proficiency Bonus).
+	it("holds 161 known maxima: 127 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot, Fighting Spirit and Metamagic Adept", () => {
+		expect(singleUse).toHaveLength(161)
+		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(127)
 	})
 
 	it('D458: every untagged row matches the real text and is known', () => {

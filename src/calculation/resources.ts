@@ -148,7 +148,7 @@ const STATES_A_COUNT = new RegExp(
  * One record, two independent limits, each one use tracked under its own key
  * (D405; D119, D120 left them untracked). Labels are the feature's own words.
  */
-export const TWO_LIMIT_FEATURES: Record<string, readonly { label: string; shortRest: RestRecovery | null; model?: ArmorModel }[]> = {
+export const TWO_LIMIT_FEATURES: Record<string, readonly { label: string; shortRest: RestRecovery | null; model?: ArmorModel; proficiencyBonusCount?: RegExp }[]> = {
 	// EFA: "Once you've used this benefit, you can't use it again until you finish a Long Rest." / "cast it once without a spell slot … when you finish a Short Rest or Long Rest."
 	'Aberrant Dragonmark': [
 		{ label: 'benefit', shortRest: null },
@@ -168,6 +168,11 @@ export const TWO_LIMIT_FEATURES: Record<string, readonly { label: string; shortR
 	'Perfected Armor': [
 		{ label: 'Guardian', shortRest: null, model: 'Guardian' },
 		{ label: 'Infiltrator', shortRest: null, model: 'Infiltrator' },
+	],
+	// D507, TCE: "Once you conjure the mind, you can't do so again until you finish a long rest" / casting from its space "a number of times per day equal to your proficiency bonus".
+	'Manifest Mind': [
+		{ label: 'conjure', shortRest: null },
+		{ label: 'spells', shortRest: null, proficiencyBonusCount: /\bnumber of times per day equal to your proficiency bonus\b/i },
 	],
 }
 
@@ -422,7 +427,7 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	// D503, XPHB: also back after a Sorcerer spell cast with a slot, which the player clears by hand.
 	'Tides of Chaos': { sentence: /\bmust cast a Sorcerer spell with a spell slot or finish a Long Rest before you can use this feature again\b/i, shortRest: null },
 	'Arcane Ward': ONCE_PER_LONG_REST,
-	// D503: "until you finish a long rest, unless you expend a spell slot": the box is the free use, a slot is spent in Spells.
+	// D503: "until you finish a long rest, unless you expend a spell slot" (SLOT_REFRESHES, D507).
 	'Universal Speech': ONCE_PER_LONG_REST,
 	'Animating Performance': ONCE_PER_LONG_REST,
 	'Performance of Creation': ONCE_PER_LONG_REST,
@@ -437,6 +442,8 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	'Gift of the Protectors': ONCE_PER_LONG_REST,
 	'Invincible Conqueror': ONCE_PER_LONG_REST,
 	'One with the Word': ONCE_PER_LONG_REST,
+	// D507: RHW writes this one's Long Rest untagged.
+	'Reanimated Companion': ONCE_PER_LONG_REST,
 	'Refined Reanimation': ONCE_PER_LONG_REST,
 	'Shadow Lore': ONCE_PER_LONG_REST,
 	'Strength before Death': ONCE_PER_LONG_REST,
@@ -457,9 +464,14 @@ function untaggedMax(name: string, text: string, character: Character): Calculat
 	return known(uses, [{ source: uses === 1 ? `${name}: once per rest` : `${name}: ${uses} uses per rest`, amount: uses }])
 }
 
+/** D507: a two-limit feature whose rest carries no tag (TCE). */
+function isUntaggedTwoLimit(name: string, text: string): boolean {
+	return TWO_LIMIT_FEATURES[name]?.some(({ proficiencyBonusCount }) => proficiencyBonusCount?.test(text)) ?? false
+}
+
 /** D415: one of the hand tables (D412, D414, LH-1, D420, D458) gives this held text its use count. */
 export function isTableCounted(name: string, text: string): boolean {
-	return isProficiencyBonusCounted(name, text) || isAbilityModifierCounted(name, text) || isClassLevelPoolCounted(name, text) || isUntaggedCounted(name, text)
+	return isProficiencyBonusCounted(name, text) || isAbilityModifierCounted(name, text) || isClassLevelPoolCounted(name, text) || isUntaggedCounted(name, text) || isUntaggedTwoLimit(name, text)
 }
 
 function proficiencyBonusMax(name: string, text: string, character: Character): Calculated<number> | null {
@@ -814,9 +826,10 @@ export function computeCharacterResources(
 			const limits = TWO_LIMIT_FEATURES[name]?.filter((limit) => limit.model === undefined || limit.model === armorModel)
 			if (limits && !pools.has(name)) {
 				const counted = abilityModifierMax(name, (ownText.get(name) ?? []).join(' '), abilityScores)
-				return limits.map(({ label, shortRest, model }) => {
+				const proficiencyBonus = computeProficiencyBonus(character.classes)
+				return limits.map(({ label, shortRest, model, proficiencyBonusCount }) => {
 					const key = subLimitKey(name, label)
-					const max = model === undefined ? known(1, [{ source: `${key}: once per rest`, amount: 1 }]) : (counted ?? unknown(`The number of uses of "${key}" is not in the data.`))
+					const max = proficiencyBonusCount ? proficiencyBonus : model === undefined ? known(1, [{ source: `${key}: once per rest`, amount: 1 }]) : (counted ?? unknown(`The number of uses of "${key}" is not in the data.`))
 					return { name: key, dataNames, max, shortRest: shortRestFromOtherFeature(key, character, features) ?? shortRest }
 				})
 			}

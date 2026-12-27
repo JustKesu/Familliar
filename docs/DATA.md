@@ -2226,12 +2226,15 @@ stat-counted. That 55 is NOT the lost September list of 55, only the same size.
   Faithful Summons, Strength before Death, Invincible Conqueror, Unearthly Recovery, Accursed Specter (XGE), Blazing
   Revival, Bottled Respite, Awakened Spellbook, One with the Word (TCE), Refined Reanimation (RHW). Other wording: Blessing of the Forge
   (XGE), Gift of the Protectors (XPHB).
-- Still without a tracker: one use "unless you expend a spell slot" (Universal Speech, Animating Performance, Performance
-  of Creation, Eyes of Night, Mortal Bulwark, Manifest Mind; Reanimated Companion|RHW "or expend a spell slot"); free
-  casts whose feature has no counter of its own (Contact Patron, Signature Spells, Telekinetic Master: the spell counts them);
-  Arcane Ward|XPHB; Tides of Chaos|XPHB. Consult the Spirits, Walker in Dreams and Boon of Fate have one since D499.
+- Still without a tracker: free casts whose feature has no counter of its own (Contact Patron, Signature Spells, Telekinetic
+  Master: the spell counts them). Consult the Spirits, Walker in Dreams and Boon of Fate have one since D499, Arcane Ward, Tides of
+  Chaos and five TCE features since D503, Manifest Mind|TCE and Reanimated Companion|RHW (its Long Rest is untagged) since D507.
+- Uses a spell slot buys back (D507): 25 features in `SLOT_REFRESHES`, prose only, in four wordings: "unless you expend a … spell
+  slot", "restore your use of it by expending", "or expend a spell slot to create one", and Font of Inspiration and Wild Resurgence,
+  which name another feature's uses. XPHB, FRHoF and TCE Paladin capstones want exactly level 5, three Warlock features a Pact Magic slot.
+  Strixhaven Mascot has it too and is hidden (D200). Bought back with another pool, not a slot: Beguiling Magic (Bardic Inspiration).
 - Not a fixed count: Power Surge|XGE (store up to INT modifier, resets to one), Limited Wish|TCE (1d4 long rests),
-  Manifest Mind|TCE (two limits), Greater Divine Intervention|XPHB (2d4 long rests).
+  Greater Divine Intervention|XPHB (2d4 long rests).
 
 ## Untagged recharges and text-only senses (WM-1, D420)
 

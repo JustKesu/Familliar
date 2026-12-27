@@ -1,34 +1,26 @@
-# Report: one game evening played in the browser (27. 12. 2026)
+# Report: uses bought back with a spell slot (27. 12. 2026)
 
-Played in the built app with throwaway Playwright scripts outside the repo. DM at 1366 px: Ghast Gravecaller with a seeded AI summon, 3 Ghouls,
-2 Zombies, Troll and an NPC Evoker 7, five rounds (group saves, conditions with rounds, Undead Fortitude, Regeneration, summoner dying, NPC to 0 HP
-and back, reload mid-fight, End encounter). Player at 390 px: Life Cleric 5, Berserker 7, Fiend Warlock 9, Open Hand Monk 11, all built by
-`buildNpc`: attacks, casting, damage, Concentration, 0 HP, death saves, instant death, rests, new items, money, level up.
+The queue named 7 features without a counter. D503 had given five of them a box the same night; missing were Manifest Mind, Reanimated Companion
+(its report said it had a box, but RHW leaves that Long Rest untagged) and the buying back itself, for every feature that has it.
 
-Fixed (D506, no schema change):
-- Incapacitated, Paralyzed, Petrified, Stunned and Unconscious left Concentration running, on the sheet and on an NPC in a fight. `setConditions` ends it.
-- An NPC's Concentration was invisible in the fight and damage there skipped the D487 reminder. The row names the spell and offers the save.
-- The encounter list left out NPCs; a fight of NPCs only read "No monsters" beside its XP.
-- The Spells tab of a character without spells was a blank page; it says so now.
+Changed (D507, no schema change):
+- `src/calculation/slotRefresh.ts`: hand table `SLOT_REFRESHES`, 25 rows with the sentence each held text must contain, and `slotOffers`, which
+  picks the lowest slot left. `SlotRegain` in CharacterSheet.tsx draws the buttons on the row that holds the uses, in Actions and Features & Traits.
+- Manifest Mind is a two-limit feature (D405): conjuring once, casting from its space Proficiency Bonus times, both back on a Long Rest.
+- Reanimated Companion has a box.
+- `slotRefresh.test.ts` fails when the data gains a feature with such a sentence, a sentence changes, or a row has no counter.
 
-Found right by hand calculation: AC, HP, saves, spell DC and attack, upcast dice, Martial Arts and Deflect Attacks, rest recovery, HP on level up,
-fight XP and countdowns.
+Verified: typecheck, 4393 unit tests, validate-data, full e2e 1183 of 1183 (8 min in the cloud). New `e2e/slotRegain.spec.ts` (9 scenarios at
+1366, 390 and 360 px). Screenshots at 1366 and 390 px looked at.
 
-Slow at the table, not changed (the first three went to the user as proposals):
-- Desktop fight: the Damage / condition toolbar and Next turn scroll away, so hitting a creature low in the order means scrolling up and back.
-- A potion has no roll and no "use one": roll elsewhere, heal by hand, then Manage Inventory, past Add Items, to lower the quantity.
-- Phone: a spell in Actions has no Cast, so its slot is spent on the Spells tab after scrolling to its level.
-- Phone: the roll bubble covers the bottom of the list for 6 s and swallows taps there.
-- Great Weapon Master's extra damage is only in the damage breakdown, while Rage and Frenzy stand beside the attack (D505).
-- Relentless Endurance is not offered at 0 HP; Magical Cunning's box does not give the slots back.
+Rozhodnutí v kódu: the button appears only once a use is spent; it takes the lowest slot the text accepts, a higher one is ticked by hand;
+"level 5 spell slot" is read as exactly level 5; the unit test for counters reads only the rows' own features to stay fast.
 
-Verified: typecheck, 4387 unit tests, validate-data, full e2e 1174 of 1174 (9.5 min in the cloud).
+Not done, same idea with another pool: features bought back with Sorcery Points, Bardic Inspiration (Beguiling Magic) or other uses still need
+two clicks. They were not surveyed. Font of Magic's slot to Sorcery Points stays manual too.
 
-Rozhodnutí v kódu: the save in the fight rolls two d20 with War Caster or Eldritch Mind, because it is always a Concentration save; the sheet
-still only writes the line (D373). A deleted NPC stands in the encounter list as "(NPC deleted)", as in the setup.
-
-For the user to decide: the three proposals above. Still waiting: Wish as a Mystic Arcanum option for the Genie (recommended on); Human
-(Resourceful) and Heroic Inspiration on every Long Rest (D167; recommended on).
+For the user to decide: nothing new. Still waiting: proposals from the game evening (fight toolbar, potions, Cast in Actions on a phone); Wish as
+a Mystic Arcanum option for the Genie; Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).
 
 Still open from other tasks: party sheets of different levels in the XP bar, stat blocks for companions and summons, Dueling's +2 (D76), use boxes
 on phones 16 or 26 px (MN-1).

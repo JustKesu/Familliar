@@ -158,9 +158,9 @@ Pool na řádku rysu, který ho dává: `POOL_GRANTING_FEATURES` v `featureActio
 pool podle textu: `TEXT_POOL_FEATURES` (D416);
 maximum poolu podle úrovně podtřídy: `LEVEL_SCALED_USES` v `resources.ts` s volitelným `subclass` (D410,
 D416). Počet = modifikátor vlastnosti: `ABILITY_MODIFIER_USES` (D412). Počet = Proficiency Bonus: `PROFICIENCY_BONUS_USES` (D414; rasy
-`speciesTraitUses`). Obě tabulky se použijí jen, když text držené featury frázi obsahuje; od D415 dávají i řádek
-v Actions (`isTableCounted`). Pool podle úrovně třídy: `CLASS_LEVEL_POOLS` (D418, D503, 4 řádky).
-Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, D503). Skupina akce bez značky:
+`speciesTraitUses`). Obě platí, jen když text featury frázi obsahuje; od D415 dávají i řádek
+v Actions. Pool podle úrovně třídy: `CLASS_LEVEL_POOLS` (D418, D503, 4 řádky).
+Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, D503). Obnova za slot: `SLOT_REFRESHES` (D507). Skupina akce bez značky:
 `UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, D458). Smysl z textu:
 `OPTIONAL_FEATURE_TEXT_SENSES` v `grantedSenses.ts` (D420, Devil's Sight). Nový rys tohoto typu = řádek v tabulce.
 Předpoklady featů: `classPrereqInfoFor` (D413), zdatnosti z rysů a featů `featurePrerequisites`, `chosenFeatRefs`; volba vlastnosti `featAbilityLimits.ts` (D501).

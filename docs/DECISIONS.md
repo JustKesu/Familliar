@@ -6837,3 +6837,15 @@ i u NPC v souboji. Text pravidla: „Your Concentration is broken.“
 (b) Řádek NPC v souboji píše, na co se soustředí. Po zranění ukáže Constitution save s DC jako D487, hod a tlačítko na ukončení
 kouzla. War Caster a Eldritch Mind hází dvěma d20, protože tenhle save je vždycky na koncentraci. Kouzlo ukončuje DM.
 (c) Seznam soubojů jmenuje i NPC. Záložka Spells u postavy bez kouzel píše, že žádná nemá.
+
+## D507 — Obnova použití za kouzelný slot
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Mění konec D503 (d), doplňuje D405 a D458.
+(a) 25 schopností, kterým text dovoluje vrátit použití za slot, má po utracení na svém řádku v Actions i Features & Traits tlačítko
+„Regain: 1st slot“. Utratí slot a vrátí jedno použití. Nabízí nejnižší volný slot, který text připouští (Mantle of Majesty 3. a vyšší,
+paladinské schopnosti 20. úrovně přesně 5.). Vyšší slot si hráč může odkliknout ručně.
+(b) Pact Magic má vlastní tlačítko „Regain: Pact slot“. Hurl Through Hell, Beguiling Defenses a Clairvoyant Combatant berou jen ten.
+(c) Bardic Inspiration to má od Font of Inspiration, Wild Shape od Wild Resurgence a jen s nulou použití. Tlačítko je jen na řádku
+s políčky té schopnosti, ne u každé, která stejná použití utrácí. „Jednou za tah“ appka nehlídá.
+(d) Bez volného slotu je tlačítko šedé.
+(e) Manifest Mind má dvě počítadla: vyvolání (1) a kouzla z jeho místa (Proficiency Bonus). Reanimated Companion má políčko.

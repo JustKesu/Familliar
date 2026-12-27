@@ -37,7 +37,8 @@ import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeProficiencyBonus } from '../calculation/proficiencyBonus'
 import { resourceKeyFor, withLegacyPoolUses } from '../calculation/classPools'
 import { canSpendResource, freeCastResources, remainingUses, withFreeCastResources, withLegacyFreeCastUses } from '../calculation/freeCastResources'
-import { computeCharacterResources, shortRestLowersExhaustion, shortRestRecovery, subLimitKeys, type ResourceFeature } from '../calculation/resources'
+import { computeCharacterResources, shortRestLowersExhaustion, shortRestRecovery, subLimitKey, subLimitKeys, type ResourceFeature } from '../calculation/resources'
+import { slotOffers, slotRefreshes, type SlotOffer } from '../calculation/slotRefresh'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
 import { computeSavingThrows, deathSaveMode, deathSaveProficiency, deathSaveRegainsFrom, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
@@ -702,6 +703,30 @@ function FeatureUses({
 	)
 }
 
+/** D507: spends a spell slot to give one use of the feature back, one button per slot pool that can pay. */
+function SlotRegain({ name, lowest, offers, onRegain }: { name: string; lowest: string; offers: SlotOffer[]; onRegain: (offer: SlotOffer) => void }): ReactNode {
+	return (
+		<span className="sheet__slot-regain" role="group" aria-label={`Regain ${name}`}>
+			{offers.map((offer) => {
+				const slot = offer.pool === 'pact' ? 'Pact Magic slot' : `${ordinalLevel(offer.level)}-level spell slot`
+				return (
+					<button
+						key={offer.pool}
+						type="button"
+						className="btn--accent-outline sheet__slot-regain-button"
+						aria-label={`Regain a use of ${name} with a ${slot}`}
+						disabled={offer.empty}
+						title={offer.empty ? (offer.pool === 'pact' ? 'No Pact Magic slots left' : `No ${lowest} spell slots left`) : `Spends a ${slot}`}
+						onClick={() => onRegain(offer)}
+					>
+						{offer.pool === 'pact' ? 'Regain: Pact slot' : `Regain: ${offer.empty ? lowest : ordinalLevel(offer.level)} slot`}
+					</button>
+				)
+			})}
+		</span>
+	)
+}
+
 /** One collapsible Actions-group row (D182): ▸ name source … uses, the full text below when open. Open state is this row's own UI state (D116). */
 /** D313: Breath Weapon's range, save and damage, in the formats a spell row uses. */
 function BreathWeaponCells({ breathWeapon, onRoll }: { breathWeapon: BreathWeapon; onRoll: (report: RollReport) => void }): ReactNode {
@@ -837,6 +862,7 @@ function ActionsSection({
 	ammoFor,
 	onSpendAmmo,
 	portentRolls,
+	slotRegainFor,
 	multiclass = false,
 }: {
 	attacks: WeaponAttack[]
@@ -868,6 +894,8 @@ function ActionsSection({
 	onSpendAmmo?: (entry: AmmoEntry) => void
 	/** D459: the Portent row shows its rolls instead of use boxes. */
 	portentRolls: ReactNode
+	/** D507: the buttons that buy a spent use back with a spell slot, or null. */
+	slotRegainFor: (featureName: string, resourceName: string) => ReactNode
 	/** D325: a pick's provenance names its class. */
 	multiclass?: boolean
 }): ReactNode {
@@ -967,13 +995,16 @@ function ActionsSection({
 											}
 											uses={
 												feature.name === PORTENT ? portentRolls : (
-													<FeatureUses
-														resourceName={feature.resourceName}
-														resourceMaxima={resourceMaxima}
-														resourceUses={resourceUses}
-														resourceRecharge={resourceRecharge}
-														onSpendResource={onSpendResource}
-													/>
+													<>
+														<FeatureUses
+															resourceName={feature.resourceName}
+															resourceMaxima={resourceMaxima}
+															resourceUses={resourceUses}
+															resourceRecharge={resourceRecharge}
+															onSpendResource={onSpendResource}
+														/>
+														{slotRegainFor(feature.name, feature.resourceName)}
+													</>
 												)
 											}
 										>
@@ -1440,6 +1471,7 @@ function FeaturesSection({
 	resourceUses,
 	resolverData,
 	portentRolls,
+	slotRegainFor,
 	onRoll,
 	onSpendResource,
 	onManageFeats,
@@ -1451,6 +1483,7 @@ function FeaturesSection({
 	resourceUses: Record<string, number>
 	resolverData: ResolverData
 	portentRolls: ReactNode
+	slotRegainFor: (featureName: string, resourceName: string) => ReactNode
 	onRoll: (report: RollReport) => void
 	onSpendResource?: (name: string, delta: number) => void
 	onManageFeats?: () => void
@@ -1474,13 +1507,16 @@ function FeaturesSection({
 								cells={row.value && <FeatureValueCell name={row.name} value={row.value} onRoll={onRoll} />}
 								uses={
 									row.name === PORTENT ? portentRolls : row.resourceName !== null && (
-										<FeatureUses
-											resourceName={row.resourceName}
-											resourceMaxima={resourceMaxima}
-											resourceUses={resourceUses}
-											resourceRecharge={resourceRecharge}
-											onSpendResource={onSpendResource}
-										/>
+										<>
+											<FeatureUses
+												resourceName={row.resourceName}
+												resourceMaxima={resourceMaxima}
+												resourceUses={resourceUses}
+												resourceRecharge={resourceRecharge}
+												onSpendResource={onSpendResource}
+											/>
+											{slotRegainFor(row.name, row.resourceName)}
+										</>
 									)
 								}
 								below={
@@ -2894,6 +2930,30 @@ function CharacterSheetBody({
 		resourceMaxima,
 		itemSpells,
 	})
+	/* D507: only the row that holds the uses offers it, not every feature that spends the same pool. */
+	const refreshes = slotRefreshes(resourceFeatures)
+	function slotRegainFor(featureName: string, resourceName: string): ReactNode {
+		const refresh = refreshes.get(featureName)
+		if (!refresh || !onEditResourceUses || !onEditSpentSpellSlots) return null
+		const key = refresh.limit ? subLimitKey(resourceName, refresh.limit) : resourceName
+		const max = resourceMaxima.get(key)
+		const spent = resourceUses[key] ?? 0
+		if (max === undefined || spent <= 0 || (refresh.onlyWhenEmpty && spent < max)) return null
+		const offers = slotOffers(refresh, slotMaxima, spentSpellSlots)
+		if (offers.length === 0) return null
+		return (
+			<SlotRegain
+				name={featureName}
+				lowest={`${ordinalLevel(refresh.level)}${refresh.exact || refresh.level === 1 ? '' : '+'}`}
+				offers={offers}
+				onRegain={(offer) => {
+					if (offer.pool === 'pact') spendPactSlot(slotMaxima.pact, 1)
+					else spendOrdinarySlot(offer.level, slotMaxima.ordinary[offer.level - 1], 1)
+					spendResource(key, -1)
+				}}
+			/>
+		)
+	}
 	/* D189/D326: CAST spends one slot of the pool the button names and starts concentration. */
 	function castSpell(row: SpellsTabActionRow, section: SpellsTabActionSection, pool: CastPool): void {
 		const level = typeof section.key === 'number' ? section.key : 0
@@ -3678,6 +3738,7 @@ function CharacterSheetBody({
 				resourceUses={resourceUses}
 				resolverData={resolverData}
 				portentRolls={portentRolls}
+				slotRegainFor={slotRegainFor}
 				onRoll={recordRoll}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
 				onManageFeats={onAddManualFeat && onRemoveManualFeat ? () => setDrawer({ kind: 'manageFeats' }) : undefined}
@@ -3769,6 +3830,7 @@ function CharacterSheetBody({
 				onOpenAttacksPerAction={() => setDrawer({ kind: 'attacksPerAction' })}
 				onChooseAttackAbility={onEditInventory ? chooseAttackAbility : undefined}
 				portentRolls={portentRolls}
+				slotRegainFor={slotRegainFor}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
 				ammoFor={(ammoType) => ammoEntriesFor(ammoType, character.inventory ?? [], itemRefs ?? [])}
 				onSpendAmmo={onEditInventory ? spendAmmoEntry : undefined}

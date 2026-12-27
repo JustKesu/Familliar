@@ -1853,6 +1853,20 @@ label.wizard__field {
   background: var(--accent);
 }
 
+.sheet__slot-regain {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sheet__slot-regain-button {
+  padding: 3px 8px;
+  border-width: 1px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .sheet__use-counter {
   display: inline-flex;
   align-items: center;
@@ -5441,6 +5455,10 @@ details.beast > .beast__body {
   .sheet__spell-use {
     order: 1;
     flex: none;
+  }
+
+  .sheet__slot-regain-button {
+    min-height: 36px;
   }
 
   .sheet__spell-cast {
