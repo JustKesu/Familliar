@@ -10,8 +10,9 @@ Changed (D525):
 
 No numbers and no saved data changed, schemas stay at 85 and 9. DATA.md lists which spells reach which attacks.
 
-Verified: typecheck, validate-data, unit tests, full e2e on 4 workers. New scenario in `e2e/spellAtSlot.spec.ts` at 1280 and 390 px,
-screenshots looked at in both.
+Verified: typecheck, validate-data, unit tests, full e2e on 4 workers (two old expectations of Eldritch Blast's exact note updated and passing). After
+merging the parallel D523: typecheck, validate-data, unit tests and the e2e files both changes touch. New scenario in
+`e2e/spellAtSlot.spec.ts` at 1280 and 390 px, screenshots looked at in both.
 
 Rozhodnutí v kódu:
 - All of D525 was chosen by Claude, the user can revert it.
@@ -21,5 +22,7 @@ Rozhodnutí v kódu:
 Left as it is:
 - Bestow Curse also adds 1d8 to a damaging spell without an attack roll (Fireball); save-only rows do not say so.
 - The Spells tab has no reminder, the same as D524.
+- From D523, still open: items that give attackers Disadvantage against their bearer are not named at Armour Class; attacks of a Wild
+  Shape form carry neither the ring's note nor this one. Passive Perception +5 waits on the user (D521).
 
 Manual browser check for the user: none needed.

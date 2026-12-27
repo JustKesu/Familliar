@@ -37,15 +37,17 @@ export interface SpellRiders {
 	improvedElementalFury: boolean
 	/** The Warlock level behind Eldritch Spear, null without the invocation. Counted for Eldritch Blast only, like Agonizing Blast (D372). */
 	eldritchSpear: number | null
+	/** D523: what magic items add to every attack roll, spells included. */
+	attackNotes: readonly string[]
 }
 
-export const NO_SPELL_RIDERS: SpellRiders = { affinity: null, discipleOfLife: false, supremeHealing: false, empoweredEvocation: null, alchemicalSavant: null, guidedPrecision: null, arcaneFirearm: false, radiantSoul: null, enhancedBond: false, foeSlayer: false, spellSniper: false, telekinetic: false, improvedIllusions: false, channeler: false, improvedElementalFury: false, eldritchSpear: null }
+export const NO_SPELL_RIDERS: SpellRiders = { affinity: null, discipleOfLife: false, supremeHealing: false, empoweredEvocation: null, alchemicalSavant: null, guidedPrecision: null, arcaneFirearm: false, radiantSoul: null, enhancedBond: false, foeSlayer: false, spellSniper: false, telekinetic: false, improvedIllusions: false, channeler: false, improvedElementalFury: false, eldritchSpear: null, attackNotes: [] }
 
 export function spellRiders(
 	features: readonly { name: string; kind: string }[],
 	casters: readonly { className: string; abilityModifier?: number | undefined; potentSpellcasting?: true }[],
 	affinity: SpellDamageAffinity | null,
-	held: { feats: readonly { name: string }[]; invocations: readonly { name: string }[]; warlockLevel: number } = { feats: [], invocations: [], warlockLevel: 0 },
+	held: { feats: readonly { name: string }[]; invocations: readonly { name: string }[]; warlockLevel: number; attackNotes?: readonly string[] } = { feats: [], invocations: [], warlockLevel: 0 },
 ): SpellRiders {
 	const has = (name: string) => features.some((feature) => feature.kind === 'subclass' && feature.name === name)
 	const hasClassFeature = (name: string) => features.some((feature) => feature.kind === 'class' && feature.name === name)
@@ -69,6 +71,7 @@ export function spellRiders(
 		channeler: has('Channeler'),
 		improvedElementalFury: hasClassFeature('Improved Elemental Fury') && casters.some((entry) => entry.className === 'Druid' && entry.potentSpellcasting === true),
 		eldritchSpear: held.warlockLevel > 0 && held.invocations.some((invocation) => invocation.name === 'Eldritch Spear') ? held.warlockLevel : null,
+		attackNotes: held.attackNotes ?? [],
 	}
 }
 
@@ -107,7 +110,7 @@ function castWith(entry: SheetSpellEntry, className: string): boolean {
 
 /** `slotLevel` is the slot a CAST row spends; null for a cantrip, a free cast or a use. */
 export function riderNotes(entry: SheetSpellEntry, detail: SpellDetail, riders: SpellRiders, slotLevel: number | null): string[] {
-	const notes: string[] = []
+	const notes: string[] = rollsSpellAttack(detail) ? [...riders.attackNotes] : []
 	const affinity = affinityNote(detail, riders.affinity)
 	if (affinity) notes.push(affinity)
 

@@ -125,6 +125,11 @@ describe('custom item spells: rows and numbers', () => {
 		expect(itemSpellActionRows(spells, 3)).toEqual([expect.objectContaining({ damage: ['10d6'], save: expect.objectContaining({ dc: 15 }), origin: 'Staff' })])
 	})
 
+	it('an item spell that rolls an attack takes the note of a worn item, one with a save does not (D523)', () => {
+		const spells = itemSpells(itemSpellGrants([item('Rod', [spell('Fire Bolt', { caster: { kind: 'fixed', attackBonus: 7 } }), spell('Fireball', { caster: { kind: 'fixed', saveDc: 15 } })])]), DETAILS, noOwn)
+		expect(itemSpellActionRows(spells, 3, false, null, ['Advantage']).map((row) => row.notes ?? null)).toEqual(['Advantage', null])
+	})
+
 	it('a cantrip is an At will row in Cantrips; an empty needed field is a reason, not a number', () => {
 		const withBonus = itemSpells(itemSpellGrants([item('Rod', [spell('Fire Bolt', { caster: { kind: 'fixed', attackBonus: 7 } })])]), DETAILS, noOwn)
 		const sections = spellsTabActionSections({ entries: [], details: DETAILS, ordinarySlots: NO_SLOTS, pact: null, resourceMaxima: new Map(), itemSpells: withBonus })

@@ -224,6 +224,8 @@ export interface ItemRef {
 	itemNotes?: ItemNote[]
 	/** What the item gives Advantage on saving throws against, beyond conditions: "spells". */
 	saveAdvantage?: string
+	/** D523: the creatures the item gives Advantage on every attack roll against: "Elementals". */
+	attackAdvantage?: string
 	/** R14b (items.json has no `vulnerable`, and its one `conditionImmune` item works only while its charge lasts, so that field is not read). */
 	vulnerable?: string[]
 	conditionImmune?: string[]

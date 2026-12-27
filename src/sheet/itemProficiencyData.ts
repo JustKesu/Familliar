@@ -61,6 +61,15 @@ export function itemSaveAdvantageLines(inventory: readonly CharacterInventoryIte
 	return [...new Set(resolvedWithLabel(inventory, itemRefs).flatMap(({ item, ref, label, withheldReason }) => (ref.saveAdvantage && withheldReason === undefined && !isPutAway(item, ref) ? [`Advantage on saving throws against ${ref.saveAdvantage} (${label})`] : [])))]
 }
 
+/** D523: one note per kind of creature, for every attack roll of the character; two rings against the same kind share it. Short, since it stands on every attack row. */
+export function itemAttackAdvantageNotes(inventory: readonly CharacterInventoryItem[], itemRefs: readonly ItemRef[]): string[] {
+	const sources = new Map<string, Set<string>>()
+	for (const { ref, withheldReason } of resolvedWithLabel(inventory, itemRefs)) {
+		if (ref.attackAdvantage && withheldReason === undefined) sources.set(ref.attackAdvantage, (sources.get(ref.attackAdvantage) ?? new Set()).add(ref.name.replace(/ \([^)]*\)$/, '')))
+	}
+	return [...sources].map(([against, names]) => `Advantage against ${against} (${[...names].join(', ')})`)
+}
+
 /** "Advantage on saving throws against Charmed, Frightened (Ring of X)" — one line per item, applied grants only. Text only, no roll changes. */
 export function conditionAdvantageLines(grants: readonly ItemConditionGrant[]): string[] {
 	const bySource = new Map<string, Set<string>>()

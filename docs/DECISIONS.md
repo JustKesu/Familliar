@@ -7013,6 +7013,15 @@ Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D361 a D520
 (c) Kouzlo mění jen útoky nablízko, řádek proto nemá dosah hodu.
 (d) Odhad CR a souboje s ním počítá jako s trvale seslaným, i s Extra Attack a s Booming Blade.
 
+## D523 — Předměty s výhodou na útoky
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D482, D518 a D521. Čísla ani hod se nemění, výhoda se jen píše.
+(a) Stálou výhodu na útoky dávají v datech jen čtyři Ring of Elemental Command, a to proti elementálům.
+(b) S naladěným prstenem má poznámku „Advantage against Elementals (Ring of Elemental Command)“ každý útok: zbraně, Unarmed Strike, útoky
+podtříd i kouzla s hodem na útok, na záložce Actions i Spells. Dva prsteny ji píšou jednou. Kouzla se savem ji nemají.
+(c) Bez poznámky zůstává, co stojí charge nebo reakci nebo platí jen chvíli: Blood Fury Tattoo, Sword of Answering, Planecaller's Codex,
+Candle of Invocation, Deck of Many Things, Luba's Tarokka of Souls.
+
 ## D524 — Útok připomíná připravená kouzla, která ho posilují
 
 Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D505 a D522, drží se D76.

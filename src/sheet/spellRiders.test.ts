@@ -17,6 +17,12 @@ const granted = (className: string) => ({ chosen: false, classOrigins: [], subcl
 const notes = (name: string, riders: Partial<SpellRiders>, slot: number | null = null, entry = picked('Wizard'), source = 'XPHB') => riderNotes(entry, findSpellDetail(details, name, source)!, { ...NO_SPELL_RIDERS, ...riders }, slot)
 
 describe('riderNotes (D479)', () => {
+	it('what an item adds to attack rolls stands at spells that roll one, not at saves or weapon attacks (D523)', () => {
+		const riders = { attackNotes: ['Advantage'] }
+		expect(notes('Fire Bolt', riders)).toEqual(['Advantage'])
+		expect(notes('Fireball', riders, 3)).toEqual([])
+		expect(notes('True Strike', riders)).toEqual([])
+	})
 	it('Disciple of Life: 2 plus the slot level, only from a slot and only on healing done when cast', () => {
 		expect(notes('Cure Wounds', { discipleOfLife: true }, 3)).toEqual(['+5 HP to each creature healed this turn (Disciple of Life)'])
 		expect(notes('Cure Wounds', { discipleOfLife: true })).toEqual([])
