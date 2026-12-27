@@ -2581,3 +2581,7 @@ every spell a feature names beside how the sheet holds it, `investigate-feature-
 - Growing dice in a table column: Sneak Attack, Rage Damage, Bardic Die, Martial Arts, both Energy Die Sizes. Everything else is prose, and the later
   step is often in another feature (Stalker's Flurry raises Dread Ambusher, Great Stature raises Giant's Might)
 - Already right: choices of skills, tools and languages, fighting styles, always-prepared lists
+
+"Drop to 1 Hit Point instead" (D508): exactly four records say it, Relentless Endurance (Orc), Undying Sentinel, Boon of Recovery and Gift of
+the Protectors. The tag strips to "1 Hit Points". Relentless Rage and Strength of the Grave (inside Power of Shadow) say "Hit Points instead
+change to a number" after a saving throw. `survivalTraits.test.ts` fails when a fifth record appears.

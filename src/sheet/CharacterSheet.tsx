@@ -29,6 +29,7 @@ import { characterFeats, type FeatEffectEntry } from '../calculation/featEffects
 import { featureSpeedAdjustments, featureSpeedModes } from '../calculation/featureSpeed'
 import { missingFeatSubChoices } from './featSubChoices'
 import { computeHitDicePool, hitDiceKey, type ClassHitDie, type HitDiceEntry } from '../calculation/hitDice'
+import { survivalOptions, type SurvivalOption } from '../hitPoints/survivalTraits'
 import { deathSavesAfterHitPointChange, describeDeathSaveRoll, type DeathSaveRollResult } from '../hitPoints/deathSaves'
 import { applyHealing, grantTemporaryHitPoints } from '../hitPoints/damageHealing'
 import { computeMaxHitPoints } from '../calculation/maxHitPoints'
@@ -38,7 +39,7 @@ import { computeProficiencyBonus } from '../calculation/proficiencyBonus'
 import { resourceKeyFor, withLegacyPoolUses } from '../calculation/classPools'
 import { canSpendResource, freeCastResources, remainingUses, withFreeCastResources, withLegacyFreeCastUses } from '../calculation/freeCastResources'
 import { computeCharacterResources, shortRestLowersExhaustion, shortRestRecovery, subLimitKey, subLimitKeys, type ResourceFeature } from '../calculation/resources'
-import { slotOffers, slotRefreshes, type SlotOffer } from '../calculation/slotRefresh'
+import { magicalCunningSlots, slotOffers, slotRefreshes, type SlotOffer } from '../calculation/slotRefresh'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { toolsHeldElsewhere, type ProficiencyCategory } from '../calculation/proficiencies'
 import { computeSavingThrows, deathSaveMode, deathSaveProficiency, deathSaveRegainsFrom, type ClassSavingThrowProficiencies, type SavingThrowValue } from '../calculation/savingThrows'
@@ -105,6 +106,7 @@ import { activeArmorModel, ARMOR_MODEL_NOT_CHOSEN, ARMOR_NOT_WORN, armorModelSpe
 import { hasLand, LAND_NOT_CHOSEN } from '../land/land'
 import { AFFINITY_NOT_CHOSEN, AFFINITY_SWAP_LEVEL, affinitySwapFor, hasDivineSoul, isDivineSoulClass } from '../divineSoul/divineSoul'
 import { ConcentrationReminder } from './ConcentrationReminder'
+import { SurvivalReminder } from './SurvivalReminder'
 import { concentrationSaveAdvantageLines } from './concentrationSaveAdvantages'
 import { loadGrantedSenses, type GrantedSense } from './grantedSenses'
 import { combineSenseEntries, SensesList } from './SensesList'
@@ -2137,7 +2139,7 @@ function CharacterSheetBody({
 		if (filled) onEditSpellbooks(filled)
 	}, [character, spellDetails, onEditSpellbooks])
 	/** D487: the last damage taken while concentrating; one use only, never stored. */
-	const [concentrationHit, setConcentrationHit] = useState<{ characterId: string; spell: string; damage: number } | null>(null)
+	const [concentrationHit, setConcentrationHit] = useState<{ characterId: string; spell: string; source: string | undefined; damage: number; dropped: boolean } | null>(null)
 	const [dismissedSavantNotices, setDismissedSavantNotices] = useState(() => loadSettings().dismissedSavantNotices)
 
 	useEffect(() => {
@@ -2933,6 +2935,7 @@ function CharacterSheetBody({
 	/* D507: only the row that holds the uses offers it, not every feature that spends the same pool. */
 	const refreshes = slotRefreshes(resourceFeatures)
 	function slotRegainFor(featureName: string, resourceName: string): ReactNode {
+		if (featureName === 'Magical Cunning') return magicalCunningButton(resourceName)
 		const refresh = refreshes.get(featureName)
 		if (!refresh || !onEditResourceUses || !onEditSpentSpellSlots) return null
 		const key = refresh.limit ? subLimitKey(resourceName, refresh.limit) : resourceName
@@ -2952,6 +2955,24 @@ function CharacterSheetBody({
 					spendResource(key, -1)
 				}}
 			/>
+		)
+	}
+	/* D508: the rite is one click, the slots and its use together; two writes for the reason given at spendHitDie. */
+	function magicalCunningButton(resourceName: string): ReactNode {
+		const max = resourceMaxima.get(resourceName)
+		const slots = magicalCunningSlots(resourceFeatures, slotMaxima.pact, Math.min(spentSpellSlots.pact ?? 0, slotMaxima.pact))
+		if (!onEditResourceUses || !onEditSpentSpellSlots || max === undefined || (resourceUses[resourceName] ?? 0) >= max || slots === 0) return null
+		return (
+			<button
+				type="button"
+				className="btn--accent-outline sheet__slot-regain-button"
+				onClick={() => {
+					onEditSpentSpellSlots({ ...spentSpellSlots, pact: Math.min(spentSpellSlots.pact ?? 0, slotMaxima.pact) - slots })
+					spendResource(resourceName, 1)
+				}}
+			>
+				Regain {slots} Pact slot{slots === 1 ? '' : 's'}
+			</button>
 		)
 	}
 	/* D189/D326: CAST spends one slot of the pool the button names and starts concentration. */
@@ -3156,7 +3177,24 @@ function CharacterSheetBody({
 		deathSaveMode: deathSaveMode(saveAdvantages),
 		onEditHitPoints,
 		onDeathSaveRolled: recordDeathSaveRoll,
-		onDamaged: (damage) => setConcentrationHit(concentratingOn !== null ? { characterId: character.id, spell: concentratingOn.name, damage } : null),
+		onDamaged: (damage) => 
+			setConcentrationHit(
+				concentratingOn !== null
+					? { characterId: character.id, spell: concentratingOn.name, source: concentratingOn.source, damage, dropped: damage >= (currentHp ?? 0) + (character.play?.temporaryHitPoints ?? 0) }
+					: null,
+			),
+	}
+
+	/* D508: only right after the drop; a recorded death save means the player let it happen. */
+	const survival =
+		currentHp === 0 && character.play?.deathSaves === undefined && onEditHitPoints && onEditResourceUses && maxHitPoints.status === 'known'
+			? survivalOptions([...resourceFeatures, ...speciesTraits], character.classes, maxHitPoints.value).filter(({ name }) => (resourceUses[name] ?? 0) < (resourceMaxima.get(name) ?? 0))
+			: []
+	function stayUp({ name, hitPoints }: SurvivalOption): void {
+		onEditHitPoints?.({ currentHp: hitPoints, maxHpOverride: character.maxHpOverride, temporaryHitPoints: character.play?.temporaryHitPoints, deathSaves: undefined })
+		spendResource(name, 1)
+		// The character never was at 0, so the spell that hit ended (D469) is back and its save is due (D487).
+		if (concentrationHit?.dropped && concentrationHit.characterId === character.id) onEditConcentration?.({ name: concentrationHit.spell, source: concentrationHit.source })
 	}
 
 	const headerProps: SheetHeaderProps = {
@@ -3297,6 +3335,7 @@ function CharacterSheetBody({
 					}
 				/>
 			)}
+			{survival.length > 0 && <SurvivalReminder options={survival} onUse={stayUp} />}
 			{/* D487: at 0 hit points the spell has already ended (D469), so there is no save to remind of. */}
 			{concentrationHit !== null && concentratingOn !== null && concentrationHit.characterId === character.id && concentrationHit.spell === concentratingOn.name && (
 				<ConcentrationReminder

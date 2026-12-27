@@ -65,8 +65,9 @@ sekce Spellbook (`ManageSpellsPanel.tsx` `ClassSpellsManager` prop `spellbook`).
 Upozornění na nepřipravená Savant kouzla na Spells tabu (D426, `unpreparedSavantSpells` v `manageSpellsData.ts`).
 Od D454 `ALSO_CASTABLE_WITH_SLOT` má řádek Wizard (Mastery / Signature CAST + upcast).
 
-Připomenutí Concentration po zranění (D487): `ConcentrationReminder.tsx` pod hlavičkou sheetu, spouští `onDamaged` v `HitPoints.tsx`;
+Připomenutí Concentration po zranění (D487): `ConcentrationReminder.tsx`, spouští `onDamaged` v `HitPoints.tsx`;
 u NPC v boji `ConcentrationOptions` (`EncounterRun.tsx`). Incapacitated ji ruší v `setConditions` (D506).
+0 HP: `survivalTraits.ts` (D508).
 
 ### Armor model Armorera (D486)
 `Character.play.armorModel` (`ARMOR_MODELS`), `src/armorer/armorModel.ts`: zbraň modelu jako `HeldWeapon` do `computeWeaponAttacks`,

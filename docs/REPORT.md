@@ -1,23 +1,21 @@
-# Report: uses bought back with a spell slot (27. 12. 2026)
+# Report: small delays at the table removed (27. 12. 2026)
 
-The queue named 7 features without a counter. D503 had given five of them a box the same night; missing were Manifest Mind, Reanimated Companion
-(its report said it had a box, but RHW leaves that Long Rest untagged) and the buying back itself, for every feature that has it.
+Source: the "Slow at the table" list of the game evening (commit 6542978). Its first three items wait on the user and were left alone.
 
-Changed (D507, no schema change):
-- `src/calculation/slotRefresh.ts`: hand table `SLOT_REFRESHES`, 25 rows with the sentence each held text must contain, and `slotOffers`, which
-  picks the lowest slot left. `SlotRegain` in CharacterSheet.tsx draws the buttons on the row that holds the uses, in Actions and Features & Traits.
-- Manifest Mind is a two-limit feature (D405): conjuring once, casting from its space Proficiency Bonus times, both back on a Long Rest.
-- Reanimated Companion has a box.
-- `slotRefresh.test.ts` fails when the data gains a feature with such a sentence, a sentence changes, or a row has no counter.
+Changed (D508, no schema change):
+- At 0 HP the sheet offers Relentless Endurance, Undying Sentinel, Boon of Recovery or Gift of the Protectors under the header
+  (`src/hitPoints/survivalTraits.ts`, `SurvivalReminder.tsx`). One click sets HP, spends the use and restores the Concentration that hit ended.
+- Magical Cunning's row has "Regain N Pact slots", which gives the slots and ticks the use (`magicalCunningSlots`).
+- Great Weapon Master is named in the notes of Heavy weapons, beside Rage and Frenzy. The number is unchanged (D76).
+- The roll bubble on a phone is two lines high instead of three, and a tap anywhere on it closes it. The 6 s stay (D165).
 
-Verified: typecheck, 4393 unit tests, validate-data, full e2e 1183 of 1183 (8 min in the cloud). New `e2e/slotRegain.spec.ts` (9 scenarios at
-1366, 390 and 360 px). Screenshots at 1366 and 390 px looked at.
+Verified: typecheck, 4400 unit tests, validate-data, full e2e 1190 of 1190 (7.5 min in the cloud, 4 workers). New `e2e/tableDelays.spec.ts` (7 scenarios at 1366, 390 and 360 px). Screenshots at 1366, 390 and 360 px looked at.
 
-Rozhodnutí v kódu: the button appears only once a use is spent; it takes the lowest slot the text accepts, a higher one is ticked by hand;
-"level 5 spell slot" is read as exactly level 5; the unit test for counters reads only the rows' own features to stay fast.
+Rozhodnutí v kódu: the offer disappears after the first death save and never shows with an outright death; it takes the place of the
+Concentration reminder; a tap on the bubble closes it and does not reach the list, so nobody spends something unseen.
 
-Not done, same idea with another pool: features bought back with Sorcery Points, Bardic Inspiration (Beguiling Magic) or other uses still need
-two clicks. They were not surveyed. Font of Magic's slot to Sorcery Points stays manual too.
+Not done: Relentless Rage and Strength of the Grave (need a save), the same offer for an NPC inside a DM fight, Arcane Recovery and Natural
+Recovery (the player picks which slots return, still by hand).
 
 For the user to decide: nothing new. Still waiting: proposals from the game evening (fight toolbar, potions, Cast in Actions on a phone); Wish as
 a Mystic Arcanum option for the Genie; Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).

@@ -85,3 +85,13 @@ export function slotOffers(
 	if (maxima.pact > 0 && accepts(maxima.pactSlotLevel)) offers.push({ pool: 'pact', level: maxima.pactSlotLevel, empty: maxima.pact - (spent.pact ?? 0) <= 0 })
 	return offers
 }
+
+const MAGICAL_CUNNING = /\bregain expended Pact Magic spell slots but no more than a number equal to half your maximum \(round up\)/i
+const ELDRITCH_MASTER = /\bwhen you use your Magical Cunning feature, you regain all your expended Pact Magic spell slots\b/i
+
+/** D508: how many Pact Magic slots Magical Cunning gives back now; 0 without the feature or with none spent. */
+export function magicalCunningSlots(features: readonly ResourceFeature[], maximum: number, spent: number): number {
+	const says = (name: string, sentence: RegExp) => features.some((feature) => feature.name === name && sentence.test(plainText(feature.entries).join(' ')))
+	if (!says('Magical Cunning', MAGICAL_CUNNING)) return 0
+	return Math.min(spent, says('Eldritch Master', ELDRITCH_MASTER) ? maximum : Math.ceil(maximum / 2))
+}

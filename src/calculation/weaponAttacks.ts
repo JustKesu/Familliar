@@ -526,6 +526,8 @@ export function computeWeaponAttacks(
 			damage.breakdown.push({ source: 'Lifedrinker', amount: 0, note: `+ ${LIFEDRINKER_DAMAGE}, once per turn — not in the average` })
 		}
 		const heavy = heavyNote(weapon, scores)
+		// D508: beside the attack like Rage (D505), because the breakdown is one click too far at the table.
+		const masterNotes = greatWeaponMaster && hasProperty(weapon, HEAVY) && proficiencyBonus.status === 'known' ? [`Great Weapon Master: +${proficiencyBonus.value} damage (Attack action on your turn, not included)`] : []
 		const offNotes = isMonkWeapon(weapon, kenseiWeapons) ? martialArtsOffNotes : []
 		return {
 			key,
@@ -534,7 +536,7 @@ export function computeWeaponAttacks(
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),
 			damage: scoresUnknown ? unknown(scoresUnknown) : noDice ? unknown(noDice) : known(damage, damage.breakdown),
-			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...riderNotes({ unarmed: false, melee: weapon.typeCode === MELEE_TYPE_CODE, ranged: weapon.typeCode === RANGED_TYPE_CODE, finesse: hasProperty(weapon, FINESSE), strength: using === 'strength' }), ...(noDice ? [noDice] : [])],
+			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...riderNotes({ unarmed: false, melee: weapon.typeCode === MELEE_TYPE_CODE, ranged: weapon.typeCode === RANGED_TYPE_CODE, finesse: hasProperty(weapon, FINESSE), strength: using === 'strength' }), ...masterNotes, ...(noDice ? [noDice] : [])],
 			abilityChoice: row.noAbilityChoice ? null : choice,
 			...(weapon.ammoType !== undefined ? { ammoType: weapon.ammoType } : {}),
 		}

@@ -57,7 +57,8 @@ export function RollToast({ showRef }: { showRef: MutableRefObject<((report: Rol
 	return (
 		<div className="roll-toast-region" aria-live="polite">
 			{report && (
-				<div className="roll-toast">
+				// D508: a tap anywhere closes it, because on a phone it lies over the list.
+				<div className="roll-toast" onClick={() => setReport(null)}>
 					<button type="button" className="roll-toast__close" aria-label="Close roll result" onClick={() => setReport(null)}>
 						×
 					</button>

@@ -6849,3 +6849,15 @@ paladinské schopnosti 20. úrovně přesně 5.). Vyšší slot si hráč může
 s políčky té schopnosti, ne u každé, která stejná použití utrácí. „Jednou za tah“ appka nehlídá.
 (d) Bez volného slotu je tlačítko šedé.
 (e) Manifest Mind má dvě počítadla: vyvolání (1) a kouzla z jeho místa (Proficiency Bonus). Reanimated Companion má políčko.
+
+## D508 — Drobná zdržení u stolu
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D165, D469, D487, D505 a D507.
+(a) Po pádu na 0 HP nabídne sheet pod hlavičkou schopnost, která postavu nechá stát: Relentless Endurance (1 HP), Undying Sentinel
+(1 + trojnásobek úrovně Paladina), Boon of Recovery (1 + půlka maxima), Gift of the Protectors (1 HP). Klik nastaví HP, utratí použití a
+vrátí koncentraci, kterou ten zásah ukončil, i s připomínkou záchrany. Po prvním death save nebo při okamžité smrti se nenabízí.
+(b) Relentless Rage, Strength of the Grave, Soul of Artifice a Ancient Might se nenabízejí: chtějí záchranu, předmět nebo stav, který
+appka nesleduje. V souboji DM se nenabízí nic, NPC to má na svém sheetu.
+(c) Magical Cunning má tlačítko „Regain 2 Pact slots“: vrátí půlku maxima nahoru (od Eldritch Master všechny) a odškrtne použití.
+(d) Great Weapon Master stojí v poznámce u Heavy zbraní jako Rage. Do čísla se nepočítá (D76).
+(e) Bublina s hodem má na mobilu dva řádky místo tří a zavře ji klepnutí kamkoli na ni.

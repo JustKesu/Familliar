@@ -171,6 +171,8 @@ describe('D494 armour, shields and weapons against their own rules', () => {
 		const damage = (name: string) => { const result = named(attacks, name).damage; return result.status === 'known' ? result : null }
 		expect(damage('Greatsword')?.value.modifier).toBe(0)
 		expect(damage('Greatsword')?.breakdown.find((row) => row.source === 'Great Weapon Master')?.note).toMatch(/considered \(\+3\)/)
+		const masterNote = 'Great Weapon Master: +3 damage (Attack action on your turn, not included)'
+		expect(['Greatsword', 'Longsword'].map((name) => named(attacks, name).notes.includes(masterNote))).toEqual([true, false])
 		expect(['Greatsword', 'Longsword', 'Two-hand Longsword'].map((name) => damage(name)?.value.rollNote !== undefined)).toEqual([true, false, true])
 	})
 

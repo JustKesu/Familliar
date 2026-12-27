@@ -37,6 +37,7 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | Druid, Bard, Ranger, Barbarian | `circleLand`, `twoLimits`, `rb2`, `primalHellbornRB1` |
 | Sorcerer, Monk | `innateSorcery`, `divineSoulAffinity`, `poolGrantorTracker`, `fixesFSA` (Kensei) |
 | útoky a kostky podtříd (Soulknife, Beast, Zealot, Stars, Fey Wanderer) | `classKits` |
+| pád na 0 HP, Magical Cunning, bublina s hodem na mobilu | `tableDelays` |
 | volba typu odolnosti | `damageTypeChoice` |
 | předměty | `fixesFSI`, `bracersOfArchery`, `itemSpellBonusClass`, `itemCostWeight` |
 | custom background | `customBackgroundCB1` |
