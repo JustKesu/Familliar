@@ -69,7 +69,7 @@ const TAG_CASES: ReadonlyArray<[tag: string, markup: string, display: string]> =
 	['actResponse', '{@actResponse}', 'Response:'],
 	['recharge', '{@recharge 5}', '(Recharge 5–6)'],
 	['atk', '{@atk ms,rs}', 'Melee or Ranged Spell Attack:'],
-	['hom', '{@hom}', 'Hit or Miss:'],
+	['hom', '{@hom}', 'Hit or Miss: '],
 	['actSaveFailBy', '{@actSaveFailBy 5}', 'Failure by 5 or More:'],
 	['actSaveSuccessOrFail', '{@actSaveSuccessOrFail}', 'Failure or Success:'],
 	['note', '{@note Additionally, the Help action may be used to {@book stabilize a creature|XPHB|1|Stabilizing a Character}.}', 'Additionally, the Help action may be used to {@book stabilize a creature|XPHB|1|Stabilizing a Character}.'],

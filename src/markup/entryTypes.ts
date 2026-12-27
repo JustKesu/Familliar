@@ -62,6 +62,11 @@ export function uidName(uid: string): string {
 	return pipe === -1 ? uid : uid.slice(0, pipe)
 }
 
+/** The books end a run-in name with a full stop ("Foul Water. Water sources…"); about half the names in the data leave it out. */
+export function nameStop(name: string): string {
+	return /[.:!?]$/.test(name) ? '' : '.'
+}
+
 /** Formats a number with an explicit sign, as bonuses are written. */
 export function signedNumber(value: number): string {
 	return `${value >= 0 ? '+' : ''}${value}`

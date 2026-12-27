@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import type { SpellRange } from '../spells/spellDetailData'
-import { formatDuration, formatRange, spellRange } from './spellFormatting'
+import { formatCastingTime, formatDuration, formatRange, formatScalingLevelDice, spellRange } from './spellFormatting'
 
 describe('formatDuration (D454)', () => {
 	it('reads a permanent duration that also ends on a trigger (Glyph of Warding, Symbol)', () => {
 		expect(formatDuration([{ type: 'permanent', ends: ['dispel', 'trigger'] }])).toBe('Until dispelled or triggered')
 		expect(formatDuration([{ type: 'permanent', ends: ['dispel'] }])).toBe('Until dispelled')
+	})
+})
+
+describe('text that carries 5etools markup', () => {
+	it('shows the words of a casting time condition, not the tag', () => {
+		expect(formatCastingTime([{ number: 1, unit: 'bonus', condition: 'after hitting with a weapon or an {@variantrule Unarmed Strike|XPHB}' }])).toBe(
+			'1 bonus action (after hitting with a weapon or an Unarmed Strike)',
+		)
+	})
+
+	it("names the fill-in of Green-Flame Blade's scaling", () => {
+		expect(formatScalingLevelDice([{ label: 'Fire', scaling: { '1': '{{spellcasting_mod}}', '5': '1d8 + {{spellcasting_mod}}' } }])).toEqual([
+			'Fire: spellcasting modifier (1-4), 1d8 + spellcasting modifier (5+)',
+		])
 	})
 })
 

@@ -279,7 +279,7 @@ const LABEL_TAGS: Record<string, (args: string[]) => string> = {
 	// The pre-2024 wording, still in some 2024-source stat blocks (MON-1):
 	// "{@atk mw}" -> "Melee Weapon Attack:".
 	atk: (args) => attackTagToFull(args[0] ?? '', false),
-	hom: () => 'Hit or Miss:',
+	hom: () => 'Hit or Miss: ',
 
 	// "{@actSave dex}" -> "Dexterity Saving Throw:"
 	actSave: (args) => `${ABILITY_FULL_NAMES[args[0] ?? ''] ?? args[0] ?? ''} Saving Throw:`,

@@ -1,5 +1,6 @@
 import { formKey, type Beast, type FamiliarFormOption } from '../beasts/beastData'
 import { wildShapeLimits } from '../beasts/wildShapeData'
+import { markupText } from '../markup'
 import type { CharacterClass, CharacterFamiliar, CharacterWildShapeForms } from '../storage/character'
 import { applyChainMaster, type ChainMasterEffect } from './chainMaster'
 import { applyFamiliarBonuses, NO_FAMILIAR_BONUSES, type FamiliarItemBonuses } from './familiarItemBonuses'
@@ -108,7 +109,7 @@ export function extraRows({
 
 /** "CR 1/4, Darkvision 60 ft." — the senses the data already writes without passive Perception. */
 export function extraNotes(row: ExtraRow): string {
-	const parts = row.beast ? [`CR ${row.beast.cr}`, ...(row.beast.senses ?? [])] : []
+	const parts = row.beast ? [`CR ${row.beast.cr}`, ...(row.beast.senses ?? []).map(markupText)] : []
 	if (row.pactOfTheChain) parts.push('Pact of the Chain')
 	if (row.circleFormsAc) parts.push('AC from Circle Forms')
 	return parts.join(', ')

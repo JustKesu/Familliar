@@ -118,6 +118,11 @@ describe('resolveItemEntryRefs', () => {
 		expect(resolveItemEntryRefs(entries, {}, TEMPLATES)).toEqual(entries)
 	})
 
+	it('keeps every table row a row, with its cells side by side', () => {
+		const table = { type: 'table', colLabels: ['Liquid', 'Max. Amount'], rows: [['Acid', '8 ounces'], ['Beer', '4 gallons']] }
+		expect(resolveItemEntryRefs([{ type: 'entries', entries: [table] }], {}, TEMPLATES)).toEqual([{ type: 'entries', entries: [table] }])
+	})
+
 	it('leaves any OTHER {#…} shape in place so the coverage guard can catch it', () => {
 		expect(resolveItemEntryRefs(['{#somethingNew Foo|Bar}'], {}, TEMPLATES)).toEqual(['{#somethingNew Foo|Bar}'])
 	})

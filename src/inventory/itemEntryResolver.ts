@@ -150,6 +150,9 @@ export function resolveItemEntryRefs(
 				candidate.source.toLowerCase() === source.toLowerCase(),
 		)
 
+	// An array inside an array is a table row, and must stay one.
+	const expandArray = (nodes: unknown[]): unknown[] => nodes.flatMap(expand)
+
 	const expand = (node: unknown): unknown[] => {
 		if (typeof node === 'string') {
 			const match = node.trim().match(STANDALONE_ITEM_ENTRY)
@@ -163,12 +166,12 @@ export function resolveItemEntryRefs(
 			return (substituteTokens(template.entriesTemplate, context) as unknown[])
 		}
 
-		if (Array.isArray(node)) return node.flatMap(expand)
+		if (Array.isArray(node)) return [expandArray(node)]
 
 		if (node !== null && typeof node === 'object') {
 			const out: Record<string, unknown> = {}
 			for (const [key, value] of Object.entries(node)) {
-				out[key] = Array.isArray(value) ? value.flatMap(expand) : value
+				out[key] = Array.isArray(value) ? expandArray(value) : value
 			}
 			return [out]
 		}
@@ -176,5 +179,5 @@ export function resolveItemEntryRefs(
 		return [node]
 	}
 
-	return entries.flatMap(expand)
+	return expandArray(entries)
 }

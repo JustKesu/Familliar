@@ -1,33 +1,27 @@
-# Report: check of the morning fixes against each other (27. 12. 2026)
+# Report: do all data texts render whole and readable (27. 12. 2026)
 
-Reviewed: every commit c2775f7..b07ab52 (D503 to D510), whether the fixes broke each other and whether characters and fights saved by c2775f7 load
-without loss. Method as in TESTING.md: both builds side by side, the same saved data in each.
+Every `entries` tree in data/ (homebrew included, it is extracted there) was rendered by a temporary script and checked for raw tags,
+undefined, empty output, ignored keys, lost words, ragged tables and glued sentences. Whole spell details (512), monster cards (648) and beast stat
+blocks were rendered the same way. Extracted records were compared with data-source: no text field lost, no `_copy` left without text.
 
-Changed (no new decision, no schema change):
-- D503 gave subclasses free casts and the app treated them as always prepared. By reading the code, Edit or level up dropped the player's own pick of
-  that spell and Manage Spells refused to prepare it, so it could not be cast with a slot. Circle of Dreams 14 (Dream, Scrying, Teleportation Circle),
-  Diviner 10 (See Invisibility), Cartographer; the Alchemist's Lesser Restoration had it before D503. The Manage Spells
-  half is reproduced on the unfixed code (the new e2e test fails there), the Edit half was only read.
-- `preparedSubclassGrants` (`alsoCastableWithSlot.ts`) decides it for the wizard, Manage Spells, `heldPreparedSpells`, the Spells tab count and NPCs.
-- Such a spell is labelled "from subclass (Diviner)" instead of "always prepared (Diviner)".
+Fixed:
+- All 54 tables in item descriptions fell apart into one column: `resolveItemEntryRefs` flattened every nested array, so each cell became a row.
+- Raw tags on screen: casting time of the 8 Smites, action names of Swarm of Ravens, Ape and Giant Spider, senses of the Imp (stat block and
+  Extras), attunement note of Dwarven Thrower, `{{spellcasting_mod}}` in the scaling of Green-Flame Blade.
+- "Hit or Miss:The spear" had no space (14 monsters).
+- Several paragraphs of one list item ran together without a space (Blackrazor, Belt of Dwarvenkind, Eye and Hand of Vecna, Hexblood).
+- Rune Carver now says "(7th Level or Higher)" at Hill Rune and Storm Rune.
+- "At Will:." in one stat block (Saidra d'Honaire).
 
-Compared, old build against new:
-- 232 generated characters (every subclass, two levels) and 806 characters left behind by the old e2e run (97 multiclass): stored data the same apart
-  from the schema number, no page error. Text differences read in part; those read match D503 to D509 and the label above.
-- 89 saved fights, 269 pages: no stored difference, no error. The rest is NPC names in the list (D506) and XP lines that looked like load timing.
-- Edit Character walked through unchanged on the 232 generated characters: all the same.
-- "Change it" with an empty canned answer on 389 characters: 227 the same. The differing ones I looked at had incomplete e2e seeds that get filled in;
-  not every one was read. Generated level 20 Wizards only got their book reordered.
-- About 3,800 random clicks at 1366, 390 and 360 px over 67 of 72 sheets: no page error, NaN, sideways overflow or damaged character.
-
-Verified: typecheck, 4428 unit tests, validate-data, full e2e 1205 of 1206; the one failure was a wrong locator in the new test,
-fixed, and its file passes (11 of 11). The full e2e was not run again.
-New tests: `heldPreparedSpells.test.ts`, `classSpellLimits.test.ts`, last scenario in `e2e/classKits.spec.ts`.
-STATUS.md: names in it checked against the code, the DM e2e list replaced by `dm*`. DATA.md: which free casts are not prepared.
+Verified: typecheck, unit tests (4429 of 4430 passed, the one that pinned the missing space was corrected and only its files run again), validate-data, full e2e 1208 of 1208.
+In the browser: all 54 item tables open at 1366, 390 and 360 px, no word broken and no sideways page overflow; one table (Teeth of
+Dahlver-Nar, 360 px) scrolls 9 px inside its own box. Tables in spells and features were checked by script only.
+New tests: `e2e/itemTables.spec.ts`, a table guard in `dataCoverage.test.tsx`, cases in the tests of Markup, spellFormatting, BeastStatBlock, itemEntryResolver.
+DATA.md: which strings outside `entries` carry tags.
 
 Rozhodnutí v kódu:
-- Raise Dead of the Reanimator stays always prepared, its text says so.
-- The label "from subclass (X)" for a spell that is only cast for free.
+- The bold name of a list item gets a full stop when the data leaves it out ("Foul Water. Water sources"), as monster actions already have.
+- Typos of the source ("staff ,", "An an action") stay.
 
 For the user to decide: nothing new. Open from earlier tasks: game evening proposals (fight toolbar, potions, Cast in Actions), Wish as a Mystic
 Arcanum option for the Genie (D407), Human (Resourceful) and Heroic Inspiration on every Long Rest (D167).

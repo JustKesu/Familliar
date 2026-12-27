@@ -5,7 +5,7 @@ import type { RollReport } from '../dice/RollHistory'
 import { RollReportContext } from '../dice/RollUi'
 import type { AiTrait } from '../encounters/encounterStore'
 import { plainName } from '../encounters/trackedUses'
-import { Entries, Markup, MarkupRollContext } from '../markup'
+import { Entries, Markup, MarkupRollContext, nameStop } from '../markup'
 import { skillLabel } from '../calculation/skills'
 import { ABILITY_COLUMNS, formatModifier, formatSize } from '../sheet/BeastStatBlock'
 import { monsterPicture } from './monsterPicture'
@@ -51,7 +51,8 @@ function Blocks({ title, blocks, intro, rolls, aiTraits = [] }: { title: string;
 					const lead = typeof entries[0] === 'string' ? entries[0] : null
 					const name = block.name && (
 						<strong className="beast__block-name">
-							<Markup text={block.name} />.{' '}
+							<Markup text={block.name} />
+							{nameStop(block.name)}{' '}
 						</strong>
 					)
 					return (

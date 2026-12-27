@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { BASE_ATTUNEMENT_LIMIT, countAttuned } from '../calculation/attunement'
 import { resolveMagicBonus } from '../calculation/magicBonus'
 import { type Calculated } from '../calculation/types'
-import { Entries } from '../markup'
+import { Entries, markupText } from '../markup'
 import { copperToCoins, formatCopperPrice } from '../inventory/currency'
 import { toggleEquip } from '../inventory/equipActions'
 import { buildInventoryResolver, equipSlotOf, inventoryRowKey, itemFilterKindsOf, itemMagicBonusOf, type ItemRef } from '../inventory/inventoryData'
@@ -154,7 +154,7 @@ export function InventoryTab({
 							item.grip === 'two-handed' && item.equipped === 'held' && 'two-handed',
 							item.attuned && 'attuned',
 							item.pactWeapon && 'pact weapon',
-							ref?.requiresAttunement && `requires attunement${ref.attunementCondition ? ` ${ref.attunementCondition}` : ''}`,
+							ref?.requiresAttunement && `requires attunement${ref.attunementCondition ? ` ${markupText(ref.attunementCondition)}` : ''}`,
 							item.custom !== undefined && 'custom',
 						]
 							.filter(Boolean)

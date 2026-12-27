@@ -364,3 +364,21 @@ describe('<Entries> — graceful degradation', () => {
 		)
 	})
 })
+
+describe('run-in names and paragraphs of a list item', () => {
+	const html = (entry: unknown) => renderToStaticMarkup(<Entries entries={[entry]} />).replace(/<\/?strong[^>]*>/g, '')
+
+	it('ends a name with a full stop only when the data leaves it out', () => {
+		expect(html({ type: 'item', name: 'Foul Water', entries: ['Water sources'] })).toContain('Foul Water. Water sources')
+		expect(html({ type: 'item', name: 'Damage Types.', entry: 'Two' })).toContain('Damage Types. Two')
+		expect(html({ type: 'item', name: 'Tool:', entry: 'Any' })).toContain('Tool: Any')
+	})
+
+	it('starts a new paragraph for every string after the first', () => {
+		expect(html({ type: 'item', name: 'Purpose', entries: ['One.', 'Two.'] })).toContain('One.<p class="mk-p">Two.</p>')
+	})
+
+	it("keeps an optional feature's own label", () => {
+		expect(html({ type: 'refOptionalfeature', optionalfeature: 'Hill Rune|TCE', name: 'Hill Rune (7th Level or Higher)' })).toContain('>Hill Rune (7th Level or Higher)<')
+	})
+})

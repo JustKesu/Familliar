@@ -3,7 +3,7 @@ import { isBeastCreature, type Beast, type BeastEntryBlock, type BeastSpeed } fr
 import { abilityModifier } from '../calculation/abilityScores'
 import { proficiencyBonusForLevel } from '../calculation/proficiencyBonus'
 import { skillLabel } from '../calculation/skills'
-import { Entries } from '../markup'
+import { Entries, Markup, nameStop } from '../markup'
 
 /*
  * One beast stat block, read-only. BeastStatBlock is the collapsed-by-default
@@ -122,7 +122,7 @@ function StatLine({ label, values }: { label: string; values: string[] }): React
 	if (values.length === 0) return null
 	return (
 		<p className="beast__line">
-			<strong>{label}</strong> {values.join(', ')}
+			<strong>{label}</strong> <Markup text={values.join(', ')} />
 		</p>
 	)
 }
@@ -135,7 +135,12 @@ function BeastBlocks({ title, blocks }: { title: string; blocks: BeastEntryBlock
 			<ul>
 				{blocks.map((block, index) => (
 					<li key={index}>
-						{block.name && <strong className="beast__block-name">{block.name}. </strong>}
+						{block.name && (
+							<strong className="beast__block-name">
+								<Markup text={block.name} />
+								{nameStop(block.name)}{' '}
+							</strong>
+						)}
 						<Entries entries={block.entries ?? []} />
 					</li>
 				))}

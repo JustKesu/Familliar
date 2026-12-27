@@ -428,10 +428,22 @@ player's screen.
 
 The same survey turned up ONE other non-`{@` shape: `{{spellcasting_mod}}`, in
 `spells.json` Green-Flame Blade's `scalingLevelDice` (4 occurrences, keys
-1/5/11/17). `SpellList.tsx` renders that scaling line as plain text, so the
-token reaches the DOM verbatim for a character who has that one cantrip. It is a
-different mechanism (a per-character computed modifier, not a data lookup) and is
-NOT fixed by the itemEntry work — left as a known gap.
+1/5/11/17). The Actions tab fills in the character's modifier
+(`spellActionRowData.ts`), the scaling list in the spell text says "spellcasting
+modifier" (`formatDiceThresholds`).
+
+### Text outside `entries` that carries tags (survey 2026-12-27)
+
+`<Entries>` never sees these strings, so whoever shows them must use `<Markup>` or
+`markupText()` (`src/markup/`): spell `time[].condition` (the 8 Smites), beast action
+names (`Web {@recharge 5}`, 3) and `senses` (Imp), monster names, senses, spell lists,
+`ac.from` and `vulnerable.note`, item `reqAttune` (Dwarven Thrower only), `prerequisite.otherSummary.entry`
+of four EFA renown options.
+- Of 677 named list items 326 end with punctuation and 351 do not; the renderer adds the full stop.
+- `refOptionalfeature` has its own `name` twice (Rune Carver, "Hill Rune (7th Level or Higher)"); it is the label to show.
+- 178 tables in data/, 54 of them in items; the widest has 6 columns (The Genie). Rows are always arrays
+  of cells, so a walker over `entries` must not flatten nested arrays.
+- Typos of the source, left alone: " ," in four Staff items, "An an action" (Dynamite Stick).
 
 ## Output files
 

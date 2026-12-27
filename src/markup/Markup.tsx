@@ -28,6 +28,7 @@ import {
 	formatCellRoll,
 	formatToRoll,
 	isEntryObject,
+	nameStop,
 	signedNumber,
 	uidName,
 } from './entryTypes'
@@ -172,6 +173,8 @@ export function Entry({ entry }: { entry: unknown }): ReactNode {
 function InlineEntries({ entries }: { entries: unknown[] }): ReactNode {
 	return entries.map((entry, index) => {
 		if (typeof entry === 'string') {
+			// Only the first string runs on from the item's name; the next ones are paragraphs of their own.
+			if (index > 0) return <Entry key={index} entry={entry} />
 			return <Markup key={index} text={entry} />
 		}
 		if (typeof entry === 'number') return <Fragment key={index}>{entry}</Fragment>
@@ -285,7 +288,7 @@ function TypedEntry({ node }: { node: Record<string, unknown> }): ReactNode {
 		case 'refSubclassFeature':
 			return <EntryRef uid={asString(node['subclassFeature'])} kind="subclassFeature" />
 		case 'refOptionalfeature':
-			return <EntryRef uid={asString(node['optionalfeature'])} kind="optionalfeature" />
+			return <EntryRef uid={asString(node['optionalfeature'])} kind="optionalfeature" name={name} />
 		case 'refFeat':
 			return <EntryRef uid={asString(node['feat'])} kind="feat" />
 
@@ -356,15 +359,22 @@ function ListItem({ item }: { item: unknown }): ReactNode {
 	if (!isEntryObject(item)) return <li className="mk-list__item">{String(item ?? '')}</li>
 
 	const name = asString(item['name'])
+	const body = entryBody(item)
 	return (
 		<li className="mk-list__item">
-			{name && <strong className="mk-list__name">{name} </strong>}
-			<InlineEntries entries={entryBody(item)} />
+			{name && (
+				<strong className="mk-list__name">
+					<Markup text={name} />
+					{body.length > 0 && nameStop(name)}{' '}
+				</strong>
+			)}
+			<InlineEntries entries={body} />
 		</li>
 	)
 }
 
-function EntryRef({ uid, kind }: { uid: string | undefined; kind: string }): ReactNode {
+/** `name` is the text's own label when it says more than the target's name: "Hill Rune (7th Level or Higher)". */
+function EntryRef({ uid, kind, name }: { uid: string | undefined; kind: string; name?: string }): ReactNode {
 	if (!uid) return null
 	return (
 		<p>
@@ -374,7 +384,7 @@ function EntryRef({ uid, kind }: { uid: string | undefined; kind: string }): Rea
 				data-ref-name={uidName(uid)}
 				data-ref-uid={uid}
 			>
-				{uidName(uid)}
+				{name ?? uidName(uid)}
 			</span>
 		</p>
 	)

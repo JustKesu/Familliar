@@ -6,6 +6,7 @@
  * sheet's spell detail view (build order step 6, slice d4).
  */
 
+import { markupText } from '../markup'
 import type { SpellComponents, SpellDuration, SpellRange, SpellScalingLevelDiceEntry, SpellTime } from '../spells/spellDetailData'
 import type { SpellUsage } from '../spells/subclassPreparedSpells'
 
@@ -31,7 +32,7 @@ export function formatCastingTime(time: SpellTime[]): string {
 		.map((t) => {
 			const label = TIME_UNIT_LABELS[t.unit] ?? t.unit
 			const base = `${t.number} ${pluralize(label, t.number)}`
-			return t.condition ? `${base} (${t.condition})` : base
+			return t.condition ? `${base} (${markupText(t.condition)})` : base
 		})
 		.join(', ')
 }
@@ -185,7 +186,8 @@ function formatDiceThresholds(scaling: Record<string, string>): string {
 		.sort((a, b) => a - b)
 	return thresholds
 		.map((level, i) => {
-			const dice = scaling[String(level)]
+			// Green-Flame Blade (TCE) writes the modifier as a fill-in; this list has no character to read it from.
+			const dice = scaling[String(level)]?.replace('{{spellcasting_mod}}', 'spellcasting modifier')
 			const next = thresholds[i + 1]
 			const range = next !== undefined ? `${level}-${next - 1}` : `${level}+`
 			return `${dice} (${range})`

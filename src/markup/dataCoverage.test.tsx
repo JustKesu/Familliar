@@ -86,6 +86,8 @@ describe('rendering the whole of data/', () => {
 
 			for (const entries of arrays) {
 				const html = renderToStaticMarkup(<Entries entries={entries} />)
+				// A table whose rows lost their cells renders without a warning, in one column.
+				expect(html).not.toMatch(/<\/th><th(?:(?!<\/thead>).)*<\/thead><tbody><tr><td[^>]*>(?:(?!<\/?td|<\/tr>).)*<\/td><\/tr>/)
 				// Nothing may leak raw 5etools markup to the reader — any of the
 				// three sigils: {@tag}, {#itemEntry ...} or a {{token}} fill-in.
 				expect(html).not.toContain('{@')

@@ -148,6 +148,14 @@ describe('BeastStatBlock', () => {
 		expect(tagged.container.textContent).toContain('Beast (dinosaur)')
 	})
 
+	it('reads the tags in an action name and in the senses', () => {
+		const { container } = render(
+			<BeastStatBody beast={beast({ action: [{ name: 'Web {@recharge 5}', entries: ['Text.'] }], senses: ['Darkvision 120 ft. (unimpeded by magical {@variantrule Darkness|XPHB})'] })} />,
+		)
+		expect(container.textContent).toContain('Web (Recharge 5–6). ')
+		expect(container.textContent).toContain('(unimpeded by magical Darkness)')
+	})
+
 	it('is collapsed by default', () => {
 		const { container } = render(<BeastStatBlock beast={beast()} />)
 		const details = container.querySelector('details')
