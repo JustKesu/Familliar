@@ -2000,7 +2000,9 @@ heal/kill at 20) is not read here. Sourced from the same-source class lists
 `additionalSpells` entries, each with `name` Dao / Djinni / Efreeti / Marid and
 `expanded` keys `s1`..`s5` (pact slot rank, two bare spell refs each: one shared by
 all four kinds, one kind-specific) plus `"9": ["wish"]`. The `"9"` key is not a rank
-key (`parsePactSlotRankKey` reads only `s1`..`s5`), so Wish is never granted. Only
+key (`parsePactSlotRankKey` reads only `s1`..`s5`), so Wish is never granted. The text adds Wish
+to the Genie's Warlock spell list, so Mystic Arcanum at 17 could offer it. No other patron lists a spell above level 5
+(`scripts/investigate-arcanum-patrons.mjs`). Only
 the entry whose `name` equals `Character.genieKind` is read; no kind = none.
 
 **Same spell from another source** (11): Hunter's Mark — Oath of Vengeance,

@@ -13,7 +13,8 @@ Fixed (D503 to D505, no schema change):
 Found right: skill, tool and language choices, fighting styles, always-prepared lists.
 
 Not fixed:
-- A Genie Warlock's Mystic Arcanum at 17 does not offer Wish from the patron's list (`classFeatureChoicesFrom` does not know the subclass).
+- A Genie Warlock's Mystic Arcanum at 17 does not offer Wish, though the text adds it to the Warlock list. Left alone: D407 (Daniel) says Wish is
+  not added. That was before the arcanum could be picked (D463). `classFeatureChoicesFrom` would need the subclass. No other patron is affected.
 - Choices made each rest stay text as in D477: Hunter's Prey, Defensive Tactics, Aspect of the Wilds, Bestial Soul, Whispers of the Dead.
 - Artificer's Replicate Magic Item plans are not picked anywhere.
 - Swapping choices on level up was not surveyed again (F-20 did); companions and Dueling's +2 were left out on purpose.
@@ -23,7 +24,7 @@ Verified: typecheck, 4384 unit tests, validate-data, full e2e 1170 of 1170 (9.1 
 Rozhodnutí v kódu: Reanimated Companion keeps its single box; the Psychic Blade has no Strength / Dexterity selector (no inventory row to store it on);
 the last KNOWN-ACCEPTED note about hidden die sizes was removed because it is fixed. `investigate-class-kits`, `-class-spells` and `-feature-values` stay in scripts/.
 
-For the user to decide: nothing new. Still waiting: Human (Resourceful) and Heroic Inspiration on every Long Rest (D167; recommended on).
+For the user to decide: Wish as a Mystic Arcanum option for the Genie (recommended on). Still waiting: Human (Resourceful) and Heroic Inspiration on every Long Rest (D167; recommended on).
 
 Still open from other tasks: party sheets of different levels in the XP bar, stat blocks for companions and summons, Dueling's +2 (D76), use boxes
 on phones 16 or 26 px (MN-1).
