@@ -54,6 +54,8 @@ import { wildShapeFormNotes, wildShapeStats } from '../beasts/wildShapeStats'
 import { circleFormsArmourClass, wildShapeTemporaryHitPoints } from '../beasts/wildShapeTransform'
 import { computeDarkvision, computeSize, computeSpeed, type GrantedDarkvision, type SpeciesTraitsData } from '../calculation/speciesTraits'
 import { type Calculated } from '../calculation/types'
+import { attackRiders, featureValue, type FeatureValue, type FeatureValueInputs } from '../calculation/featureValues'
+import { subclassSpellAttacks, subclassWeapons } from '../calculation/subclassWeapons'
 import { computeAttacksPerAction, computeWeaponAttacks, damageText, type WeaponAttack, unarmedStrikeOptions } from '../calculation/weaponAttacks'
 import {
 	computeDamageResponses,
@@ -393,6 +395,7 @@ const WEAPON_KIND_LABELS: Record<NonNullable<WeaponAttack['kind']>, string> = {
 	melee: 'Melee Weapon',
 	ranged: 'Ranged Weapon',
 	unarmed: 'Unarmed',
+	spell: 'Spell Attack',
 }
 
 /** R5a (D166's pattern): the row's name opens its breakdown in the drawer; the values beside it are roll buttons. */
@@ -545,14 +548,14 @@ function AmmoTracker({ weapon, entries, onSpend }: { weapon: string; entries: Am
  * prose, not a flag).
  */
 /** "2d10 fire damage" / "1d4 + 1": the dice are the roll button, a trailing label stays text; anything else ("2d8 + 1d6") is only text (D206). D207: a scaled-healing spell's roll is labelled "healing", not "damage". D361: "1d8 + mod" rolls the dice alone. */
-function SpellDamageLine({ line, spellName, healing, onRoll }: { line: string; spellName: string; healing?: boolean; onRoll: (report: RollReport) => void }): ReactNode {
+function SpellDamageLine({ line, spellName, healing, rollName = healing ? 'healing' : 'damage', onRoll }: { line: string; spellName: string; healing?: boolean; rollName?: string; onRoll: (report: RollReport) => void }): ReactNode {
 	const match = /^(\d+)d(\d+)(?:\s*([+−])\s*(\d+|mod))?(?: ([A-Za-z].*))?$/.exec(line)
 	if (!match || Number(match[1]) === 0) return <span>{line}</span>
 	const label = match[5]
 	const flat = match[4] === undefined || match[4] === 'mod' ? 0 : Number(match[4])
 	return (
 		<span>
-			<DamageRollButton count={Number(match[1])} sides={Number(match[2])} modifier={match[3] === '−' ? -flat : flat} label={`${spellName} ${healing ? 'healing' : 'damage'}`} onRoll={onRoll}>
+			<DamageRollButton count={Number(match[1])} sides={Number(match[2])} modifier={match[3] === '−' ? -flat : flat} label={`${spellName} ${rollName}`} onRoll={onRoll}>
 				{label === undefined ? line : line.slice(0, -label.length - 1)}
 			</DamageRollButton>
 			{label !== undefined && <span className="sheet__action-damage-type"> {label}</span>}
@@ -714,6 +717,17 @@ function BreathWeaponCells({ breathWeapon, onRoll }: { breathWeapon: BreathWeapo
 			) : (
 				<UnresolvedValue reason={damage.reason} />
 			)}
+		</span>
+	)
+}
+
+/** D505: a growing feature's current dice, rollable, or its number as text. */
+function FeatureValueCell({ name, value, onRoll }: { name: string; value: FeatureValue; onRoll: (report: RollReport) => void }): ReactNode {
+	return (
+		<span className="sheet__group-row-cells">
+			<span className="sheet__action-damage">
+				<SpellDamageLine line={value.line} spellName={name} rollName={value.roll} onRoll={onRoll} />
+			</span>
 		</span>
 	)
 }
@@ -944,7 +958,13 @@ function ActionsSection({
 											key={feature.key}
 											name={feature.name}
 											source={feature.origin}
-											cells={feature.key === `species|${BREATH_WEAPON.toLowerCase()}` && <BreathWeaponCells breathWeapon={breathWeapon} onRoll={onRoll} />}
+											cells={
+												feature.key === `species|${BREATH_WEAPON.toLowerCase()}` ? (
+													<BreathWeaponCells breathWeapon={breathWeapon} onRoll={onRoll} />
+												) : (
+													feature.value && <FeatureValueCell name={feature.name} value={feature.value} onRoll={onRoll} />
+												)
+											}
 											uses={
 												feature.name === PORTENT ? portentRolls : (
 													<FeatureUses
@@ -1420,6 +1440,7 @@ function FeaturesSection({
 	resourceUses,
 	resolverData,
 	portentRolls,
+	onRoll,
 	onSpendResource,
 	onManageFeats,
 }: {
@@ -1430,6 +1451,7 @@ function FeaturesSection({
 	resourceUses: Record<string, number>
 	resolverData: ResolverData
 	portentRolls: ReactNode
+	onRoll: (report: RollReport) => void
 	onSpendResource?: (name: string, delta: number) => void
 	onManageFeats?: () => void
 }): ReactNode {
@@ -1449,6 +1471,7 @@ function FeaturesSection({
 								key={row.key}
 								name={row.name}
 								source={row.source}
+								cells={row.value && <FeatureValueCell name={row.name} value={row.value} onRoll={onRoll} />}
 								uses={
 									row.name === PORTENT ? portentRolls : row.resourceName !== null && (
 										<FeatureUses
@@ -2553,10 +2576,16 @@ function CharacterSheetBody({
 	const heldWeapons = buildHeldWeapons(character.inventory ?? [], itemRefs ?? [])
 	const pactInvocations = pactWeaponInvocations(character)
 	const modelWeapon = armorModelWeapon(character, equippedGear)
-	const weaponAttacks = computeWeaponAttacks(character, modelWeapon ? [modelWeapon, ...heldWeapons] : heldWeapons, weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
+	const featureValueInputs: FeatureValueInputs = {
+		modifiers: Object.fromEntries(ABILITIES.flatMap((ability) => (abilityScores[ability].status === 'known' ? [[ability, abilityScores[ability].value.modifier]] : []))),
+		martialArtsDie: weaponAttackData?.martialArtsDie ?? null,
+		bardicDie: weaponAttackData?.bardicDie ?? null,
+	}
+	const featureValueOf = (feature: GrantedFeature) => featureValue(feature, character.classes, featureValueInputs)
+	const weaponAttacks = [...computeWeaponAttacks(character, [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...heldWeapons], weaponAttackData?.grants ?? [], feats, weaponAttackData?.martialArtsDie ?? null, {
 		attack: itemFlatBonuses.weaponAttack,
 		damage: itemFlatBonuses.weaponDamage,
-	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear)
+	}, itemAbilityGrants, pactInvocations, buildBracersOfArcheryBonus(character.inventory ?? [], itemRefs ?? []), unarmedStrikeOptions(character, feats, weaponAttackData?.bardicDie ?? null, equippedGear), buildUnarmedItemBonus(character.inventory ?? [], itemRefs ?? []), equippedGear, attackRiders(character, grantedFeatures, featureValueInputs)), ...subclassSpellAttacks(character, weaponAttackData?.martialArtsDie ?? null, feats, itemFlatBonuses.spellAttack, itemAbilityGrants)]
 	const attacksPerAction = computeAttacksPerAction(
 		weaponAttackData?.featureNames ?? [],
 		heldInvocations(character).map((pick) => pick.name),
@@ -2703,7 +2732,7 @@ function CharacterSheetBody({
 	const resourceKey = (candidate: string, className: string | null) => resourceKeyFor(candidate, className, characterResources)
 	const actionResourceKey = (candidate: string, className: string | null, record: { name: string; entries: unknown[] }) =>
 		poolKeyFromText(resourceKey(candidate, className), className, record, characterResources)
-	const featureActions = featureActionRows(grantedFeatures, chosenFeats, featTextEntries, actionOptions, optionOrigin, speciesTraits, character.species?.name ?? null, actionResourceKey)
+	const featureActions = featureActionRows(grantedFeatures, chosenFeats, featTextEntries, actionOptions, optionOrigin, speciesTraits, character.species?.name ?? null, actionResourceKey, featureValueOf)
 	// D219: an item spell's counter joins these maps under its per-render key; its spent count is read from, and written to, its inventory row.
 	const itemSpellCounters = itemSpells.filter((spell) => spell.max !== null)
 	const resourceMaxima = new Map([
@@ -2880,6 +2909,7 @@ function CharacterSheetBody({
 	}
 	/* D184: every chosen option (class- and subclass-level, fighting style) sits under the feature that grants it; D88's separate option sections are gone. */
 	const featureGroups = featuresTabGroups({
+		featureValueOf,
 		classes: character.classes,
 		...(character.levelOrder ? { levelOrder: character.levelOrder } : {}),
 		speciesName: character.species?.name ?? null,
@@ -3645,6 +3675,7 @@ function CharacterSheetBody({
 				resourceUses={resourceUses}
 				resolverData={resolverData}
 				portentRolls={portentRolls}
+				onRoll={recordRoll}
 				onSpendResource={onEditResourceUses ? spendResource : undefined}
 				onManageFeats={onAddManualFeat && onRemoveManualFeat ? () => setDrawer({ kind: 'manageFeats' }) : undefined}
 			/>

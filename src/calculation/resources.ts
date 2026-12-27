@@ -331,27 +331,40 @@ function isProficiencyBonusCounted(name: string, text: string): boolean {
 }
 
 /*
- * D418: a pool counted as a multiple of ONE class's level, never total level.
- * Lay on Hands (XPHB): "equal to five times your Paladin level"; the data has the
- * prose only, no table column.
+ * D418, D503: a pool counted from ONE class's level, never total level. The data
+ * has the prose only, no table column; `sentence` keeps a same-named feature of
+ * another edition out.
  */
-export const MULTIPLE_OF_CLASS_LEVEL: Record<string, { className: string; factor: number }> = {
-	'Lay on Hands': { className: 'Paladin', factor: 5 },
+interface ClassLevelPool {
+	className: string
+	sentence: RegExp
+	count: (level: number) => number
+	formula: string
 }
 
-function isClassLevelMultipleCounted(name: string, text: string): boolean {
-	const scaled = MULTIPLE_OF_CLASS_LEVEL[name]
-	// A same-named feature of another edition may count differently.
-	return scaled !== undefined && new RegExp(`\\bfive times your ${scaled.className} level\\b`, 'i').test(text)
+export const CLASS_LEVEL_POOLS: Record<string, ClassLevelPool> = {
+	'Lay on Hands': { className: 'Paladin', sentence: /\bfive times your Paladin level\b/i, count: (level) => 5 * level, formula: ' x 5' },
+	'Healing Light': { className: 'Warlock', sentence: /\bdice in the pool equals 1 plus your Warlock level\b/i, count: (level) => 1 + level, formula: ' + 1' },
+	'Balm of the Summer Court': { className: 'Druid', sentence: /\bnumber of d6s equal to your druid level\b/i, count: (level) => level, formula: '' },
+	'Warrior of the Gods': {
+		className: 'Barbarian',
+		sentence: /\bpool of four d12s\b/i,
+		count: (level) => 4 + [6, 12, 17].filter((step) => level >= step).length,
+		formula: '',
+	},
 }
 
-function classLevelMultipleMax(name: string, text: string, character: Character): Calculated<number> | null {
-	const scaled = MULTIPLE_OF_CLASS_LEVEL[name]
-	if (!scaled || !isClassLevelMultipleCounted(name, text)) return null
-	const characterClass = character.classes.find((c) => c.className === scaled.className)
+function isClassLevelPoolCounted(name: string, text: string): boolean {
+	return CLASS_LEVEL_POOLS[name]?.sentence.test(text) ?? false
+}
+
+function classLevelPoolMax(name: string, text: string, character: Character): Calculated<number> | null {
+	if (!isClassLevelPoolCounted(name, text)) return null
+	const pool = CLASS_LEVEL_POOLS[name]
+	const characterClass = character.classes.find((c) => c.className === pool.className)
 	if (!characterClass) return null
-	const value = scaled.factor * characterClass.level
-	return known(value, [{ source: `${scaled.className} level ${characterClass.level} x ${scaled.factor}: ${name}`, amount: value }])
+	const value = pool.count(characterClass.level)
+	return known(value, [{ source: `${pool.className} level ${characterClass.level}${pool.formula}: ${name}`, amount: value }])
 }
 
 /*
@@ -406,6 +419,15 @@ export const UNTAGGED_USES: Record<string, UntaggedUses> = {
 	'Consult the Spirits': ONCE_PER_SHORT_REST,
 	// D499, XPHB: also back on Initiative, which the player clears by hand like Second Chance.
 	'Boon of Fate': { sentence: /\bcan't use it again until you roll Initiative or finish a Short Rest or Long Rest\b/i, shortRest: 'all' },
+	// D503, XPHB: also back after a Sorcerer spell cast with a slot, which the player clears by hand.
+	'Tides of Chaos': { sentence: /\bmust cast a Sorcerer spell with a spell slot or finish a Long Rest before you can use this feature again\b/i, shortRest: null },
+	'Arcane Ward': ONCE_PER_LONG_REST,
+	// D503: "until you finish a long rest, unless you expend a spell slot": the box is the free use, a slot is spent in Spells.
+	'Universal Speech': ONCE_PER_LONG_REST,
+	'Animating Performance': ONCE_PER_LONG_REST,
+	'Performance of Creation': ONCE_PER_LONG_REST,
+	'Eyes of Night': ONCE_PER_LONG_REST,
+	'Mortal Bulwark': ONCE_PER_LONG_REST,
 	'Accursed Specter': ONCE_PER_LONG_REST,
 	'Awakened Spellbook': ONCE_PER_LONG_REST,
 	'Blazing Revival': ONCE_PER_LONG_REST,
@@ -437,7 +459,7 @@ function untaggedMax(name: string, text: string, character: Character): Calculat
 
 /** D415: one of the hand tables (D412, D414, LH-1, D420, D458) gives this held text its use count. */
 export function isTableCounted(name: string, text: string): boolean {
-	return isProficiencyBonusCounted(name, text) || isAbilityModifierCounted(name, text) || isClassLevelMultipleCounted(name, text) || isUntaggedCounted(name, text)
+	return isProficiencyBonusCounted(name, text) || isAbilityModifierCounted(name, text) || isClassLevelPoolCounted(name, text) || isUntaggedCounted(name, text)
 }
 
 function proficiencyBonusMax(name: string, text: string, character: Character): Calculated<number> | null {
@@ -628,7 +650,7 @@ function computeResourceMax(
 			return known(count, breakdown)
 		}
 	}
-	const scaled = levelScaledMax(name, character) ?? abilityModifierMax(name, text, abilityScores) ?? proficiencyBonusMax(name, text, character) ?? classLevelMultipleMax(name, text, character) ?? untaggedMax(name, text, character)
+	const scaled = levelScaledMax(name, character) ?? abilityModifierMax(name, text, abilityScores) ?? proficiencyBonusMax(name, text, character) ?? classLevelPoolMax(name, text, character) ?? untaggedMax(name, text, character)
 	if (scaled) return scaled
 	if (impliedSingleUse) return known(1, [{ source: `${name}: can't be used again until a rest, no count stated`, amount: 1 }])
 	const where = looked.length > 0 ? `${looked.join(', ')}'s per-level table${looked.length > 1 ? 's' : ''}` : 'any class table'

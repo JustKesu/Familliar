@@ -86,6 +86,12 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 	// "You always have the Disguise Self and Hex spells prepared. … You can also cast the spell using any spell slots you have of the appropriate level." (RHW)
 	Hexblood: true,
 
+	// D503: "You always have the … spells prepared"; the free cast is on top.
+	'Fey Wanderer': true,
+	'Draconic Sorcery': true,
+	Illusionist: true,
+	'Circle of the Stars': true,
+
 	// D193, class-record grants (2024 PHB, decided by Daniel): "always prepared" spells, so slot-castable too. Keyed by class name.
 	Druid: true,
 	Paladin: true,
@@ -134,6 +140,14 @@ const ALSO_CASTABLE_WITH_SLOT: Record<string, boolean> = {
 	'Shadow Sorcery': false,
 	// "without using a spell slot or material components" (Consult the Spirits, XGE)
 	'Path of the Ancestral Guardian': false,
+	// D503: Faerie Fire is prepared through its own plain grant; Find the Path is only "without expending a spell slot, without preparing the spell" (EFA).
+	Cartographer: false,
+	// "You can cast See Invisibility without expending a spell slot." (The Third Eye)
+	Diviner: false,
+	// "once without expending a spell slot" (Raise Dead, RHW)
+	Reanimator: false,
+	// "without expending a spell slot or requiring material components" (Walker in Dreams, XGE)
+	'Circle of Dreams': false,
 	// "You can cast Speak with Dead once without a spell slot" (Voice of Death, RHW)
 	Phantom: false,
 }

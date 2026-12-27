@@ -98,8 +98,8 @@ Výměna za klerické kouzlo: `Character.divineSoulSpell`, `affinitySwapFor` / `
 v `ClassSpellsManager` (prop `affinitySwap`, sheet i wizard), `CharacterStore.setDivineSoulSpell`.
 
 ### Portent (D459)
-`Character.play.portentDice` (místo → `{ value, used? }` nebo null), `src/portent/` (`portentDieCount`, `portentDiceWithin`,
-`PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features místo políček použití.
+`Character.play.portentDice` , `src/portent/` (`portentDieCount`, `portentDiceWithin`,
+`PortentRolls.tsx`), `CharacterStore.setPortentDice`; v řádku Portent na Actions i Features.
 
 ### Zbroj, štít a zbraně (D494, D495)
 `EquippedGear.training`, `martialArtsBlockedBy`, e2e `sheetCalculations`; `masteries/weaponMaster*.ts`, e2e `weaponMaster`.
@@ -154,18 +154,21 @@ pakt zbraň = zdatnost D421; od NPC-3 exportovaný `averageOf`; od D453 IPW podl
 `maxHitPoints.ts` `HIT_POINT_BONUS_RULES` (4 řádky, D404); dva limity `resources.ts` `TWO_LIMIT_FEATURES` (D405); aliasy
 kouzel `SPELL_REF_ALIASES` v `findSpell` (D406). Poznámka k hodu `RollReport.note` (`src/dice/`, D408).
 Pool na řádku rysu, který ho dává: `POOL_GRANTING_FEATURES` v `featureActionRowData.ts` (D410, 3 řádky);
-pool podle textu jen ruční seznam `TEXT_POOL_FEATURES` (D416, Psionic Power);
-maximum poolu podle úrovně podtřídy: `LEVEL_SCALED_USES` v `resources.ts` s volitelným `subclass` (Battle Master
-D410, +1 Superior Technique D416). Počet = modifikátor vlastnosti: `ABILITY_MODIFIER_USES` (D412, 41 řádků, min 1,
-výsledné vlastnosti ze sheetu). Počet = Proficiency Bonus: `PROFICIENCY_BONUS_USES` (D414, 28 řádků; rasy přes
+pool podle textu: `TEXT_POOL_FEATURES` (D416);
+maximum poolu podle úrovně podtřídy: `LEVEL_SCALED_USES` v `resources.ts` s volitelným `subclass` (D410,
+D416). Počet = modifikátor vlastnosti: `ABILITY_MODIFIER_USES` (D412). Počet = Proficiency Bonus: `PROFICIENCY_BONUS_USES` (D414; rasy
 `speciesTraitUses`). Obě tabulky se použijí jen, když text držené featury frázi obsahuje; od D415 dávají i řádek
-v Actions (`isTableCounted`). Násobek úrovně třídy: `MULTIPLE_OF_CLASS_LEVEL` (D418, Lay on Hands ×5).
-Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, 38 řádků: Arcane Shot 2, Fighting Spirit 3, runy 1/2, ostatní 1). Skupina akce bez značky:
-`UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, D458, 10 řádků). Smysl z textu:
+v Actions (`isTableCounted`). Pool podle úrovně třídy: `CLASS_LEVEL_POOLS` (D418, D503, 4 řádky).
+Počet použití bez značky odpočinku: `UNTAGGED_USES` (D420, D458, D503). Skupina akce bez značky:
+`UNTAGGED_BONUS_ACTION` v `actionTableFeatureData.ts` (D421, D458). Smysl z textu:
 `OPTIONAL_FEATURE_TEXT_SENSES` v `grantedSenses.ts` (D420, Devil's Sight). Nový rys tohoto typu = řádek v tabulce.
 Předpoklady featů: `classPrereqInfoFor` (D413), zdatnosti z rysů a featů `featurePrerequisites`, `chosenFeatRefs`; volba vlastnosti `featAbilityLimits.ts` (D501).
 Co featy učí (styl, Metamagic, invokace): `featOptionChoices.ts`, nabídka `featOptionPool.ts` (D502).
 Utracené nad maximem se kreslí min(spent, max), uložené zůstává (D416).
+
+### Kostky podle úrovně a útoky podtříd (D503–D505)
+`FEATURE_VALUES`, u útoků `attackRiders` (`calculation/featureValues.ts`). Zbraně a útoky podtříd: `calculation/subclassWeapons.ts`, Astral Arms v `weaponAttacks.ts`. Kouzla jen
+z textu: `SUBCLASS_TEXT_GRANTS`. e2e `classKits`.
 
 ### Pooly zdrojů
 Pravidlo odpočinku v jiném rysu, než který obnovuje: `shortRestFromOtherFeature`, `shortRestLowersExhaustion` (`resources.ts`, D499), e2e `restRecovery`.

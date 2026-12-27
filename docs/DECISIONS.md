@@ -6804,3 +6804,27 @@ a dělají je i vygenerované postavy.
 Metamagic.
 (d) Eldritch Adept: jedna invokace a vlastnost pro její kouzla. Invokaci s podmínkou nabídne jen Warlockovi, který ji splňuje. Pact of
 the Tome z featu nemá výběr kouzel, stejně jako z předmětu.
+
+## D503 — Kouzla zdarma a počítadla podtříd, která chyběla
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D190, D418, D458 a D477.
+(a) Seslání zdarma s počítadlem: Summon Fey (Fey Wanderer 11), Misty Step (Fey Wanderer 15), Summon Dragon (Draconic Sorcery 18),
+Summon Beast a Summon Fey (Illusionist 6), Guiding Bolt (Circle of the Stars), Faerie Fire a Find the Path (Cartographer 3 a 15),
+Raise Dead (Reanimator 15), Dream / Scrying / Teleportation Circle (Circle of Dreams 14, jedno společné použití).
+(b) See Invisibility od Divinera 10 je bez slotu.
+(c) Pooly kostek Warrior of the Gods, Healing Light a Balm of the Summer Court podle úrovně v dané třídě.
+(d) Políčko na Tides of Chaos, Arcane Ward, Universal Speech, Animating Performance, Performance of Creation, Eyes of Night
+a Mortal Bulwark. Obnovu za kouzelný slot odklikne hráč.
+
+## D504 — Útoky, které dává podtřída
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Vzor je D486. V tabulce útoků je Psychic Blade (Soulknife), Bite / Claws / Tail
+(Path of the Beast), Radiant Sun Bolt, Astral Arms, Spirit Strike, Magic Coin, Archer (Circle of the Stars) a Tentacle of the Deeps.
+Jsou tam pořád, podmínka (Rage, Starry Form) stojí v poznámce, protože zapnutý stav appka nesleduje. Psychic Blade bere vyšší
+ze Strength a Dexterity bez výběru. Odhad CR postavy počítá i Psychic Blade a zbraně Path of the Beast.
+
+## D505 — Kostky a bonusy rostoucí s úrovní
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D76 a D477. Rys, jehož kostka nebo číslo roste (Sneak Attack, Rage,
+Bardic Inspiration, Superiority Die, Second Wind…), ukazuje aktuální hodnotu na svém řádku v Actions i Features & Traits a kostky jdou
+hodit. Každý takový rys má řádek v Actions. U útoků, na které může padnout, je jen v poznámce a do čísla se nepočítá.

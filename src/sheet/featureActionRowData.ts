@@ -26,6 +26,7 @@
  */
 
 import { type ActionType, classifyActionType, isActionTableFeature } from '../actions/actionTableFeatureData'
+import type { FeatureValue } from '../calculation/featureValues'
 import { comparableText, isTableCounted, plainText, resolveResourceName, speciesTraitUses } from '../calculation/resources'
 import { featDisplayName, featOriginLabel, type FeatInstance } from '../featAsi/featInstances'
 import type { OptionalFeatureOption } from '../optionalFeatures/optionalFeatureData'
@@ -51,6 +52,8 @@ export interface FeatureActionData {
 	actionType: ActionType
 	/** The record's own text, for the row's expanded view. */
 	entries: unknown[]
+	/** D505: the current dice or number of a feature that grows with the class level. */
+	value?: FeatureValue
 }
 
 /** A granted class/subclass feature's origin: its class and the class level it is gained at, plus the subclass for a subclass feature. */
@@ -138,19 +141,20 @@ export function featureActionRows(
 	speciesTraits: readonly SpeciesTrait[] = [],
 	speciesName: string | null = null,
 	resourceKey: (candidate: string, className: string | null, record: { name: string; entries: unknown[] }) => string = (candidate) => candidate,
+	featureValueOf: (feature: GrantedFeature) => FeatureValue | null = () => null,
 ): FeatureActionData[] {
 	const rows: FeatureActionData[] = []
 	const seen = new Set<string>()
 
 	// D182: D86's set, plus any feature R-phrase places in Action/Bonus Action/Reaction (Cunning Action, Uncanny Dodge).
-	function add(kind: 'feature' | 'feat' | 'option' | 'species',name: string, record: { name: string; consumes?: unknown; entries: unknown[] }, origin: string | null, className: string | null = null): void {
+	function add(kind: 'feature' | 'feat' | 'option' | 'species',name: string, record: { name: string; consumes?: unknown; entries: unknown[] }, origin: string | null, className: string | null = null, value: FeatureValue | null = null): void {
 		const actionType = classifyActionType(record)
 		// D186: a species trait needs an R-phrase group or a tracked use count; a bare rest mention (Trance) is not enough.
 		// D415: so does a feature whose count a hand table gives (TCE/XGE write the rest untagged).
 		const qualifies =
 			kind === 'species'
 				? actionType !== 'other' || speciesTraitUses(record) !== null
-				: isActionTableFeature(record) || actionType !== 'other' || isTableCounted(name, plainText(record.entries).join(' '))
+				: value !== null || isActionTableFeature(record) || actionType !== 'other' || isTableCounted(name, plainText(record.entries).join(' '))
 		if (!qualifies) return
 		const candidate = (kind === 'feature' && consumedResourceName(record) === null ? POOL_GRANTING_FEATURES[name] : undefined) ?? resourceCandidateName(record)
 		const resourceName = resourceKey(candidate, className, record)
@@ -158,10 +162,10 @@ export function featureActionRows(
 		const key = resourceName === candidate ? name.toLowerCase() : `${name.toLowerCase()}|${className?.toLowerCase()}`
 		if (seen.has(key)) return
 		seen.add(key)
-		rows.push({ key: `${kind}|${key}`, name: kind === 'feat' ? featDisplayName(name) : name, resourceName, origin, actionType, entries: record.entries })
+		rows.push({ key: `${kind}|${key}`, name: kind === 'feat' ? featDisplayName(name) : name, resourceName, origin, actionType, entries: record.entries, ...(value ? { value } : {}) })
 	}
 
-	for (const feature of granted) add('feature', feature.name, feature, grantedFeatureOrigin(feature), feature.className)
+	for (const feature of granted) add('feature', feature.name, feature, grantedFeatureOrigin(feature), feature.className, featureValueOf(feature))
 
 	for (const choice of chosenFeats) {
 		// D43: a feat whose text is missing cannot be tested, so it gets no row —

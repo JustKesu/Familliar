@@ -534,11 +534,25 @@ export async function loadClassAlwaysPreparedSpells(className: string, classSour
 const SUBCLASS_TEXT_GRANTS: Record<string, Record<string, unknown>> = {
 	// Channeler: "You know the Guidance cantrip."
 	'College of Spirits|RHW': { known: { '3': ['guidance|xphb#c'] } },
+	// D503: free casts beside the prepared spell. "cast it once without a spell slot … when you finish a Long Rest" (Fey Reinforcements, Dragon Companion, Phantasmal Creatures).
+	'Fey Wanderer|XPHB': { innate: { '11': { daily: { '1': ['summon fey|xphb'] } }, '15': { daily: { wis: ['misty step|xphb'] } } } },
+	'Draconic Sorcery|XPHB': { innate: { '18': { daily: { '1': ['summon dragon|xphb'] } } } },
+	'Illusionist|XPHB': { innate: { '6': { daily: { '1e': ['summon beast|xphb', 'summon fey|xphb'] } } } },
+	// Star Map: "a number of times equal to your Wisdom modifier (minimum of once)".
+	'Circle of the Stars|XPHB': { innate: { '3': { daily: { wis: ['guiding bolt|xphb'] } } } },
+	// Mapping Magic; Superior Atlas: "without expending a spell slot, without preparing the spell".
+	'Cartographer|EFA': { innate: { '3': { daily: { int: ['faerie fire|xphb'] } }, '15': { daily: { '1': ['find the path|xphb'] } } } },
+	// Refined Reanimation: "cast Raise Dead once without expending a spell slot".
+	'Reanimator|RHW': { innate: { '15': { daily: { '1': ['raise dead|xphb'] } } } },
+	// Walker in Dreams: "one of the following spells, without expending a spell slot", one use for the three (SHARED_OWNERS).
+	'Circle of Dreams|XGE': { innate: { '14': { daily: { '1': ['dream|xphb', 'scrying|xphb', 'teleportation circle|xphb'] } } } },
 }
 
 /** D499: a free cast the data leaves bare. XGE Consult the Spirits: "without using a spell slot … until you finish a short or long rest." */
 const SUBCLASS_BARE_GRANT_USAGE: Record<string, SpellUsage> = {
 	'Path of the Ancestral Guardian|XGE': { kind: 'onceFreePerShortOrLongRest' },
+	// D503, The Third Eye: See Invisibility "without expending a spell slot", for as long as the chosen benefit lasts; the feature's own boxes count it.
+	'Diviner|XPHB': { kind: 'noSlot' },
 }
 
 /**
@@ -586,7 +600,10 @@ export function extractSubclassAlwaysPreparedSpells(
 			candidate.className === className &&
 			candidate.classSource === classSource,
 	)
-	if (!subclass || !Array.isArray(subclass.additionalSpells)) return []
+	const textGrant = SUBCLASS_TEXT_GRANTS[`${subclassName}|${subclassSource}`]
+	// D503: Circle of Dreams has a text grant only, no field at all.
+	const ownEntries: unknown[] = subclass && Array.isArray(subclass.additionalSpells) ? subclass.additionalSpells : []
+	if (!subclass || (ownEntries.length === 0 && !textGrant)) return []
 
 	const spells = parsedSpells.filter(isRawSpell)
 	const result: AlwaysPreparedSpell[] = []
@@ -596,8 +613,7 @@ export function extractSubclassAlwaysPreparedSpells(
 		isLandClass({ className, classSource, subclass: subclassSource === 'XPHB' ? subclassName : null }) ||
 		isDivineSoulClass({ className, classSource, subclass: subclassSource === 'XGE' ? subclassName : null })
 
-	const textGrant = SUBCLASS_TEXT_GRANTS[`${subclassName}|${subclassSource}`]
-	const entries: unknown[] = textGrant ? [...subclass.additionalSpells, textGrant] : subclass.additionalSpells
+	const entries: unknown[] = textGrant ? [...ownEntries, textGrant] : ownEntries
 	for (const entry of entries) {
 		if (!isRecord(entry)) continue
 		if (oneEntryOnly && entry['name'] !== chosenEntryName) continue
@@ -623,7 +639,7 @@ export function extractSubclassAlwaysPreparedSpells(
 
 		// Pact-slot-rank-keyed `expanded` grant (Hexblade/Fathomless). A subclass with several entries (The Genie, one per kind)
 		// grants only the entry the character chose (D407); with nothing chosen, none.
-		if (pactSlotsByLevel && (subclass.additionalSpells.length === 1 || (chosenEntryName != null && entry['name'] === chosenEntryName))) {
+		if (pactSlotsByLevel && (ownEntries.length === 1 || (chosenEntryName != null && entry['name'] === chosenEntryName))) {
 			const expanded = entry['expanded']
 			if (isRecord(expanded)) {
 				for (const [levelKey, value] of Object.entries(expanded)) {

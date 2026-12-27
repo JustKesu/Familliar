@@ -21,7 +21,7 @@ function read(name: string): Record<string, unknown>[] {
  */
 describe('alsoCastableWithSlot — against the generated data (D190)', () => {
 	const spells = read('spells.json')
-	const withSpells = (rows: Record<string, unknown>[]) => rows.filter((row) => Array.isArray(row['additionalSpells']) && !row['reprintedAs'])
+	const withSpells = (rows: Record<string, unknown>[]) => rows.filter((row) => (Array.isArray(row['additionalSpells']) || row['name'] === 'Circle of Dreams') && !row['reprintedAs'])
 	const free = (granted: { level: number; usage?: SpellUsage | null }[]) => granted.some((spell) => spell.level > 0 && spell.usage)
 	// D425/D454: Mastery and Signature grants are built by the sheet (combinedSpells.ts), not read from the data.
 	const sources = new Set<string>([...CHOSEN_SPELL_USAGE_SOURCES, 'Wizard'])

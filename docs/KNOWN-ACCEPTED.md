@@ -69,8 +69,7 @@ Když se bod opraví, smaž ho. Nový bod přidávej jen se souhlasem uživatele
   kouzel podtřídy v Actions bez štítku třídy (Bane, Hold Person — Spells tab štítek má); XDMG futuristické zbraně
   (Antimatter Rifle…) v seznamu masteries; Divine Smite / Hellish Rebuke dvakrát v Spells (CAST + USE 1/LR — záměr);
   Skilled z Noble background se volí až v Manage Feats; Persuasion z pozadí i třídy bez náhrady (2024 náhradu nedává).
-- **R-PB (12. 11., nechané):** velikost Superiority /
-  Psionic Die se neukazuje (fix later); Battle Master ze starší knihy bez maxima (nenastane). (Giant's Might v Bonus
+- **R-PB (12. 11., nechané):** Battle Master ze starší knihy bez maxima (nenastane). (Giant's Might v Bonus
   Action — opraveno F-HL D421.)
 - **Trojka / 11. 11. (nechané):** AU-1 nepřidal Spell-Storing Item, Perfected Armor (EFA), Reanimator's Skill Set (RHW);
   levelRemoval/multiclassLevelUp nepředávají vlastnosti → maximum D412 tam unknown (R-PB keep); Remove level nechá

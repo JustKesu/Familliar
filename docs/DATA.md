@@ -2451,7 +2451,7 @@ Prose only, now counted:
 
 Checked and already right: attacks per action, hit point maximum, attunement limits, Expertise, the other always-prepared spells.
 Left as text: effects of a form, a state or a choice made each rest (Bestial Soul, Aspect of the Wilds, Stride of the Elements,
-Dragon Wings, Bladesong, Durable Magic), and once-per-turn damage riders.
+Dragon Wings, Bladesong, Durable Magic), and once-per-turn damage riders (named beside the attack since D505).
 
 ## Magic items: fields against text (D482)
 
@@ -2563,3 +2563,16 @@ scripts/investigate-companions.js `<file> <name regex> <phrase regex> [max]` pri
 - Eight spells grow by creatures or CR in prose only (`CREATURES_AT_SLOT` in spellAtSlot.ts); the "Summon …" spells say only
   "use the spell slot's level for the spell's level in the stat block".
 - beasts.json: `skill` and `save` list only what the creature is proficient in; an unlisted save is the ability modifier.
+
+## Class and subclass kits against their text (D503 to D505)
+
+`scripts/investigate-class-kits.mjs` lists features by kind (choice, swap, prepared, free cast, die, growth, attack), `investigate-class-spells.mjs`
+every spell a feature names beside how the sheet holds it, `investigate-feature-values.mjs` what each subclass shows at a level.
+- Free casts that `additionalSpells` leaves out or files as plain prepared: Fey Wanderer 11 and 15, Draconic Sorcery 18, Illusionist 6,
+  Circle of the Stars 3, Cartographer 3 and 15, Reanimator 15, Diviner 10. Circle of Dreams 14 has no `additionalSpells` at all
+- Pools in prose only: Warrior of the Gods 4/5/6/7 d12 at 3/6/12/17, Healing Light 1 + Warlock level d6, Balm of the Summer Court Druid level d6
+- Attacks in prose only: Form of the Beast, Radiant Sun Bolt, Arms of the Astral Self, Spirit Strike, Magic Coin, Archer, Tentacle of the Deeps.
+  The Psychic Blade is an ordinary record in `items.json`
+- Growing dice in a table column: Sneak Attack, Rage Damage, Bardic Die, Martial Arts, both Energy Die Sizes. Everything else is prose, and the later
+  step is often in another feature (Stalker's Flurry raises Dread Ambusher, Great Stature raises Giant's Might)
+- Already right: choices of skills, tools and languages, fighting styles, always-prepared lists

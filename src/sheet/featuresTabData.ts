@@ -6,6 +6,7 @@
 import { isArcanumChoice, MYSTIC_ARCANUM, type ChosenClassFeatureChoice } from '../classFeatureChoices/classFeatureChoiceData'
 import type { Ability } from '../abilities/abilityScores'
 import { ABILITY_ABBREVIATIONS } from '../calculation/abilityAbbreviations'
+import type { FeatureValue } from '../calculation/featureValues'
 import { skillLabel } from '../calculation/skills'
 import { compareText } from '../text/compareText'
 import { featDisplayName, featOriginLabel, LESSONS_OF_THE_FIRST_ONES, type FeatInstance } from '../featAsi/featInstances'
@@ -34,6 +35,8 @@ export interface FeatureTabRow {
 	entries: unknown[] | null
 	/** The name to look the row's use boxes up under — the same candidate the Actions rows use; null for a record no resource list covers. */
 	resourceName: string | null
+	/** D505: the same value the Actions row shows. */
+	value?: FeatureValue
 	/** Shown under the row even while it is collapsed. */
 	options: FeatureTabOption[]
 	/** A feat's sub-choices not made yet (missingFeatSubChoices). */
@@ -83,6 +86,7 @@ export interface FeaturesTabInput {
 	asiText?: unknown[] | null
 	/** D377: Lessons of the First Ones held with no feat chosen yet (pendingInvocationFeats). */
 	pendingInvocationFeats?: number
+	featureValueOf?: (feature: GrantedFeature) => FeatureValue | null
 	/** D336: the key a class's feature spends a resource under (resourceKeyFor); identity when absent. */
 	resourceKey?: (candidate: string, className: string | null) => string
 }
@@ -111,6 +115,10 @@ export const ORIGIN_FEAT_MISSING = 'Origin feat not chosen yet — choose it in 
 
 function optionItem(option: OptionalFeatureOption): FeatureTabOption {
 	return { key: `${option.name}|${option.source}`, name: withCopies(option.name, option.copies ?? 1), entries: option.entries }
+}
+
+function valueField(value: FeatureValue | null): Pick<FeatureTabRow, 'value'> {
+	return value ? { value } : {}
 }
 
 function titleCase(text: string): string {
@@ -245,6 +253,7 @@ export function featuresTabGroups(input: FeaturesTabInput): FeatureTabGroup[] {
 					entries: feature.entries,
 					resourceName: input.resourceKey ? input.resourceKey(resourceCandidateName(feature), feature.className) : resourceCandidateName(feature),
 					options: [],
+					...valueField(input.featureValueOf?.(feature) ?? null),
 				},
 			}))
 

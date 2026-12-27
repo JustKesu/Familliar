@@ -5,6 +5,7 @@ import { totalCharacterLevel } from '../calculation/characterLevel'
 import { flatBonusesByTarget } from '../calculation/itemFlatBonuses'
 import { computeAbilitySpellcasting, computeFeatSpellcasting, computeSpeciesSpellcasting, computeSpellcasting } from '../calculation/spellcasting'
 import { characterSpellSlotMaxima } from '../calculation/spellSlots'
+import { subclassWeapons } from '../calculation/subclassWeapons'
 import { averageOf, computeAttacksPerAction, computeWeaponAttacks, unarmedStrikeOptions, type AttackDamage } from '../calculation/weaponAttacks'
 import { loadDataFile } from '../dataLoader/dataLoader'
 import { heldInvocations } from '../featAsi/featInstances'
@@ -166,7 +167,7 @@ export async function loadNpcTurns(character: Character): Promise<{ atWill: NpcO
 
 	const gear = buildEquippedGear(inventory, itemRefs)
 	const modelWeapon = armorModelWeapon(character, gear)
-	const held = [...(modelWeapon ? [modelWeapon] : []), ...buildHeldWeapons(inventory, itemRefs)]
+	const held = [...(modelWeapon ? [modelWeapon] : []), ...subclassWeapons(character), ...buildHeldWeapons(inventory, itemRefs)]
 	const attacks = computeWeaponAttacks(character, held, weaponData.grants, feats, weaponData.martialArtsDie, { attack: bonuses.weaponAttack, damage: bonuses.weaponDamage }, itemAbilityGrants, pactWeaponInvocations(character), buildBracersOfArcheryBonus(inventory, itemRefs), unarmedStrikeOptions(character, feats, weaponData.bardicDie, gear), buildUnarmedItemBonus(inventory, itemRefs), gear)
 	const countOf = (result: ReturnType<typeof computeAttacksPerAction>): number => (result.status === 'known' ? result.value : 1)
 	// D363: Thirsting/Devouring Blade cover the pact weapon only, so other weapons count without the invocations.

@@ -36,6 +36,7 @@ import { computeAbilityScore } from './abilityScores'
 import type { EquippedGear } from './armourClass'
 import { characterFeats, type FeatEffectEntry } from './featEffects'
 import { hasSubclass } from './featureGrants'
+import type { AttackRider, AttackTraits } from './featureValues'
 import { hasFightingStyle } from './fightingStyles'
 import type { ItemAbilityGrant } from './itemAbilityScores'
 import type { MagicBonus } from './magicBonus'
@@ -84,6 +85,8 @@ export interface HeldWeapon {
 	magic?: boolean
 	/** D486: the feature that lets this weapon use Intelligence in place of Strength or Dexterity. */
 	intelligenceFrom?: string
+	/** D504: a weapon a feature makes has no inventory row to store the player's Finesse pick on, so the higher ability is used. */
+	noAbilityChoice?: true
 	/** D486: lines shown after the weapon's own notes. */
 	notes?: readonly string[]
 }
@@ -181,7 +184,7 @@ export interface WeaponAttack {
 	key: string
 	name: string
 	/** From the item's type code; null when the item data does not know the weapon (D43). */
-	kind: 'melee' | 'ranged' | 'unarmed' | null
+	kind: 'melee' | 'ranged' | 'unarmed' | 'spell' | null
 	/** Verbatim from the data ("30/120"); null for a weapon with no range field, i.e. plain melee. */
 	range: string | null
 	toHit: Calculated<number>
@@ -419,7 +422,10 @@ export function computeWeaponAttacks(
 	unarmedItems: UnarmedItemBonus = { contributions: [], notes: [] },
 	/** Worn armour and the held shield, which switch Martial Arts off; null = not known. */
 	gear: EquippedGear | null = null,
+	/** D505: extra dice of class features, named in the notes of the attacks they can ride on. */
+	riders: readonly AttackRider[] = [],
 ): WeaponAttack[] {
+	const riderNotes = (attack: AttackTraits): string[] => riders.filter((rider) => rider.applies(attack)).map((rider) => rider.note)
 	const abilities: Ability[] = ['strength', 'dexterity']
 	const modifiers = {} as Record<Ability, number>
 	const scores: Partial<Record<Ability, number>> = {}
@@ -439,6 +445,8 @@ export function computeWeaponAttacks(
 	modifiers.charisma = charisma.status === 'known' ? charisma.value.modifier : 0
 	const intelligence = computeAbilityScore('intelligence', character, feats, itemAbilityGrants)
 	modifiers.intelligence = intelligence.status === 'known' ? intelligence.value.modifier : 0
+	const wisdom = computeAbilityScore('wisdom', character, feats, itemAbilityGrants)
+	modifiers.wisdom = wisdom.status === 'known' ? wisdom.value.modifier : 0
 	const arcaneEmpowerment = hasArcaneEmpowerment(character)
 	const proficiencyBonus = computeProficiencyBonus(character.classes)
 	const masteredKinds = new Set(choiceNames(character.masteries))
@@ -526,8 +534,8 @@ export function computeWeaponAttacks(
 			range: weapon.range ?? null,
 			toHit: scoresUnknown ? unknown(scoresUnknown) : toHitFor(weapon, using, modifiers, proficiencyBonus, proficient, reason, row.magicBonus, [...styleAttack, ...itemBonuses.attack, ...improved], proficiencyNote),
 			damage: scoresUnknown ? unknown(scoresUnknown) : noDice ? unknown(noDice) : known(damage, damage.breakdown),
-			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...(noDice ? [noDice] : [])],
-			abilityChoice: choice,
+			notes: [...notesFor(weapon, proficient, masteredKinds.has(weapon.name) || (proficient && featMasteredKinds.has(weapon.name))), ...(heavy ? [heavy] : []), ...offNotes, ...(row.notes ?? []), ...riderNotes({ unarmed: false, melee: weapon.typeCode === MELEE_TYPE_CODE, ranged: weapon.typeCode === RANGED_TYPE_CODE, finesse: hasProperty(weapon, FINESSE), strength: using === 'strength' }), ...(noDice ? [noDice] : [])],
+			abilityChoice: row.noAbilityChoice ? null : choice,
 			...(weapon.ammoType !== undefined ? { ammoType: weapon.ammoType } : {}),
 		}
 	})
@@ -537,12 +545,27 @@ export function computeWeaponAttacks(
 	// D358: a species' natural weapon is its own row beside the plain Unarmed Strike.
 	const natural = naturalWeaponOf(character.species)
 	if (natural) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, natural.damageType, natural, [], unarmedBonus))
+	if (hasSubclass(character, 'Monk', 'Way of the Astral Self', 3)) attacks.push(unarmedStrike(modifiers, proficiencyBonus, martialArtsDie, scoresUnknown, ASTRAL_ARMS.damageType, ASTRAL_ARMS, [], unarmedBonus))
+	for (const attack of attacks) {
+		if (attack.kind !== 'unarmed') continue
+		const strength = attack.toHit.status === 'known' && attack.toHit.breakdown[0]?.source === abilityLabel('strength')
+		attack.notes.push(...riderNotes({ unarmed: true, melee: true, ranged: false, finesse: false, strength }))
+	}
 	const critical = criticalRangeNote(character)
 	const reach = reachBonusOf(character.species)
 	return attacks.map((attack) => ({
 		...attack,
 		notes: [...attack.notes, ...(critical && attack.kind !== null ? [critical] : []), ...(reach && (attack.kind === 'melee' || attack.kind === 'unarmed') ? [`Reach +${reach.amount} ft. on your turn (${reach.trait})`] : [])],
 	}))
+}
+
+/** D504, TCE Arms of the Astral Self: "can use your Wisdom modifier in place of your Strength or Dexterity modifier", "damage type is force", reach 5 ft. greater on your turn. */
+const ASTRAL_ARMS: NaturalWeapon & { wisdom: true } = {
+	name: 'Astral Arms',
+	die: '1',
+	damageType: 'force',
+	note: 'Only while the arms are summoned (1 Focus Point, 10 minutes); reach +5 ft. on your turn',
+	wisdom: true,
 }
 
 /**
@@ -562,7 +585,7 @@ function unarmedStrike(
 	scoresUnknown: string | null,
 	damageType = 'bludgeoning',
 	/** Set for a species' natural weapon: its own name and die, which a Monk replaces with the larger Martial Arts die (D358). */
-	natural: NaturalWeapon | null = null,
+	natural: (NaturalWeapon & { wisdom?: true }) | null = null,
 	options: readonly UnarmedStrikeOption[] = [],
 	items: UnarmedItemBonus = { contributions: [], notes: [] },
 ): WeaponAttack {
@@ -577,8 +600,9 @@ function unarmedStrike(
 	}
 	const beatsNatural = martialArtsDie !== null && (natural === null || averageOf(martialArtsDie) > averageOf(natural.die))
 	const hasMartialArts = martialArtsDie !== null
-	const using: Ability = hasMartialArts && modifiers.dexterity > modifiers.strength ? 'dexterity' : 'strength'
-	const reason = using === 'dexterity' ? MARTIAL_ARTS_REASON : undefined
+	const physical: Ability = hasMartialArts && modifiers.dexterity > modifiers.strength ? 'dexterity' : 'strength'
+	const using: Ability = natural?.wisdom && modifiers.wisdom > modifiers[physical] ? 'wisdom' : physical
+	const reason = using === 'wisdom' ? natural?.name : using === 'dexterity' ? MARTIAL_ARTS_REASON : undefined
 
 	const worth = (dice: string | null, ability: Ability): number => (dice ? averageOf(dice) : 1) + modifiers[ability]
 	const damageAbilityOf = (entry: UnarmedStrikeOption): Ability => (entry.dexterity ? 'dexterity' : using)

@@ -632,9 +632,10 @@ describe('the implicit single-use set — against the generated data (D119)', ()
 	// D420: +1 Hexblade's Curse (untagged XGE recharge, Short Rest).
 	// D458: +35 single uses (29 untagged XGE/TCE/RHW features, feats and invocations, 6 runes), Arcane Shot and Fighting Spirit.
 	// D499: +3 single uses (Consult the Spirits, Walker in Dreams, Boon of Fate).
-	it("holds 151 known maxima: 118 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot, Fighting Spirit and Metamagic Adept", () => {
-		expect(singleUse).toHaveLength(151)
-		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(118)
+	// D503: +7 single uses (Tides of Chaos, Arcane Ward and five TCE features a spell slot can buy again).
+	it("holds 158 known maxima: 125 single uses, the 2 level-table ones, the 28 of D414, Arcane Shot, Fighting Spirit and Metamagic Adept", () => {
+		expect(singleUse).toHaveLength(158)
+		expect(singleUse.filter((resource) => resource.max.status === 'known' && resource.max.value === 1)).toHaveLength(125)
 	})
 
 	it('D458: every untagged row matches the real text and is known', () => {

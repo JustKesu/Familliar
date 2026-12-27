@@ -32,6 +32,12 @@ const SHARED_OWNERS: Record<string, Record<string, string>> = {
 	Alchemist: { "tasha's bubbling cauldron": 'Chemical Mastery', 'lesser restoration': 'Restorative Reagents' },
 	'Path of the Ancestral Guardian': { augury: 'Consult the Spirits', clairvoyance: 'Consult the Spirits' },
 	'Archfey Patron': { 'misty step': 'Steps of the Fey' },
+	// D503: XPHB, EFA, RHW and XGE features whose own uses are these casts.
+	'Fey Wanderer': { 'misty step': 'Misty Wanderer' },
+	'Circle of the Stars': { 'guiding bolt': 'Star Map' },
+	Cartographer: { 'faerie fire': 'Mapping Magic', 'find the path': 'Superior Atlas' },
+	Reanimator: { 'raise dead': 'Refined Reanimation' },
+	'Circle of Dreams': { dream: 'Walker in Dreams', scrying: 'Walker in Dreams', 'teleportation circle': 'Walker in Dreams' },
 	// D370: TGS2 Sight Beyond Sight's once-per-Long-Rest use is the Etherealness cast at 17.
 	'Way of the Aether': { etherealness: 'Sight Beyond Sight' },
 	// D193: class-record grants; the origin name is the class.
