@@ -3,7 +3,7 @@ import { DEFAULT_AI_MODEL, loadAiSettings } from '../ai/aiSettings'
 import { ConfirmDialog } from '../app/ConfirmDialog'
 import { useAiNotesJob, writeAiNotes } from '../encounters/aiNotes'
 import { summonAction, withPossibleSummons } from '../encounters/aiSummon'
-import { keepDamageTaken, monsterMaxHp } from '../encounters/combat'
+import { keepDamageTaken, monsterMaxHp, removeAbsent } from '../encounters/combat'
 import { difficultyLabel, encounterXp, loadEncounterRules, monsterIndex, monsterRefKey, partyThresholds, uncountedNpcs, type CrXpRow, type Thresholds } from '../encounters/encounterDifficulty'
 import { addLibraryMonster, addMonster, MAX_GROUP_COUNT, setGroupCount } from '../encounters/encounterEdit'
 import { EncounterStore, groupName, withAiSummon, withAiTraits, type Encounter, type EncounterGroup, type EncounterInput, type EncounterNpc, type EncounterParty } from '../encounters/encounterStore'
@@ -496,7 +496,12 @@ export function EncounterSetup({ id, navigate }: { id: string | null; navigate: 
 				setSaveError('This encounter was changed in another tab while you were here. Save again to replace that change with yours, or go back to keep it.')
 				return null
 			}
-			const combat = current?.combat && monsterOf ? keepDamageTaken(current.combat, current.groups, draft.groups, (group) => monsterMaxHp(monsterOf(group))) : undefined
+			const rescaled = current?.combat && monsterOf ? keepDamageTaken(current.combat, current.groups, draft.groups, (group) => monsterMaxHp(monsterOf(group))) : current?.combat
+			const npcDown = (npcId: string) => {
+				const characterId = draft.npcs.find((npc) => npc.id === npcId)?.characterId
+				return (npcCharacters.find((character) => character.id === characterId)?.currentHp ?? (exists(characterId ?? '') ? 1 : 0)) === 0
+			}
+			const combat = rescaled ? removeAbsent(rescaled, draft.groups, draft.npcs.map((npc) => npc.id), draft.players, npcDown) : undefined
 			const saved = store.save(id, { ...toInput(draft), ...(combat ? { combat } : {}) })
 			setSavedDraft(draft)
 			setSaveError(null)

@@ -431,8 +431,8 @@ function SaveChip({ result, name, conditions, onFlip }: { result: SaveResult | u
 	)
 }
 
-/** A: initiative prefilled with d20 + bonus like at the start; unknown bonus (J) starts blank; a join takes its group's number. */
-function MissingItem({ item, label, bonus, advantage, joins, onAdd }: { item: MissingEntry; label: string; bonus: number | null; advantage: boolean; joins: number | null; onAdd: (initiative: number) => void }): ReactNode {
+/** A: initiative prefilled with d20 + bonus like at the start; unknown bonus (J) and players start blank; a join takes its group's number. */
+function MissingItem({ item, label, bonus, advantage, joins, onAdd }: { item: MissingEntry; label: string; bonus: number | null; advantage: boolean; joins: number | null; onAdd: (initiative: number | null) => void }): ReactNode {
 	const [value, setValue] = useState(() => (bonus === null ? '' : String((advantage ? Math.max(rollD20(), rollD20()) : rollD20()) + bonus)))
 	const typed = parseInteger(value)
 	return (
@@ -443,7 +443,7 @@ function MissingItem({ item, label, bonus, advantage, joins, onAdd }: { item: Mi
 			) : (
 				<input type="number" inputMode="numeric" aria-label={`Initiative ${label}`} className="combat__number" value={value} onChange={(event) => setValue(event.target.value)} />
 			)}
-			<button type="button" aria-label={`Add ${label} to initiative`} disabled={item.kind !== 'join' && typed === null} onClick={() => onAdd(typed ?? 0)}>
+			<button type="button" aria-label={`Add ${label} to initiative`} disabled={item.kind !== 'join' && item.kind !== 'player' && typed === null} onClick={() => onAdd(typed)}>
 				Add
 			</button>
 		</li>
@@ -765,9 +765,9 @@ function MemberRow({ info, initiative, current, showSubtitle, controls }: { info
 					{summonedLine}
 					{useCounts}
 					{chips}
+					{saveChip}
 					{saveOptions}
 				</span>
-				{saveChip}
 				<HpCell hp={hp} max={max} />
 				{statButton}
 			</li>
@@ -886,8 +886,8 @@ function NpcRow({ info, initiative, current, controls, npcControls }: { info: Np
 					{subtitle}
 					{stats && <SaveBonuses saves={stats.saves} short />}
 					{chips}
+					{saveChip}
 				</span>
-				{saveChip}
 				{hpCell}
 				{sheetButton}
 			</li>
@@ -1097,8 +1097,9 @@ function CombatScreen({
 		})
 		if (!written) return
 		for (const { npc, character, max } of selectedNpcs) {
-			const save = concentrationSave(character, max, damageTaken(combat, npc.id, amountValue, saveChosen, onSuccess))
-			if (save) setConcentrationSave(npc.id, save)
+			const taken = damageTaken(combat, npc.id, amountValue, saveChosen, onSuccess)
+			// Null after a hit that took it down: that ended the spell, and with it the save owed for an earlier hit.
+			if (taken > 0) setConcentrationSave(npc.id, concentrationSave(character, max, taken))
 		}
 		const evades = (id: string) => activeEvasion(members.get(id), combat) !== null
 		const damaged = applyDamage(combat, monsterIds, amountValue, saveChosen, onSuccess, maxOf, selectedNpcs.filter((info) => info.max !== null).map((info) => info.npc.id), evades)
@@ -1149,17 +1150,17 @@ function CombatScreen({
 	const goNext = () => {
 		const fresh = [...npcs.values()].reduce((next, info) => (info.character ? dropStaleRounds(next, info.npc.id, info.conditions) : next), combat)
 		const after = nextTurn(tickConditions(fresh, groups, npcDown), groups, npcDown)
-		commit(after)
-		remind(after)
+		if (commit(after)) remind(after)
 	}
 	const rollReminder = (reminder: Reminder) => {
 		const result = rollRecharge(combat, reminder.memberId, reminder.use.key, reminder.use.recharge ?? 6)
-		commit(result.combat)
-		setReminders((current) => current.map((item) => (item === reminder ? { ...item, roll: result.roll } : item)))
+		if (commit(result.combat)) setReminders((current) => current.map((item) => (item === reminder ? { ...item, roll: result.roll } : item)))
 	}
-	const reminderStrip = reminders.length > 0 && (
+	// Read again on every change: the creature may have died, healed up or left since its turn began.
+	const openReminders = reminders.filter(({ memberId }) => members.has(memberId) && !isDown(combat, memberId))
+	const reminderStrip = openReminders.length > 0 && (
 		<ul className="recharge-reminders" aria-label="Recharge reminders">
-			{reminders.map((reminder) => {
+			{openReminders.map((reminder) => {
 				const ready = usedCount(combat, reminder.memberId, reminder.use.key) === 0
 				return (
 					<li key={`${reminder.memberId}:${reminder.use.key}`} className="recharge-reminder">
@@ -1182,9 +1183,10 @@ function CombatScreen({
 	)
 
 	const closeRegeneration = (memberId: string) => setRegenerations((open) => open.filter((item) => item.memberId !== memberId))
-	const regenerationStrip = regenerations.length > 0 && (
+	const openRegenerations = regenerations.filter(({ memberId }) => regenerationDue(combat, memberId, members.get(memberId)?.monster, maxOf(memberId)) !== null)
+	const regenerationStrip = openRegenerations.length > 0 && (
 		<ul className="recharge-reminders" aria-label="Regeneration reminders">
-			{regenerations.map(({ memberId, memberName, regeneration }) => (
+			{openRegenerations.map(({ memberId, memberName, regeneration }) => (
 				<li key={memberId} className="recharge-reminder">
 					<span className="recharge-reminder__text">
 						{memberName}: Regeneration, {regeneration.amount} HP now. {regeneration.unless}
@@ -1297,7 +1299,9 @@ function CombatScreen({
 		combat,
 		groups,
 		[...npcs.values()].filter((info) => info.character).map((info) => info.npc.id),
+		encounter.players,
 	).map((item) => {
+		if (item.kind === 'player') return { item, label: item.name, bonus: null, advantage: false, joins: null }
 		if (item.kind === 'npc') {
 			const info = npcs.get(item.npcId)
 			return { item, label: info?.label ?? 'NPC', bonus: info?.stats?.initiative ?? null, advantage: false, joins: null }

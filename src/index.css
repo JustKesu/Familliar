@@ -6996,6 +6996,7 @@ details.beast > .beast__body {
   border: 1px solid var(--line);
   border-radius: 999px;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .combat__condition--over {
@@ -7415,6 +7416,11 @@ details.beast > .beast__body {
 
   .combat-row .combat__who {
     flex: 1 1 auto;
+  }
+
+  /* Under the name: next to the HP the chip and its warning squeezed the name to one letter per line. */
+  .combat__who > .combat__save-chip {
+    align-self: flex-start;
   }
 
   .combat-row--player .combat__init {

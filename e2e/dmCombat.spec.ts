@@ -178,6 +178,33 @@ test('D444 A + C: a Stunned target warns on a DEX save; a member added in the se
   await expect(row(page, 'Dire Wolf 2').locator('.combat__hp-text')).toHaveText('22 / 22')
 })
 
+/** D511: Cid comes late and Ana, whose turn it is, goes home; both are changed in the setup while the fight runs. */
+async function changePlayers(page: Page): Promise<void> {
+  await seed(page)
+  await page.goto('/#/dm')
+  await page.getByRole('button', { name: 'Run Wolves' }).click()
+  await enterInitiative(page)
+  await page.goto(`/#/dm/encounter/${ID}`)
+  await page.getByRole('button', { name: 'Remove player Ana' }).click()
+  await page.getByRole('textbox', { name: 'Player name' }).fill('Cid')
+  await page.getByRole('button', { name: 'Add player' }).click()
+  await page.getByRole('button', { name: 'Start' }).click()
+  expect(await orderLabels(page)).toEqual(['Wolf group', 'Alpha', 'Bor'])
+  expect(await actingKey(page)).toEqual({ round: 1, key: 'g-wolf' })
+  const strip = page.getByRole('region', { name: 'Not in initiative' })
+  await expect(strip).toContainText('Not in initiative: Cid')
+  await noOverflow(page)
+  await strip.getByRole('spinbutton', { name: 'Initiative Cid' }).fill('15')
+  await strip.getByRole('button', { name: 'Add Cid to initiative' }).click()
+  expect(await orderLabels(page)).toEqual(['Cid', 'Wolf group', 'Alpha', 'Bor'])
+  expect(await actingKey(page)).toEqual({ round: 1, key: 'g-wolf' })
+  await expect(strip).toHaveCount(0)
+}
+
+test('D511: a player added or removed in the setup joins or leaves the running fight', async ({ page }) => {
+  await changePlayers(page)
+})
+
 async function noOverflow(page: Page): Promise<void> {
   const wide = await page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll('main, main *')]
@@ -186,11 +213,15 @@ async function noOverflow(page: Page): Promise<void> {
       .slice(0, 5),
   )
   expect(wide).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 }
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
+
+  test('D511 at 390px: a player added or removed in the setup joins or leaves the running fight', async ({ page }) => {
+    await changePlayers(page)
+  })
 
   test('D444 A at 390px: a grown one-roll group joins its group entry without moving the turn', async ({ page }) => {
     await seed(page)

@@ -111,3 +111,26 @@ for (const [layout, viewport] of [
     })
   })
 }
+
+test.describe('at 360px', () => {
+  test.use({ viewport: { width: 360, height: 640 } })
+
+  test('D511: a save with a warning keeps the name in one piece and the card button on the screen', async ({ page }) => {
+    await open(page)
+    await page.getByRole('checkbox', { name: 'Select Wolf' }).check()
+    await page.getByRole('spinbutton', { name: 'Condition rounds' }).fill('10')
+    await page.getByRole('combobox', { name: 'Add condition' }).selectOption('Unconscious')
+    await page.getByRole('button', { name: /^Save: / }).click()
+    await page.getByRole('combobox', { name: 'Save', exact: true }).selectOption('dex')
+    await page.getByRole('spinbutton', { name: 'DC' }).fill('20')
+    await page.getByRole('button', { name: 'Roll saves' }).click()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(row(page, 'Wolf')).toContainText('auto-fail (Unconscious)')
+    const button = (await row(page, 'Wolf').getByRole('button', { name: 'Stat block for Wolf' }).boundingBox())!
+    expect(button.x + button.width).toBeLessThanOrEqual(360)
+    const condition = (await row(page, 'Wolf').locator('.combat__condition').boundingBox())!
+    expect(condition.height).toBeLessThan(32)
+    expect(condition.x + condition.width).toBeLessThanOrEqual((await row(page, 'Wolf').locator('.combat__hp').boundingBox())!.x)
+    expect((await row(page, 'Wolf').boundingBox())!.height).toBeLessThan(200)
+  })
+})

@@ -136,12 +136,13 @@ export type MissingEntry =
 	| { kind: 'group'; groupId: string }
 	| { kind: 'member'; groupId: string; memberId: string }
 	| { kind: 'npc'; npcId: string }
+	| { kind: 'player'; name: string }
 
 export const missingKey = (missing: MissingEntry): string =>
-	missing.kind === 'npc' ? `n:${missing.npcId}` : missing.kind === 'member' ? `m:${missing.memberId}` : `g:${missing.groupId}`
+	missing.kind === 'player' ? `p:${missing.name}` : missing.kind === 'npc' ? `n:${missing.npcId}` : missing.kind === 'member' ? `m:${missing.memberId}` : `g:${missing.groupId}`
 
-/** D444: creatures added in the setup after the fight started. `npcIds` = NPCs that may join (deleted ones excluded by the caller). */
-export function missingFromOrder(combat: Combat, groups: EncounterGroup[], npcIds: string[]): MissingEntry[] {
+/** D444, D511: creatures and players added in the setup after the fight started. `npcIds` = NPCs that may join (deleted ones excluded by the caller). */
+export function missingFromOrder(combat: Combat, groups: EncounterGroup[], npcIds: string[], players: string[] = []): MissingEntry[] {
 	const covered = new Set(combat.order.flatMap((entry) => entryMemberIds(entry, groups)))
 	const missing: MissingEntry[] = []
 	for (const group of groups) {
@@ -158,23 +159,37 @@ export function missingFromOrder(combat: Combat, groups: EncounterGroup[], npcId
 	}
 	const inOrder = new Set(combat.order.map(entryKey))
 	for (const npcId of npcIds) if (!inOrder.has(`n:${npcId}`)) missing.push({ kind: 'npc', npcId })
+	for (const name of players) if (!inOrder.has(`p:${name}`)) missing.push({ kind: 'player', name })
 	return missing
 }
 
-/** Inserts by initiative; the acting creature and the round stay the same. A join turns the group's entry into one group entry in place. */
-export function addToOrder(combat: Combat, missing: MissingEntry, initiative: number, bonus: number): Combat {
+/** D511: whoever was taken out of the setup leaves the order too; if it was acting, the turn passes on. Summoned groups are not in the setup and stay. */
+export function removeAbsent(combat: Combat, groups: EncounterGroup[], npcIds: string[], players: string[], npcDown?: (npcId: string) => boolean): Combat {
+	const present = fightGroups(groups, combat)
+	const absent = combat.order.filter((entry) => (entry.kind === 'player' ? !players.includes(entry.name) : entry.kind === 'npc' ? !npcIds.includes(entry.npcId) : entryMemberIds(entry, present).length === 0))
+	// The acting one last, so the turn cannot land on another one that is leaving.
+	const acting = combat.order[combat.turn]
+	const ordered = [...absent.filter((entry) => entry !== acting), ...absent.filter((entry) => entry === acting)]
+	return ordered.reduce((next, entry) => removeEntry(next, entryKey(entry), present, npcDown), combat)
+}
+
+/** Inserts by initiative; `initiative` null = a player with no number, who acts last; the acting creature and the round stay the same. A join turns the group's entry into one group entry in place. */
+export function addToOrder(combat: Combat, missing: MissingEntry, initiative: number | null, bonus: number): Combat {
 	if (missing.kind === 'join') {
 		const order = combat.order.map((entry): InitiativeEntry =>
 			entryKey(entry) === missing.into && entry.kind === 'member' ? { kind: 'group', groupId: entry.groupId, initiative: entry.initiative, bonus: entry.bonus } : entry,
 		)
 		return { ...combat, order }
 	}
+	const place = { initiative: initiative ?? 0, bonus }
 	const entry: InitiativeEntry =
-		missing.kind === 'npc'
-			? { kind: 'npc', npcId: missing.npcId, initiative, bonus }
-			: missing.kind === 'group'
-				? { kind: 'group', groupId: missing.groupId, initiative, bonus }
-				: { kind: 'member', groupId: missing.groupId, memberId: missing.memberId, initiative, bonus }
+		missing.kind === 'player'
+			? { kind: 'player', name: missing.name, initiative }
+			: missing.kind === 'npc'
+				? { kind: 'npc', npcId: missing.npcId, ...place }
+				: missing.kind === 'group'
+					? { kind: 'group', groupId: missing.groupId, ...place }
+					: { kind: 'member', groupId: missing.groupId, memberId: missing.memberId, ...place }
 	// A newcomer goes after everyone it ties with.
 	const found = combat.order.findIndex((other) => compareEntries(entry, other) < 0)
 	const at = found === -1 ? combat.order.length : found
@@ -259,7 +274,8 @@ export function removeEntry(combat: Combat, key: string, groups: EncounterGroup[
 	if (order.length === 0) return { ...combat, order, turn: 0 }
 	if (index !== combat.turn) return { ...combat, order, turn: index < combat.turn ? combat.turn - 1 : combat.turn }
 	// Turn -1 lets nextTurn land on the old index, or wrap into the next round when the last entry left.
-	return nextTurn({ ...combat, order, turn: index - 1 }, groups, npcDown)
+	const removed = { ...combat, order, turn: index - 1 }
+	return nextTurn(tickEntries(removed, 1, skippedAfter(removed, groups, npcDown), groups), groups, npcDown)
 }
 
 /** The setup's groups and the ones summoned since the fight started. */
@@ -448,21 +464,31 @@ export function setConditionRounds(combat: Combat, ids: string[], condition: str
 	return Object.keys(conditionRounds).length === 0 ? rest : { ...rest, conditionRounds }
 }
 
-/**
- * D485: the end of the acting creature's turn, and of the turns nextTurn skips because their creature is down: its rounds pass too.
- * Not part of nextTurn, which also runs when a creature is taken out of the fight.
- */
-export function tickConditions(combat: Combat, groups: EncounterGroup[], npcDown?: (npcId: string) => boolean): Combat {
+/** How many down creatures nextTurn passes over from the current turn; 0 when nobody can act, because then it moves by one place only. */
+function skippedAfter(combat: Combat, groups: EncounterGroup[], npcDown?: (npcId: string) => boolean): number {
 	const count = combat.order.length
-	if (count === 0 || !combat.conditionRounds) return combat
-	let ended = 1
-	while (ended < count && isEntryDown(combat, combat.order[(combat.turn + ended) % count]!, groups, npcDown)) ended++
-	const ids = Array.from({ length: ended }, (_, step) => combat.order[(combat.turn + step) % count]!).flatMap((entry) => (entry.kind === 'npc' ? [entry.npcId] : entryMemberIds(entry, groups)))
+	for (let step = 1; step <= count; step++) if (!isEntryDown(combat, combat.order[(combat.turn + step) % count]!, groups, npcDown)) return step - 1
+	return 0
+}
+
+/** One round less on every counted condition of `count` entries, the first one `from` places after the current turn. */
+function tickEntries(combat: Combat, from: number, count: number, groups: EncounterGroup[]): Combat {
+	if (!combat.conditionRounds) return combat
+	const entries = Array.from({ length: count }, (_, step) => combat.order[(combat.turn + from + step) % combat.order.length]!)
+	const ids = entries.flatMap((entry) => (entry.kind === 'npc' ? [entry.npcId] : entryMemberIds(entry, groups)))
 	const ticked = ids.flatMap((id) => {
 		const rounds = combat.conditionRounds?.[id]
 		return rounds ? [[id, Object.fromEntries(Object.entries(rounds).map(([name, left]) => [name, Math.max(0, left - 1)]))] as const] : []
 	})
 	return ticked.length === 0 ? combat : { ...combat, conditionRounds: { ...combat.conditionRounds, ...Object.fromEntries(ticked) } }
+}
+
+/**
+ * D485: the end of the acting creature's turn, and of the turns nextTurn skips because their creature is down: its rounds pass too.
+ * Not part of nextTurn, which also runs when a creature is taken out of the fight.
+ */
+export function tickConditions(combat: Combat, groups: EncounterGroup[], npcDown?: (npcId: string) => boolean): Combat {
+	return combat.order.length === 0 ? combat : tickEntries(combat, 0, 1 + skippedAfter(combat, groups, npcDown), groups)
 }
 
 export function toggleAdv(combat: Combat, memberId: string): Combat {

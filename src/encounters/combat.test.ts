@@ -4,6 +4,8 @@ import {
 	addToOrder,
 	applyDamage,
 	missingFromOrder,
+	removeAbsent,
+	removeEntry,
 	saveWarning,
 	applyHeal,
 	entryKey,
@@ -122,6 +124,48 @@ describe('add to initiative (D444)', () => {
 		const late = addToOrder(combat, { kind: 'member', groupId: 'gs', memberId: 's1' }, 10, 1)
 		expect(late.order.map(entryKey)).toEqual(['p:Ana', 'g:gw', 'm:d1', 'm:s1'])
 		expect(late.turn).toBe(1)
+	})
+})
+
+describe('the setup changed during the fight (D511)', () => {
+	it('a player missing from the order can be added, without a number as the last one', () => {
+		const combat = { ...combatOf(ORDER, {}), turn: 1 }
+		expect(missingFromOrder(combat, [wolves, alpha], [], ['Ana', 'Cid'])).toEqual([{ kind: 'player', name: 'Cid' }])
+		expect(addToOrder(combat, { kind: 'player', name: 'Cid' }, null, 0).order.map(entryKey)).toEqual(['p:Ana', 'g:gw', 'm:d1', 'p:Cid'])
+		const tied = addToOrder(combat, { kind: 'player', name: 'Cid' }, 15, 0)
+		expect(tied.order.map(entryKey)).toEqual(['p:Ana', 'p:Cid', 'g:gw', 'm:d1'])
+		expect(tied.order[tied.turn]).toEqual(ORDER[1])
+	})
+
+	it('whoever left the setup leaves the order; the turn passes on only when the acting one left', () => {
+		const combat = { ...combatOf(ORDER, {}), turn: 1, round: 2 }
+		const without = removeAbsent(combat, [wolves, alpha], [], [])
+		expect(without.order.map(entryKey)).toEqual(['g:gw', 'm:d1'])
+		expect(without.turn).toBe(0)
+		const passed = removeAbsent(combat, [alpha], [], ['Ana'])
+		expect(passed.order[passed.turn]).toEqual(ORDER[2])
+		expect(passed.round).toBe(2)
+		const wrapped = removeAbsent({ ...combat, turn: 2 }, [wolves], [], ['Ana'])
+		expect([wrapped.turn, wrapped.round]).toEqual([0, 3])
+		expect(removeAbsent(combat, [wolves, alpha], [], ['Ana'])).toEqual(combat)
+	})
+})
+
+describe('rounds of creatures at 0 HP (D485)', () => {
+	const pair: InitiativeEntry[] = ['d1', 's1', 't1'].map((id) => ({ kind: 'member', groupId: `g-${id}`, memberId: id, initiative: 10, bonus: 0 }))
+	const own = ['d1', 's1', 't1'].map((id): EncounterGroup => ({ ...alpha, id: `g-${id}`, members: [{ id, name: id }] }))
+	const rounds = { d1: { Prone: 3 }, s1: { Prone: 3 }, t1: { Prone: 3 } }
+
+	it('with everybody down only the acting one loses a round, as the turn moves by one place', () => {
+		const combat = { ...combatOf(pair, { d1: 0, s1: 0, t1: 0 }), conditionRounds: rounds }
+		expect(tickConditions(combat, own).conditionRounds).toEqual({ ...rounds, d1: { Prone: 2 } })
+	})
+
+	it('taking out the acting creature passes over a down one, whose round passes', () => {
+		const combat = { ...combatOf(pair, { d1: 5, s1: 0, t1: 5 }), conditionRounds: rounds }
+		const after = removeEntry(combat, 'm:d1', own)
+		expect(entryKey(after.order[after.turn]!)).toBe('m:t1')
+		expect(after.conditionRounds).toEqual({ ...rounds, s1: { Prone: 2 } })
 	})
 })
 

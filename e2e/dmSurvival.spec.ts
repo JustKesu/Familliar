@@ -6,7 +6,7 @@ const ID = 'enc-survival'
 const member = (group: string, monster: string, id: string) => ({ id: group, monster: { name: monster, source: 'XMM' }, oneInitiative: false, members: [{ id, name: monster }] })
 const entry = (groupId: string, memberId: string, initiative: number) => ({ kind: 'member', groupId, memberId, initiative, bonus: 0 })
 
-async function open(page: Page): Promise<void> {
+async function open(page: Page, first = 'Troll', firstHp = 12): Promise<void> {
   const encounter = {
     id: ID,
     name: 'Survival',
@@ -14,13 +14,13 @@ async function open(page: Page): Promise<void> {
     updatedAt: '2026-12-26T10:00:00.000Z',
     party: null,
     players: [],
-    groups: [member('g-w', 'Wolf', 'w1'), member('g-t', 'Troll', 't1'), member('g-z', 'Zombie', 'z1')],
+    groups: [member('g-w', 'Wolf', 'w1'), member('g-t', first, 't1'), member('g-z', 'Zombie', 'z1')],
     npcs: [],
     combat: {
       round: 1,
       turn: 0,
       order: [entry('g-w', 'w1', 20), entry('g-t', 't1', 15), entry('g-z', 'z1', 10)],
-      hp: { t1: 12, z1: 12 },
+      hp: { t1: firstHp, z1: 12 },
       conditions: {},
       adv: {},
       saveResults: {},
@@ -78,6 +78,18 @@ for (const [layout, viewport] of [
       await expect(row(page, 'Troll')).not.toContainText('may regenerate')
       for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Next turn' }).click()
       await expect(row(page, 'Zombie')).toHaveAttribute('aria-current', 'true')
+    })
+
+    test('a Regeneration reminder goes away when the creature dies during its turn', async ({ page }) => {
+      await open(page, 'Oni', 50)
+      await page.getByRole('button', { name: 'Next turn' }).click()
+      const strip = page.getByRole('list', { name: 'Regeneration reminders' })
+      await expect(strip).toContainText('Oni: Regeneration, 10 HP now.')
+      await page.getByRole('checkbox', { name: 'Select Oni' }).check()
+      await page.getByRole('spinbutton', { name: 'Amount' }).fill('60')
+      await page.getByRole('button', { name: 'Damage', exact: true }).click()
+      await expect(hp(page, 'Oni')).toContainText('0 /')
+      await expect(strip).toHaveCount(0)
     })
   })
 }

@@ -209,6 +209,8 @@ test('F-6: a level up whose walk has no Expertise step explains a stale Expertis
   await page.goto('/#/character/f6-rogue')
   await page.getByRole('button', { name: 'Level up to 5' }).click()
   await page.getByRole('dialog', { name: 'Level up which class?' }).locator('.level-up-class__option').click()
+  // The step appears a moment later (D497) and isVisible() below does not wait for it.
+  await expect(page.getByRole('radio', { name: /^Average/ })).toBeVisible()
   for (let steps = 0; steps < 8 && !(await step(page).textContent())?.includes('Review and save'); steps++) {
     const average = page.getByRole('radio', { name: /^Average/ })
     if (await average.isVisible()) await average.check()

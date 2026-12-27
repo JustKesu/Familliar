@@ -48,6 +48,9 @@ Odkud opsat seed (soubory `e2e/<jméno>.spec.ts`):
 | druhá záložka, odmítnutý zápis (plné úložiště) | `twoTabs` (`otherTab`, `refuseWrites`) |
 | AI (mock) | `dmAiFill`, `dmAiNotes`, `dmAiSummon`, `dmBackToGenerator` |
 
+Pořadí, HP, stavy a kola v souboji hlídá `src/encounters/randomFights.test.ts`: 200 náhodných soubojů s pevným seedem proti druhému,
+jednoduššímu výpočtu. Nová akce v souboji tam patří také. Pro větší lov zvyš `FIGHTS` na pár tisíc.
+
 ## Pasti v selektorech
 
   Od úrovně 7 bere Champion druhý styl Interception (D463).

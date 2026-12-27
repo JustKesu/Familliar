@@ -6886,3 +6886,14 @@ mohla přeházet a feat, který jde vzít víckrát (Skilled), zabral i úrovně
 (e) Když AI vynechá část poznámek, zůstanou celé staré.
 (f) Úroveň mimo 1–20: hráčská postava nevznikne a hláška řekne proč, NPC dostane nejbližší povolenou a panel to napíše.
 (g) Klíč s mezerou nebo diakritikou hlásí špatný klíč, ne výpadek internetu.
+
+## D511 — Změna sestavy během boje platí i pro pořadí
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D434, D444, D485 a D491.
+(a) Hráč přidaný v přípravě během boje se ukáže v pruhu „Not in initiative“ jako tvor. Bez čísla jde na konec.
+(b) Kdo je v přípravě odebrán (hráč, NPC, tvor, skupina), zmizí i z pořadí. Byl-li zrovna na tahu, tah přejde na dalšího. Dřív odebraný
+hráč dostával tahy dál a po odebrání tvora na tahu nebyl označený nikdo. Vyvolaní tvorové v přípravě nejsou, zůstávají.
+(c) Když jsou na 0 HP všichni, Next turn posune tah o jednoho, a proto ubere kolo jen jemu. Když tah přejde kvůli odebrání tvora
+přes někoho na 0 HP, jeho kolo uplyne také.
+(d) Připomínka Regeneration a Recharge zmizí, když tvor během svého tahu umře nebo ji už nepotřebuje.
+(e) Na mobilu je výsledek savu pod jménem, ne vedle HP. S varováním se jméno lámalo po písmenech a tlačítko karty bylo mimo obrazovku.
