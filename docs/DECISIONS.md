@@ -7012,3 +7012,15 @@ Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D361 a D520
 (b) Platí i pro magické hole a hole sloužící jako focus. Kostka je stejná v jedné i ve dvou rukou, Force damage je v poznámce.
 (c) Kouzlo mění jen útoky nablízko, řádek proto nemá dosah hodu.
 (d) Odhad CR a souboje s ním počítá jako s trvale seslaným, i s Extra Attack a s Booming Blade.
+
+## D524 — Útok připomíná připravená kouzla, která ho posilují
+
+Zvolil Claude 27. 12. 2026 bez Daniela, může ji vrátit. Doplňuje D505 a D522, drží se D76.
+(a) Útoky zbraní a Unarmed Strike na záložce Actions píšou „If cast (not included)“ a za tím každé kouzlo, které postava umí nebo má
+připravené a které by ten útok změnilo. Čísla útoku se nemění, appka neví, jestli kouzlo běží.
+(b) Kouzla: Divine Favor, Magic Weapon, Elemental Weapon, Holy Weapon, Flame Arrows, Hex, Hunter's Mark, Bestow Curse, Bless, Crusader's
+Mantle, Enlarge/Reduce, Spirit Shroud, Conjure Minor Elementals, Fount of Moonlight, Absorb Elements, Zephyr Strike, Tenser's
+Transformation, Guardian of Nature, Tasha's Otherworldly Guise a Alter Self.
+(c) Každé stojí jen tam, kde platí: Magic Weapon a Elemental Weapon ne u magické zbraně, Flame Arrows jen u luků a kuší.
+(d) Smity se nepíšou, sesílají se až po zásahu a mají svůj řádek v Bonus Action. Kouzla, která dávají jen Advantage (Foresight), taky ne.
+(e) Odhad CR je nepočítá, stejně jako Rage a Sneak Attack (D439).

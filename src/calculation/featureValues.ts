@@ -142,10 +142,17 @@ export interface AttackTraits {
 	ranged: boolean
 	finesse: boolean
 	strength: boolean
+	ability?: Ability
+	/** A magic item, or a weapon the player gave a bonus. */
+	magic?: boolean
+	/** The item key of the ammunition it fires. */
+	ammunition?: string
 }
 
 export interface AttackRider {
-	note: string
+	note: string | ((attack: AttackTraits) => string)
+	/** D524: riders of one group share one note that starts with these words. */
+	group?: string
 	applies: (attack: AttackTraits) => boolean
 }
 
@@ -166,6 +173,16 @@ const RIDER_FEATURES: Record<string, { applies: AttackRider['applies']; when: st
 	'Gathered Swarm': { applies: any, when: 'one of its options, once per turn' },
 	'Guiding Wind': { applies: weapon, when: 'one of its options, once per turn' },
 	"Giant's Might": { applies: any, when: 'once per turn while enlarged' },
+}
+
+/** The notes of the riders that apply to one attack, a group joined into a single one. */
+export function riderNotesFor(attack: AttackTraits, riders: readonly AttackRider[]): string[] {
+	const applying = riders.filter((rider) => rider.applies(attack)).map(({ note, group }) => ({ group, text: typeof note === 'string' ? note : note(attack) }))
+	const groups = [...new Set(applying.flatMap(({ group }) => (group === undefined ? [] : [group])))]
+	return [
+		...applying.filter(({ group }) => group === undefined).map(({ text }) => text),
+		...groups.map((name) => `${name}: ${applying.filter(({ group }) => group === name).map(({ text }) => text).join('; ')}`),
+	]
 }
 
 export function attackRiders(character: Character, features: readonly ValuedFeature[], inputs: FeatureValueInputs): AttackRider[] {
