@@ -12,7 +12,7 @@ import type { DisabledSkill } from '../classSkills/ClassSkillPicker'
 
 type LoadState =
 	| { status: 'loading' }
-	| { status: 'ready'; proficiencies: SpeciesSkillProficiencies | null }
+	| { status: 'ready'; species: string; proficiencies: SpeciesSkillProficiencies | null }
 	| { status: 'error'; message: string }
 
 function findDisabled(skill: string, disabledSkills: DisabledSkill[]): DisabledSkill | undefined {
@@ -47,14 +47,18 @@ export function SpeciesSkillPicker({
 	onChange: (skills: string[]) => void
 	disabledSkills?: DisabledSkill[]
 }): ReactNode {
-	const [state, setState] = useState<LoadState>({ status: 'loading' })
+	const species = `${speciesName}|${speciesSource}`
+	const [loaded, setState] = useState<LoadState>({ status: 'loading' })
+	// The render right after a species change still holds the previous one's skills; reporting those would hand them to the new species.
+	const state: LoadState = loaded.status === 'ready' && loaded.species !== species ? { status: 'loading' } : loaded
+	const fixedSkills = state.status === 'ready' && state.proficiencies?.kind === 'fixed' ? state.proficiencies.skills : null
 
 	useEffect(() => {
 		let cancelled = false
 		setState({ status: 'loading' })
 		loadSpeciesSkillProficiencies(speciesName, speciesSource)
 			.then((proficiencies) => {
-				if (!cancelled) setState({ status: 'ready', proficiencies })
+				if (!cancelled) setState({ status: 'ready', species: `${speciesName}|${speciesSource}`, proficiencies })
 			})
 			.catch((error: unknown) => {
 				if (!cancelled) {
@@ -70,11 +74,8 @@ export function SpeciesSkillPicker({
 	}, [speciesName, speciesSource])
 
 	useEffect(() => {
-		if (state.status !== 'ready' || !state.proficiencies || state.proficiencies.kind !== 'fixed') return
-		if (!sameSkills(value, state.proficiencies.skills)) {
-			onChange(state.proficiencies.skills)
-		}
-	}, [state, value, onChange])
+		if (fixedSkills && !sameSkills(value, fixedSkills)) onChange(fixedSkills)
+	}, [fixedSkills, value, onChange])
 
 	if (state.status === 'loading') return null
 	if (state.status === 'error') {

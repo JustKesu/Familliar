@@ -147,6 +147,11 @@ test('SB-3 c: Evoker Wizard 3 → 4 still asks for exactly 2 book spells', async
     if (/Spells/.test(step)) {
       await expect(counters(page).nth(2)).toHaveText('Spellbook: 0/2')
       await expect(row(region(page, 'Spellbook'), 'Shatter').locator('.manage-spells__tag')).toHaveText('Savant')
+      // D423: what an earlier level wrote is locked; the options say what the other slot and the book already hold.
+      const firstPick = page.getByRole('combobox', { name: /^Level 3, choice 1/ })
+      await expect(firstPick).toBeDisabled()
+      await expect(firstPick.locator('option', { hasText: /^Thunderwave \(already chosen at level 3\)$/ })).toBeDisabled()
+      await expect(firstPick.locator('option', { hasText: /^Magic Missile \(already in your spellbook\)$/ })).toBeDisabled()
       const addSpells = region(page, 'Add Spells')
       await addSpells.getByRole('button', { name: 'Add Hold Person to spellbook', exact: true }).click()
       await expect(nextButton(page)).toBeDisabled()

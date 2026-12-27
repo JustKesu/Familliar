@@ -228,6 +228,8 @@ export interface WizardStepConditions {
 	elegantCourtierComplete?: boolean
 	/** D407: false while The Genie, offered here, has no kind chosen. */
 	genieKindComplete?: boolean
+	/** The skills held apart from the subclass picks: a grant whose whole list is among them owes no pick. */
+	skillsHeldForSubclass?: readonly string[]
 	/** D460: false while Divine Soul, offered here, has no affinity chosen. */
 	divineSoulAffinityComplete?: boolean
 	/** Item 3 (F-22): the ranged Kensei weapon names, to pair picks with the melee and ranged slots; `null` while items.json loads. */
@@ -407,6 +409,7 @@ function resolveConditions(
 		multiclassPicksComplete: conditions.multiclassPicksComplete ?? true,
 		elegantCourtierComplete: conditions.elegantCourtierComplete ?? true,
 		genieKindComplete: conditions.genieKindComplete ?? true,
+		skillsHeldForSubclass: conditions.skillsHeldForSubclass ?? [],
 		divineSoulAffinityComplete: conditions.divineSoulAffinityComplete ?? true,
 		kenseiRangedWeapons: conditions.kenseiRangedWeapons === undefined ? null : conditions.kenseiRangedWeapons,
 		spellbookMode: conditions.spellbookMode ?? null,
@@ -1031,6 +1034,7 @@ export function isStepComplete(step: WizardStep, data: WizardData, conditions: W
 		multiclassPicksComplete,
 		elegantCourtierComplete,
 		genieKindComplete,
+		skillsHeldForSubclass,
 		divineSoulAffinityComplete,
 		kenseiRangedWeapons,
 		characterLevel,
@@ -1103,7 +1107,7 @@ export function isStepComplete(step: WizardStep, data: WizardData, conditions: W
 				[...wizardToolGrants(data, levelUpTargetLevel, heldClasses), ...wizardSpeciesToolGrants(data, levelUpTargetLevel)].every(
 					(grant) => data.toolChoices.filter((choice) => choice.grantedBy === grant.grantedBy).length >= grant.count,
 				) &&
-				wizardSubclassSkillGrants(data, levelUpTargetLevel, heldClasses).every((grant) => isSubclassSkillChoiceMade(grant, data.subclassSkills, data.featureLanguages)) &&
+				wizardSubclassSkillGrants(data, levelUpTargetLevel, heldClasses).every((grant) => isSubclassSkillChoiceMade(grant, data.subclassSkills, data.featureLanguages, skillsHeldForSubclass)) &&
 				// D344: Kensei weapons and the Elegant Courtier save block like the subclass tool and skill picks beside them.
 				kenseiSlotsFilled(wizardKenseiSlots(data, levelUpTargetLevel, heldClasses), data.kenseiWeapons, kenseiRangedWeapons && ((name) => kenseiRangedWeapons.has(name))) &&
 				elegantCourtierComplete &&
@@ -1257,9 +1261,14 @@ export function reachableSteps(current: WizardStep, data: WizardData, conditions
 	return steps.filter((_, index) => index <= Math.max(prefixEnd, steps.indexOf(current)))
 }
 
+/** The steps the review's save still waits for: a later step can reopen an earlier one (Resilient (Wisdom) and a Samurai's Elegant Courtier). */
+export function unfinishedSteps(data: WizardData, conditions: WizardStepConditions = {}): WizardStep[] {
+	return pickerSteps(conditions).filter((step) => !isStepComplete(step, data, conditions))
+}
+
 /** Whether every picker step is complete — the gate for the review step's save button. */
 export function isReadyToSave(data: WizardData, conditions: WizardStepConditions = {}): boolean {
-	return resolveConditions(conditions).heldClassesComplete && pickerSteps(conditions).every((step) => isStepComplete(step, data, conditions))
+	return resolveConditions(conditions).heldClassesComplete && unfinishedSteps(data, conditions).length === 0
 }
 
 /** M9: what the class step and the spells step ask of one held class — the same values the UI computes for the active class. */

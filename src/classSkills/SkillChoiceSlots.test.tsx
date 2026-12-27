@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SpeciesSkillOrToolSlot, SubclassSkillSlots } from './SkillChoiceSlots'
-import { subclassSkillGrantsFor } from './subclassSkillGrants'
+import type { CharacterSubclassSkill } from '../storage/character'
+import { isSubclassSkillChoiceMade, subclassSkillGrantsFor } from './subclassSkillGrants'
 
 vi.mock('../languages/languageData', () => ({
 	loadLanguages: vi.fn(async () => [
@@ -49,6 +50,28 @@ describe('SubclassSkillSlots (D177)', () => {
 		)
 		await user.selectOptions(screen.getByRole('combobox', { name: /Cavalier/ }), 'Insight')
 		expect(onChange).toHaveBeenLastCalledWith([{ grantedBy: 'cavalier', name: 'insight' }], [other])
+	})
+})
+
+describe('SubclassSkillSlots with a list the character already knows', () => {
+	const order = subclassSkillGrantsFor([{ className: 'Cleric', classSource: 'XPHB', subclass: 'Order Domain', level: 3 }])
+	const slots = (skills: CharacterSubclassSkill[], heldSkills: string[]) => (
+		<SubclassSkillSlots grants={order} skills={skills} languages={[]} heldSkills={heldSkills} knownLanguages={[]} onChange={vi.fn()} />
+	)
+
+	it('says there is nothing to choose, and keeps a pick made before', () => {
+		const { rerender } = render(slots([], ['intimidation', 'persuasion']))
+		expect(screen.getByText(/Order Domain skill: you already have every skill it offers/)).toBeTruthy()
+		expect(screen.queryByRole('combobox')).toBeNull()
+		rerender(slots([{ grantedBy: 'orderDomain', name: 'persuasion' }], ['intimidation', 'persuasion']))
+		expect((screen.getByRole('combobox', { name: /Order Domain/ }) as HTMLSelectElement).value).toBe('skill:persuasion')
+	})
+
+	it('owes a pick only while the list has a skill left', () => {
+		expect(isSubclassSkillChoiceMade(order[0]!, [], [], ['intimidation', 'persuasion'])).toBe(true)
+		expect(isSubclassSkillChoiceMade(order[0]!, [], [], ['intimidation'])).toBe(false)
+		const knowledge = subclassSkillGrantsFor([{ className: 'Cleric', classSource: 'XPHB', subclass: 'Knowledge Domain', level: 3 }])
+		expect(isSubclassSkillChoiceMade(knowledge[0]!, [], [], ['arcana', 'history', 'nature', 'religion'])).toBe(false)
 	})
 })
 

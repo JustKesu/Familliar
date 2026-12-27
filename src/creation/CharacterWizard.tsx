@@ -143,6 +143,7 @@ import {
 	sameWizardData,
 	saveCharacter,
 	unfinishedHeldClasses,
+	unfinishedSteps,
 	classesNeedingGrantSlots,
 	activeClassPicks,
 	type ClassPickRequirements,
@@ -295,6 +296,10 @@ export function CharacterWizard({
 	const draftCharacterLevel = levelUp?.level ?? (multiclassEdit ? totalCharacterLevel(character.classes) : (state.data.classChoice?.level ?? null))
 	const heldClassesCondition = multiclassEdit ? draftClasses : null
 	const featureLanguageGrants = wizardClassChoice ? classFeatureLanguageGrantsFor(heldClassesCondition ?? [wizardClassChoice]) : []
+	/** D102: a level up fills a missing language pick but does not trade a finished one. */
+	const shownLanguageGrants = levelUp
+		? featureLanguageGrants.filter((grant) => !grant.choice || (character?.languages ?? []).filter((language) => language.grantedBy === grant.choice?.grantedBy).length < grant.choice.count)
+		: featureLanguageGrants
 	const toolGrants = [...wizardToolGrants(state.data, levelUp?.level ?? null, heldClassesCondition), ...wizardSpeciesToolGrants(state.data, levelUp?.level ?? null)]
 	const subclassSkillGrants = wizardSubclassSkillGrants(state.data, levelUp?.level ?? null, heldClassesCondition)
 	const heldSubclassGrants = wizardClassChoice ? subclassSkillGrantsFor(multiclassLevelUp || multiclassEdit ? draftClasses : [wizardClassChoice]) : []
@@ -1358,6 +1363,15 @@ export function CharacterWizard({
 	const expertiseSourceSkills = [...skillsOutsideFeats, ...featSkillSources(draftFeatInstances, proficiencyData.fixedSkills)].filter((entry, index, all) => all.findIndex((other) => other.skill === entry.skill) === index)
 	/** Skills the feats already give: never offered in a class, subclass or species slot, like the feat tools beside them. */
 	const heldFeatSkills = featSkillSources(draftFeatInstances, proficiencyData.fixedSkills).map((entry) => entry.skill)
+	const skillsHeldForSubclass = [
+		...state.data.classSkills,
+		...backgroundSkillsAsDisabled.map((entry) => entry.skill),
+		...state.data.speciesSkills,
+		...(state.data.speciesExtraSkill ? [state.data.speciesExtraSkill] : []),
+		...heldSubclassGrants.flatMap((grant) => grant.fixed ?? []),
+		...heldFeatSkills,
+		...(state.data.multiclassPicks ?? []).flatMap((pick) => (pick.kind === 'skill' ? [pick.name] : [])),
+	]
 	/** D502: every class's own style, for the styles Fighting Initiate may still teach. */
 	const heldFightingStyleNames = [
 		...(state.data.fightingStyle !== null ? [state.data.fightingStyle] : []),
@@ -1944,6 +1958,7 @@ export function CharacterWizard({
 	const spellbookStatus = spellbookMode && state.data.classChoice ? spellbookRunStatus(spellbookEntries, spellbookMode, state.data.classChoice.level) : null
 	const writtenBookKeys = new Set(spellbookEntries.filter((entry) => entry.origin === null).map((entry) => spellIdentityKey(entry.name, entry.source)))
 	const savantRun = spellbookMode !== null && state.data.subclass !== null && isSavantSubclass(state.data.subclass.name, state.data.subclass.source)
+	const heldSavantPicks = (character?.subclassSpellChoices ?? []).filter((choice) => isSavantSubclass(choice.subclassName, choice.subclassSource)).flatMap((choice) => choice.picks)
 
 	/** D461: which level each pick slot of a class or subclass new in this Edit came at. */
 	const [newGrantSlots, setNewGrantSlots] = useState<{ key: string; slots: Record<string, ClassGrantSlots> } | null>(null)
@@ -2002,6 +2017,7 @@ export function CharacterWizard({
 		multiclassPickCount,
 		elegantCourtierComplete: !courtierOffered || wisdomSaveHeld === false || (wisdomSaveHeld === true && state.data.elegantCourtierSave !== null),
 		genieKindComplete: !genieOffered || state.data.genieKind !== null,
+		skillsHeldForSubclass,
 		divineSoulAffinityComplete: !affinityOffered || state.data.divineSoulAffinity !== null,
 		kenseiRangedWeapons,
 		spellbookMode,
@@ -2092,6 +2108,8 @@ export function CharacterWizard({
 			: { title: 'Cancel character creation?', body: 'Your choices will be lost.' }
 
 	const onReview = state.step === 'review'
+	const openSteps = onReview ? unfinishedSteps(state.data, stepConditions).map((step) => stepLabel(step, classOptionalFeatureGroups)) : []
+	const reviewNote = grantLoadError ?? (openSteps.length > 0 ? `Unfinished: ${openSteps.join(', ')}. Go back to finish it.` : null)
 	const navButtons = (label: string): ReactNode => (
 		<WizardNavButtons
 			label={label}
@@ -2102,7 +2120,7 @@ export function CharacterWizard({
 			onPrimary={onReview ? handleSave : () => dispatch({ type: 'next', conditions: stepConditions })}
 			primaryDisabled={onReview ? !readyToSave : !canGoNext}
 			isSave={onReview}
-			note={onReview ? grantLoadError : null}
+			note={onReview ? reviewNote : null}
 		/>
 	)
 
@@ -2508,7 +2526,7 @@ export function CharacterWizard({
 					{/* The slot components render nothing when a character has no such grant; an empty card is hidden by CSS. */}
 					<section className="wizard__card">
 					<FeatureLanguageSlots
-						grants={featureLanguageGrants}
+						grants={shownLanguageGrants}
 						value={state.data.featureLanguages}
 						known={[
 							AUTOMATIC_LANGUAGE.name,
@@ -2533,15 +2551,7 @@ export function CharacterWizard({
 						grants={subclassSkillGrants}
 						skills={state.data.subclassSkills}
 						languages={state.data.featureLanguages}
-						heldSkills={[
-							...state.data.classSkills,
-							...backgroundSkillsAsDisabled.map((entry) => entry.skill),
-							...state.data.speciesSkills,
-							...(state.data.speciesExtraSkill ? [state.data.speciesExtraSkill] : []),
-							...heldSubclassGrants.flatMap((grant) => grant.fixed ?? []),
-							...heldFeatSkills,
-							...(state.data.multiclassPicks ?? []).flatMap((pick) => (pick.kind === 'skill' ? [pick.name] : [])),
-						]}
+						heldSkills={skillsHeldForSubclass}
 						knownLanguages={[AUTOMATIC_LANGUAGE.name, ...state.data.languageChoice.map((language) => language.name), ...featureLanguageGrants.flatMap((grant) => (grant.fixed ? [grant.fixed] : []))]}
 						onChange={(skills, languages) => dispatch({ type: 'setSubclassSkills', skills, languages })}
 					/>
@@ -2664,6 +2674,8 @@ export function CharacterWizard({
 							value={state.data.subclassSpellChoices}
 							onChange={(picks) => dispatch({ type: 'setSubclassSpellChoices', picks })}
 							alreadyKnown={alreadyKnownSpells}
+							inSpellbook={savantRun ? spellbookEntries : undefined}
+							lockedPicks={levelUp && savantRun ? heldSavantPicks : undefined}
 						/>
 					)}
 					{/* D210: the sheet's class section; Next still needs the exact counts (isCompleteSpellChoices). */}

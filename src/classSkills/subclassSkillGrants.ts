@@ -89,11 +89,23 @@ export function subclassSkillGrantsFor(classes: readonly ClassRef[]): SubclassSk
 	)
 }
 
+/** The skills a grant can still teach. An Expertise pick is worth taking on a skill held elsewhere (D203), so nothing is held against it. */
+export function openSubclassSkills(choice: NonNullable<SubclassSkillGrant['choice']>, skills: readonly CharacterSubclassSkill[], heldSkills: readonly string[]): string[] {
+	const taken = new Set([...(choice.expertise ? [] : heldSkills), ...skills.filter((pick) => !choice.expertise && pick.grantedBy !== choice.grantedBy).map((pick) => pick.name)])
+	return choice.from.filter((name) => !taken.has(name))
+}
+
+/** The picks a grant owes: a short list the character already knows from elsewhere leaves fewer, or none. A language is always left. */
+export function owedSubclassSkillCount(grant: SubclassSkillGrant, skills: readonly CharacterSubclassSkill[], heldSkills: readonly string[]): number {
+	if (!grant.choice || grant.choice.orLanguage) return subclassSkillChoiceCount(grant)
+	return Math.min(subclassSkillChoiceCount(grant), openSubclassSkills(grant.choice, skills, heldSkills).length)
+}
+
 /** Whether a choice grant is filled: a stored skill, or for a skill-or-language grant a stored language. */
-export function isSubclassSkillChoiceMade(grant: SubclassSkillGrant, skills: readonly CharacterSubclassSkill[], languages: readonly CharacterLanguage[]): boolean {
+export function isSubclassSkillChoiceMade(grant: SubclassSkillGrant, skills: readonly CharacterSubclassSkill[], languages: readonly CharacterLanguage[], heldSkills: readonly string[] = []): boolean {
 	const choice = grant.choice
 	if (!choice) return true
-	return skills.filter((pick) => pick.grantedBy === choice.grantedBy).length >= subclassSkillChoiceCount(grant) || (choice.orLanguage !== undefined && languages.some((language) => language.grantedBy === choice.orLanguage))
+	return skills.filter((pick) => pick.grantedBy === choice.grantedBy).length >= owedSubclassSkillCount(grant, skills, heldSkills) || (choice.orLanguage !== undefined && languages.some((language) => language.grantedBy === choice.orLanguage))
 }
 
 /** The grants whose fixed skill or stored pick gives `skill`. */

@@ -151,6 +151,34 @@ describe('SubclassSpellChoicePicker', () => {
 		expect(selects[1].textContent).not.toContain('Dancing Lights')
 	})
 
+	it('a spell in another slot or in the spellbook is not selectable, unless nothing new is left', async () => {
+		const pick = { grantedAtLevel: 3, slotIndex: 0, name: 'Fire Bolt', source: 'XPHB' }
+		const picker = (value: CharacterSubclassSpellChoicePick[], inSpellbook: { name: string; source: string }[]) => (
+			<SubclassSpellChoicePicker subclassName="Evoker" subclassSource="XPHB" className="Wizard" classSource="XPHB" classLevel={3} value={value} onChange={() => {}} inSpellbook={inSpellbook} />
+		)
+		const burningHands = { name: 'Burning Hands', source: 'XPHB' }
+		const options = async (slot: number) => [...((await screen.findAllByRole('combobox'))[slot] as HTMLSelectElement).options].slice(1).map((option) => [option.textContent, option.disabled])
+		const { rerender } = render(picker([pick], []))
+		expect(await options(0)).toEqual([['Fire Bolt', false], ['Burning Hands', false]])
+		expect(await options(1)).toEqual([['Fire Bolt (already chosen at level 3)', true], ['Burning Hands', false]])
+		rerender(picker([], [burningHands]))
+		expect(await options(1)).toEqual([['Fire Bolt', false], ['Burning Hands (already in your spellbook)', true]])
+		rerender(picker([pick], [burningHands]))
+		expect((await options(1)).map(([, disabled]) => disabled)).toEqual([false, false])
+	})
+
+	it('a pick from an earlier level is locked, a saved duplicate stays open to be put right', async () => {
+		const pick = (slotIndex: number, name: string) => ({ grantedAtLevel: 3, slotIndex, name, source: 'XPHB' })
+		const picker = (value: CharacterSubclassSpellChoicePick[]) => (
+			<SubclassSpellChoicePicker subclassName="Evoker" subclassSource="XPHB" className="Wizard" classSource="XPHB" classLevel={3} value={value} onChange={() => {}} lockedPicks={value} />
+		)
+		const disabled = async () => (await screen.findAllByRole('combobox')).map((select) => (select as HTMLSelectElement).disabled)
+		const { rerender } = render(picker([pick(0, 'Fire Bolt')]))
+		expect(await disabled()).toEqual([true, false])
+		rerender(picker([pick(0, 'Fire Bolt'), pick(1, 'Fire Bolt')]))
+		expect(await disabled()).toEqual([false, false])
+	})
+
 	it('switching a slot to a different spell clears the old pick, not adds a second one', async () => {
 		const user = userEvent.setup()
 		function Controlled() {
@@ -226,9 +254,8 @@ describe('SubclassSpellChoicePicker', () => {
 			/>,
 		)
 
-		for (const option of await screen.findAllByRole('option', { name: /Fire Bolt/ })) {
-			expect((option as HTMLOptionElement).disabled).toBe(false)
-		}
+		const [ownOption] = await screen.findAllByRole('option', { name: /Fire Bolt/ })
+		expect((ownOption as HTMLOptionElement).disabled).toBe(false)
 	})
 
 	it('College of Lore below level 6: renders nothing (not shown yet)', async () => {

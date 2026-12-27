@@ -8,7 +8,7 @@ import { ANY_TOOL_CATEGORIES } from '../toolProficiencies/speciesToolChoices'
 import { loadToolCategoryOptions } from '../toolProficiencies/toolProficiencyData'
 import { compareText } from '../text/compareText'
 import { ALL_SKILLS } from './classSkillData'
-import { subclassSkillGrantOwner, type SubclassSkillGrant } from './subclassSkillGrants'
+import { owedSubclassSkillCount, subclassSkillGrantOwner, type SubclassSkillGrant } from './subclassSkillGrants'
 
 /** Loads once, only while `wanted`; `null` until then. */
 function useLoaded<T>(wanted: boolean, load: () => Promise<T>): { value: T | null; error: string | null } {
@@ -51,7 +51,7 @@ export function SubclassSkillSlots({
 	knownLanguages: readonly string[]
 	onChange: (skills: CharacterSubclassSkill[], languages: CharacterLanguage[]) => void
 }): ReactNode {
-	const choiceGrants = grants.flatMap((grant) => (grant.choice ? [{ subclass: subclassSkillGrantOwner(grant), choice: grant.choice }] : []))
+	const choiceGrants = grants.flatMap((grant) => (grant.choice ? [{ subclass: subclassSkillGrantOwner(grant), choice: grant.choice, owed: owedSubclassSkillCount(grant, skills, heldSkills) }] : []))
 	const wantsLanguages = choiceGrants.some((grant) => grant.choice.orLanguage)
 	const loaded = useLoaded(wantsLanguages, () => loadLanguages(FEATURE_LANGUAGE_TYPES))
 
@@ -64,9 +64,10 @@ export function SubclassSkillSlots({
 
 	return (
 		<ul className="language-picker__list">
-			{choiceGrants.flatMap(({ subclass, choice }) => {
+			{choiceGrants.flatMap(({ subclass, choice, owed }) => {
 				const picks = skills.filter((pick) => pick.grantedBy === choice.grantedBy)
-				const count = choice.count ?? 1
+				const count = Math.max(owed, picks.length)
+				if (count === 0) return <li key={choice.grantedBy}>{subclass} skill: you already have every skill it offers, so there is nothing to choose.</li>
 				return Array.from({ length: count }, (_, slot) => {
 					const skill = picks[slot]
 					const language = choice.orLanguage ? languages.find((entry) => entry.grantedBy === choice.orLanguage) : undefined

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { loadSubclassSpellChoiceOffers, type SubclassSpellChoiceOffer } from './subclassSpellChoiceData'
 import { knownSpellNote, knownSpellReason, SUBCLASS_SPELL_CHOICE_PICKER_KEY, type KnownSpell } from './knownSpells'
+import { spellIdentityKey } from './subclassPreparedSpells'
 import type { CharacterSubclassSpellChoicePick } from '../storage/character'
 
 /*
@@ -48,6 +49,8 @@ export function SubclassSpellChoicePicker({
 	value,
 	onChange,
 	alreadyKnown = [],
+	inSpellbook = [],
+	lockedPicks = [],
 }: {
 	subclassName: string
 	subclassSource: string
@@ -58,6 +61,10 @@ export function SubclassSpellChoicePicker({
 	onChange: (picks: CharacterSubclassSpellChoicePick[]) => void
 	/** Spells the character already has from elsewhere (knownSpells.ts) — offered but not selectable, with the source named. This picker's own picks are excluded by key. */
 	alreadyKnown?: readonly KnownSpell[]
+	/** The Wizard's own book spells: a Savant writes a new one, so one already there would waste the pick. */
+	inSpellbook?: readonly { name: string; source: string }[]
+	/** D423: what a Savant wrote at an earlier level stays in the book, so a level up cannot trade it. */
+	lockedPicks?: readonly CharacterSubclassSpellChoicePick[]
 }): ReactNode {
 	const [state, setState] = useState<LoadState>({ status: 'loading' })
 
@@ -97,6 +104,15 @@ export function SubclassSpellChoicePicker({
 		onChange([...withoutSlot, { grantedAtLevel, slotIndex, name: candidate.name, source: candidate.source }])
 	}
 
+	const bookKeys = new Set(inSpellbook.map((spell) => spellIdentityKey(spell.name, spell.source)))
+	/** Why another slot or the book already gives this spell; null while this slot may take it. */
+	function takenNote(slot: SubclassSpellChoiceOffer['slot'], candidate: { name: string; source: string }): string | null {
+		const key = spellIdentityKey(candidate.name, candidate.source)
+		const other = value.find((pick) => !(pick.grantedAtLevel === slot.grantedAtLevel && pick.slotIndex === slot.slotIndex) && spellIdentityKey(pick.name, pick.source) === key)
+		if (other) return `(already chosen at level ${other.grantedAtLevel})`
+		return bookKeys.has(key) ? '(already in your spellbook)' : null
+	}
+
 	const feature = FEATURE_BY_SUBCLASS[`${subclassName}|${subclassSource}`]
 	const slotsAtLevel = (level: number): number => offers.filter((o) => o.slot.grantedAtLevel === level).length
 
@@ -113,12 +129,21 @@ export function SubclassSpellChoicePicker({
 					// D479: a Savant's cantrip saved before cantrips left the offer still shows, so the slot does not look empty.
 					const offered = candidates.some((candidate) => candidate.name === current?.name && candidate.source === current.source)
 					const options = current && !offered ? [current, ...candidates] : candidates
+					const noteFor = (candidate: { name: string; source: string }): string | null => {
+						const known = knownSpellReason(alreadyKnown, candidate, SUBCLASS_SPELL_CHOICE_PICKER_KEY)
+						return known !== null ? knownSpellNote(known) : takenNote(slot, candidate)
+					}
+					// Next waits for every slot, so a school with nothing new left must not lock the step.
+					const nothingLeft = candidates.every((candidate) => noteFor(candidate) !== null)
+					// A saved pick that is a duplicate or no longer legal stays open, so it can still be put right.
+					const locked = current !== undefined && offered && takenNote(slot, current) === null && lockedPicks.some((pick) => pick.grantedAtLevel === slot.grantedAtLevel && pick.slotIndex === slot.slotIndex && pick.name === current.name)
 					return (
 						<li key={pickKey(slot.grantedAtLevel, slot.slotIndex)} className="spell-picker__item">
 							<label>
 								Level {slot.grantedAtLevel}
 								{slotsAtLevel(slot.grantedAtLevel) > 1 ? `, choice ${slot.slotIndex + 1}` : ''}:{' '}
 								<select
+									disabled={locked}
 									value={current ? `${current.name}|${current.source}` : ''}
 									onChange={(event) => {
 										const raw = event.target.value
@@ -132,17 +157,17 @@ export function SubclassSpellChoicePicker({
 								>
 									<option value="">— choose a spell —</option>
 									{options.map((candidate) => {
-										const known = knownSpellReason(alreadyKnown, candidate, SUBCLASS_SPELL_CHOICE_PICKER_KEY)
+										const note = noteFor(candidate)
 										// This slot's OWN current pick stays selectable — the dropdown has to be able to show it.
 										const isCurrent = current?.name === candidate.name && current.source === candidate.source
 										return (
 											<option
 												key={`${candidate.name}|${candidate.source}`}
 												value={`${candidate.name}|${candidate.source}`}
-												disabled={!isCurrent && known !== null}
+												disabled={!isCurrent && note !== null && !nothingLeft}
 											>
 												{candidate.name}
-												{known !== null ? ` ${knownSpellNote(known)}` : ''}
+												{note !== null ? ` ${note}` : ''}
 											</option>
 										)
 									})}
